@@ -19,10 +19,12 @@
  *
  * Sorting whole polygons by their mean depth (the painter's algorithm) is right for the
  * convex, non-intersecting faces of most models; faces that interpenetrate or overlap
- * cyclically can come out in the wrong order.
+ * cyclically can come out in the wrong order. Where that shows (a roof over a wall), pass a
+ * `DepthOrder` of the faces to `polygons` in place of the list: the order is then exact.
  */
 import { Vec2, Vec3 } from "../math/vectors";
 import type { Mesh } from "../geometry/mesh/Mesh";
+import { DepthOrder } from "../algo/BspTree";
 
 /** Options for `new Axonometric(…)`: the direction the model is seen from, and which axis is up. */
 export interface AxonometricOptions {
@@ -48,6 +50,8 @@ export interface AxoPolygon<T = undefined> {
   /** 0 to 1: how much the face turns to the light (`shade`), for a grey of its own. */
   light: number;
   data: T;
+  /** With a `DepthOrder` only. Per edge (corner i to corner i + 1): true for an edge of the face, false where it was cut by another face's plane. */
+  edges?: boolean[];
 }
 
 /** The angle whose sine is 1/√3: the elevation of an isometric view (35.26°). */
@@ -117,11 +121,22 @@ export class Axonometric {
   /**
    * Polygons in painter's order (far first), each projected, with its depth, normal and light.
    * `cull` (default true) leaves out the faces turned away; a polygon's normal comes from its
-   * corners (counter-clockwise seen from outside), or from `normal` when given.
+   * corners (counter-clockwise seen from outside), or from `normal` when given. A `DepthOrder`
+   * in place of the list gives the exact order for faces that overlap, in pieces where it had
+   * to cut them (each piece says which of its `edges` are the face's own).
    */
-  polygons<T = undefined>(list: readonly { points: readonly Vec3[]; normal?: Vec3; data?: T }[], opts: { cull?: boolean } = {}): AxoPolygon<T>[] {
+  polygons<T = undefined>(list: readonly { points: readonly Vec3[]; normal?: Vec3; data?: T }[] | DepthOrder<T>, opts: { cull?: boolean } = {}): AxoPolygon<T>[] {
     const cull = opts.cull ?? true;
     const out: AxoPolygon<T>[] = [];
+    if (list instanceof DepthOrder) {
+      for (const piece of list.along(this.forward)) {
+        if (cull && !this.facing(piece.normal)) continue;
+        let depth = 0;
+        for (const p of piece.points) depth += this.depth(p);
+        out.push({ points: piece.points.map((p) => this.project(p)), depth: depth / piece.points.length, normal: piece.normal, light: this.shade(piece.normal), data: piece.data, edges: piece.edges });
+      }
+      return out;
+    }
     for (const item of list) {
       const pts = item.points;
       if (pts.length < 2) continue;

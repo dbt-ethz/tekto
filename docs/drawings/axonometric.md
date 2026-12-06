@@ -25,7 +25,7 @@ console.log(faces.length, view.scale, ball.length);
 - `meshFaces(mesh)` does the same for every face of a `Mesh`; `data` is the face's id.
 - `fit(points, w, h, margin)` uses the y-up convention of `fitSheet` and of a 2D sketch's drag handles.
 - For a `Sheet`: `sheet.view("axo", { project: axo.sheetProjection() })` takes `Vec3` points.
-- Faces are sorted whole by their mean depth (the painter's algorithm): right for the separate, convex faces of most models; faces that cut through each other can come out in the wrong order.
+- Faces are sorted whole by their mean depth (the painter's algorithm): right for the separate, convex faces of most models. Where faces overlap (a roof over a wall) or cut through each other, that order goes wrong as the view turns: pass `new DepthOrder(list)` to `polygons` in place of the list, built once for the model. The faces then come in an exact order, in pieces where one had to be cut; each piece says which of its `edges` are the face's own, so a drawing outlines the face and not the cuts. See [Perspective](./perspective#depthorder).
 
 ::: tip Playground
 [Axonometric](https://github.com/dbt-ethz/tekto/blob/main/playground/pages/axonometric.ts): `?page=axonometric`, a plan with blocks to drag and their axonometry.

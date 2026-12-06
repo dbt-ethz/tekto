@@ -97,6 +97,7 @@ const GROUPS: PageGroup[] = [
     { slug: "pointer-2d", label: "Pointer Input", docs: "apps/sketch2d", load: () => import("./pages/pointer-2d") },
     { slug: "panel-tabs", label: "Panel options (side tabs, auto width)", docs: "apps/sketch2d", load: () => import("./pages/panel-tabs") },
     { slug: "axonometric", label: "Axonometric", docs: "apps/sketch2d", load: () => import("./pages/axonometric") },
+    { slug: "perspective", label: "Perspective (camera, depth order, L-system)", docs: "drawings/perspective", load: () => import("./pages/perspective") },
   ]},
   { name: "BIM", pages: [
     { slug: "timber",   label: "Timber + IFC", docs: "buildings/framing", load: () => import("./pages/timber") },

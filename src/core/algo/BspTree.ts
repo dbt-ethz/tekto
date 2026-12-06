@@ -7,10 +7,12 @@
  *  - Point classification: inside / outside / on
  *  - Front-to-back / back-to-front traversal for painter's algorithm
  *  - Mesh I/O: fromMesh / toMesh
+ *  - `DepthOrder`: the polygons of a drawing in an exact far-to-near order, from any viewpoint
  */
 
 import { Vec3 } from "../math/vectors";
 import { Plane } from "../geometry/Plane";
+import { Polygon2D } from "../geometry/Polygon2D";
 
 // ── Public types ─────────────────────────────────────────────────────────────
 
@@ -525,4 +527,100 @@ export class BspTree {
     invertNode(bc.root);
     return BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
   }
+}
+
+// ── Depth order for drawings ─────────────────────────────────────────────────
+
+/** A polygon, or a piece of one, as `DepthOrder` returns it: in the model, far ones first. */
+export interface DepthPiece<T = undefined> {
+  /** The corners in the model. */
+  points: Vec3[];
+  /** The normal of the polygon the piece comes from (unit length): given, or from its corners. */
+  normal: Vec3;
+  data: T;
+  /** Per edge (corner i to corner i + 1): true where it is an edge of the original polygon, false along a cut. */
+  edges: boolean[];
+  /** Whether the polygon had to be cut: its pieces then share `data` and `normal`. */
+  cut: boolean;
+}
+
+/**
+ * The polygons of a drawing in an exact painter's order, from any viewpoint.
+ *
+ * Sorting polygons by their mean depth goes wrong where a large face and a small one overlap
+ * (a roof over a wall, a window in front of it): the roof comes and goes as the view turns. A
+ * BSP tree puts them in an order that is right from everywhere, by cutting a polygon where the
+ * plane of another passes through it. Build it once for a model, then ask for the order per
+ * view: `from(eye)` for a perspective, `along(forward)` for a parallel view. `Perspective` and
+ * `Axonometric` take a `DepthOrder` in place of a list of polygons.
+ *
+ * The polygons must be planar and convex (cut others into triangles first). A piece says which
+ * of its edges are edges of the original (`edges`), so a drawing can outline the face and not
+ * the cuts.
+ */
+export class DepthOrder<T = undefined> {
+  private readonly tree: BspTree;
+  /** How many pieces the polygons were cut into (at least as many as there are polygons). */
+  readonly count: number;
+
+  constructor(list: readonly { points: readonly Vec3[]; normal?: Vec3; data?: T }[]) {
+    const sources: { points: readonly Vec3[]; normal: Vec3; data: T }[] = [];
+    const polys: BspPolygon[] = [];
+    for (const item of list) {
+      if (item.points.length < 3) continue;
+      const own = Polygon2D.normal3D(item.points as Vec3[]);
+      sources.push({ points: item.points, normal: (item.normal ?? own).normalize(), data: item.data as T });
+      polys.push({ vertices: [...item.points], plane: Plane.fromPointNormal(item.points[0], own), shared: sources.length - 1 });
+    }
+    this.tree = BspTree.fromPolygons(polys);
+    let count = 0;
+    for (const pg of allPolygons(this.tree.root)) {
+      const src = sources[pg.shared as number];
+      const n = pg.vertices.length;
+      const edges = pg.vertices.map((a, i) => onOneEdge(src.points, a, pg.vertices[(i + 1) % n]));
+      const piece: DepthPiece<T> = { points: pg.vertices, normal: src.normal, data: src.data, edges, cut: edges.includes(false) };
+      pg.shared = piece;
+      count++;
+    }
+    this.count = count;
+  }
+
+  /** The pieces from the farthest to the nearest, as seen from a point (a perspective). */
+  from(eye: Vec3): DepthPiece<T>[] {
+    const out: DepthPiece<T>[] = [];
+    walkFarToNear(this.tree.root, (plane) => plane.distToPoint(eye), out);
+    return out;
+  }
+
+  /** The pieces from the farthest to the nearest for a parallel view that looks along `forward` (into the drawing). */
+  along(forward: Vec3): DepthPiece<T>[] {
+    const out: DepthPiece<T>[] = [];
+    walkFarToNear(this.tree.root, (plane) => -plane.normal.dot(forward), out);
+    return out;
+  }
+}
+
+/** Far to near: the side of each plane the viewer is not on, then the plane's own polygons, then the viewer's side. */
+function walkFarToNear<T>(node: BspNode | null, side: (plane: Plane) => number, out: DepthPiece<T>[]): void {
+  if (!node) return;
+  const front = side(node.plane) > 0;
+  walkFarToNear(front ? node.back : node.front, side, out);
+  for (const pg of front ? node.coplanarBack : node.coplanarFront) out.push(pg.shared as DepthPiece<T>);
+  for (const pg of front ? node.coplanarFront : node.coplanarBack) out.push(pg.shared as DepthPiece<T>);
+  walkFarToNear(front ? node.front : node.back, side, out);
+}
+
+/** Whether a and b both lie on one edge of the polygon (then a–b is part of its outline, not a cut). */
+function onOneEdge(poly: readonly Vec3[], a: Vec3, b: Vec3): boolean {
+  const TOL = 1e-4;
+  const near = (q: Vec3, p0: Vec3, p1: Vec3) => {
+    const d = p1.sub(p0), l2 = d.lenSq() || 1;
+    const t = Math.max(0, Math.min(1, q.sub(p0).dot(d) / l2));
+    return q.distTo(p0.add(d.mul(t))) < TOL;
+  };
+  for (let i = 0; i < poly.length; i++) {
+    const p0 = poly[i], p1 = poly[(i + 1) % poly.length];
+    if (near(a, p0, p1) && near(b, p0, p1)) return true;
+  }
+  return false;
 }

@@ -134,6 +134,7 @@ export default defineConfig({
           { text: "Sheet", link: "/drawings/sheet" },
           { text: "SheetCanvas", link: "/drawings/sheet-canvas" },
           { text: "Axonometric", link: "/drawings/axonometric" },
+          { text: "Perspective", link: "/drawings/perspective" },
         ],
       },
       {

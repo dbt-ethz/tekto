@@ -6,6 +6,13 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+From the lecture's camera app (a house, trees and people seen through a lens):
+
+- **`Perspective`** (in `tekto/core` and `tekto/2d`): a camera with a lens for a 2D canvas, the counterpart of `Axonometric`. `new Perspective({ eye, target, focalLength, verticals })` projects onto a sensor (mm, y up); `verticals: "shift"` keeps the camera level and shifts the lens, so vertical edges stay parallel. `polygons(…)` returns the faces far first, culled, cut just in front of the lens; `fit(w, h)` places the sensor in the drawing area.
+- **`Photo`**: the arithmetic of a photograph: `angleOfView`, `hyperfocal`, `depthOfField`, `blur` (the circle of confusion of a point out of focus), `exposureValue`, `iso`.
+- **`DepthOrder`**: an exact painter's order for faces that overlap (a roof over a wall), where sorting by mean depth lets faces come and go as the view turns. Built once from convex polygons on a `BspTree`; `from(eye)` and `along(forward)` return the pieces far first, each marking which of its `edges` are the face's own, so the cuts are not outlined. `Perspective.polygons` and `Axonometric.polygons` take a `DepthOrder` in place of a list; an `AxoPolygon` then carries `edges`.
+- **`LSystem`**: `LSystem.rewrite(axiom, rules, generations)` and `LSystem.turtle(string, options)`, a turtle in three dimensions (`F f + − & ^ \ / | [ ]`) with lengths and widths that shrink per branch, a tropism, seeded variation and branches left out at random. It returns segments and marks (points and widths), for a drawing or a mesh.
+
 ## 0.11.1 — 2026-11-23
 
 Colour scales for analysis values, and what the lecture apps' upgrade to 0.11.0 asked for: the

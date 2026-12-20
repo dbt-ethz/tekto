@@ -32,11 +32,12 @@ export const exists = (file) => fs.existsSync(file);
 
 /**
  * The dev server's collab backend (tools/collab-vite-plugin.mjs) on a plain HTTP server,
- * its records in `dir`. Resolves with its address and `close()`.
+ * its records in `dir`. Resolves with its address and `close()`. `serverConfig` is Vite's
+ * `server` config as the plugin sees it (`allowedHosts`).
  */
-export async function collabServer(dir) {
+export async function collabServer(dir, serverConfig = {}) {
   let handler;
-  tektoCollab({ dir }).configureServer({ watcher: { unwatch() {} }, middlewares: { use(_prefix, fn) { handler = fn; } } });
+  tektoCollab({ dir }).configureServer({ config: { server: serverConfig }, watcher: { unwatch() {} }, middlewares: { use(_prefix, fn) { handler = fn; } } });
   const server = http.createServer((req, res) => {
     if (!req.url.startsWith("/__tekto/collab")) { res.statusCode = 404; return res.end(); }
     req.url = req.url.slice("/__tekto/collab".length) || "/";
@@ -44,6 +45,23 @@ export async function collabServer(dir) {
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
+}
+
+/**
+ * One HTTP request with exactly these headers (a `Host` or an `Origin` as a browser on some
+ * other page would send them). Resolves with the status and the body.
+ */
+export function request(url, { method = "GET", headers = {}, body } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(url, { method, headers }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (c) => { text += c; });
+      res.on("end", () => resolve({ status: res.statusCode, text }));
+    });
+    req.on("error", reject);
+    req.end(body);
+  });
 }
 
 /**

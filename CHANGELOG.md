@@ -6,6 +6,16 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Fix (security): the dev server's tekto endpoints take calls only from its own pages.** The
+  routes of `tekto/markup-vite` and `tekto/collab-vite` (`/__tekto/markup`, `/__tekto/agent`,
+  `/__tekto/collab`) answered any request, so any web page open in the same browser could edit
+  the model a person had open or write records to `.tekto/`. They now refuse (403) a request
+  from another origin and a host name that is not the dev server's (Vite's own rule: localhost,
+  an IP address, or a name in `server.allowedHosts`), and stop reading a body past 64 MB.
+  Programs that are not a browser (an agent, `tools/mcp.mjs`, curl) are unaffected. A dev
+  server reached through a proxy that rewrites the `Host` header is refused: let the proxy
+  keep the host, and name it in `server.allowedHosts`.
+
 ## 0.11.1 — 2026-11-23
 
 Colour scales for analysis values, and what the lecture apps' upgrade to 0.11.0 asked for: the

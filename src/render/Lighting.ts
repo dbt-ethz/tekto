@@ -9,6 +9,18 @@ import type { LightingMode } from "../scene/Scene";
 import type { RendererCore } from "./RendererCore";
 import { daylight, flatLights, studioLights, sunDirection, SUN_PRESETS, type SunPreset } from "./viewRules";
 import { sunFor, type SunSite } from "./sunSite";
+import { SKIES, skyPixels, type SkyName } from "./skies";
+
+/** Under a sample sky the sky itself lights the shade: this much of Studio's hemisphere and ambient light stays. */
+const SKY_FILL = 0.2;
+/**
+ * How much of a sample sky's light reaches the model at strength 1. The skies are written as
+ * they look (about 1 where the sky is bright); as light that would be as strong as Studio's
+ * sun, where a real sky gives a fifth to a third of it.
+ */
+const SKY_LIGHT = 0.32;
+/** A sky that follows the sun is drawn again once the sun has moved this far, in radians (1°). */
+const SKY_SUN_STEP = Math.PI / 180;
 
 export class Lighting {
   ambientLight: THREE.AmbientLight;
@@ -37,6 +49,12 @@ export class Lighting {
   private envSourceTex: THREE.Texture | null = null;
   // A sky texture setSky made from an image or a canvas (the app's own textures stay the app's).
   private ownSky: THREE.Texture | null = null;
+  /** The sky that is up: a sample sky's name, "custom" for the app's own image, null for none. */
+  skyName: SkyName | "custom" | null = null;
+  /** How strongly the sky lights the scene and shows behind it (`setSky`'s `intensity`). */
+  skyIntensity = 1;
+  // where the sun stood when a sky that follows it was last drawn
+  private skySun = new THREE.Vector3();
   private envEnabled = false;
   private envBackground = false;   // show the equirect source as the scene backdrop
   // The sun framed to the content (Studio): its direction, how far back at least, and
@@ -159,6 +177,9 @@ export class Lighting {
     // soften them more the lower it is (three r180+ PCF; the default sun keeps radius 1).
     this.dirLight.shadow.radius = Math.sin(lift) >= 0.5 ? 1 : 1 + 3 * (1 - Math.sin(lift) / 0.5);
     this._applyDaylight();
+    // a sky that follows the sun, once the sun has moved
+    if (this.skyName && this.skyName !== "custom" && SKIES.find((k) => k.name === this.skyName)?.followsSun
+      && this.skySun.angleTo(this.sunDir) > SKY_SUN_STEP) this._drawSampleSky(this.skyName);
     const sc = this.dirLight.shadow.camera;
     sc.left = -r * 1.2; sc.right = r * 1.2; sc.top = r * 1.2; sc.bottom = -r * 1.2;
     sc.near = Math.max(0.01, d - r * 1.5);
@@ -217,7 +238,18 @@ export class Lighting {
     this.hemiLight.intensity = d.skyIntensity;
     this.ambientLight.intensity = d.ambient;
     this.core.renderer.toneMappingExposure = d.exposure;
+    this._applySkyFill();
     this.applyPage();
+  }
+
+  /** Studio's hemisphere and ambient light for the mode and the sun, less under a sample sky (which lights the shade itself). */
+  private _applySkyFill(): void {
+    if (this.currentLighting !== "studio") return;
+    const balance = studioLights(this.core.config.studioLighting);
+    const d = this.daylightOn ? daylight(this.sunAltitude()) : null;
+    const k = this.skyName && this.skyName !== "custom" ? SKY_FILL : 1;
+    this.ambientLight.intensity = (d ? d.ambient : balance.ambient) * k;
+    this.hemiLight.intensity = (d ? d.skyIntensity : balance.sky) * k;
   }
 
   /**
@@ -272,6 +304,7 @@ export class Lighting {
       this.dirLight.castShadow    = true;
       this.dirLight.shadow.mapSize.set(2048, 2048);
       this.dirLight.shadow.bias   = -0.0005;
+      this._applySkyFill();
       // The shadow camera is framed to the content on the next draw (fitSun).
       this.sunDirty = true;
     } else {
@@ -383,29 +416,67 @@ export class Lighting {
     }
   }
 
-  /** A sky: an equirectangular image lighting the scene and, by default, behind it. */
-  setSky(source: THREE.Texture | HTMLImageElement | HTMLCanvasElement | null, opts: { background?: boolean; intensity?: number } = {}): void {
+  /** A sky: a sample sky by name, or an equirectangular image, lighting the scene and, by default, behind it. */
+  setSky(source: SkyName | THREE.Texture | HTMLImageElement | HTMLCanvasElement | null, opts: { background?: boolean; intensity?: number } = {}): void {
     const s = this.core.threeScene as THREE.Scene & { environmentIntensity?: number; backgroundIntensity?: number };
+    const intensity = opts.intensity ?? 1;
+    if (!(intensity >= 0)) throw new Error(`setSky: intensity must be 0 or more, got ${opts.intensity}`);
+    if (typeof source === "string" && !SKIES.some((k) => k.name === source)) {
+      throw new Error(`setSky: unknown sky "${source}" (the sample skies are ${SKIES.map((k) => k.name).join(", ")})`);
+    }
     // An image or a canvas (an LDR panorama) is wrapped here, and the wrapper is ours to free.
     this.ownSky?.dispose();
     this.ownSky = null;
     let texture: THREE.Texture | null = null;
-    if (source && (source as THREE.Texture).isTexture) texture = source as THREE.Texture;
+    if (typeof source === "string") texture = this.ownSky = this._sampleSkyTexture(source);
+    else if (source && (source as THREE.Texture).isTexture) texture = source as THREE.Texture;
     else if (source) {
       texture = this.ownSky = new THREE.Texture(source as HTMLImageElement | HTMLCanvasElement);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.needsUpdate = true;
     }
-    const intensity = opts.intensity ?? 1;
-    if (!(intensity >= 0)) throw new Error(`setSky: intensity must be 0 or more, got ${opts.intensity}`);
-    s.environmentIntensity = texture ? intensity : 1;
+    this.skyName = typeof source === "string" ? source : texture ? "custom" : null;
+    this.skyIntensity = texture ? intensity : 1;
+    s.environmentIntensity = texture ? intensity * (typeof source === "string" ? SKY_LIGHT : 1) : 1;
     s.backgroundIntensity = texture ? intensity : 1;
     this.envBackground = !!texture && (opts.background ?? true);
     this.setEnvironmentSource(texture);
     // An equirect's up is +Y: stand it up in a Z-up scene.
     if (texture && this.core.isZUp) this.setEnvironmentRotation(Math.PI / 2, 0, 0);
     this.core.gScene.setEnvironment(!!texture);
+    this._applySkyFill();
     this.core.requestRender();
+  }
+
+  /** Whether the sky shows behind the model (`setSky`'s `background`). */
+  get skyBackground(): boolean { return this.envBackground; }
+
+  /** A sample sky as a texture: high dynamic range, for the sun where it stands now. */
+  private _sampleSkyTexture(name: SkyName): THREE.DataTexture {
+    // The image is Y-up; a Z-up scene stands it upright by a quarter turn about X (setSky), so
+    // the scene's (x, y, z) is the image's (x, z, -y).
+    const d = this.sunDir;
+    const sun: [number, number, number] = this.core.isZUp ? [d.x, d.z, -d.y] : [d.x, d.y, d.z];
+    this.skySun.copy(d);
+    const W = 512, H = 256;
+    const pixels = skyPixels(name, W, H, sun);
+    // half floats: every WebGL2 device filters them, which full floats need an extension for
+    const half = new Uint16Array(pixels.length);
+    for (let i = 0; i < pixels.length; i++) half[i] = THREE.DataUtils.toHalfFloat(Math.min(pixels[i], 60000));
+    const tex = new THREE.DataTexture(half, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.LinearSRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  /** Draw the sample sky that is up again (the sun moved), keeping how it is shown. */
+  private _drawSampleSky(name: SkyName): void {
+    const old = this.ownSky;
+    const texture = this.ownSky = this._sampleSkyTexture(name);
+    this.setEnvironmentSource(texture);
+    old?.dispose();
   }
 
 

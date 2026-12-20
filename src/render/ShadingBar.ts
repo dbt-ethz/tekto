@@ -15,6 +15,7 @@ import type { Marks } from "./Marks";
 import type { AmbientOcclusion } from "./AmbientOcclusion";
 import { ensureSliderStyle } from "../gui/ControlPanel";
 import { SUN_PLACES, hhmm, sunFor, sunNow, sunTimeZone, type SunSite } from "./sunSite";
+import { SKIES, skySwatch, type SkyName } from "./skies";
 
 const svg = (body: string) =>
   `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" `
@@ -35,6 +36,8 @@ export const SHADING_ICONS = {
   sunset: HORIZON("M9 6.5l3 3 3-3"),
   // The sun for a date: a calendar sheet.
   date: svg(`<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>`),
+  // The sky: a dome over a horizon.
+  sky: svg(`<path d="M3 17.5h18M5 17.5a7 7 0 0 1 14 0"/><path d="M8.2 17.5a3.8 3.8 0 0 1 7.6 0" fill="currentColor" fill-opacity="0.4" stroke="none"/>`),
   // Ambient occlusion: two faces meeting, darkened into the corner.
   ao: svg(`<path d="M5 4v15h15"/><path d="M5 9.5v9.5h9.5A9.5 9.5 0 0 0 5 9.5z" fill="currentColor" fill-opacity="0.5" stroke="none"/>`),
   // Overlays: two overlapping rings, as Blender draws it.
@@ -104,6 +107,8 @@ export interface ViewerTools {
   light?: boolean;
   /** The sun: morning, noon, sunset, or a date, an hour and a place. */
   sun?: boolean;
+  /** The sky: a sample sky that lights the model and stands behind it. */
+  sky?: boolean;
   /** The section through the model. */
   section?: boolean;
   /** The overlays' switches: grid, axes, wireframe, labels, notes. */
@@ -201,7 +206,7 @@ export class ShadingBar {
       for (const [mode, label] of LIGHTS) this.button(SHADING_ICONS[mode], label, () => scene.lightingMode === mode, () => scene.setLightingMode(mode));
       this.button(SHADING_ICONS.ao, "Ambient occlusion: darker where surfaces meet (Solid, perspective)", () => this.ao.enabled, () => this.ao.set(!this.ao.enabled));
     });
-    const sunAndSection = tools.sun !== false || tools.section !== false;
+    const sunAndSection = tools.sun !== false || tools.sky !== false || tools.section !== false;
     group(sunAndSection, () => {
       if (tools.sun !== false) {
         const sunPop = this.popover(v, h);
@@ -229,6 +234,15 @@ export class ShadingBar {
           "Date: the sun for a date, an hour and a place", () => !!this.lighting.currentSunSite,
           () => this.lighting.sunAt(this.sunState), row));
         this.sunControls(sunPop);
+      }
+
+      // The sky: a sample sky to light the model and stand behind it, how strong, and whether it shows.
+      if (tools.sky !== false) {
+        const skyPop = this.popover(v, h);
+        skyPop.style.flexDirection = "column";
+        skyPop.dataset.tektoSky = "";
+        this.openers.set(skyPop, this.button(SHADING_ICONS.sky, "Sky: light the model with a sky, and show it behind", () => this.openPop === skyPop || !!this.lighting.skyName, () => this.toggle(skyPop)));
+        this.skyControls(skyPop);
       }
 
       // The section: which way it cuts, where (a slider in metres), which side stays.
@@ -354,6 +368,83 @@ export class ShadingBar {
   private placePop(pop: HTMLDivElement): void {
     const opener = this.header ? this.openers.get(pop) : undefined;
     if (opener) pop.style.left = `${Math.max(0, Math.min(opener.offsetLeft, this.root.clientWidth - pop.offsetWidth - 4))}px`;
+  }
+
+  // ── The sky ─────────────────────────────────────────────────────────────────────────────
+  /** The sky popover: a tile per sample sky (and none), how strong, and whether it shows behind the model. */
+  private skyControls(pop: HTMLDivElement): void {
+    ensureSliderStyle(document);
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:2px;";
+    pop.appendChild(row);
+    const caption = (label: string) => `<span style="font:500 9.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">${label}</span>`;
+    const swatch = (css: string) => `<span style="width:34px;height:18px;border-radius:3px;border:1px solid rgba(255,255,255,.18);background:${css}"></span>`;
+    const tile = (b: HTMLButtonElement) => { b.style.width = "54px"; b.style.height = "44px"; b.style.flexDirection = "column"; b.style.gap = "5px"; };
+    // how the sky up now is shown, kept when another is picked
+    const shown = () => ({ intensity: this.lighting.skyName ? this.lighting.skyIntensity : 1, background: this.lighting.skyName ? this.lighting.skyBackground : true });
+    const pick = (name: SkyName | null) => {
+      if (!name) { this.lighting.setSky(null); this.paint(); return; }
+      // a sky lights only Studio's materials
+      this.core.gScene.setLightingMode("studio");
+      this.lighting.setSky(name, shown());
+      this.paint();
+    };
+    const none = this.button(`${swatch("transparent")}${caption("None")}`, "No sky: the plain page behind the model", () => !this.lighting.skyName, () => pick(null), row);
+    tile(none);
+    none.dataset.sky = "none";
+    for (const sky of SKIES) {
+      const b = this.button(`${swatch(skySwatch(sky.name))}${caption(sky.label)}`, `${sky.label}: ${sky.hint}`, () => this.lighting.skyName === sky.name, () => pick(sky.name), row);
+      tile(b);
+      b.dataset.sky = sky.name;
+    }
+
+    const form = document.createElement("div");
+    form.style.cssText = "display:flex;align-items:center;gap:8px;padding:7px 4px 4px;margin-top:2px;"
+      + "border-top:1px solid rgba(255,255,255,.1);color:rgba(232,235,240,.72);"
+      + "font:11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;";
+    const label = document.createElement("span");
+    label.textContent = "Strength";
+    const strength = document.createElement("input");
+    strength.type = "range";
+    [strength.min, strength.max, strength.step] = ["0", "2", "0.05"];
+    strength.className = "tekto-slider";
+    strength.title = "How strongly the sky lights the model (lower it inside a building: this light passes through walls)";
+    strength.setAttribute("aria-label", "Sky strength");
+    strength.style.cssText = "flex:1;width:0;min-width:60px;--tekto-track:rgba(255,255,255,.18);--tekto-thumb:#e8ebf0;";
+    const value = document.createElement("span");
+    value.style.cssText = "flex:0 0 28px;text-align:right;color:#e8ebf0;font:11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;";
+    const behind = document.createElement("label");
+    behind.title = "Show the sky behind the model, or keep the plain page and only its light";
+    behind.style.cssText = "display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.style.cssText = "margin:0;accent-color:#e8ebf0;";
+    behind.append(box, "Behind the model");
+    form.append(label, strength, value, behind);
+    pop.appendChild(form);
+
+    const again = (change: { intensity?: number; background?: boolean }) => {
+      const name = this.lighting.skyName;
+      if (!name) return;
+      if (name === "custom") {
+        // the app's own image: only how it is shown is the bar's to change
+        const s = this.core.threeScene as unknown as { environmentIntensity?: number; backgroundIntensity?: number };
+        if (change.intensity !== undefined) { this.lighting.skyIntensity = s.environmentIntensity = s.backgroundIntensity = change.intensity; this.core.requestRender(); }
+        if (change.background !== undefined) this.lighting.setEnvironmentBackground(change.background);
+      } else this.lighting.setSky(name, { ...shown(), ...change });
+      this.paint();
+    };
+    strength.addEventListener("input", () => again({ intensity: Number(strength.value) }));
+    box.addEventListener("change", () => again({ background: box.checked }));
+    this.paints.push(() => {
+      const on = !!this.lighting.skyName;
+      form.style.opacity = on ? "1" : "0.4";
+      strength.disabled = box.disabled = !on;
+      const s = shown();
+      if (document.activeElement !== strength) strength.value = String(s.intensity);
+      value.textContent = s.intensity.toFixed(2);
+      box.checked = on && s.background;
+    });
   }
 
   // ── The sun for a date and a place ──────────────────────────────────────────────────────

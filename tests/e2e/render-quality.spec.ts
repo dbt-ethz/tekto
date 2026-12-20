@@ -294,6 +294,78 @@ test("setSky lights and backs the scene with an image, stood upright in Z-up; nu
   expect(plain.top).toEqual([0x0b, 0x0b, 0x0b]);
 });
 
+test("sample skies: setSky(name) lights and backs the scene, Clear has its glow where the sun is, the header picks one", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("/testbench.html?page=app-shell");                 // appShell: Z-up
+  await page.waitForFunction(() => (window as any).__tekto?.owner?.scene.all().length >= 12, null, { timeout: 15_000 });
+  /** The view from `eye` toward the model's axis, level: a pixel at the left edge just above the horizon, and one at the top. */
+  const look = (eye: [number, number, number]) => page.evaluate(async (eye) => {
+    const r = (window as any).__tekto.owner.renderer;
+    r.setCameraPosition(...eye);
+    r.lookAt(0, 0, eye[2]);
+    const img = new Image();
+    img.src = r.snapshotPng();
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const at = (x: number, y: number) => [...g.getImageData(x, y, 1, 1).data.slice(0, 3)];
+    return { horizon: at(6, Math.round(c.height / 2) - 24), top: at(6, 6) };
+  }, eye);
+  const state = () => page.evaluate(() => {
+    const o = (window as any).__tekto.owner;
+    return { sky: o.renderer.sky, light: o.scene.lightingMode, env: !!o.renderer.threeScene.environment, backdrop: !!o.renderer.threeScene.background?.isTexture };
+  });
+  const warmth = (c: number[]) => c[0] - c[2];
+
+  // ── a sky by name: up, lighting, behind the model, blue overhead ──
+  await page.evaluate(() => {
+    const r = (window as any).__tekto.owner.renderer;
+    r.setSunPreset("noon");
+    r.setSky("clear");
+  });
+  expect(await state()).toEqual({ sky: { name: "clear", intensity: 1, background: true }, light: "studio", env: true, backdrop: true });
+  const noon = await look([0, -30, 1.5]);
+  expect(noon.top[2]).toBeGreaterThan(noon.top[0] + 40);
+
+  // ── it follows the sun: at sunset (the sun in the west, -X) the west horizon is the warm one ──
+  await page.evaluate(() => (window as any).__tekto.owner.renderer.setSunPreset("sunset"));
+  const west = await look([30, 0, 1.5]), east = await look([-30, 0, 1.5]);
+  expect(warmth(west.horizon)).toBeGreaterThan(warmth(east.horizon) + 25);
+  // ...and a low sun in the south (-Y) glows in the south: the sky stands the right way round on both axes
+  await page.evaluate(() => (window as any).__tekto.owner.renderer.setSunDirection({ x: 0, y: -1, z: 0.07 }));
+  const south = await look([0, 30, 1.5]), north = await look([0, -30, 1.5]);
+  expect(warmth(south.horizon)).toBeGreaterThan(warmth(north.horizon) + 25);
+
+  // ── only its light: the plain page stays behind the model ──
+  await page.evaluate(() => (window as any).__tekto.owner.renderer.setSky("overcast", { background: false, intensity: 0.5 }));
+  expect(await state()).toMatchObject({ sky: { name: "overcast", intensity: 0.5, background: false }, env: true, backdrop: false });
+  expect(await page.evaluate(() => { try { (window as any).__tekto.owner.renderer.setSky("stormy"); return ""; } catch (e) { return String(e); } }))
+    .toContain('unknown sky "stormy" (the sample skies are overcast, clear, dusk, studio, white)');
+  expect((await state()).sky?.name).toBe("overcast");               // a wrong name changes nothing
+
+  // ── the header: the sky button's popover has a tile per sky, how strong, and whether it shows ──
+  await page.evaluate(() => { const o = (window as any).__tekto.owner; o.renderer.setSky(null); o.scene.setLightingMode("flat"); });
+  expect(await state()).toEqual({ sky: null, light: "flat", env: false, backdrop: false });
+  const pop = page.locator("[data-tekto-sky]");
+  await page.locator('button[aria-label^="Sky:"]').click();
+  await expect(pop.locator("[data-sky]")).toHaveCount(6);            // none and the five skies
+  await expect(pop.locator("[data-sky=none]")).toHaveAttribute("aria-pressed", "true");
+  await pop.locator("[data-sky=dusk]").click();
+  expect(await state()).toEqual({ sky: { name: "dusk", intensity: 1, background: true }, light: "studio", env: true, backdrop: true });
+  await expect(pop.locator("[data-sky=dusk]")).toHaveAttribute("aria-pressed", "true");
+  await pop.locator('input[type="range"]').fill("0.6");
+  await pop.locator('input[type="checkbox"]').uncheck();
+  expect((await state()).sky).toEqual({ name: "dusk", intensity: 0.6, background: false });
+  await pop.locator("[data-sky=white]").click();                     // another sky keeps how it is shown
+  expect((await state()).sky).toEqual({ name: "white", intensity: 0.6, background: false });
+  await pop.locator("[data-sky=none]").click();
+  expect(await state()).toMatchObject({ sky: null, env: false, backdrop: false });
+  expect(errors).toEqual([]);
+});
+
 test("the shading bar: render style, lighting and the sun's presets as icons in the view, following code", async ({ page }) => {
   await page.goto("/testbench.html?page=site-editor");                // shadingBar: true
   await page.waitForFunction(() => (window as any).siteEditor?.doc.count("blocks") >= 1, null, { timeout: 15_000 });

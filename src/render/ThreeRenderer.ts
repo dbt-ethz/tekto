@@ -33,6 +33,7 @@ import { downloadSnapshot } from "./snapshot";
 type BuiltInOverlay = "grid" | "axes" | "wireframe" | "labels";
 import type { FlatLighting, StudioLighting, SunPreset } from "./viewRules";
 import type { SunSite } from "./sunSite";
+import type { SkyName } from "./skies";
 import { AmbientOcclusion, type AmbientOcclusionOptions } from "./AmbientOcclusion";
 import { shown, hiddenLinePage, luminance } from "./viewRules";
 
@@ -913,16 +914,29 @@ export class ThreeRenderer {
   setEnvironmentRotation(x: number, y: number, z: number): void { this.lighting.setEnvironmentRotation(x, y, z); }
 
   /**
-   * A sky in one call: an equirectangular image (an .hdr from three's `HDRLoader`, or
-   * `RGBELoader` before r180, or a plain panorama as an image or a canvas) lights the scene
-   * (Studio's PBR materials) and, unless
-   * `background: false`, shows behind it. In a Z-up scene it is stood upright (an equirect's
+   * A sky in one call. A sample sky by name (`SKIES`: "overcast", "clear", "dusk", "studio",
+   * "white"; made in code, high dynamic range, "clear" follows the sun), or your own
+   * equirectangular image (an .hdr from three's `HDRLoader`, or `RGBELoader` before r180, or
+   * a plain panorama as an image or a canvas). It lights the scene (Studio's PBR materials:
+   * Flat lighting only shows it behind the model) and, unless `background: false`, shows
+   * behind it. In a Z-up scene it is stood upright (an equirect's
    * up is +Y). `intensity` (default 1) scales both: turn it down for an interior view, since
    * image-based light ignores walls. `null` takes it away and brings the plain background back.
    *
-   *   renderer.setSky(await new HDRLoader().loadAsync("sky.hdr"));
+   *   renderer.setSky("overcast");                                  // soft light, no direction
+   *   renderer.setSky("clear", { background: false });              // lit by a blue sky, on the plain page
+   *   renderer.setSky(await new HDRLoader().loadAsync("sky.hdr"));  // your own
    */
-  setSky(sky: THREE.Texture | HTMLImageElement | HTMLCanvasElement | null, opts: { background?: boolean; intensity?: number } = {}): void { this.lighting.setSky(sky, opts); }
+  setSky(sky: SkyName | THREE.Texture | HTMLImageElement | HTMLCanvasElement | null, opts: { background?: boolean; intensity?: number } = {}): void {
+    this.lighting.setSky(sky, opts);
+    this.shadingBar?.paint();
+  }
+
+  /** The sky that is up: a sample sky's name or "custom" (your own image), how strong, and whether it shows behind the model. `null` without one. */
+  get sky(): { name: SkyName | "custom"; intensity: number; background: boolean } | null {
+    const name = this.lighting.skyName;
+    return name ? { name, intensity: this.lighting.skyIntensity, background: this.lighting.skyBackground } : null;
+  }
 
   // ── Camera ──
 

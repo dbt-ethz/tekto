@@ -6,6 +6,16 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Skies: sample skies that light a model and stand behind it.** `renderer.setSky("overcast")`
+  puts up a sky made in code, with no image file: `overcast` (the CIE overcast sky, soft light
+  without a direction), `clear` (blue, with the sun's glow where the view's sun stands: pale at
+  noon, orange at a low sun, dark at night), `dusk`, `studio` (a softbox) and `white`. They are
+  abstract and high dynamic range. `{ intensity, background }` set how strong a sky is and whether
+  it shows behind the model; `SKIES` lists them and `renderer.sky` tells what is up. **Every 3D
+  view's header has a new Sky button** (the dome, beside the sun): a tile per sky, a strength
+  slider and "Behind the model"; picking one switches to Studio, whose materials a sky lights.
+  An app that does not want it sets `viewerTools: { sky: false }`. `setSky(texture | image |
+  canvas)` is unchanged. Playground page "Skies", docs under Viewer ▸ Lighting.
 - **People: a figure that stands and walks.** `figureMesh({ at, heading, height })` gives a
   person as one closed mesh, standing or caught mid-stride (`speed`, `phase`), for scale in a
   scene, a drawing or an export. `new Figure({ color, height })` is the same person for a 3D

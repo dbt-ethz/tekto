@@ -56,9 +56,15 @@ jobs:
             exit 1
           fi
 
+  # Twice: on the three.js the lockfile pins, and on the oldest one package.json's peer range
+  # allows. Apps bring their own three; the range is only true while its low end is run.
   ui:
-    name: browser tests
+    name: browser tests (three ${{ matrix.three }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        three: [locked, oldest]
     steps:
       - uses: actions/checkout@v4
 
@@ -68,12 +74,18 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - name: install the oldest three.js the peer range allows
+        if: matrix.three == 'oldest'
+        run: |
+          floor=$(node -p "require('./package.json').peerDependencies.three.replace(/^>=/, '')")
+          npm install --no-save "three@$floor"
+          node -e "const v = JSON.parse(require('fs').readFileSync('node_modules/three/package.json', 'utf8')).version; console.log('three', v); if (v !== '$floor') process.exit(1)"
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-three-${{ matrix.three }}
           path: playwright-report/
           retention-days: 7

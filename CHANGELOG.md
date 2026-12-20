@@ -6,6 +6,13 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Fix: the `three` peer range starts at 0.163, where tekto works, and CI runs it.** The range
+  said `>=0.159.0`, but tekto does not load on 0.159 (`GTAOPass`, which ambient occlusion
+  imports, arrived in 0.160), and on 0.160–0.162 `setSky` cannot stand a panorama upright in a
+  Z-up app (`backgroundRotation` arrived in 0.163). From 0.163 every browser test passes, and
+  CI now runs them a second time on the oldest three.js the range allows. No known app is
+  below 0.169.
+
 ## 0.11.1 — 2026-11-23
 
 Colour scales for analysis values, and what the lecture apps' upgrade to 0.11.0 asked for: the

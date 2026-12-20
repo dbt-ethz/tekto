@@ -143,6 +143,7 @@ export default defineConfig({
           { text: "Lighting", link: "/viewer/lighting" },
           { text: "Sections", link: "/viewer/sections" },
           { text: "Callouts", link: "/viewer/callouts" },
+          { text: "Figures", link: "/viewer/figures" },
         ],
       },
       {

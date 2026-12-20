@@ -85,6 +85,7 @@ const GROUPS: PageGroup[] = [
     { slug: "circle-packing", label: "Circle Packing", docs: "2d/packing", load: () => import("./pages/circle-packing") },
     { slug: "camera",    label: "Camera",       docs: "interface/view", load: () => import("./pages/camera") },
     { slug: "gizmo",     label: "Pick & Gizmo", docs: "interface/editing", load: () => import("./pages/gizmo") },
+    { slug: "figures",   label: "Figures (people who walk)", docs: "viewer/figures", load: () => import("./pages/figures") },
     { slug: "shared-editing", label: "Shared Editing", docs: "collaboration/shared-editing", load: () => import("./pages/shared-editing") },
   ]},
   { name: "App Shell", pages: [

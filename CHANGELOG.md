@@ -6,6 +6,17 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **People: a figure that stands and walks.** `figureMesh({ at, heading, height })` gives a
+  person as one closed mesh, standing or caught mid-stride (`speed`, `phase`), for scale in a
+  scene, a drawing or an export. `new Figure({ color, height })` is the same person for a 3D
+  view, walking: add `figure.root` to the renderer, place and turn it, and call
+  `figure.advance(distance, speed)` and `figure.update({ speed })` each frame. The stride
+  follows the distance covered, so a foot on the ground does not slide; stride length and
+  cadence come from the speed and the leg, speed 0 stands, a negative speed walks backwards,
+  `lookYaw` / `lookPitch` turn the head. One colour, abstract, jointed like a lay figure. The
+  parts underneath are in `tekto/core`, without three.js: `figureBody`, `figureStride`,
+  `figurePose` (joints) and `figureParts` (solids). Playground page "Figures", docs page
+  Viewer ▸ Figures.
 - **Fix: a step's code line is right in a checkout of any folder name.** The steps panel, and the
   source line a mark or the scene summary gives for an object, found the line by skipping stack
   frames from a folder called `tekto`. In a clone or fork under another name they pointed into the library

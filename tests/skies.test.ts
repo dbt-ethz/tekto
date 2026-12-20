@@ -49,6 +49,27 @@ describe("sample skies", () => {
     expect(skyRadiance("white", unit(1, 0.4, 0))).toEqual(skyRadiance("white", unit(-0.3, 0.4, 0.7)));
   });
 
+  it("each sky says how much of the direct sun it leaves: all of it when clear, none in even white light", () => {
+    const sun = Object.fromEntries(SKIES.map((s) => [s.name, s.sun]));
+    expect(sun.clear).toBe(1);
+    expect(sun.white).toBe(0);
+    for (const s of SKIES) {
+      expect(s.sun).toBeGreaterThanOrEqual(0);
+      expect(s.sun).toBeLessThanOrEqual(1);
+      expect(s.light).toBeGreaterThan(0);
+      // the less sun a sky leaves, the more of the light must be its own
+      if (s.sun < 0.5) expect(s.light, s.name).toBeGreaterThan(0.5);
+    }
+    expect(sun.overcast).toBeLessThan(0.3);
+  });
+
+  it("the softbox's backdrop has no lights in it: a level camera sees an even grey, lighter toward the floor", () => {
+    for (const [x, z] of [[1, 0], [0, 1], [-1, 0], [0.7, -0.7]]) {
+      for (const y of [-0.3, 0, 0.15, 0.35]) expect(lum(skyRadiance("studio", unit(x, y, z))), `${x},${y},${z}`).toBeLessThan(0.5);
+    }
+    expect(lum(skyRadiance("studio", unit(1, 0.02, 0)))).toBeGreaterThan(lum(skyRadiance("studio", unit(1, 0.4, 0))));
+  });
+
   it("an unknown sky says which there are", () => {
     expect(() => skyRadiance("stormy" as SkyName, UP)).toThrow(/unknown sky "stormy" \(overcast, clear, dusk, studio, white\)/);
   });

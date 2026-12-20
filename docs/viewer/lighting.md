@@ -56,16 +56,16 @@ SKIES.map((s) => s.name);                                      // ["overcast", "
 
 | Sky | What it is |
 |---|---|
-| `overcast` | An even grey-white sky, three times as bright overhead as at the horizon (the CIE overcast sky): the light of a model photo, no direction. |
+| `overcast` | An even grey-white sky, three times as bright overhead as at the horizon (the CIE overcast sky). Soft light; the sun leaves only a faint shadow. |
 | `clear` | A blue sky with the sun's glow where the view's sun stands. It follows the sun: pale at noon, orange on the sun's side at a low sun, dark at night. |
-| `dusk` | Deep blue above a band of orange all round the horizon. |
-| `studio` | A dark room with a large soft light overhead and two at the sides. |
-| `white` | The same white light from everywhere. |
+| `dusk` | Deep blue above a band of orange all round the horizon; the sun almost gone. |
+| `studio` | A photo studio: a grey backdrop, a large soft light overhead, the sun a weak second light. |
+| `white` | The same white light from everywhere: no shade, no shadow. |
 
 Every 3D view has them in its header: the dome icon opens the skies, a strength slider and "Behind the model". Your own panorama goes the same way: `setSky(texture)` takes an `.hdr` loaded with three's `HDRLoader`, an image or a canvas.
 
 - **A sky lights Studio's materials.** Flat lighting only shows it behind the model; picking one in the header switches to Studio.
-- **The sun stays the sun.** The sky replaces most of Studio's even fill light, not the sun and its shadows. For light without a direction pick `overcast` or `white` and a high sun.
+- **A sky decides how much sun there is.** Under `clear` the sun and its shadows are as without a sky; `overcast`, `dusk` and `studio` leave a quarter of it, a soft shadow that still shows where the model stands; `white` leaves none. The sun's direction stays yours (the sun menu). Ambient occlusion gives the form back that soft light takes away.
 - **Inside a building, lower the strength.** A sky's light is not stopped by walls and roofs (it is not traced), so a room is as bright as the garden.
 - `renderer.sky` tells what is up: `{ name, intensity, background }`, or `null`.
 

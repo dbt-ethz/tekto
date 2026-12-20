@@ -339,6 +339,25 @@ test("sample skies: setSky(name) lights and backs the scene, Clear has its glow 
   const south = await look([0, 30, 1.5]), north = await look([0, -30, 1.5]);
   expect(warmth(south.horizon)).toBeGreaterThan(warmth(north.horizon) + 25);
 
+  // ── a sky says how much direct sun it leaves: all when clear, a little under cloud, none in white light ──
+  const sun = (sky: string | null) => page.evaluate((sky) => {
+    const r = (window as any).__tekto.owner.renderer;
+    r.setSunPreset("noon");
+    r.setSky(sky);
+    r.render();
+    let light: any = null;
+    r.threeScene.traverse((o: any) => { if (o.isDirectionalLight) light = o; });
+    return { intensity: light.intensity, shadow: light.castShadow };
+  }, sky);
+  const plainSun = await sun(null);
+  expect(plainSun.shadow).toBe(true);
+  expect(await sun("clear")).toEqual(plainSun);
+  const cloud = await sun("overcast");
+  expect(cloud.intensity).toBeLessThan(plainSun.intensity * 0.3);
+  expect(cloud.intensity).toBeGreaterThan(0);
+  expect(await sun("white")).toEqual({ intensity: 0, shadow: false });
+  expect(await sun(null)).toEqual(plainSun);                         // the sky gone: the sun is back
+
   // ── only its light: the plain page stays behind the model ──
   await page.evaluate(() => (window as any).__tekto.owner.renderer.setSky("overcast", { background: false, intensity: 0.5 }));
   expect(await state()).toMatchObject({ sky: { name: "overcast", intensity: 0.5, background: false }, env: true, backdrop: false });

@@ -13,13 +13,18 @@
 /** The sample skies `renderer.setSky(name)` knows. */
 export type SkyName = "overcast" | "clear" | "dusk" | "studio" | "white";
 
-/** The sample skies in the order a menu lists them, with what each is for. */
-export const SKIES: readonly { name: SkyName; label: string; hint: string; followsSun: boolean }[] = [
-  { name: "overcast", label: "Overcast", hint: "An even grey-white sky, brightest overhead: soft light without a direction", followsSun: false },
-  { name: "clear", label: "Clear", hint: "A blue sky that follows the sun: pale at noon, warm at a low sun, dark at night", followsSun: true },
-  { name: "dusk", label: "Dusk", hint: "Deep blue above a band of orange all round the horizon", followsSun: false },
-  { name: "studio", label: "Softbox", hint: "A dark room with a large soft light overhead and two at the sides, as for a model photo", followsSun: false },
-  { name: "white", label: "White", hint: "The same white light from everywhere: a white model without shade", followsSun: false },
+/**
+ * The sample skies in the order a menu lists them, with what each is for. `sun` is how much
+ * of the view's direct sun (and its cast shadows) a sky leaves: all of it under a clear sky,
+ * a little under cloud, none in even white light. `light` is how much of the sky's own light
+ * reaches the model at strength 1: the less sun a sky leaves, the more of the light is its own.
+ */
+export const SKIES: readonly { name: SkyName; label: string; hint: string; followsSun: boolean; sun: number; light: number }[] = [
+  { name: "overcast", label: "Overcast", hint: "An even grey-white sky, brightest overhead: soft light, the sun only a faint shadow", followsSun: false, sun: 0.22, light: 0.72 },
+  { name: "clear", label: "Clear", hint: "A blue sky that follows the sun: pale at noon, warm at a low sun, dark at night", followsSun: true, sun: 1, light: 0.32 },
+  { name: "dusk", label: "Dusk", hint: "Deep blue above a band of orange all round the horizon, the sun almost gone", followsSun: false, sun: 0.3, light: 0.7 },
+  { name: "studio", label: "Softbox", hint: "A photo studio: a grey backdrop, a large soft light overhead, the sun a weak second light", followsSun: false, sun: 0.25, light: 0.62 },
+  { name: "white", label: "White", hint: "The same white light from everywhere: a white model without shade or shadow", followsSun: false, sun: 0, light: 0.85 },
 ];
 
 type V3 = readonly [number, number, number];
@@ -54,14 +59,18 @@ export function skyRadiance(name: SkyName, d: V3, sun: V3 | null = null): RGB {
       return mix([0.035, 0.03, 0.04], sky, smooth(-0.06, 0.0, h));
     }
     case "studio": {
-      // A box of dark walls; overhead a soft rectangular light, at the sides two upright strips.
-      let v = h > 0 ? 0.16 : 0.09;
-      if (h > 0.2) {
+      // A photo studio. What a level camera sees is the backdrop: a pale floor running up into
+      // a grey wall that darkens with height, no edge between them. The lights hang above
+      // where one looks: a large soft panel overhead, and a lower strip along each long side.
+      const wall = 0.34 - 0.24 * smooth(0.0, 0.55, h);
+      let v = h > 0 ? wall : 0.34 + 0.08 * smooth(0, 0.5, -h);
+      if (h > 0.45) {
         const u = Math.abs(d[0] / h), w = Math.abs(d[2] / h);
-        v += 4.2 * (1 - smooth(0.45, 0.7, u)) * (1 - smooth(0.7, 1.0, w));
+        v += 5.0 * (1 - smooth(0.55, 0.95, u)) * (1 - smooth(0.9, 1.5, w));
       }
-      const side = Math.abs(d[0]) > 0.5 ? 1 - smooth(0.16, 0.34, Math.abs(d[2])) : 0;
-      v += 1.5 * side * smooth(-0.15, -0.02, h) * (1 - smooth(0.5, 0.65, h));
+      // the strips: high on the walls to both sides (±X), as long as the room
+      const strip = smooth(0.5, 0.75, Math.abs(d[0])) * smooth(0.42, 0.5, h) * (1 - smooth(0.6, 0.7, h));
+      v += 1.6 * strip;
       return [v, v, v * 1.02];
     }
     case "clear": {

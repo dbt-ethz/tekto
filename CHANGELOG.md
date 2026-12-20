@@ -30,7 +30,8 @@ before 1.0, breaking changes bump the minor version. See
   an IP address, or a name in `server.allowedHosts`), and stop reading a body past 64 MB.
   Programs that are not a browser (an agent, `tools/mcp.mjs`, curl) are unaffected. A dev
   server reached through a proxy that rewrites the `Host` header is refused: let the proxy
-  keep the host, and name it in `server.allowedHosts`.
+  keep the host, and name it in `server.allowedHosts`. On an https dev server (HTTP/2) the
+  host is read from `:authority`.
 - **Fix (security): a log line or a title is shown as text, not run as HTML.** `lab.log(label,
   value)` in `sketch()` and `sketch2d()`, and the `title` of all three harnesses, were written
   into the page as markup, so a string from a shared document or an imported file (an IFC

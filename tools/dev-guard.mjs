@@ -21,7 +21,8 @@ export const MAX_BODY = 64 * 1024 * 1024;
 
 /** Why this request is refused, or null when it may pass. `server` is the Vite dev server. */
 export function refusal(req, server) {
-  const host = String(req.headers.host ?? "");
+  // HTTP/2 (Vite's https server) names the host in `:authority`; there is no Host header
+  const host = String(req.headers.host ?? req.headers[":authority"] ?? "");
   const cfg = server?.config?.server ?? {};
   if (!cfg.https && cfg.allowedHosts !== true && !hostAllowed(hostnameOf(host), cfg)) {
     return `the host "${hostnameOf(host)}" is not this dev server's (name it in server.allowedHosts)`;

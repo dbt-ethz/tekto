@@ -49,6 +49,9 @@ what apps rely on. Deep imports are not allowed.
   and rename every caller in the same PR. No backward-compat aliases: one name
   per concept. Apps pin a version, so they upgrade deliberately and read the
   changelog then — an alias would only postpone that.
+  CI checks the part it can see: if an export or a public member is gone from
+  `llms-full.txt`, the PR's changelog lines must contain "Breaking"
+  (`node tools/check-api.mjs origin/main` runs the same check locally).
 
 Every PR that users would notice adds a line under **Unreleased** in
 `CHANGELOG.md`.

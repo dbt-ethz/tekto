@@ -43,6 +43,12 @@ jobs:
       - name: llms.txt matches the code
         run: node tools/gen-llms.mjs --check
 
+      # Taking a name out of the public API (an export, a public member; a rename too) is a
+      # breaking change: the lines the PR adds to CHANGELOG.md must then say "Breaking".
+      - name: a removed export is marked Breaking in the changelog
+        if: github.event_name == 'pull_request'
+        run: node tools/check-api.mjs "origin/${{ github.base_ref }}"
+
       # dist/ is committed so `github:` installs need no build step. It is rebuilt
       # ONLY in release PRs (branch release/vX.Y.Z); anywhere else, two open PRs
       # would conflict on generated files.

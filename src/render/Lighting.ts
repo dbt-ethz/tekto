@@ -13,12 +13,8 @@ import { SKIES, skyPixels, type SkyName } from "./skies";
 
 /** Under a sample sky the sky itself lights the shade: this much of Studio's hemisphere and ambient light stays. */
 const SKY_FILL = 0.2;
-/**
- * How much of a sample sky's light reaches the model at strength 1. The skies are written as
- * they look (about 1 where the sky is bright); as light that would be as strong as Studio's
- * sun, where a real sky gives a fifth to a third of it.
- */
-const SKY_LIGHT = 0.32;
+/** How dark the shadow on the invisible ground is under the full sun. */
+const GROUND_SHADOW = 0.35;
 /** A sky that follows the sun is drawn again once the sun has moved this far, in radians (1°). */
 const SKY_SUN_STEP = Math.PI / 180;
 
@@ -242,14 +238,29 @@ export class Lighting {
     this.applyPage();
   }
 
-  /** Studio's hemisphere and ambient light for the mode and the sun, less under a sample sky (which lights the shade itself). */
+  /** The sample sky that is up (its share of sun and of its own light), or null. */
+  private _sampleSky() {
+    return this.skyName && this.skyName !== "custom" ? SKIES.find((k) => k.name === this.skyName) ?? null : null;
+  }
+
+  /**
+   * Studio's lights for the mode and the sun, under a sample sky: the sky lights the shade
+   * itself, so little of the hemisphere and ambient light stays, and it says how much of the
+   * direct sun and its shadows it leaves (all under a clear sky, none in even white light).
+   */
   private _applySkyFill(): void {
     if (this.currentLighting !== "studio") return;
     const balance = studioLights(this.core.config.studioLighting);
     const d = this.daylightOn ? daylight(this.sunAltitude()) : null;
-    const k = this.skyName && this.skyName !== "custom" ? SKY_FILL : 1;
+    const sky = this._sampleSky();
+    const k = sky ? SKY_FILL : 1, sun = sky ? sky.sun : 1;
     this.ambientLight.intensity = (d ? d.ambient : balance.ambient) * k;
     this.hemiLight.intensity = (d ? d.skyIntensity : balance.sky) * k;
+    this.dirLight.intensity = (d ? d.sunIntensity : balance.sun) * sun;
+    // no sun, no shadow: without this a light of strength 0 would still not cast one, but the
+    // invisible ground shows wherever the light is hidden, however weak it is
+    this.dirLight.castShadow = sun > 0;
+    if (this.shadowGround) (this.shadowGround.material as THREE.ShadowMaterial).opacity = GROUND_SHADOW * Math.min(1, sun * 2);
   }
 
   /**
@@ -337,7 +348,7 @@ export class Lighting {
     // ── Shadow-catching ground (invisible except for shadows) ─────
     if (studio && !this.shadowGround) {
       const geo = new THREE.PlaneGeometry(400, 400);
-      const mat = new THREE.ShadowMaterial({ opacity: 0.35 });
+      const mat = new THREE.ShadowMaterial({ opacity: GROUND_SHADOW * Math.min(1, (this._sampleSky()?.sun ?? 1) * 2) });
       this.shadowGround = new THREE.Mesh(geo, mat);
       this.shadowGround.receiveShadow = true;
       // For Y-up scenes the plane needs to lie on XZ (rotate −90° around X).
@@ -437,7 +448,7 @@ export class Lighting {
     }
     this.skyName = typeof source === "string" ? source : texture ? "custom" : null;
     this.skyIntensity = texture ? intensity : 1;
-    s.environmentIntensity = texture ? intensity * (typeof source === "string" ? SKY_LIGHT : 1) : 1;
+    s.environmentIntensity = texture ? intensity * (typeof source === "string" ? SKIES.find((k) => k.name === source)!.light : 1) : 1;
     s.backgroundIntensity = texture ? intensity : 1;
     this.envBackground = !!texture && (opts.background ?? true);
     this.setEnvironmentSource(texture);

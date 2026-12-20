@@ -10,7 +10,8 @@ before 1.0, breaking changes bump the minor version. See
   puts up a sky made in code, with no image file: `overcast` (the CIE overcast sky, soft light
   without a direction), `clear` (blue, with the sun's glow where the view's sun stands: pale at
   noon, orange at a low sun, dark at night), `dusk`, `studio` (a softbox) and `white`. They are
-  abstract and high dynamic range. `{ intensity, background }` set how strong a sky is and whether
+  abstract and high dynamic range. A sky also says how much of the direct sun it leaves: all of
+  it when clear, a faint shadow under cloud or a softbox, none in white light. `{ intensity, background }` set how strong a sky is and whether
   it shows behind the model; `SKIES` lists them and `renderer.sky` tells what is up. **Every 3D
   view's header has a new Sky button** (the dome, beside the sun): a tile per sky, a strength
   slider and "Behind the model"; picking one switches to Studio, whose materials a sky lights.

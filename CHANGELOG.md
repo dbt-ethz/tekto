@@ -6,6 +6,11 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Development: the test tools are current, and `npm run test:coverage` works.** vitest 2 → 5,
+  and `vite`, which the playground and the browser tests always ran on, is now named as a dev
+  dependency (8). `npm audit` goes from 8 findings (3 critical) to 3: the ones left are in the
+  Vite 5 that VitePress brings to build the docs. Working on tekto needs Node 22.12 or newer;
+  nothing changes for an app that uses tekto.
 - **Fix: the `three` peer range starts at 0.163, where tekto works, and CI runs it.** The range
   said `>=0.159.0`, but tekto does not load on 0.159 (`GTAOPass`, which ambient occlusion
   imports, arrived in 0.160), and on 0.160–0.162 `setSky` cannot stand a panorama upright in a

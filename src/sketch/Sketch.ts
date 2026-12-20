@@ -44,7 +44,7 @@ import { VIEWER_HEADER_H } from "../render/ShadingBar";
 import { LayerPanel, LayerMap, LayerNode, LayerState, layerDefaults, computeEffectiveLock, activateLayer, keepActiveOn } from "../gui/LayerPanel";
 import { ParamStore } from "../gui/Params";
 import { ControlPanel, ControlItem, PanelButton, CustomRow, ExtraTab } from "../gui/ControlPanel";
-import { getTheme, Theme, VIEW_BG_DARK } from "../gui/theme";
+import { escapeHtml, getTheme, Theme, VIEW_BG_DARK } from "../gui/theme";
 import { ThreeRenderer } from "../render/ThreeRenderer";
 import { buildSketchLayout, fileCommands } from "./sketchLayout";
 import { menuBar, menuSlot } from "../gui/MenuBar";
@@ -1241,7 +1241,7 @@ export class SketchInstance {
     // Update the viewport overlay
     if (this.logs.length > 0) {
       this.logEl.innerHTML = this.logs
-        .map(l => `<span style="color:#5a5e7a">${l.label}</span>${l.value ? ` <span style="color:#fff">${l.value}</span>` : ""}`)
+        .map(l => `<span style="color:#5a5e7a">${escapeHtml(l.label)}</span>${l.value ? ` <span style="color:#fff">${escapeHtml(l.value)}</span>` : ""}`)
         .join("<br>");
       this.logEl.style.display = "block";
     } else {
@@ -1257,7 +1257,7 @@ export class SketchInstance {
     // Update the panel log section in-place: the Info tab container when
     // tabs are active, the footer section otherwise.
     const logHtml = this.logs
-      .map(l => `<div style="font-size:10px;line-height:1.7;"><span style="color:${this.theme.textDim}">${l.label}</span>${l.value ? ` <span style="color:${this.theme.accent}">${l.value}</span>` : ""}</div>`)
+      .map(l => `<div style="font-size:10px;line-height:1.7;"><span style="color:${this.theme.textDim}">${escapeHtml(l.label)}</span>${l.value ? ` <span style="color:${this.theme.accent}">${escapeHtml(l.value)}</span>` : ""}</div>`)
       .join("");
     if (this._hasTabs) {
       if (this._panelFooterLogEl) this._panelFooterLogEl.style.display = "none";

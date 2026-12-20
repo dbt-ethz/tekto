@@ -12,6 +12,20 @@ before 1.0, breaking changes bump the minor version. See
   Z-up app (`backgroundRotation` arrived in 0.163). From 0.163 every browser test passes, and
   CI now runs them a second time on the oldest three.js the range allows. No known app is
   below 0.169.
+- **Fix (security): the dev server's tekto endpoints take calls only from its own pages.** The
+  routes of `tekto/markup-vite` and `tekto/collab-vite` (`/__tekto/markup`, `/__tekto/agent`,
+  `/__tekto/collab`) answered any request, so any web page open in the same browser could edit
+  the model a person had open or write records to `.tekto/`. They now refuse (403) a request
+  from another origin and a host name that is not the dev server's (Vite's own rule: localhost,
+  an IP address, or a name in `server.allowedHosts`), and stop reading a body past 64 MB.
+  Programs that are not a browser (an agent, `tools/mcp.mjs`, curl) are unaffected. A dev
+  server reached through a proxy that rewrites the `Host` header is refused: let the proxy
+  keep the host, and name it in `server.allowedHosts`.
+- **Fix (security): a log line or a title is shown as text, not run as HTML.** `lab.log(label,
+  value)` in `sketch()` and `sketch2d()`, and the `title` of all three harnesses, were written
+  into the page as markup, so a string from a shared document or an imported file (an IFC
+  element's name) that contained a tag was executed. They are escaped now; a log that relied
+  on HTML (`"12 m<sup>2</sup>"`) shows its tags: write the character (`"12 m²"`).
 
 ## 0.11.1 — 2026-11-23
 

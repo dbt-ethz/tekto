@@ -4,7 +4,7 @@
  * can be tested without a GPU. `ThreeRenderer` draws by them.
  */
 import * as THREE from "three";
-import type { SectionRequest, Projection, StandardView } from "../scene/Scene";
+import type { SectionRequest, StandardView } from "../scene/Scene";
 
 /**
  * How the content is drawn. Not decoration: each answers a different question.

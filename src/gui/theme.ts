@@ -107,3 +107,8 @@ export type UiStyle = "studio" | "paper";
 export function getTheme(mode: "dark" | "light" | "paper" = "dark"): Theme {
   return mode === "paper" ? PAPER : mode === "light" ? LIGHT : DARK;
 }
+
+/** A string as HTML text, for the places that build markup with `innerHTML` (a log line, a title). */
+export function escapeHtml(s: unknown): string {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}

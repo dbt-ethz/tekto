@@ -88,6 +88,7 @@ describe("Delaunay debug", () => {
       }
     }
     console.log(`Total circumcircle violations: ${violations}`);
+    expect(violations).toBe(0);
 
     // Check boundary
     const extFace = g.faces.find(f => f.signedArea() < 0)!;

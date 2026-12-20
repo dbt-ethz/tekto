@@ -234,6 +234,12 @@ export type { DocSchema, DocChange, DocChangeSource, DocEditOptions, DocOptions,
 // steps read off the values — what the steps panel draws and an agent reads.
 export { StepTrace, describeValue } from "./core/steps/StepTrace";
 export type { StepRecord, StepInput, StepEdge, StepAnalysis, StepTraceJSON } from "./core/steps/StepTrace";
+// A person as joints and as a body: a gait from speed and stride with the feet planted, and a
+// scale figure as one mesh. (The renderer's `Figure`, in "tekto", animates one in a view.)
+export { figureBody, figurePose, figureStride } from "./core/figure/FigurePose";
+export type { FigureBody, FigureMotion, FigureJoints } from "./core/figure/FigurePose";
+export { figureParts, figureMesh } from "./core/figure/FigureMesh";
+export type { FigurePart, FigureMeshOptions } from "./core/figure/FigureMesh";
 // Records checked against a JSON Schema: one schema validates, defines an agent's tool input, documents.
 // Proposals: a change that waits in the document for a person to accept or reject it.
 export { PROPOSALS, propose, listProposals, acceptProposal, rejectProposal, patchedCollections, patchChanges } from "./collab/proposals";

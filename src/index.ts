@@ -50,6 +50,9 @@ export type { ShadingBarCorner, ShadingBarPlacement, ViewerTools } from "./rende
 export type { SunPreset } from "./render/viewRules";
 export { SUN_PLACES, sunFor } from "./render/sunSite";
 export type { SunSite, SunPlace } from "./render/sunSite";
+// A person who walks in a view (three.js); `figureMesh` in tekto/core is the still one.
+export { Figure } from "./render/Figure";
+export type { FigureOptions } from "./render/Figure";
 export { SVGRenderer } from "./render/SVGRenderer";
 export { SheetCanvas, drawSheet, fitSheet } from "./render/SheetCanvas";
 export type { SheetCanvasOptions, SheetTransform, DrawSheetOptions } from "./render/SheetCanvas";

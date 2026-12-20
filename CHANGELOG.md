@@ -6,6 +6,12 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Fix: the `three` peer range starts at 0.163, where tekto works, and CI runs it.** The range
+  said `>=0.159.0`, but tekto does not load on 0.159 (`GTAOPass`, which ambient occlusion
+  imports, arrived in 0.160), and on 0.160–0.162 `setSky` cannot stand a panorama upright in a
+  Z-up app (`backgroundRotation` arrived in 0.163). From 0.163 every browser test passes, and
+  CI now runs them a second time on the oldest three.js the range allows. No known app is
+  below 0.169.
 - **Fix (security): the dev server's tekto endpoints take calls only from its own pages.** The
   routes of `tekto/markup-vite` and `tekto/collab-vite` (`/__tekto/markup`, `/__tekto/agent`,
   `/__tekto/collab`) answered any request, so any web page open in the same browser could edit

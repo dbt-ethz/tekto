@@ -17,6 +17,9 @@ node_modules/.vite/
 test-results/
 playwright-report/
 
+# npm run test:coverage
+coverage/
+
 # Docs site (VitePress): cache and build output
 docs/.vitepress/cache/
 docs/.vitepress/dist/

@@ -785,10 +785,11 @@ One name per concept: `Mesh`, `MeshFactory`, `Plane`. If you meet an older name 
 ## Development
 
 ```bash
-npm install        # install dependencies
+npm install        # install dependencies (Node 22.12 or newer)
 npm run build      # build CJS + ESM + types (tsup)
 npm run dev        # watch mode
 npm test           # run vitest (unit tests in tests/*.test.ts)
+npm run test:coverage  # the same, with a coverage table (coverage/)
 npm run lint       # tsc --noEmit -p tsconfig.lint.json
                    # covers src/, playground/, tests/ — catches type
                    # errors in demos before they reach the browser

@@ -42,15 +42,19 @@ describe("StepTrace", () => {
   it("finds the slowest steps and chain, and outputs nobody used", () => {
     const t = new StepTrace();
     const a = t.step("site", {}, () => { busy(4); return [new Vec2(0, 0)]; });
-    const b = t.step("cells", { a }, ({ a }) => { busy(12); return a.map((p) => ({ p })); });
-    t.step("unusedGrid", {}, () => { busy(1); return MeshFactory.box(1, 1, 1); });
-    const c = t.step("mass", { b }, ({ b }) => { busy(2); return b.length; });
+    const b = t.step("cells", { a }, ({ a }) => a.map((p) => ({ p })));
+    t.step("unusedGrid", {}, () => MeshFactory.box(1, 1, 1));
+    const c = t.step("mass", { b }, ({ b }) => b.length);
     t.step("report", { c }, ({ c }) => `n=${c}`);
+    expect(t.steps[0].ms).toBeGreaterThanOrEqual(4);     // the time is measured
+    // The analysis is read from set times: measured ones depend on what else the machine is doing.
+    const ms = [4, 12, 1, 2, 0];
+    t.steps.forEach((s, i) => { s.ms = ms[i]; });
     const r = t.analyse();
-    expect(r.slowest[0].id).toBe("cells");
-    expect(r.slowestChain.ids).toEqual(["site", "cells", "mass"]);
+    expect(r.slowest.map((s) => s.id)).toEqual(["cells", "site", "mass"]);
+    expect(r.slowestChain).toEqual({ ids: ["site", "cells", "mass"], ms: 18 });
     expect(r.unused).toEqual(["unusedGrid"]);            // a Mesh nobody took; numbers can't be followed
-    expect(r.totalMs).toBeGreaterThan(18);
+    expect(r.totalMs).toBe(19);
     expect(JSON.parse(JSON.stringify(t.toJSON())).steps).toHaveLength(5);
   });
 });

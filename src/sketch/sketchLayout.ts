@@ -6,7 +6,7 @@
  * gives it its `panelFrame`: resize, fold, automatic width) and the viewport with its log
  * overlay. The sketch mounts its ControlPanel and renderer into it.
  */
-import type { Theme } from "../gui/theme";
+import { escapeHtml, type Theme } from "../gui/theme";
 import { download } from "../io/download";
 import type { SketchConfig, ExportRegistration, ImportRegistration } from "./SketchTypes";
 import type { Command } from "../gui/Commands";
@@ -58,7 +58,7 @@ export function buildSketchLayout(container: HTMLElement, config: SketchConfig, 
     `;
     header.innerHTML = `
       <span style="font-weight:600;font-size:14px;color:${t.accent}">
-        &#x2B21; ${config.title ?? "Tekto Sketch"}
+        &#x2B21; ${escapeHtml(config.title ?? "Tekto Sketch")}
       </span>
       <span style="font-size:9px;padding:2px 6px;border-radius:3px;
         background:${t.hoverBg};color:${t.accent}">LIVE</span>

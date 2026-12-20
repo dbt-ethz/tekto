@@ -6,6 +6,12 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Fix (security): a log line or a title is shown as text, not run as HTML.** `lab.log(label,
+  value)` in `sketch()` and `sketch2d()`, and the `title` of all three harnesses, were written
+  into the page as markup, so a string from a shared document or an imported file (an IFC
+  element's name) that contained a tag was executed. They are escaped now; a log that relied
+  on HTML (`"12 m<sup>2</sup>"`) shows its tags: write the character (`"12 m²"`).
+
 ## 0.11.1 — 2026-11-23
 
 Colour scales for analysis values, and what the lecture apps' upgrade to 0.11.0 asked for: the

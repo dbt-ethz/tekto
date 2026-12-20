@@ -90,13 +90,13 @@ describe("Algo — 3D mesh analysis", () => {
 
   it("laplacianSmooth modifies positions", () => {
     const m = MeshFactory.sphere(1, 8, 6);
-    const posBefore = m.node(0)!.position.clone();
+    const before = [...m.nodes()].map((n) => n.position.clone());
     Algo.laplacianSmooth(m, 3, 0.5);
-    const posAfter = m.node(0)!.position;
-    // At least some vertex should have moved
-    const totalMoved = [...m.nodes()].reduce((sum, n) => {
-      return sum + n.position.distTo(new Vec3(0, 0, 0));
-    }, 0);
-    expect(totalMoved).toBeGreaterThan(0);
+    // Smoothing pulls a sphere's nodes inwards: they move, and none moves outwards.
+    const after = [...m.nodes()].map((n) => n.position);
+    const totalMoved = after.reduce((sum, p, i) => sum + p.distTo(before[i]), 0);
+    expect(totalMoved).toBeGreaterThan(0.1);
+    const origin = new Vec3(0, 0, 0);
+    for (let i = 0; i < after.length; i++) expect(after[i].distTo(origin)).toBeLessThanOrEqual(before[i].distTo(origin) + 1e-9);
   });
 });

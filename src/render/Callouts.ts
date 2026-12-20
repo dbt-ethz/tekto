@@ -17,8 +17,6 @@
  * The layout is a pure function of screen positions (`layoutLabels`), so the
  * rule that two labels never overlap is checked without a browser.
  */
-import * as THREE from "three";
-
 const SVG = "http://www.w3.org/2000/svg";
 
 /** What the host wants said about one thing in the scene. */

@@ -41,7 +41,7 @@ import { Scene } from "../scene/Scene";
 import { ThreeRenderer, ThreeRendererConfig } from "../render/ThreeRenderer";
 import { ParamStore, ParamSchema } from "../gui/Params";
 import { ControlPanel, ControlItem } from "../gui/ControlPanel";
-import { escapeHtml, getTheme, Theme, VIEW_BG_DARK } from "../gui/theme";
+import { escapeHtml, getTheme, VIEW_BG_DARK } from "../gui/theme";
 import { installAgentBridge, plainBundle, sceneSummary, describeSceneObject, addOverlay, snapshotWithOverlays, callSite } from "./AgentBridge";
 import { StepTrace } from "../core/steps/StepTrace";
 import { StepsPanel, type StepMark } from "./StepsPanel";

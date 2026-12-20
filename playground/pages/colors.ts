@@ -11,7 +11,6 @@ export default function (container: HTMLElement): SketchInstance {
 
     // Row 1 (Z=3): Fill colors
     const colors = ["#ff0000", "#00ff00", "#0000ff", "#ffff00", "#ff00ff"];
-    const labels = ["Red", "Green", "Blue", "Yellow", "Magenta"];
     for (let i = 0; i < colors.length; i++) {
       lab.box(1, 1, 1).color(colors[i]).translate(startX + i * spacing, 0.5, 3);
     }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Vec2 } from "../src/core/math/vectors";
 import {
-  PlanarGraph, PGVertex, PGHalfEdge, PGFace,
+  PlanarGraph, PGHalfEdge,
   PlanarGraphRepair, PlanarGraphCleanup, Delaunay2D,
 } from "../src/core/geometry/planarGraph";
 

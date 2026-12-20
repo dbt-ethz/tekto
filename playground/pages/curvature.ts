@@ -12,7 +12,6 @@
 import {
   sketch, SketchInstance,
   MeshFactory, MeshAnalysis, MeshCleanup, Curvature,
-  Vec3,
 } from "../../src";
 import type { Mesh } from "../../src";
 

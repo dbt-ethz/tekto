@@ -6,6 +6,9 @@
  *
  * An agent may edit that file: the plugin notices and sends the changed records to the browsers.
  *
+ * Only the pages this dev server serves, and programs that are not a browser (an agent, the
+ * MCP server), may call it: see dev-guard.mjs.
+ *
  * Endpoints (under /__tekto/collab):
  *   GET  /records?doc=…              all records
  *   POST /put        {doc,key,value,by}    store one (the server stamps `at`), sent to all
@@ -20,6 +23,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { refuse, readBody } from "./dev-guard.mjs";
 
 export default function tektoCollab(opts = {}) {
   const dir = path.resolve(opts.dir ?? ".tekto/collab");
@@ -73,12 +77,6 @@ export default function tektoCollab(opts = {}) {
     for (const [session, res] of d.clients) if (session !== except) res.write(msg);
   };
   const sendPresence = (d) => send(d, "presence", [...d.presence.values()]);
-  const readBody = (req) => new Promise((resolve, reject) => {
-    let body = "";
-    req.setEncoding("utf8");
-    req.on("data", (c) => { body += c; });
-    req.on("end", () => { try { resolve(JSON.parse(body || "{}")); } catch (e) { reject(e); } });
-  });
   const json = (res, data) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(data)); };
 
   return {
@@ -88,6 +86,7 @@ export default function tektoCollab(opts = {}) {
       // the records file is data, not source: no reload when it changes
       server.watcher.unwatch(path.join(dir, "**"));
       server.middlewares.use("/__tekto/collab", async (req, res) => {
+        if (refuse(req, res, server)) return;
         const url = new URL(req.url ?? "/", "http://x");
         try {
           if (req.method === "GET" && url.pathname === "/records") {
@@ -109,16 +108,18 @@ export default function tektoCollab(opts = {}) {
             return;
           }
           if (req.method !== "POST") { res.statusCode = 405; return res.end(); }
-          const body = await readBody(req);
-          const d = docOf(body.doc ?? "default");
+          const body = JSON.parse((await readBody(req)) || "{}");
+          const name = String(body.doc ?? "default");
+          const d = docOf(name);
           if (url.pathname === "/put") {
             const rec = { key: String(body.key), value: body.value ?? null, by: String(body.by ?? "guest"), at: now() };
             d.records.set(rec.key, rec);
-            writeFile(d, body.doc ?? "default");
+            writeFile(d, name);
             send(d, "record", rec);
             return json(res, rec);
           }
           if (url.pathname === "/presence") {
+            if (typeof body.presence?.session !== "string") { res.statusCode = 400; return res.end("presence needs a session"); }
             d.presence.set(body.presence.session, body.presence);
             sendPresence(d);
             return json(res, { ok: true });
@@ -129,7 +130,7 @@ export default function tektoCollab(opts = {}) {
           }
           res.statusCode = 404; res.end();
         } catch (e) {
-          res.statusCode = 500;
+          res.statusCode = e?.statusCode ?? 500;
           res.end(String(e?.stack ?? e));
         }
       });

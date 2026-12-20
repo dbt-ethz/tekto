@@ -50,7 +50,7 @@ export class StepsPanel {
   private marks: StepMark[] = [];
   private open = false;
 
-  constructor(private host: HTMLElement, private opts: StepsPanelOptions) {
+  constructor(host: HTMLElement, private opts: StepsPanelOptions) {
     const t = opts.theme;
     this.pill.type = "button";
     this.pill.dataset.tektoSteps = "pill";

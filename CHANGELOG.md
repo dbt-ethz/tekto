@@ -6,6 +6,11 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Fix: a step's code line is right in a checkout of any folder name.** The steps panel, and the
+  source line a mark or the scene summary gives for an object, found the line by skipping stack
+  frames from a folder called `tekto`. In a clone or fork under another name they pointed into the library
+  (`AgentBridge.ts:555`), and an app of its own in a folder `tekto/src` got no line at all.
+  tekto's files are now told by where the library itself was loaded from.
 - **Fix: the `three` peer range starts at 0.163, where tekto works, and CI runs it.** The range
   said `>=0.159.0`, but tekto does not load on 0.159 (`GTAOPass`, which ambient occlusion
   imports, arrived in 0.160), and on 0.160–0.162 `setSky` cannot stand a panorama upright in a

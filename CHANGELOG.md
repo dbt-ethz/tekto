@@ -6,6 +6,11 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Fix: a step's code line is right in a checkout of any folder name.** The steps panel, and the
+  source line a mark or the scene summary gives for an object, found the line by skipping stack
+  frames from a folder called `tekto`. In a clone or fork under another name they pointed into the library
+  (`AgentBridge.ts:555`), and an app of its own in a folder `tekto/src` got no line at all.
+  tekto's files are now told by where the library itself was loaded from.
 - **Development: the test tools are current, and `npm run test:coverage` works.** vitest 2 → 5,
   and `vite`, which the playground and the browser tests always ran on, is now named as a dev
   dependency (8). `npm audit` goes from 8 findings (3 critical) to 3: the ones left are in the

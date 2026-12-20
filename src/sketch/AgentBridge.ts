@@ -556,12 +556,24 @@ export function callSite(): string | undefined {
   (Error as any).stackTraceLimit = 40;
   const stack = new Error().stack ?? "";
   (Error as any).stackTraceLimit = limit;
+  // tekto's own files are told by where THIS function was loaded from (the first frame), not by
+  // a folder called "tekto": a checkout or a fork may have any name, and so may an app.
+  let own: string | undefined;
   for (const line of stack.split("\n").slice(1)) {
     const m = line.match(/(https?:\/\/[^\s)]+):(\d+):(\d+)/) ?? line.match(/@(\S+):(\d+):(\d+)$/);
     if (!m) continue;
     const url = m[1];
-    if (/\/tekto\/(src|dist)\/|node_modules|\/@vite\/|\/@fs\/.*\/tekto\/src\//.test(url)) continue;
+    if (own === undefined) { own = libraryRoot(url); continue; }
+    if (url.startsWith(own) || /node_modules|\/@vite\//.test(url)) continue;
     return `${url}:${m[2]}:${m[3]}`;
   }
   return undefined;
+}
+
+/** The folder tekto's code is served from, given the URL of one of its files: `…/src/` for the
+ *  sources (this file is `src/sketch/AgentBridge.ts`), else the folder of the built file. */
+export function libraryRoot(url: string): string {
+  const path = url.replace(/[?#].*$/, "");
+  const src = path.match(/^(.*\/)sketch\/AgentBridge\.[a-z]+$/);
+  return src ? src[1] : path.slice(0, path.lastIndexOf("/") + 1);
 }

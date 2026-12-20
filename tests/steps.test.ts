@@ -6,6 +6,7 @@ import { describe, it, expect } from "vitest";
 import { StepTrace, describeValue } from "../src/core/steps/StepTrace";
 import { Vec2 } from "../src/core/math/vectors";
 import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
+import { libraryRoot } from "../src/sketch/AgentBridge";
 
 const busy = (ms: number) => { const t = performance.now(); while (performance.now() - t < ms) { /* wait */ } };
 
@@ -68,5 +69,16 @@ describe("describeValue", () => {
     expect(describeValue(new Vec2(1.5, 2))).toBe("Vec2(1.5, 2)");
     expect(describeValue({ cells: [], sites: [], a: 1, b: 2, c: 3, d: 4 })).toBe("{ cells, sites, a, b, c, … }");
     expect(describeValue("x".repeat(60))).toHaveLength(40);
+  });
+});
+
+describe("a step's code line", () => {
+  it("tells tekto's files by where tekto was loaded from, whatever the folder is called", () => {
+    // the sources, served by a dev server: everything under src/ is tekto's
+    expect(libraryRoot("http://localhost:5199/@fs/Users/x/my-fork/src/sketch/AgentBridge.ts?t=17")).toBe("http://localhost:5199/@fs/Users/x/my-fork/src/");
+    // a build: the entry and its chunks sit in one folder
+    expect(libraryRoot("http://localhost:5173/@fs/Users/x/lib/dist/chunk-AB12.mjs")).toBe("http://localhost:5173/@fs/Users/x/lib/dist/");
+    // an app's own file in a folder called tekto/src is not tekto's
+    expect("http://localhost:5173/tekto/src/main.ts".startsWith(libraryRoot("http://localhost:5173/node_modules/.vite/deps/tekto.js?v=1"))).toBe(false);
   });
 });

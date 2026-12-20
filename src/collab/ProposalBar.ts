@@ -12,7 +12,7 @@
 import { getTheme, type Theme } from "../gui/theme";
 import type { Doc } from "./Doc";
 import type { RecordSchema } from "./recordSchema";
-import { acceptProposal, listProposals, rejectProposal, type ProposalInfo } from "./proposals";
+import { acceptProposal, listProposals, rejectProposal } from "./proposals";
 
 /** Options for `new ProposalBar(doc, host, …)`: the schema a patch is checked against, who decides, and what a click on a record does. */
 export interface ProposalBarOptions {

@@ -559,7 +559,6 @@ export function buildMushroomColumn(params: ColumnParams = {}): ColumnGeometry {
 
 const SQ = Math.SQRT1_2;
 const RING_KNOTS    = [0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4];
-const RING_WEIGHTS  = [1, SQ, 1, SQ, 1, SQ, 1, SQ, 1];
 
 /**
  * 9-control-point rational quadratic NURBS ellipse / circle in the XZ plane.

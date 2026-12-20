@@ -5,6 +5,7 @@
     "declarationDir": null,
     "outDir": null,
     "noEmit": true,
+    "noUnusedLocals": true,
     "rootDir": "."
   },
   "include": ["src", "playground", "tests"],

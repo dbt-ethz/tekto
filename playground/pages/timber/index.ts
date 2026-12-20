@@ -393,13 +393,6 @@ export default function (container: HTMLElement): SketchInstance {
       ? buildAndRender("Ceiling", numStoreys * storeyHeight)
       : null;
     const floor = foundation;
-    const floorSlab   = floor?.slab   ?? null;
-    const ceilingSlab = ceiling?.slab ?? null;
-    const allSlabs    = [
-      floorSlab,
-      ...upperStoreys.map(u => u.slab?.slab ?? null),
-      ceilingSlab,
-    ].filter((s): s is Slab => s !== null);
 
     // ── Export IFC — top-bar menu (Export ▾ → IFC) ────────────────────
     // Registered here (after the slabs/upperStoreys are defined) so the

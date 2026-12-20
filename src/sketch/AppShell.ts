@@ -41,7 +41,7 @@ import { Scene } from "../scene/Scene";
 import { ThreeRenderer, ThreeRendererConfig } from "../render/ThreeRenderer";
 import { ParamStore, ParamSchema } from "../gui/Params";
 import { ControlPanel, ControlItem } from "../gui/ControlPanel";
-import { getTheme, VIEW_BG_DARK } from "../gui/theme";
+import { escapeHtml, getTheme, VIEW_BG_DARK } from "../gui/theme";
 import { installAgentBridge, plainBundle, sceneSummary, describeSceneObject, addOverlay, snapshotWithOverlays, callSite } from "./AgentBridge";
 import { StepTrace } from "../core/steps/StepTrace";
 import { StepsPanel, type StepMark } from "./StepsPanel";
@@ -210,7 +210,7 @@ export function appShell<S extends ParamSchema>(config: AppShellConfig<S>): AppS
   `;
   header.innerHTML = `
     <span style="font-weight:600;font-size:14px;color:${t.accent}">
-      &#x2B21; ${config.title ?? "Tekto App"}
+      &#x2B21; ${escapeHtml(config.title ?? "Tekto App")}
     </span>
     <span style="font-size:9px;padding:2px 6px;border-radius:3px;
       background:${t.hoverBg};color:${t.accent}">LIVE</span>

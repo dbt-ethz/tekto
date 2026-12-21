@@ -1,5 +1,6 @@
 /**
- * A figure's body: the solids that stand for its bones, and the whole as one `Mesh`.
+ * A figure's body: the solids that stand for its bones, as a lay figure's (a Gliederpuppe), and
+ * the whole as one `Mesh`.
  *
  * `figureParts` says which simple solid sits where for a set of joints (a sphere at a joint, a
  * tapered round between two, flattened ones for chest, pelvis, head and feet); `figureMesh`
@@ -31,15 +32,21 @@ const mul = (a: P3, s: number): P3 => [a[0] * s, a[1] * s, a[2] * s];
 const len = (a: P3) => Math.hypot(a[0], a[1], a[2]);
 const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const mix = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const dot = (a: P3, b: P3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a: P3): P3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 // Radii of the round parts for a 1.75 m body, metres: [at the first joint, at the second].
-const LIMB = { thigh: [0.078, 0.054], shin: [0.052, 0.035], upperArm: [0.046, 0.037], forearm: [0.036, 0.027], neck: [0.05, 0.045] } as const;
-const JOINT = { hip: 0.08, knee: 0.054, ankle: 0.037, shoulder: 0.054, elbow: 0.038, hand: 0.034 } as const;
-// The trunk's sizes for a 1.75 m body: the chest's depth and its waist (a share of the shoulders'
-// width), the pelvis's half-depth, half-width and half-height, the shoulders' half-height.
+const LIMB = { thigh: [0.078, 0.054], shin: [0.052, 0.035], upperArm: [0.046, 0.037], forearm: [0.036, 0.029], neck: [0.05, 0.045] } as const;
+const JOINT = { hip: 0.08, knee: 0.054, ankle: 0.037, shoulder: 0.062, elbow: 0.038, wrist: 0.03 } as const;
+// The hand, a flat mitten: how far back from the knuckles its wrist is, and its half-length, half-width and half-thickness.
+const HAND = { back: 0.07, long: 0.085, wide: 0.045, thin: 0.02 } as const;
+// The trunk for a 1.75 m body, as a lay figure's (a Gliederpuppe): a ribcage `ribs` long below the
+// shoulders, `deep` half-deep, narrowing to `waist` of its width, rounded above by the shoulders
+// (`top` half-high) and below (`cap` half-high); a narrow waist joint (`belly`: half-depth,
+// half-width); the pelvis (half-depth, half-width, half-height).
 const TRUNK = {
-  male: { deep: 0.108, waist: 0.74, pelvis: [0.1, 0.15, 0.105], shoulders: 0.062 },
-  female: { deep: 0.1, waist: 0.62, pelvis: [0.108, 0.178, 0.118], shoulders: 0.055 },
+  male: { ribs: 0.26, deep: 0.105, waist: 0.76, top: 0.075, cap: 0.06, belly: [0.068, 0.085], pelvis: [0.1, 0.15, 0.105] },
+  female: { ribs: 0.25, deep: 0.098, waist: 0.68, top: 0.07, cap: 0.055, belly: [0.064, 0.074], pelvis: [0.108, 0.178, 0.118] },
 } as const;
 
 /** Any two unit directions square to `n` and to each other. */
@@ -52,12 +59,15 @@ function square(n: P3): [P3, P3] {
 
 /**
  * The solids of a figure for these joints, always the same ones in the same order (so a view can
- * make them once and only move them): thighs, shins, arms and their joints, feet, neck,
- * chest, pelvis, shoulders, head; 27 for a man. A woman has four more, last: her bust (two
- * rounds) and her hair, over the back of her head and falling to her shoulders.
+ * make them once and only move them), shaped as a lay figure's (a Gliederpuppe): limbs between
+ * ball joints, flat mitten hands, a ribcage wide at the shoulders and rounded below, a narrow
+ * waist, a pelvis, an egg of a head on a neck; 31 for a man. A woman has four more, last: her
+ * bust (two rounds) and her hair, over the back of her head and falling to her shoulders.
  */
 export function figureParts(joints: FigureJoints, body: FigureBody = figureBody()): FigurePart[] {
   const k = body.height / 1.75, j = joints;
+  const p = j.pelvisAxes, c = j.chestAxes, h = j.headAxes;
+  const female = body.sex === "female", T = female ? TRUNK.female : TRUNK.male;
   const out: FigurePart[] = [];
   const bone = (name: string, a: P3, b: P3, r: readonly [number, number]) => {
     const d = sub(b, a), length = len(d) || 1e-6, n = mul(d, 1 / length);
@@ -65,45 +75,52 @@ export function figureParts(joints: FigureJoints, body: FigureBody = figureBody(
     out.push({ name, solid: "frustum", ratio: r[1] / r[0], x: mul(w, r[0] * k), y: mul(n, length), z: mul(u, r[0] * k), at: mix(a, b, 0.5) });
   };
   const ball = (name: string, at: P3, r: number) => out.push({ name, solid: "sphere", ratio: 1, x: [r * k, 0, 0], y: [0, r * k, 0], z: [0, 0, r * k], at });
+  const round = (name: string, at: P3, x: P3, y: P3, z: P3) => out.push({ name, solid: "sphere", ratio: 1, x, y, z, at });
 
   (["L", "R"] as const).forEach((s, i) => {
     bone(`thigh${s}`, j.hip[i], j.knee[i], LIMB.thigh);
     bone(`shin${s}`, j.knee[i], j.ankle[i], LIMB.shin);
     bone(`upperArm${s}`, j.shoulder[i], j.elbow[i], LIMB.upperArm);
-    bone(`forearm${s}`, j.elbow[i], j.wrist[i], LIMB.forearm);
+    // the forearm ends at the wrist, short of the knuckles; the hand reaches past them
+    const f = unit(sub(j.wrist[i], j.elbow[i])), wrist = add(j.wrist[i], mul(f, -HAND.back * k));
+    bone(`forearm${s}`, j.elbow[i], wrist, LIMB.forearm);
     ball(`hip${s}`, j.hip[i], JOINT.hip); ball(`knee${s}`, j.knee[i], JOINT.knee); ball(`ankle${s}`, j.ankle[i], JOINT.ankle);
-    ball(`shoulder${s}`, j.shoulder[i], JOINT.shoulder); ball(`elbow${s}`, j.elbow[i], JOINT.elbow); ball(`hand${s}`, j.wrist[i], JOINT.hand);
+    ball(`shoulder${s}`, j.shoulder[i], JOINT.shoulder); ball(`elbow${s}`, j.elbow[i], JOINT.elbow); ball(`wrist${s}`, wrist, JOINT.wrist);
+    // the hand: a flat mitten, its palm to the body
+    let across = sub(c.left, mul(f, dot(c.left, f)));
+    across = len(across) > 1e-6 ? unit(across) : square(f)[0];
+    round(`hand${s}`, add(wrist, mul(f, HAND.long * k)), mul(f, HAND.long * k), mul(cross(across, f), HAND.wide * k), mul(across, HAND.thin * k));
     // the foot: a long rounded shoe under the ankle, a quarter of it behind
     const along = j.footAlong[i], up = j.footUp[i], side = cross(up, along);
     const height = body.ankle * 0.62;
-    out.push({
-      name: `foot${s}`, solid: "sphere", ratio: 1,
-      x: mul(along, body.foot / 2), y: mul(side, 0.05 * k), z: mul(up, height),
-      at: add(add(j.ankle[i], mul(along, body.foot * 0.24)), mul(up, -(body.ankle - height))),
-    });
+    round(`foot${s}`, add(add(j.ankle[i], mul(along, body.foot * 0.24)), mul(up, -(body.ankle - height))),
+      mul(along, body.foot / 2), mul(side, 0.05 * k), mul(up, height));
   });
   bone("neck", j.neck, mix(j.neck, j.head, 0.6), LIMB.neck);
 
-  // the trunk: wider than deep; a woman's narrower at the waist, wider at the hips
-  const p = j.pelvisAxes, c = j.chestAxes, h = j.headAxes;
-  const female = body.sex === "female", T = female ? TRUNK.female : TRUNK.male;
-  const wide = body.shoulderHalf + 0.012 * k;
-  const waist = add(j.pelvis, mul(p.up, 0.03 * k)), top = add(j.chest, mul(c.up, 0.015 * k));
-  const spine = sub(top, waist), tall = len(spine) || 1e-6, down = mul(spine, -1 / tall);
-  // the frustum's wide end (its low end) at the shoulders: its Y runs down the spine
-  out.push({ name: "chest", solid: "frustum", ratio: T.waist, x: mul(c.forward, T.deep * k), y: mul(down, tall), z: mul(c.left, wide), at: mix(waist, top, 0.5) });
-  out.push({ name: "pelvis", solid: "sphere", ratio: 1, x: mul(p.forward, T.pelvis[0] * k), y: mul(p.left, T.pelvis[1] * k), z: mul(p.up, T.pelvis[2] * k), at: j.pelvis });
-  out.push({ name: "shoulders", solid: "sphere", ratio: 1, x: mul(c.forward, T.deep * k), y: mul(c.left, wide), z: mul(c.up, T.shoulders * k), at: top });
-  out.push({ name: "head", solid: "sphere", ratio: 1, x: mul(h.forward, 0.098 * k), y: mul(h.left, 0.078 * k), z: mul(h.up, 0.118 * k), at: j.head });
+  // the ribcage: wide at the shoulders (the shoulder balls stand out from it), narrowing, its
+  // edges rounded above and below; its frustum's wide end (its low end) at the top, its Y running down
+  const wide = body.shoulderHalf - 0.02 * k;
+  const top = add(j.chest, mul(c.up, 0.02 * k)), ribEnd = add(j.chest, mul(c.up, -T.ribs * k));
+  out.push({ name: "chest", solid: "frustum", ratio: T.waist, x: mul(c.forward, T.deep * k), y: mul(c.up, -(T.ribs + 0.02) * k), z: mul(c.left, wide), at: mix(top, ribEnd, 0.5) });
+  // the caps a little wider than the frustum's ends, so its rims stay inside them
+  round("shoulders", j.chest, mul(c.forward, T.deep * 1.08 * k), mul(c.left, wide * 1.08), mul(c.up, T.top * k));
+  round("ribs", ribEnd, mul(c.forward, T.deep * T.waist * 1.05 * k), mul(c.left, wide * T.waist * 1.05), mul(c.up, T.cap * k));
+  // the pelvis, and the waist between it and the ribcage, reaching into both
+  const pelvis = add(j.pelvis, mul(p.up, -0.035 * k));
+  const below = add(ribEnd, mul(c.up, -T.cap * k)), above = add(pelvis, mul(p.up, T.pelvis[2] * k));
+  round("waist", mix(below, above, 0.5), mul(p.forward, T.belly[0] * k), mul(p.left, T.belly[1] * k), mul(p.up, len(sub(below, above)) / 2 + 0.03 * k));
+  round("pelvis", pelvis, mul(p.forward, T.pelvis[0] * k), mul(p.left, T.pelvis[1] * k), mul(p.up, T.pelvis[2] * k));
+  round("head", j.head, mul(h.forward, 0.098 * k), mul(h.left, 0.078 * k), mul(h.up, 0.118 * k));
   if (female) {
-    // the bust: two small rounds on the chest, below the shoulders
+    // the bust: two small rounds on the ribcage, below the shoulders
     for (const side of [1, -1]) {
-      const at = add(add(add(top, mul(c.up, -0.13 * k)), mul(c.forward, 0.06 * k)), mul(c.left, side * 0.064 * k));
-      out.push({ name: side > 0 ? "bustL" : "bustR", solid: "sphere", ratio: 1, x: mul(c.forward, 0.045 * k), y: mul(c.left, 0.06 * k), z: mul(c.up, 0.056 * k), at });
+      const at = add(add(add(top, mul(c.up, -0.13 * k)), mul(c.forward, 0.058 * k)), mul(c.left, side * 0.064 * k));
+      round(side > 0 ? "bustL" : "bustR", at, mul(c.forward, 0.045 * k), mul(c.left, 0.06 * k), mul(c.up, 0.056 * k));
     }
     // hair: round over the back of the head, and falling behind the neck to the shoulders,
     // wider as it falls; the face and the front of the neck left clear
-    out.push({ name: "hair", solid: "sphere", ratio: 1, x: mul(h.forward, 0.086 * k), y: mul(h.left, 0.089 * k), z: mul(h.up, 0.122 * k), at: add(add(j.head, mul(h.forward, -0.026 * k)), mul(h.up, -0.006 * k)) });
+    round("hair", add(add(j.head, mul(h.forward, -0.026 * k)), mul(h.up, -0.006 * k)), mul(h.forward, 0.086 * k), mul(h.left, 0.089 * k), mul(h.up, 0.122 * k));
     out.push({ name: "hairFall", solid: "frustum", ratio: 0.8, x: mul(h.forward, 0.056 * k), y: mul(h.up, 0.2 * k), z: mul(h.left, 0.106 * k), at: add(add(j.head, mul(h.forward, -0.046 * k)), mul(h.up, -0.1 * k)) });
   }
   return out;

@@ -2,7 +2,7 @@
 
 <Live page="figures" label="Figures" />
 
-People give a model its scale, and in a shared view they show where the others are. tekto has one abstract figure in one colour, jointed like a lay figure, which stands and walks, as a woman or a man. It comes in two forms: a **mesh** for a still person in a scene, a drawing or an export, and a **`Figure`** for people who move in a 3D view.
+People give a model its scale, and in a shared view they show where the others are. tekto has one abstract figure in one colour, shaped as a lay figure (the wooden artist's mannequin, a *Gliederpuppe*): limbs between ball joints, mitten hands, a ribcage, a narrow waist and a pelvis, an egg of a head. It stands and walks, as a woman or a man. It comes in two forms: a **mesh** for a still person in a scene, a drawing or an export, and a **`Figure`** for people who move in a 3D view.
 
 ```ts
 import { appShell, Figure, figureMesh } from "tekto";
@@ -36,5 +36,5 @@ app.onAnimate((dt) => {
 - **Women and men.** `sex: "female"` gives a woman's body: 1.65 m unless a `height` is given (a man is 1.75 m), narrower shoulders, hips set wider and a narrower waist, a bust and hair that falls to the shoulders, so she reads as a woman from any side and at a distance. She walks with her feet nearer one line and a little more roll of the hips. The default is `"male"`.
 - **A finish.** `new Figure({ finish: "plastic" })` makes a figure glossy and clear-coated, like a model maker's figure in a strong colour, catching the sky and the room; the default `"matte"` glows a little in its colour so it keeps it in shade.
 - **Z up, metres.** In a Y-up `sketch()` pass `up: "z"`, or turn the mesh with `MeshTransform.swapAxes`.
-- **Without a view**: `figurePose` gives the joints for a moment of the stride and `figureParts` the solids of the body (27 for a man, 31 for a woman), both in `tekto/core` (no three.js), for a renderer of your own or a drawing.
+- **Without a view**: `figurePose` gives the joints for a moment of the stride and `figureParts` the solids of the body (31 for a man, 35 for a woman), both in `tekto/core` (no three.js), for a renderer of your own or a drawing.
 - `figureMesh` builds a closed mesh each call: right for a handful of still people, not for animating. For that use `Figure`.

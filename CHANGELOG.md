@@ -6,13 +6,15 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
-- **People: women, and a plastic finish.** `figureMesh({ sex: "female" })` and
+- **People: shaped as a Gliederpuppe, as women, and in plastic.** The figure now has the parts of
+  the wooden artist's mannequin: a ribcage wide at the shoulders with the shoulder balls standing
+  out, a narrow waist joint, a pelvis, flat mitten hands on wrist balls. `figureMesh({ sex: "female" })` and
   `new Figure({ sex: "female" })` give a woman: 1.65 m unless a `height` is given, with narrower
   shoulders, hips set wider and a narrower waist, a bust and hair that falls to the shoulders, so
   she reads as a woman from any side and at a distance; she walks with her feet nearer one line
   and a little more roll of the hips. The default stays `"male"`. `figureBody(height, sex)` takes
-  the sex as its second argument (type `FigureSex`); a woman's `figureParts` are a man's 27 and
-  four more, last. `new Figure({ finish: "plastic" })` makes a figure glossy and clear-coated,
+  the sex as its second argument (type `FigureSex`); `figureParts` gives a man 31 solids and a
+  woman the same and four more, last. `new Figure({ finish: "plastic" })` makes a figure glossy and clear-coated,
   like a model maker's figure in a strong colour. The playground's "Figures" page shows women
   and men.
 - **3D printing: the extrusion path, and the bead it leaves as a mesh.** A print is one long

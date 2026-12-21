@@ -85,9 +85,9 @@ describe("a figure's walk", () => {
 describe("a figure's body", () => {
   it("is the same parts in the same order for every pose", () => {
     const a = figureParts(figurePose({ phase: 0, speed: 0 })), b = figureParts(figurePose({ phase: 0.6, speed: 1.8 }));
-    expect(a).toHaveLength(27);
+    expect(a).toHaveLength(31);
     expect(b.map((p) => [p.name, p.solid])).toEqual(a.map((p) => [p.name, p.solid]));
-    expect(new Set(a.map((p) => p.name)).size).toBe(27);
+    expect(new Set(a.map((p) => p.name)).size).toBe(31);
   });
 
   it("is one valid mesh, a person's size, standing where and facing as asked", () => {
@@ -95,7 +95,7 @@ describe("a figure's body", () => {
     const check = m.validate();
     expect(check.issues).toEqual([]);
     expect(check.valid).toBe(true);
-    expect(check.closed).toBe(true);                    // 27 closed solids
+    expect(check.closed).toBe(true);                    // 31 closed solids
     expect(check.signedVolume).toBeGreaterThan(0);      // facing outwards
     const box = (mesh: typeof m) => {
       const p = mesh.positions, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -121,9 +121,9 @@ describe("a figure's body", () => {
     const a = figureParts(figurePose({ phase: 0, speed: 0 }, woman), woman);
     const b = figureParts(figurePose({ phase: 0.6, speed: 1.8 }, woman), woman);
     const man = figureParts(figurePose({ phase: 0, speed: 0 }));
-    expect(a).toHaveLength(31);
-    expect(a.slice(0, 27).map((p) => p.name)).toEqual(man.map((p) => p.name));
-    expect(a.slice(27).map((p) => p.name)).toEqual(["bustL", "bustR", "hair", "hairFall"]);
+    expect(a).toHaveLength(35);
+    expect(a.slice(0, 31).map((p) => p.name)).toEqual(man.map((p) => p.name));
+    expect(a.slice(31).map((p) => p.name)).toEqual(["bustL", "bustR", "hair", "hairFall"]);
     expect(b.map((p) => [p.name, p.solid])).toEqual(a.map((p) => [p.name, p.solid]));
   });
 

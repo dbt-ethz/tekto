@@ -5,15 +5,22 @@
  * many figures can walk without a mesh being rebuilt.
  */
 import * as THREE from "three";
-import { figureBody, figurePose, figureStride, type FigureBody, type FigureJoints, type FigureMotion } from "../core/figure/FigurePose";
+import { figureBody, figurePose, figureStride, type FigureBody, type FigureJoints, type FigureMotion, type FigureSex } from "../core/figure/FigurePose";
 import { figureParts } from "../core/figure/FigureMesh";
 
 /** Options for `new Figure(...)`. */
 export interface FigureOptions {
-  /** Body height, m. Default 1.75. */
+  /** Body height, m. Default 1.75 for a man, 1.65 for a woman. */
   height?: number;
+  /** A woman's or a man's body (`figureBody`). Default "male". */
+  sex?: FigureSex;
   /** The figure's one colour. Default a light grey. */
   color?: string | number;
+  /**
+   * "matte" (default): flat, glowing a little in its colour so it keeps it in shade. "plastic":
+   * glossy and clear-coated, like a model maker's figure, catching the sky and the room.
+   */
+  finish?: "matte" | "plastic";
 }
 
 // Solids of size 1, shared by every figure: a part scales and turns the one it uses.
@@ -33,7 +40,7 @@ function solidFor(kind: "sphere" | "frustum", ratio: number): THREE.BufferGeomet
  * turn it, and once per frame tell it how far it came: the stride follows the distance, so a
  * foot on the ground does not slide.
  *
- *   const figure = new Figure({ color: "#e8590c" });
+ *   const figure = new Figure({ sex: "female", color: "#e8590c" });
  *   renderer.addExternalObject(figure.root, "anna");
  *   // each frame, having moved `step` metres at `speed` m/s towards `heading`:
  *   figure.root.position.set(x, y, floor);          // Z up; the root is on the ground
@@ -51,14 +58,16 @@ export class Figure {
   readonly body: FigureBody;
   /** Where in the stride the figure is, 0–1. `advance` moves it on. */
   phase = 0;
-  private material: THREE.MeshLambertMaterial;
+  private material: THREE.MeshLambertMaterial | THREE.MeshPhysicalMaterial;
   private solids: THREE.Mesh[] = [];
 
   constructor(opts: FigureOptions = {}) {
-    this.body = figureBody(opts.height ?? 1.75);
+    this.body = figureBody(opts.height, opts.sex);
     const color = opts.color ?? 0xc9c9c9;
     // lit, so the body has form, and glowing a little in its own colour, so it stays that colour in shade
-    this.material = new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
+    this.material = opts.finish === "plastic"
+      ? new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 })
+      : new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
     this.root.name = "figure";
     this.update({ speed: 0 });
   }

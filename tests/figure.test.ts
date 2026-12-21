@@ -11,8 +11,9 @@ const d = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2
 describe("a figure's walk", () => {
   const body = figureBody(1.75), N = 800;
 
-  for (const speed of [0.6, 1.3, 2.1]) {
-    it(`at ${speed} m/s: a planted foot does not slide, bones keep their length, nothing jumps`, () => {
+  for (const [speed, sex] of [[0.6, "male"], [1.3, "male"], [2.1, "male"], [0.6, "female"], [1.3, "female"], [2.1, "female"]] as const) {
+    it(`at ${speed} m/s, a ${sex === "female" ? "woman" : "man"}: a planted foot does not slide, bones keep their length, nothing jumps`, () => {
+      const body = figureBody(undefined, sex);
       const L = figureStride(speed, body);
       let slide = 0, jump = 0, bone = 0, low = Infinity, planted = 0, held: number | null = null;
       let prev: FigureJoints | null = null;
@@ -63,8 +64,21 @@ describe("a figure's walk", () => {
     expect(d(fwd.wrist[1], back.wrist[1])).toBeLessThan(1e-9);
   });
 
-  it("refuses a body without a height", () => {
+  it("refuses a body without a height, or of no sex it knows", () => {
     expect(() => figureBody(0)).toThrow(/height/);
+    expect(() => figureBody(1.7, "other" as never)).toThrow(/female.*male/);
+  });
+
+  it("a woman is 1.65 m unless told, with narrower shoulders and hips set wider than a man's", () => {
+    const woman = figureBody(undefined, "female"), man = figureBody(1.65, "male");
+    expect(woman.height).toBe(1.65);
+    expect(figureBody().height).toBe(1.75);
+    expect(woman.shoulderHalf).toBeLessThan(man.shoulderHalf);
+    expect(woman.hipHalf).toBeGreaterThan(man.hipHalf);
+    expect(woman.hip).toBe(man.hip);
+    // walking, her feet come nearer one line
+    const track = (b: typeof woman) => figurePose({ phase: 0.25, speed: 1.3 }, b).ankle[0][1];
+    expect(track(woman)).toBeLessThan(track(man));
   });
 });
 
@@ -100,6 +114,33 @@ describe("a figure's body", () => {
     expect(t.max[0] - t.min[0]).toBeCloseTo(b.max[1] - b.min[1], 5);
     expect(figureMesh({ height: 1.2 }).positions.length).toBe(m.positions.length);
     expect(box(figureMesh({ height: 1.2 })).max[2]).toBeCloseTo(1.2, 1);
+  });
+
+  it("a woman's is a man's parts and four more, last, in the same order for every pose", () => {
+    const woman = figureBody(undefined, "female");
+    const a = figureParts(figurePose({ phase: 0, speed: 0 }, woman), woman);
+    const b = figureParts(figurePose({ phase: 0.6, speed: 1.8 }, woman), woman);
+    const man = figureParts(figurePose({ phase: 0, speed: 0 }));
+    expect(a).toHaveLength(31);
+    expect(a.slice(0, 27).map((p) => p.name)).toEqual(man.map((p) => p.name));
+    expect(a.slice(27).map((p) => p.name)).toEqual(["bustL", "bustR", "hair", "hairFall"]);
+    expect(b.map((p) => [p.name, p.solid])).toEqual(a.map((p) => [p.name, p.solid]));
+  });
+
+  it("a woman's mesh is one closed solid, 1.65 m tall, her hair behind her face", () => {
+    const m = figureMesh({ sex: "female" });
+    const check = m.validate();
+    expect(check.issues).toEqual([]);
+    expect(check.closed).toBe(true);
+    expect(check.signedVolume).toBeGreaterThan(0);
+    let top = -Infinity;
+    for (let i = 2; i < m.positions.length; i += 3) top = Math.max(top, m.positions[i]);
+    expect(top).toBeGreaterThan(1.62); expect(top).toBeLessThan(1.68);
+    // the hair stays behind the front of the face: nothing of it reaches as far forward as the face
+    const body = figureBody(undefined, "female"), j = figurePose({ phase: 0, speed: 0 }, body);
+    const parts = figureParts(j, body), head = parts.find((p) => p.name === "head")!;
+    const front = (p: (typeof parts)[number]) => p.at[0] + Math.abs(p.x[0]) + Math.abs(p.y[0]) * (p.solid === "frustum" ? 0.5 : 0) + Math.abs(p.z[0]);
+    for (const name of ["hair", "hairFall"]) expect(front(parts.find((p) => p.name === name)!)).toBeLessThan(front(head));
   });
 
   it("every part faces outwards: the mesh encloses a person's volume", () => {

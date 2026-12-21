@@ -7,7 +7,7 @@
  * the same parts and moves them every frame.
  */
 import { Mesh } from "../geometry/mesh/Mesh";
-import { figureBody, figurePose, type FigureBody, type FigureJoints, type FigureMotion, type P3 } from "./FigurePose";
+import { figureBody, figurePose, type FigureBody, type FigureJoints, type FigureMotion, type FigureSex, type P3 } from "./FigurePose";
 
 /**
  * One solid of a figure's body. A `"sphere"` has radius 1 before `x`, `y`, `z` scale and turn
@@ -35,6 +35,12 @@ const mix = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (
 // Radii of the round parts for a 1.75 m body, metres: [at the first joint, at the second].
 const LIMB = { thigh: [0.078, 0.054], shin: [0.052, 0.035], upperArm: [0.046, 0.037], forearm: [0.036, 0.027], neck: [0.05, 0.045] } as const;
 const JOINT = { hip: 0.08, knee: 0.054, ankle: 0.037, shoulder: 0.054, elbow: 0.038, hand: 0.034 } as const;
+// The trunk's sizes for a 1.75 m body: the chest's depth and its waist (a share of the shoulders'
+// width), the pelvis's half-depth, half-width and half-height, the shoulders' half-height.
+const TRUNK = {
+  male: { deep: 0.108, waist: 0.74, pelvis: [0.1, 0.15, 0.105], shoulders: 0.062 },
+  female: { deep: 0.1, waist: 0.62, pelvis: [0.108, 0.178, 0.118], shoulders: 0.055 },
+} as const;
 
 /** Any two unit directions square to `n` and to each other. */
 function square(n: P3): [P3, P3] {
@@ -45,9 +51,10 @@ function square(n: P3): [P3, P3] {
 }
 
 /**
- * The solids of a figure for these joints, always the same 27 in the same order (so a view can
+ * The solids of a figure for these joints, always the same ones in the same order (so a view can
  * make them once and only move them): thighs, shins, arms and their joints, feet, neck,
- * chest, pelvis, shoulders, head.
+ * chest, pelvis, shoulders, head; 27 for a man. A woman has four more, last: her bust (two
+ * rounds) and her hair, over the back of her head and falling to her shoulders.
  */
 export function figureParts(joints: FigureJoints, body: FigureBody = figureBody()): FigurePart[] {
   const k = body.height / 1.75, j = joints;
@@ -77,23 +84,37 @@ export function figureParts(joints: FigureJoints, body: FigureBody = figureBody(
   });
   bone("neck", j.neck, mix(j.neck, j.head, 0.6), LIMB.neck);
 
-  // the trunk: wider than deep
+  // the trunk: wider than deep; a woman's narrower at the waist, wider at the hips
   const p = j.pelvisAxes, c = j.chestAxes, h = j.headAxes;
+  const female = body.sex === "female", T = female ? TRUNK.female : TRUNK.male;
   const wide = body.shoulderHalf + 0.012 * k;
   const waist = add(j.pelvis, mul(p.up, 0.03 * k)), top = add(j.chest, mul(c.up, 0.015 * k));
   const spine = sub(top, waist), tall = len(spine) || 1e-6, down = mul(spine, -1 / tall);
   // the frustum's wide end (its low end) at the shoulders: its Y runs down the spine
-  out.push({ name: "chest", solid: "frustum", ratio: 0.74, x: mul(c.forward, 0.108 * k), y: mul(down, tall), z: mul(c.left, wide), at: mix(waist, top, 0.5) });
-  out.push({ name: "pelvis", solid: "sphere", ratio: 1, x: mul(p.forward, 0.1 * k), y: mul(p.left, 0.15 * k), z: mul(p.up, 0.105 * k), at: j.pelvis });
-  out.push({ name: "shoulders", solid: "sphere", ratio: 1, x: mul(c.forward, 0.108 * k), y: mul(c.left, wide), z: mul(c.up, 0.062 * k), at: top });
+  out.push({ name: "chest", solid: "frustum", ratio: T.waist, x: mul(c.forward, T.deep * k), y: mul(down, tall), z: mul(c.left, wide), at: mix(waist, top, 0.5) });
+  out.push({ name: "pelvis", solid: "sphere", ratio: 1, x: mul(p.forward, T.pelvis[0] * k), y: mul(p.left, T.pelvis[1] * k), z: mul(p.up, T.pelvis[2] * k), at: j.pelvis });
+  out.push({ name: "shoulders", solid: "sphere", ratio: 1, x: mul(c.forward, T.deep * k), y: mul(c.left, wide), z: mul(c.up, T.shoulders * k), at: top });
   out.push({ name: "head", solid: "sphere", ratio: 1, x: mul(h.forward, 0.098 * k), y: mul(h.left, 0.078 * k), z: mul(h.up, 0.118 * k), at: j.head });
+  if (female) {
+    // the bust: two small rounds on the chest, below the shoulders
+    for (const side of [1, -1]) {
+      const at = add(add(add(top, mul(c.up, -0.13 * k)), mul(c.forward, 0.06 * k)), mul(c.left, side * 0.064 * k));
+      out.push({ name: side > 0 ? "bustL" : "bustR", solid: "sphere", ratio: 1, x: mul(c.forward, 0.045 * k), y: mul(c.left, 0.06 * k), z: mul(c.up, 0.056 * k), at });
+    }
+    // hair: round over the back of the head, and falling behind the neck to the shoulders,
+    // wider as it falls; the face and the front of the neck left clear
+    out.push({ name: "hair", solid: "sphere", ratio: 1, x: mul(h.forward, 0.086 * k), y: mul(h.left, 0.089 * k), z: mul(h.up, 0.122 * k), at: add(add(j.head, mul(h.forward, -0.026 * k)), mul(h.up, -0.006 * k)) });
+    out.push({ name: "hairFall", solid: "frustum", ratio: 0.8, x: mul(h.forward, 0.056 * k), y: mul(h.up, 0.2 * k), z: mul(h.left, 0.106 * k), at: add(add(j.head, mul(h.forward, -0.046 * k)), mul(h.up, -0.1 * k)) });
+  }
   return out;
 }
 
 /** Where a figure stands and what it does, for `figureMesh`. */
 export interface FigureMeshOptions extends Partial<FigureMotion> {
-  /** Body height, m. Default 1.75. */
+  /** Body height, m. Default 1.75 for a man, 1.65 for a woman. */
   height?: number;
+  /** A woman's or a man's body. Default "male". */
+  sex?: FigureSex;
   /** Where the figure stands: the point on the ground under it. Default the origin. */
   at?: P3;
   /** The way it faces, radians from +X, anticlockwise seen from above. Default 0. */
@@ -108,13 +129,14 @@ export interface FigureMeshOptions extends Partial<FigureMotion> {
  *
  *   scene.addMesh(figureMesh({ at: [4, 2, 0], heading: Math.PI / 2 }), { color: "#e8590c" });
  *   scene.addMesh(figureMesh({ speed: 1.3, phase: 0.3 }));        // walking, a third into the stride
+ *   scene.addMesh(figureMesh({ sex: "female", at: [5, 2, 0] }));  // a woman, 1.65 m
  *
  * In a Y-up `sketch()` turn it with `MeshTransform.swapAxes`, or pass `up: "z"` to the sketch.
  * To animate people frame by frame use the renderer's `Figure`, which moves its parts instead
  * of building a mesh each time.
  */
 export function figureMesh(opts: FigureMeshOptions = {}): Mesh {
-  const body = figureBody(opts.height ?? 1.75);
+  const body = figureBody(opts.height, opts.sex);
   const joints = figurePose({ phase: opts.phase ?? 0, speed: opts.speed ?? 0, time: opts.time, lookYaw: opts.lookYaw, lookPitch: opts.lookPitch }, body);
   const n = Math.max(3, Math.round(opts.segments ?? 12)), rings = Math.max(2, Math.round(n / 2));
   const [ox, oy, oz] = opts.at ?? [0, 0, 0];

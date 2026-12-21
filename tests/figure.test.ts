@@ -134,18 +134,32 @@ describe("a figure's body", () => {
     expect(box(figureMesh({ height: 1.2 })).max[2]).toBeCloseTo(1.2, 1);
   });
 
-  it("a woman's is a man's parts and four more, last, the same for every pose", () => {
+  it("a woman has a man's parts in another build, the same for every pose", () => {
     const woman = figureBody(undefined, "female");
     const a = figureParts(figurePose({ phase: 0, speed: 0 }, woman), woman);
     const b = figureParts(figurePose({ phase: 0.6, speed: 1.8 }, woman), woman);
     const man = figureParts(figurePose({ phase: 0, speed: 0 }));
-    expect(a).toHaveLength(33);
-    expect(a.slice(0, 29).map((p) => p.name)).toEqual(man.map((p) => p.name));
-    expect(a.slice(29).map((p) => p.name)).toEqual(["bustL", "bustR", "hair", "hairFall"]);
+    expect(a.map((p) => p.name)).toEqual(man.map((p) => p.name));
     expect(b.map(shape)).toEqual(a.map(shape));
+    // her build, a man's at her height: a narrower ribcage, a pinched waist, a wider pelvis, slimmer arms
+    const her = figureBody(1.75, "female");
+    const hers = figureParts(figurePose({ phase: 0, speed: 0 }, her), her);
+    const wide = (parts: FigurePart[], name: string) => Math.hypot(...parts.find((p) => p.name === name)![name === "waist" ? "y" : "z"]);
+    expect(wide(hers, "chest")).toBeLessThan(wide(man, "chest"));
+    expect(wide(hers, "waist")).toBeLessThan(wide(man, "waist") * 0.8);
+    expect(wide(hers, "pelvis")).toBeGreaterThan(wide(man, "pelvis") * 1.1);
+    expect(wide(hers, "upperArmL")).toBeLessThan(wide(man, "upperArmL"));
+    // across her hips nearly as wide as across her shoulders (to the outside of the balls); his
+    // shoulders far wider than his hips
+    const hipsToShoulders = (parts: FigurePart[]) => {
+      const ball = parts.find((p) => p.name === "shoulderL")!, pelvis = parts.find((p) => p.name === "pelvis")!;
+      return wide(parts, "pelvis") / (Math.abs(ball.at[1] - pelvis.at[1]) + Math.hypot(...ball.x));
+    };
+    expect(hipsToShoulders(hers)).toBeGreaterThan(0.8);
+    expect(hipsToShoulders(man)).toBeLessThan(0.65);
   });
 
-  it("a woman's mesh is one closed solid, 1.65 m tall, her hair behind her face", () => {
+  it("a woman's mesh is one closed solid, 1.65 m tall", () => {
     const m = figureMesh({ sex: "female" });
     const check = m.validate();
     expect(check.issues).toEqual([]);
@@ -154,14 +168,6 @@ describe("a figure's body", () => {
     let top = -Infinity;
     for (let i = 2; i < m.positions.length; i += 3) top = Math.max(top, m.positions[i]);
     expect(top).toBeGreaterThan(1.62); expect(top).toBeLessThan(1.68);
-    // the hair stays behind the front of the face: nothing of it reaches as far forward as the face
-    const body = figureBody(undefined, "female"), j = figurePose({ phase: 0, speed: 0 }, body);
-    const parts = figureParts(j, body), head = parts.find((p) => p.name === "head")!;
-    // how far forward (+X) a part reaches: a sphere by its three axes, a capsule by its outline
-    const front = (p: FigurePart) => p.at[0] + (p.solid === "sphere"
-      ? Math.hypot(p.x[0], p.y[0], p.z[0])
-      : Math.max(...capsuleOutline(p, 16).map(([r, y]) => y * p.y[0] + r * Math.hypot(p.x[0], p.z[0]))));
-    for (const name of ["hair", "hairFall"]) expect(front(parts.find((p) => p.name === name)!)).toBeLessThan(front(head));
   });
 
   it("every part faces outwards: the mesh encloses a person's volume", () => {

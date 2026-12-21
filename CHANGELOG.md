@@ -13,12 +13,13 @@ before 1.0, breaking changes bump the minor version. See
   feet. Its solids are balls and a new `"capsule"` (`FigurePart.solid`): a tapered round with domed
   ends, its domes given by `FigurePart.ends`; `capsuleOutline(part, steps)` gives its outline, for
   a renderer of your own (it replaces the flat-ended `"frustum"`). `figureMesh({ sex: "female" })` and
-  `new Figure({ sex: "female" })` give a woman: 1.65 m unless a `height` is given, with narrower
-  shoulders, hips set wider and a narrower waist, a bust and hair that falls to the shoulders, so
-  she reads as a woman from any side and at a distance; she walks with her feet nearer one line
-  and a little more roll of the hips. The default stays `"male"`. `figureBody(height, sex)` takes
-  the sex as its second argument (type `FigureSex`); `figureParts` gives a man 29 solids and a
-  woman the same and four more, last. `new Figure({ finish: "plastic" })` makes a figure glossy and clear-coated,
+  `new Figure({ sex: "female" })` give a woman: 1.65 m unless a `height` is given, and, as a
+  female lay figure, the same parts in another build: narrower shoulders, a ribcage narrowing
+  more, a pinched waist, a pelvis nearly as wide as her shoulders, slimmer arms and smaller hands
+  and feet, so she reads as a woman from any side and at a distance; she walks with her feet
+  nearer one line and a little more roll of the hips. The default stays `"male"`.
+  `figureBody(height, sex)` takes the sex as its second argument (type `FigureSex`);
+  `figureParts` gives 29 solids for either. `new Figure({ finish: "plastic" })` makes a figure glossy and clear-coated,
   like a model maker's figure in a strong colour. The playground's "Figures" page shows women
   and men.
 - **3D printing: the extrusion path, and the bead it leaves as a mesh.** A print is one long

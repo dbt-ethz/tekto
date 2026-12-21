@@ -66,7 +66,7 @@ export function figureBody(height?: number, sex: FigureSex = "male"): FigureBody
     hip: 0.530 * h,
     hipHalf: (female ? 0.056 : 0.052) * h,
     shoulder: 0.818 * h,
-    shoulderHalf: (female ? 0.107 : 0.118) * h,
+    shoulderHalf: (female ? 0.101 : 0.118) * h,
     upperArm: 0.172 * h,
     forearm: 0.205 * h,
     neck: 0.845 * h,

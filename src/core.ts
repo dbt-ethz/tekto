@@ -238,7 +238,7 @@ export type { StepRecord, StepInput, StepEdge, StepAnalysis, StepTraceJSON } fro
 // scale figure as one mesh. (The renderer's `Figure`, in "tekto", animates one in a view.)
 export { figureBody, figurePose, figureStride } from "./core/figure/FigurePose";
 export type { FigureBody, FigureMotion, FigureJoints, FigureSex } from "./core/figure/FigurePose";
-export { figureParts, figureMesh } from "./core/figure/FigureMesh";
+export { figureParts, figureMesh, capsuleOutline } from "./core/figure/FigureMesh";
 export type { FigurePart, FigureMeshOptions } from "./core/figure/FigureMesh";
 
 // 3D printing by extrusion: the nozzle's path, and the bead it leaves as a mesh

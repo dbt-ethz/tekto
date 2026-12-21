@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { figureBody, figurePose, figureStride, type FigureJoints } from "../src/core/figure/FigurePose";
-import { figureMesh, figureParts } from "../src/core/figure/FigureMesh";
+import { capsuleOutline, figureMesh, figureParts, type FigurePart } from "../src/core/figure/FigureMesh";
 
 const d = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -83,11 +83,29 @@ describe("a figure's walk", () => {
 });
 
 describe("a figure's body", () => {
-  it("is the same parts in the same order for every pose", () => {
+  // what a view makes a part's solid from, once: it must not change with the pose
+  const shape = (p: FigurePart) => [p.name, p.solid, p.ratio.toFixed(2), p.ends.map((e) => e.toFixed(2))];
+
+  it("is the same parts in the same order, each the same shape, for every pose", () => {
     const a = figureParts(figurePose({ phase: 0, speed: 0 })), b = figureParts(figurePose({ phase: 0.6, speed: 1.8 }));
-    expect(a).toHaveLength(31);
-    expect(b.map((p) => [p.name, p.solid])).toEqual(a.map((p) => [p.name, p.solid]));
-    expect(new Set(a.map((p) => p.name)).size).toBe(31);
+    expect(a).toHaveLength(29);
+    expect(b.map(shape)).toEqual(a.map(shape));
+    expect(new Set(a.map((p) => p.name)).size).toBe(29);
+    for (const p of a) expect(p.ends[0] + p.ends[1]).toBeLessThanOrEqual(1);
+  });
+
+  it("draws a capsule from one outline: a point at each tip, tapering, round at both ends", () => {
+    const o = capsuleOutline({ ratio: 0.5, ends: [0.2, 0.3] }, 4);
+    expect(o).toHaveLength(10);
+    expect(o[0]).toEqual([0, -0.5]);
+    expect(o[9][0]).toBeCloseTo(0, 12); expect(o[9][1]).toBe(0.5);
+    for (let i = 1; i < o.length; i++) expect(o[i][1]).toBeGreaterThan(o[i - 1][1]);
+    expect(o[4][0]).toBeCloseTo(1 - 0.5 * 0.2, 12); expect(o[4][1]).toBeCloseTo(-0.3, 12);   // where the low dome meets the side
+    expect(o[5][0]).toBeCloseTo(1 - 0.5 * 0.7, 12); expect(o[5][1]).toBeCloseTo(0.2, 12);   // and the high one
+    // two domes and no side between them share their rim
+    const egg = capsuleOutline({ ratio: 1, ends: [0.5, 0.5] }, 4);
+    expect(egg).toHaveLength(9);
+    expect(egg[4][0]).toBeCloseTo(1, 12); expect(egg[4][1]).toBeCloseTo(0, 12);
   });
 
   it("is one valid mesh, a person's size, standing where and facing as asked", () => {
@@ -95,7 +113,7 @@ describe("a figure's body", () => {
     const check = m.validate();
     expect(check.issues).toEqual([]);
     expect(check.valid).toBe(true);
-    expect(check.closed).toBe(true);                    // 31 closed solids
+    expect(check.closed).toBe(true);                    // 29 closed solids
     expect(check.signedVolume).toBeGreaterThan(0);      // facing outwards
     const box = (mesh: typeof m) => {
       const p = mesh.positions, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -116,15 +134,15 @@ describe("a figure's body", () => {
     expect(box(figureMesh({ height: 1.2 })).max[2]).toBeCloseTo(1.2, 1);
   });
 
-  it("a woman's is a man's parts and four more, last, in the same order for every pose", () => {
+  it("a woman's is a man's parts and four more, last, the same for every pose", () => {
     const woman = figureBody(undefined, "female");
     const a = figureParts(figurePose({ phase: 0, speed: 0 }, woman), woman);
     const b = figureParts(figurePose({ phase: 0.6, speed: 1.8 }, woman), woman);
     const man = figureParts(figurePose({ phase: 0, speed: 0 }));
-    expect(a).toHaveLength(35);
-    expect(a.slice(0, 31).map((p) => p.name)).toEqual(man.map((p) => p.name));
-    expect(a.slice(31).map((p) => p.name)).toEqual(["bustL", "bustR", "hair", "hairFall"]);
-    expect(b.map((p) => [p.name, p.solid])).toEqual(a.map((p) => [p.name, p.solid]));
+    expect(a).toHaveLength(33);
+    expect(a.slice(0, 29).map((p) => p.name)).toEqual(man.map((p) => p.name));
+    expect(a.slice(29).map((p) => p.name)).toEqual(["bustL", "bustR", "hair", "hairFall"]);
+    expect(b.map(shape)).toEqual(a.map(shape));
   });
 
   it("a woman's mesh is one closed solid, 1.65 m tall, her hair behind her face", () => {
@@ -139,13 +157,16 @@ describe("a figure's body", () => {
     // the hair stays behind the front of the face: nothing of it reaches as far forward as the face
     const body = figureBody(undefined, "female"), j = figurePose({ phase: 0, speed: 0 }, body);
     const parts = figureParts(j, body), head = parts.find((p) => p.name === "head")!;
-    const front = (p: (typeof parts)[number]) => p.at[0] + Math.abs(p.x[0]) + Math.abs(p.y[0]) * (p.solid === "frustum" ? 0.5 : 0) + Math.abs(p.z[0]);
+    // how far forward (+X) a part reaches: a sphere by its three axes, a capsule by its outline
+    const front = (p: FigurePart) => p.at[0] + (p.solid === "sphere"
+      ? Math.hypot(p.x[0], p.y[0], p.z[0])
+      : Math.max(...capsuleOutline(p, 16).map(([r, y]) => y * p.y[0] + r * Math.hypot(p.x[0], p.z[0]))));
     for (const name of ["hair", "hairFall"]) expect(front(parts.find((p) => p.name === name)!)).toBeLessThan(front(head));
   });
 
   it("every part faces outwards: the mesh encloses a person's volume", () => {
     const v = figureMesh({ speed: 1.3, phase: 0.3 }).volume();
-    expect(v).toBeGreaterThan(0.04);       // the parts overlap at the joints, so this counts some twice
+    expect(v).toBeGreaterThan(0.03);       // a lay figure is slimmer than a person, and its parts overlap at the joints
     expect(v).toBeLessThan(0.12);
   });
 });

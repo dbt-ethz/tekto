@@ -7,13 +7,17 @@ before 1.0, breaking changes bump the minor version. See
 ## Unreleased
 
 - **People: shaped as a Gliederpuppe, as women, and in plastic.** The figure now has the parts of
-  the wooden artist's mannequin: a ribcage wide at the shoulders with the shoulder balls standing
-  out, a narrow waist joint, a pelvis, flat mitten hands on wrist balls. `figureMesh({ sex: "female" })` and
+  the wooden artist's mannequin: limbs with round ends and a narrower ball at every joint, a
+  ribcage wide at the shoulders that rounds in below like a shield, the shoulder balls beside it,
+  a round waist, a pelvis widening to the seat, an egg of a head, pointed paddle hands and wedge
+  feet. Its solids are balls and a new `"capsule"` (`FigurePart.solid`): a tapered round with domed
+  ends, its domes given by `FigurePart.ends`; `capsuleOutline(part, steps)` gives its outline, for
+  a renderer of your own (it replaces the flat-ended `"frustum"`). `figureMesh({ sex: "female" })` and
   `new Figure({ sex: "female" })` give a woman: 1.65 m unless a `height` is given, with narrower
   shoulders, hips set wider and a narrower waist, a bust and hair that falls to the shoulders, so
   she reads as a woman from any side and at a distance; she walks with her feet nearer one line
   and a little more roll of the hips. The default stays `"male"`. `figureBody(height, sex)` takes
-  the sex as its second argument (type `FigureSex`); `figureParts` gives a man 31 solids and a
+  the sex as its second argument (type `FigureSex`); `figureParts` gives a man 29 solids and a
   woman the same and four more, last. `new Figure({ finish: "plastic" })` makes a figure glossy and clear-coated,
   like a model maker's figure in a strong colour. The playground's "Figures" page shows women
   and men.

@@ -6,6 +6,16 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Figure models: a body as data, on a skeleton that stays the same.** What a figure is built
+  of is now a figure model, plain JSON: its solids placed on the joints (a ball `at` a point, or
+  a capsule `from` one point `to` another; points are joints moved by offsets in the body's
+  frames). `figureModels` holds the versions the figure has had: `layFigure` (the default),
+  `layFigureHair`, `jointed` and `abstract`. `writeFigureModel(model)` gives a model as JSON, one
+  part to a line, and `readFigureModel(text)` reads one back, checking it part by part. A figure
+  takes one as `model` (`figureMesh`, `new Figure`, `figureBody(height, sex, model)`), and
+  `figure.setModel(model)` rebuilds a figure as another. `FigureBody` gains `model`;
+  `figureParts(joints, body)` builds what the body's model says. The playground's Figures page
+  chooses a model, saves it and opens one from a file.
 - **People: shaped as a Gliederpuppe, as women, and in plastic.** The figure now has the parts of
   the wooden artist's mannequin: limbs with round ends and a narrower ball at every joint, a
   ribcage wide at the shoulders that rounds in below like a shield, the shoulder balls beside it,

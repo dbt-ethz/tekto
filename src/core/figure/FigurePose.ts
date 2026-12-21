@@ -22,16 +22,19 @@
  * walk with the feet nearer one line and a little more roll of the pelvis.
  */
 
+import { figureBuild, figureModels, type FigureModel } from "./FigureModel";
+
 /** A point or a direction as three numbers. */
 export type P3 = [number, number, number];
 
 /** Whose body a figure has: a woman's or a man's proportions. */
 export type FigureSex = "female" | "male";
 
-/** The measures of a body, metres: joint heights when standing, bone lengths, half-widths. From `figureBody(height, sex)`. */
+/** The measures of a body, metres: joint heights when standing, bone lengths, half-widths. From `figureBody(height, sex, model)`. */
 export interface FigureBody {
   sex: FigureSex;
   height: number;
+  model: FigureModel;   // what the body is built as: its solids (`figureParts`)
   ankle: number;        // ankle joint above the ground
   thigh: number;
   shin: number;
@@ -50,23 +53,25 @@ export interface FigureBody {
 /**
  * The body of a person of this height (m; default 1.75 for a man, 1.65 for a woman): the usual
  * proportions of a standing adult (hips at 53 % of the height, shoulders at 82 %, eyes at 94 % …),
- * a woman's with narrower shoulders and hips set wider.
+ * a woman's with narrower shoulders and hips set wider. Built as `model` (a figure model,
+ * default `figureModels.layFigure`), which can set where the shoulders and hips are.
  */
-export function figureBody(height?: number, sex: FigureSex = "male"): FigureBody {
+export function figureBody(height?: number, sex: FigureSex = "male", model: FigureModel = figureModels.layFigure): FigureBody {
   if (sex !== "female" && sex !== "male") throw new Error(`figureBody: sex must be "female" or "male", got ${JSON.stringify(sex)}`);
   const h = height ?? (sex === "female" ? 1.65 : 1.75);
   if (!(h > 0)) throw new Error(`figureBody: height must be more than 0, got ${height}`);
-  const female = sex === "female";
+  const female = sex === "female", build = figureBuild(model, sex);
   return {
     sex,
     height: h,
+    model,
     ankle: 0.039 * h,
     thigh: 0.245 * h,
     shin: 0.246 * h,
     hip: 0.530 * h,
-    hipHalf: (female ? 0.056 : 0.052) * h,
+    hipHalf: (build.hipHalf ?? (female ? 0.056 : 0.052)) * h,
     shoulder: 0.818 * h,
-    shoulderHalf: (female ? 0.101 : 0.118) * h,
+    shoulderHalf: (build.shoulderHalf ?? (female ? 0.101 : 0.118)) * h,
     upperArm: 0.172 * h,
     forearm: 0.205 * h,
     neck: 0.845 * h,

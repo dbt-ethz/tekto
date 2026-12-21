@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { figureBody, figurePose, figureStride, type FigureBody, type FigureJoints, type FigureMotion, type FigureSex } from "../core/figure/FigurePose";
 import { capsuleOutline, figureParts, type FigurePart } from "../core/figure/FigureMesh";
+import type { FigureModel } from "../core/figure/FigureModel";
 
 /** Options for `new Figure(...)`. */
 export interface FigureOptions {
@@ -14,6 +15,8 @@ export interface FigureOptions {
   height?: number;
   /** A woman's or a man's body (`figureBody`). Default "male". */
   sex?: FigureSex;
+  /** What the body is built as: one of `figureModels` (default `layFigure`) or a model of your own (`readFigureModel`). `setModel` changes it. */
+  model?: FigureModel;
   /** The figure's one colour. Default a light grey. */
   color?: string | number;
   /**
@@ -58,15 +61,15 @@ function solidFor(part: FigurePart): THREE.BufferGeometry {
 export class Figure {
   /** On the ground under the body, Z up, +X the way the figure faces. Place and turn this. */
   readonly root = new THREE.Group();
-  /** The body's measures (`figureBody`). */
-  readonly body: FigureBody;
   /** Where in the stride the figure is, 0–1. `advance` moves it on. */
   phase = 0;
+  private _body: FigureBody;
   private material: THREE.MeshLambertMaterial | THREE.MeshPhysicalMaterial;
   private solids: THREE.Mesh[] = [];
+  private last: Omit<FigureMotion, "phase"> = { speed: 0 };
 
   constructor(opts: FigureOptions = {}) {
-    this.body = figureBody(opts.height, opts.sex);
+    this._body = figureBody(opts.height, opts.sex, opts.model);
     const color = opts.color ?? 0xc9c9c9;
     // lit, so the body has form, and glowing a little in its own colour, so it stays that colour in shade
     this.material = opts.finish === "plastic"
@@ -76,8 +79,23 @@ export class Figure {
     this.update({ speed: 0 });
   }
 
+  /** The body's measures (`figureBody`), and its model (`body.model`). */
+  get body(): FigureBody { return this._body; }
+
   /** The figure's colour. */
   set color(c: string | number) { this.material.color.set(c); this.material.emissive.set(c); }
+
+  /**
+   * Build the body as another model (one of `figureModels`, or one read with `readFigureModel`):
+   * the same person, height and sex, in the same pose, with the model's solids.
+   */
+  setModel(model: FigureModel): void {
+    if (model === this._body.model) return;
+    this._body = figureBody(this._body.height, this._body.sex, model);
+    for (const mesh of this.solids) mesh.removeFromParent();
+    this.solids = [];
+    this.update(this.last);
+  }
 
   /**
    * Walked this far (m) at this speed (m/s): the stride moves on by as much, which keeps a
@@ -94,6 +112,7 @@ export class Figure {
    * `advance`). Returns the joints, for something that follows a hand or the head.
    */
   update(motion: Omit<FigureMotion, "phase"> & { phase?: number }): FigureJoints {
+    this.last = { speed: motion.speed, time: motion.time, lookYaw: motion.lookYaw, lookPitch: motion.lookPitch };
     const joints = figurePose({ ...motion, phase: motion.phase ?? this.phase }, this.body);
     const parts = figureParts(joints, this.body);
     for (let i = 0; i < parts.length; i++) {

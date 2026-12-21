@@ -1,14 +1,14 @@
 /**
- * A figure's body: the solids that stand for its bones, as a lay figure's (a Gliederpuppe), and
- * the whole as one `Mesh`.
+ * A figure's body: the solids that stand for its bones, placed on the joints as its figure model
+ * says (by default a lay figure's, a Gliederpuppe), and the whole as one `Mesh`.
  *
- * `figureParts` says which simple solid sits where for a set of joints (a ball at a joint, a
- * round-ended capsule between two, capsules too for chest, pelvis, head, hands and feet); `figureMesh`
- * welds them into a `Mesh` for a scene, a drawing or an export. The renderer's `Figure` draws
- * the same parts and moves them every frame.
+ * `figureParts` says which simple solid sits where for a set of joints (balls, and capsules:
+ * tapered rounds with domed or flat ends); `figureMesh` welds them into a `Mesh` for a scene, a
+ * drawing or an export. The renderer's `Figure` draws the same parts and moves them every frame.
  */
 import { Mesh } from "../geometry/mesh/Mesh";
 import { figureBody, figurePose, type FigureBody, type FigureJoints, type FigureMotion, type FigureSex, type P3 } from "./FigurePose";
+import { figureBuild, isSided, JOINT_FRAME, type FigureFrame, type FigureJointName, type FigureModel, type FigureModelPart, type FigurePoint } from "./FigureModel";
 
 /**
  * One solid of a figure's body. A `"sphere"` has radius 1 before `x`, `y`, `z` scale and turn
@@ -39,39 +39,6 @@ const mix = (a: P3, b: P3, t: number): P3 => [a[0] + (b[0] - a[0]) * t, a[1] + (
 const dot = (a: P3, b: P3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = (a: P3): P3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-// As a lay figure (a Gliederpuppe) is made: limbs with round ends, and between two of them a
-// ball narrower than they are, so every joint reads. Radii for a 1.75 m body (they scale with
-// the height), metres: a limb's at its first joint and at its second, and a ball's. A woman, as
-// a female lay figure, differs only in build: slimmer arms, neck, knees and ankles; her thighs
-// as full at the hip, so they taper more.
-const LIMBS = {
-  male: { thigh: [0.063, 0.047], shin: [0.047, 0.033], upperArm: [0.042, 0.034], forearm: [0.034, 0.026], neck: [0.042, 0.038] },
-  female: { thigh: [0.064, 0.041], shin: [0.043, 0.028], upperArm: [0.036, 0.029], forearm: [0.029, 0.021], neck: [0.034, 0.031] },
-} as const;
-const JOINTS = {
-  male: { hip: 0.05, knee: 0.038, ankle: 0.026, shoulder: 0.05, elbow: 0.026, wrist: 0.02 },
-  female: { hip: 0.052, knee: 0.033, ankle: 0.022, shoulder: 0.042, elbow: 0.022, wrist: 0.017 },
-} as const;
-// The hand, a pointed paddle: how far back from the knuckles its wrist is, its length, its
-// half-width and half-thickness at the wrist, and how it narrows to the fingertips.
-const HAND = { back: 0.07, long: 0.17, wide: 0.034, thin: 0.021, taper: 0.6 } as const;
-// The foot, a wedge from heel to toe: half-height (of the ankle's height) and half-width at the heel, and how it narrows to the toe.
-const FOOT = { high: 0.62, wide: 0.05, taper: 0.8 } as const;
-// The trunk for a 1.75 m body, three blocks: a ribcage from `top` above the shoulders to `ribs`
-// below them, `chest` of the shoulders' width and `deep` half-deep at the top, narrowing by
-// `taper` and rounding in below as a shield does; a round waist (`belly`: half-depth,
-// half-width); a pelvis from `seat` below the pelvis joint to `crest` above it, its half-depth
-// and half-width at the seat, rounding in below over `under` of its length and narrowing by
-// `narrows` to its rounded top. A man's is a wedge, wide
-// at the shoulders, narrow at the hips; a woman's an hourglass: a ribcage narrowing more, a
-// pinched waist, and a pelvis nearly as wide as her shoulders.
-const TRUNK = {
-  male: { top: 0.035, ribs: 0.21, chest: 0.78, deep: 0.105, taper: 0.72, belly: [0.064, 0.08], seat: 0.075, crest: 0.158, pelvis: [0.1, 0.145], narrows: 0.8, under: 0.3 },
-  female: { top: 0.03, ribs: 0.2, chest: 0.8, deep: 0.094, taper: 0.6, belly: [0.054, 0.056], seat: 0.1, crest: 0.15, pelvis: [0.1, 0.18], narrows: 0.66, under: 0.44 },
-} as const;
-// A woman's hands and feet are smaller for her height.
-const HANDS_FEET = { male: 1, female: 0.92 } as const;
-
 /** Any two unit directions square to `n` and to each other. */
 function square(n: P3): [P3, P3] {
   const other: P3 = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
@@ -101,68 +68,112 @@ export function capsuleOutline(part: Pick<FigurePart, "ratio" | "ends">, steps: 
   return out;
 }
 
+type Frame = { forward: P3; left: P3; up: P3 };
+
+// The skeleton's joints and frames for one side (0 left, 1 right; -1 a part on the middle).
+function skeleton(j: FigureJoints, side: number) {
+  const s = Math.max(0, side);
+  const joint = (name: FigureJointName): P3 => {
+    switch (name) {
+      case "pelvis": case "chest": case "neck": case "head": return j[name];
+      default: return j[name][s];
+    }
+  };
+  const frame = (name: FigureFrame): Frame => {
+    switch (name) {
+      case "pelvis": return j.pelvisAxes;
+      case "chest": return j.chestAxes;
+      case "head": return j.headAxes;
+      case "foot": { const forward = j.footAlong[s], up = j.footUp[s]; return { forward, left: cross(up, forward), up }; }
+      case "hand": {
+        // up the forearm, left across the palm (the chest's left, square to the forearm)
+        const f = unit(sub(j.wrist[s], j.elbow[s]));
+        let left = sub(j.chestAxes.left, mul(f, dot(j.chestAxes.left, f)));
+        left = len(left) > 1e-6 ? unit(left) : square(f)[0];
+        const up = mul(f, -1);
+        return { forward: cross(left, up), left, up };
+      }
+    }
+  };
+  return { joint, frame };
+}
+
 /**
- * The solids of a figure for these joints, always the same ones in the same order (so a view can
- * make them once and only move them), shaped as a lay figure's (a Gliederpuppe): round-ended
- * limbs with narrower balls between them, pointed paddle hands, wedge feet, a ribcage wide at the
- * shoulders and narrowing, a round waist, a pelvis widening to the seat, an egg of a head on a
- * neck; 29 of them. A woman has the same parts in another build, as a female lay figure has:
- * narrower shoulders, a pinched waist, a wider pelvis, slimmer arms and smaller hands and feet.
+ * The solids of a figure for these joints, as the body's model (`body.model`, by default the
+ * lay figure of `figureModels`) places them: always the same ones in the same order, each the
+ * same shape in every pose, so a view can make them once and only move them.
  */
 export function figureParts(joints: FigureJoints, body: FigureBody = figureBody()): FigurePart[] {
-  const k = body.height / 1.75, j = joints;
-  const p = j.pelvisAxes, c = j.chestAxes, h = j.headAxes;
-  const T = TRUNK[body.sex], LIMB = LIMBS[body.sex], JOINT = JOINTS[body.sex];
-  const hk = k * HANDS_FEET[body.sex];
+  const build = figureBuild(body.model, body.sex), k = body.height / 1.75;
+  // a capsule with round ends is as long as it is standing, whatever the pose
+  const standing = build.parts.some((p) => p.solid === "capsule" && (p.ends === undefined || p.ends === "round"))
+    ? figurePose({ phase: 0, speed: 0 }, body) : null;
   const out: FigurePart[] = [];
-  // a capsule from `a` (its low end) to `b`: `x` and `z` its half-widths at `a`
-  const capsule = (name: string, a: P3, b: P3, x: P3, z: P3, ratio: number, ends: [number, number]) =>
-    out.push({ name, solid: "capsule", ratio, ends, x, y: sub(b, a), z, at: mix(a, b, 0.5) });
-  // a limb: round in section, each end half a ball (of the length it has standing, `rest`, so
-  // its shape is the same in every pose; a limb keeps its length, the neck nearly)
-  const bone = (name: string, a: P3, b: P3, r: readonly [number, number], rest?: number) => {
-    const d = sub(b, a), length = len(d) || 1e-6, ends = rest ?? length;
-    const [u, w] = square(mul(d, 1 / length));
-    capsule(name, a, b, mul(w, r[0] * k), mul(u, r[0] * k), r[1] / r[0], [(r[0] * k) / ends, (r[1] * k) / ends]);
-  };
-  const ball = (name: string, at: P3, r: number) => out.push({ name, solid: "sphere", ratio: 1, ends: [0.5, 0.5], x: [r * k, 0, 0], y: [0, r * k, 0], z: [0, 0, r * k], at });
-  const round = (name: string, at: P3, x: P3, y: P3, z: P3) => out.push({ name, solid: "sphere", ratio: 1, ends: [0.5, 0.5], x, y, z, at });
-
-  (["L", "R"] as const).forEach((s, i) => {
-    bone(`thigh${s}`, j.hip[i], j.knee[i], LIMB.thigh);
-    bone(`shin${s}`, j.knee[i], j.ankle[i], LIMB.shin);
-    bone(`upperArm${s}`, j.shoulder[i], j.elbow[i], LIMB.upperArm);
-    // the forearm ends at the wrist, short of the knuckles; the hand reaches past them
-    const f = unit(sub(j.wrist[i], j.elbow[i])), wrist = add(j.wrist[i], mul(f, -HAND.back * hk));
-    bone(`forearm${s}`, j.elbow[i], wrist, LIMB.forearm);
-    ball(`hip${s}`, j.hip[i], JOINT.hip); ball(`knee${s}`, j.knee[i], JOINT.knee); ball(`ankle${s}`, j.ankle[i], JOINT.ankle);
-    ball(`shoulder${s}`, j.shoulder[i], JOINT.shoulder); ball(`elbow${s}`, j.elbow[i], JOINT.elbow); ball(`wrist${s}`, wrist, JOINT.wrist);
-    // the hand: a flat paddle, pointed, its palm to the body
-    let across = sub(c.left, mul(f, dot(c.left, f)));
-    across = len(across) > 1e-6 ? unit(across) : square(f)[0];
-    capsule(`hand${s}`, wrist, add(wrist, mul(f, HAND.long * hk)), mul(cross(across, f), HAND.wide * hk), mul(across, HAND.thin * hk), HAND.taper, [0.2, 0.45]);
-    // the foot: a wedge under the ankle, a quarter of it behind, lower towards the toe; its axis
-    // tilts down as much as it narrows, so its sole lies flat
-    const along = j.footAlong[i], up = j.footUp[i], side = cross(up, along);
-    const high = body.ankle * FOOT.high, sole = (high * (1 + FOOT.taper)) / 2;
-    const mid = add(add(j.ankle[i], mul(along, body.foot * 0.24)), mul(up, -(body.ankle - sole)));
-    const heelToToe = sub(mul(along, body.foot), mul(up, (1 - FOOT.taper) * high));
-    out.push({ name: `foot${s}`, solid: "capsule", ratio: FOOT.taper, ends: [0.3, 0.35], x: mul(up, high), y: heelToToe, z: mul(side, FOOT.wide * hk), at: mid });
-  });
-  bone("neck", j.chest, add(j.head, mul(h.up, -0.04 * k)), LIMB.neck, body.head - body.shoulder - 0.04 * k);
-
-  // the ribcage: wide at the shoulders (the shoulder balls stand out beside it), narrowing down
-  // and rounding in below; its low end at the top, its Y running down
-  const top = add(j.chest, mul(c.up, T.top * k)), ribEnd = add(j.chest, mul(c.up, -T.ribs * k));
-  capsule("chest", top, ribEnd, mul(c.forward, T.deep * k), mul(c.left, T.chest * body.shoulderHalf), T.taper, [0.22, 0.4]);
-  // the pelvis, widening down to the seat, the hip balls under it; and the waist between it and
-  // the ribcage, reaching into both
-  const seat = add(j.pelvis, mul(p.up, -T.seat * k)), crest = add(j.pelvis, mul(p.up, T.crest * k));
-  round("waist", mix(ribEnd, crest, 0.5), mul(p.forward, T.belly[0] * k), mul(p.left, T.belly[1] * k), mul(p.up, len(sub(ribEnd, crest)) / 2 + 0.025 * k));
-  capsule("pelvis", seat, crest, mul(p.forward, T.pelvis[0] * k), mul(p.left, T.pelvis[1] * k), T.narrows, [T.under, 0.32]);
-  // the head: an egg, narrow at the chin, round at the crown
-  capsule("head", add(j.head, mul(h.up, -0.112 * k)), add(j.head, mul(h.up, 0.12 * k)), mul(h.forward, 0.076 * k), mul(h.left, 0.06 * k), 1.5, [0.45, 0.45]);
+  for (const spec of build.parts) {
+    if (spec.side) { out.push(place(spec, joints, 0, k, standing)); out.push(place(spec, joints, 1, k, standing)); }
+    else out.push(place(spec, joints, -1, k, standing));
+  }
   return out;
+}
+
+function place(spec: FigureModelPart, j: FigureJoints, side: number, k: number, standing: FigureJoints | null): FigurePart {
+  const name = side < 0 ? spec.name : `${spec.name}${side === 0 ? "L" : "R"}`;
+  const mirror = side === 1 ? -1 : 1;
+  const point = (p: FigurePoint, joints: FigureJoints): P3 => {
+    if (side < 0 && (isSided(p.joint) || (p.toward && isSided(p.toward)))) {
+      throw new Error(`figureParts: part "${spec.name}": ${p.joint} is one each side: give the part side: true`);
+    }
+    const s = skeleton(joints, side);
+    let at = s.joint(p.joint);
+    if (p.toward) at = mix(at, s.joint(p.toward), p.by ?? 0.5);
+    if (!p.offset) return at;
+    const f = s.frame(p.frame ?? JOINT_FRAME[p.joint]), [o0, o1, o2] = p.offset;
+    return add(at, add(add(mul(f.forward, o0 * k), mul(f.left, o1 * k * mirror)), mul(f.up, o2 * k)));
+  };
+  const anchor = spec.at ?? spec.from!;
+  const frame = skeleton(j, side).frame(spec.frame ?? JOINT_FRAME[anchor.joint]);
+
+  if (spec.at) {
+    const at = point(spec.at, j);
+    if (typeof spec.radius === "number") {
+      const r = spec.radius * k;
+      return { name, solid: "sphere", ratio: 1, ends: [0.5, 0.5], x: [r, 0, 0], y: [0, r, 0], z: [0, 0, r], at };
+    }
+    const sz = spec.size ?? {};
+    return { name, solid: "sphere", ratio: 1, ends: [0.5, 0.5], x: mul(frame.forward, (sz.forward ?? 0) * k), y: mul(frame.left, (sz.left ?? 0) * k), z: mul(frame.up, (sz.up ?? 0) * k), at };
+  }
+
+  // from one point to another, lengthened by `extend` at both ends
+  const span = (joints: FigureJoints): [P3, P3] => {
+    const a = point(spec.from!, joints), b = point(spec.to!, joints), e = (spec.extend ?? 0) * k;
+    if (!e) return [a, b];
+    const n = unit(sub(b, a));
+    return [sub(a, mul(n, e)), add(b, mul(n, e))];
+  };
+  const [a, b] = span(j), d = sub(b, a), length = len(d) || 1e-6;
+  let x: P3, z: P3, ratio: number, r0 = 0, r1 = 0;
+  if (spec.radius !== undefined) {
+    [r0, r1] = typeof spec.radius === "number" ? [spec.radius, spec.radius] : spec.radius;
+    const [u, w] = square(mul(d, 1 / length));
+    x = mul(w, r0 * k); z = mul(u, r0 * k); ratio = r1 / r0;
+  } else {
+    // across: the two of the frame's directions the size gives, in the order forward, left, up
+    const sz = spec.size ?? {}, axes = (["forward", "left", "up"] as const).filter((axis) => sz[axis] !== undefined);
+    x = mul(frame[axes[0]], sz[axes[0]]! * k); z = mul(frame[axes[1]], sz[axes[1]]! * k); ratio = spec.ratio ?? 1;
+  }
+  if (spec.solid === "sphere") {
+    // a ball between two points: centred between them, upright in its frame, as tall as they are apart
+    const sz = spec.size ?? {}, third = (["forward", "left", "up"] as const).find((axis) => sz[axis] === undefined) ?? "up";
+    return { name, solid: "sphere", ratio: 1, ends: [0.5, 0.5], x, y: mul(frame[third], length / 2), z, at: mix(a, b, 0.5) };
+  }
+  let ends: [number, number];
+  if (Array.isArray(spec.ends)) ends = [spec.ends[0], spec.ends[1]];
+  else {
+    // round: each end half a ball, of the length it has standing
+    const [sa, sb] = span(standing!), rest = len(sub(sb, sa)) || 1e-6;
+    ends = [(r0 * k) / rest, (r1 * k) / rest];
+  }
+  return { name, solid: "capsule", ratio, ends, x, y: d, z, at: mix(a, b, 0.5) };
 }
 
 /** Where a figure stands and what it does, for `figureMesh`. */
@@ -171,6 +182,8 @@ export interface FigureMeshOptions extends Partial<FigureMotion> {
   height?: number;
   /** A woman's or a man's body. Default "male". */
   sex?: FigureSex;
+  /** What the body is built as: one of `figureModels` (default `layFigure`) or a model of your own (`readFigureModel`). */
+  model?: FigureModel;
   /** Where the figure stands: the point on the ground under it. Default the origin. */
   at?: P3;
   /** The way it faces, radians from +X, anticlockwise seen from above. Default 0. */
@@ -186,13 +199,14 @@ export interface FigureMeshOptions extends Partial<FigureMotion> {
  *   scene.addMesh(figureMesh({ at: [4, 2, 0], heading: Math.PI / 2 }), { color: "#e8590c" });
  *   scene.addMesh(figureMesh({ speed: 1.3, phase: 0.3 }));        // walking, a third into the stride
  *   scene.addMesh(figureMesh({ sex: "female", at: [5, 2, 0] }));  // a woman, 1.65 m
+ *   scene.addMesh(figureMesh({ model: figureModels.abstract }));   // the first, abstract figure
  *
  * In a Y-up `sketch()` turn it with `MeshTransform.swapAxes`, or pass `up: "z"` to the sketch.
  * To animate people frame by frame use the renderer's `Figure`, which moves its parts instead
  * of building a mesh each time.
  */
 export function figureMesh(opts: FigureMeshOptions = {}): Mesh {
-  const body = figureBody(opts.height, opts.sex);
+  const body = figureBody(opts.height, opts.sex, opts.model);
   const joints = figurePose({ phase: opts.phase ?? 0, speed: opts.speed ?? 0, time: opts.time, lookYaw: opts.lookYaw, lookPitch: opts.lookPitch }, body);
   const n = Math.max(3, Math.round(opts.segments ?? 12)), rings = Math.max(2, Math.round(n / 2));
   const [ox, oy, oz] = opts.at ?? [0, 0, 0];

@@ -240,6 +240,10 @@ export { figureBody, figurePose, figureStride } from "./core/figure/FigurePose";
 export type { FigureBody, FigureMotion, FigureJoints } from "./core/figure/FigurePose";
 export { figureParts, figureMesh } from "./core/figure/FigureMesh";
 export type { FigurePart, FigureMeshOptions } from "./core/figure/FigureMesh";
+
+// 3D printing by extrusion: the nozzle's path, and the bead it leaves as a mesh
+export { printSpiral, beadMesh, printStats } from "./core/print/PrintPath";
+export type { PrintPath, PrintSpiralOptions, BeadOptions, PrintStats } from "./core/print/PrintPath";
 // Records checked against a JSON Schema: one schema validates, defines an agent's tool input, documents.
 // Proposals: a change that waits in the document for a person to accept or reject it.
 export { PROPOSALS, propose, listProposals, acceptProposal, rejectProposal, patchedCollections, patchChanges } from "./collab/proposals";

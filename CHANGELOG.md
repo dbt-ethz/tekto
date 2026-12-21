@@ -6,6 +6,16 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **3D printing: the extrusion path, and the bead it leaves as a mesh.** A print is one long
+  bead laid layer on layer, and can now be modelled as that. `printSpiral({ outline, height,
+  layerHeight })` gives the path a nozzle travels round an outline: one spiral that climbs a
+  layer per turn (vase mode), or with `spiral: false` a closed ring per layer and the step up
+  between two, the seam. `beadMesh(path, { width, height })` turns any path into the bead as a
+  closed mesh: flat where it lies on the layer below, round at its sides, mitred at corners,
+  with a width and a colour per point (`width: (i) => …`, `color: (i, metres) => …`).
+  `printStats(path, { width, height, density, speed })` gives metres of bead, volume, kilograms
+  and print time. All three are in `tekto/core` (no three.js): they run in Node, for a check or
+  an export. Playground page "Print Path", docs page Geometry ▸ Print paths.
 - **Skies: sample skies that light a model and stand behind it.** `renderer.setSky("overcast")`
   puts up a sky made in code, with no image file: `overcast` (the CIE overcast sky, soft light
   without a direction), `clear` (blue, with the sun's glow where the view's sun stands: pale at

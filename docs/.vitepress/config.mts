@@ -99,6 +99,7 @@ export default defineConfig({
           { text: "MeshFactory", link: "/geometry/mesh-factory" },
           { text: "MeshTransform", link: "/geometry/mesh-transform" },
           { text: "Booleans", link: "/geometry/booleans" },
+          { text: "Print paths", link: "/geometry/print-path" },
         ],
       },
       {

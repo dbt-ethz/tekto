@@ -1,8 +1,8 @@
-import { b as SectionRequest, c as StandardView, S as Scene, V as Vec3 } from './Scene-D4ExzRe1.mjs';
+import { b as SectionRequest, c as StandardView, S as Scene, V as Vec3 } from './Scene-D4ExzRe1.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { S as ShadingBarPlacement, V as ViewerTools, T as Theme } from './ShadingBar-hs0G1nnA.mjs';
-import { S as SunPositionResult, D as Doc } from './Doc-b-EFYvMi.mjs';
+import { S as ShadingBarPlacement, V as ViewerTools, T as Theme } from './ShadingBar-BeVqla2r.js';
+import { S as SunPositionResult, D as Doc } from './Doc-Da9Dok4-.js';
 
 /**
  * The rules a 3D view draws by — what each render mode paints, where a named view puts the
@@ -259,6 +259,34 @@ declare const SUN_PLACES: readonly SunPlace[];
  * and the direction toward it in the model (Z-up), turned by the site's `north`.
  */
 declare function sunFor(site: SunSite): SunPositionResult;
+
+/**
+ * Sample skies, made in code: no image files, nothing to load or to license. Each is a rule
+ * that gives the light coming from a direction, in linear values that go above 1 where the
+ * sky is bright (high dynamic range), so it can light a scene and stand behind it.
+ *
+ * They are abstract on purpose: gradients and soft lights, no clouds and no landscape, so a
+ * model stays the subject. Plain numbers, no three.js: `Lighting` turns the pixels into a
+ * texture (`renderer.setSky("overcast")`).
+ *
+ * Directions are Y-up, as an equirectangular image is: +Y the zenith, the horizon at y = 0.
+ */
+/** The sample skies `renderer.setSky(name)` knows. */
+type SkyName = "overcast" | "clear" | "dusk" | "studio" | "white";
+/**
+ * The sample skies in the order a menu lists them, with what each is for. `sun` is how much
+ * of the view's direct sun (and its cast shadows) a sky leaves: all of it under a clear sky,
+ * a little under cloud, none in even white light. `light` is how much of the sky's own light
+ * reaches the model at strength 1: the less sun a sky leaves, the more of the light is its own.
+ */
+declare const SKIES: readonly {
+    name: SkyName;
+    label: string;
+    hint: string;
+    followsSun: boolean;
+    sun: number;
+    light: number;
+}[];
 
 /** What the host wants said about one thing in the scene. */
 interface CalloutItem {
@@ -820,19 +848,29 @@ declare class ThreeRenderer {
      */
     setEnvironmentRotation(x: number, y: number, z: number): void;
     /**
-     * A sky in one call: an equirectangular image (an .hdr from three's `HDRLoader`, or
-     * `RGBELoader` before r180, or a plain panorama as an image or a canvas) lights the scene
-     * (Studio's PBR materials) and, unless
-     * `background: false`, shows behind it. In a Z-up scene it is stood upright (an equirect's
+     * A sky in one call. A sample sky by name (`SKIES`: "overcast", "clear", "dusk", "studio",
+     * "white"; made in code, high dynamic range, "clear" follows the sun), or your own
+     * equirectangular image (an .hdr from three's `HDRLoader`, or `RGBELoader` before r180, or
+     * a plain panorama as an image or a canvas). It lights the scene (Studio's PBR materials:
+     * Flat lighting only shows it behind the model) and, unless `background: false`, shows
+     * behind it. In a Z-up scene it is stood upright (an equirect's
      * up is +Y). `intensity` (default 1) scales both: turn it down for an interior view, since
      * image-based light ignores walls. `null` takes it away and brings the plain background back.
      *
-     *   renderer.setSky(await new HDRLoader().loadAsync("sky.hdr"));
+     *   renderer.setSky("overcast");                                  // soft light, no direction
+     *   renderer.setSky("clear", { background: false });              // lit by a blue sky, on the plain page
+     *   renderer.setSky(await new HDRLoader().loadAsync("sky.hdr"));  // your own
      */
-    setSky(sky: THREE.Texture | HTMLImageElement | HTMLCanvasElement | null, opts?: {
+    setSky(sky: SkyName | THREE.Texture | HTMLImageElement | HTMLCanvasElement | null, opts?: {
         background?: boolean;
         intensity?: number;
     }): void;
+    /** The sky that is up: a sample sky's name or "custom" (your own image), how strong, and whether it shows behind the model. `null` without one. */
+    get sky(): {
+        name: SkyName | "custom";
+        intensity: number;
+        background: boolean;
+    } | null;
     /**
      * Project a world-space point into the viewport. Returned `x`, `y` are
      * relative to the canvas's bounding rect (top-left = 0, 0).
@@ -1337,4 +1375,4 @@ declare function markup(renderer: MarkupRenderer, scene: Scene, opts?: {
     dispose(): void;
 };
 
-export { type AmbientOcclusionOptions as A, layoutLabels as B, type CalloutItem as C, DEFAULT_BACKGROUND as D, lightBalance as E, type FlatLighting as F, markup as G, modeBackground as H, nearestAxis as I, notesLayer as J, orbitFor as K, type LayoutOptions as L, type MarkupRenderer as M, NotesLayer as N, orthoFrustum as O, type PickInfo as P, sectionAppearance as Q, sectionPlane as R, SUN_PLACES as S, ThreeRenderer as T, shortestTurn as U, type ViewMode as V, standardOrbit as W, studioLights as X, sunFor as Y, surfaceAppearance as Z, viewerToolbar as _, type TopBarOptions as a, type ThreeRendererConfig as b, type NoteInfo as c, type Appearance as d, type CalloutOptions as e, Callouts as f, type MarkKind as g, type MarkupBundle as h, type MarkupCaptureOptions as i, type MarkupObjectRef as j, type Note as k, type NoteReply as l, type NotesRenderer as m, type Placement as n, type StudioLighting as o, type SunPlace as p, type SunPreset as q, type SunSite as r, easeInOut as s, edgeStyle as t, fitRadius as u, flatLights as v, groundAppearance as w, hiddenLinePage as x, inkOn as y, labelWidthFor as z };
+export { surfaceAppearance as $, type AmbientOcclusionOptions as A, inkOn as B, type CalloutItem as C, DEFAULT_BACKGROUND as D, labelWidthFor as E, type FlatLighting as F, layoutLabels as G, lightBalance as H, markup as I, modeBackground as J, nearestAxis as K, type LayoutOptions as L, type MarkupRenderer as M, NotesLayer as N, notesLayer as O, type PickInfo as P, orbitFor as Q, orthoFrustum as R, SKIES as S, ThreeRenderer as T, sectionAppearance as U, type ViewMode as V, sectionPlane as W, shortestTurn as X, standardOrbit as Y, studioLights as Z, sunFor as _, type TopBarOptions as a, viewerToolbar as a0, type ThreeRendererConfig as b, type NoteInfo as c, type Appearance as d, type CalloutOptions as e, Callouts as f, type MarkKind as g, type MarkupBundle as h, type MarkupCaptureOptions as i, type MarkupObjectRef as j, type Note as k, type NoteReply as l, type NotesRenderer as m, type Placement as n, SUN_PLACES as o, type SkyName as p, type StudioLighting as q, type SunPlace as r, type SunPreset as s, type SunSite as t, easeInOut as u, edgeStyle as v, fitRadius as w, flatLights as x, groundAppearance as y, hiddenLinePage as z };

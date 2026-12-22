@@ -798,6 +798,7 @@ var Polygon2D = {
     const n = polygon.length;
     if (n < 3) return [...polygon];
     const d = distance;
+    const out = Polygon2D.signedArea(polygon) < 0 ? -d : d;
     const result = [];
     for (let i = 0; i < n; i++) {
       const prev = (i - 1 + n) % n;
@@ -809,12 +810,11 @@ var Polygon2D = {
       const bisector = n1.add(n2);
       const bisLen = bisector.len();
       if (bisLen < HMath.EPSILON) {
-        result.push(polygon[i].add(n1.mul(d)));
+        result.push(polygon[i].add(n1.mul(out)));
       } else {
         const bisNorm = bisector.div(bisLen);
-        const sinHalfAngle = n1.x * bisNorm.y - n1.y * bisNorm.x;
-        let scale = Math.abs(sinHalfAngle) < HMath.EPSILON ? d : d / sinHalfAngle;
-        scale = HMath.clamp(scale, -Math.abs(d) * 4, Math.abs(d) * 4);
+        const cosHalfTurn = n1.x * bisNorm.x + n1.y * bisNorm.y;
+        const scale = HMath.clamp(out / cosHalfTurn, -Math.abs(d) * 4, Math.abs(d) * 4);
         result.push(polygon[i].add(bisNorm.mul(scale)));
       }
     }

@@ -6,16 +6,16 @@ import { V as Vec3, M as Mesh, R as RenderMode, S as Scene, b as SectionRequest,
 export { A as AABB, F as ColoredMeshData, e as FlatMeshData, f as LegacyMeshJSON, g as LightSpec, h as Mat4, i as MeshEdge, j as MeshFace, k as MeshJSON, l as MeshNode, m as MeshValidation, O as ObjFile, n as ObjMaterial, o as ObjMeshData, P as Projection, p as SceneEvent, q as SceneEventListener, r as SceneJSON, a as SceneObject, s as SceneObjectType, c as StandardView, T as Triangle, d as Vec2, t as Vec4, u as VisualStyle } from './Scene-D4ExzRe1.mjs';
 import { D as DxfLayerDef } from './download-Bf3TpYkF.mjs';
 export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as DASH_PATTERNS, e as DRAWING_PALETTE, f as Dash, g as DimOptions, h as DrawOptions, i as Dxf2DArc, j as Dxf2DCircle, k as Dxf2DContent, l as Dxf2DLine, m as Dxf2DLook, n as Dxf2DPoint, o as Dxf2DPolyline, p as Dxf2DSolid, q as Dxf2DText, r as Dxf3DArc, s as Dxf3DCircle, t as Dxf3DContent, u as Dxf3DLine, v as Dxf3DPoint, w as Dxf3DPolyline, F as FilletResult, H as HMath, L as LevelOptions, x as LineStyle, M as MathUtils, y as MeshFactory, z as MultiPoly2, O as OBB2D, P as Poly2, B as Polygon2D, C as PolygonBool, E as Pt, R as ResolvedStyle, G as Ring2, S as SeededRandom, I as Segment, J as Sheet, K as SheetOptions, N as SheetPrim, Q as SheetRaster, T as SheetRasterOptions, U as SheetView, V as TextOptions, W as TitleBlockOptions, X as ViewOptions, Y as aciFromHex, Z as closestPointOnSegment, _ as createRandom, $ as download, a0 as encodePNG, a1 as noise, a2 as pickPrim, a3 as polygonIntersection, a4 as rasterizeSheet, a5 as segmentSegmentClosest, a6 as setClipSnap, a7 as sheetToPNG, a8 as stampName, a9 as writeDxf2D, aa as writeDxf3D } from './download-Bf3TpYkF.mjs';
-import { BspTree, ColorRamp, ProposalInfo, StepRecord, StepTraceJSON } from './core.mjs';
-export { AddWallSystemOptions, Adjacency, AdjacencyOptions, ArcCurve, Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, BalloonFrameOptions, BindBuildingOptions, BlobDetect, Box, BspNode, BspPolygon, Building, BuildingBinding, BuildingCollection, BuildingData, BuildingDetail, BuildingIssue, BuildingPlanOptions, BuildingRecords, BuildingSession, BuildingSessionOptions, BuildingSlabType, BuildingSpaceType, BuildingSummary, BuildingTypes, BuildingWallType, Capsule2D, CltConstruction, CltOptions, ConnectionType, Contact, CubicBezierCurve, Curvature, CurveUtils, CutListItem, Delaunay2D, DistanceTransform, DoorOperation, ExtrudedRibbon, ExtrudedRibbonOptions, FloodFill, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, HolzrahmenBauOptions, ICurve, IMetricCurve, ISdf, IfcElementData, IfcFile, IfcModel, IfcModelData, IfcParseElementsOptions, IfcParseOptions, IfcRelations, IfcSpatialNode, IfcWriter, IfcWriterOptions, Intersect2DResult, Intersections, JointKind, JointParticipant, JointStyle, JointTrim, JoistOrientationOptions, JoistedSlab, JoistedSlabOptions, LatticeType, LayerPosition, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, MaterialLayer, MeshAnalysis, MeshBuffers, MeshCleanup, MeshSubdivide, MeshTransform, MicroPatternType, NoFitPolygon, NurbsCurve, NurbsSurface, OpeningFillPart, OpeningRecord, OpeningType, OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, PartProfile, Particles2D, Particles2DSpring, Pdf2DOptions, PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, Plane, PointClassification, PolylineCurve, PropertyMap, Proposal, ProposalChange, RGB, Ray, RealizedSlab, RealizedStorey, RealizedWall, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, RigidBodyConfig, Roof, RoofGable, RoofKind, RoofOptions, RoofPlane, RoofRecord, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, Slab, SlabConstruction, SlabContext, SlabOpening, SlabOpeningRecord, SlabOptions, SlabPart, SlabPartRole, SlabRecord, SlabType, SlabTypeOptions, SolidConstruction, SolidSlabConstruction, Space, SpaceOptions, SpaceRecord, Sphere, Spring, Spring2D, SpringConfig, SpringSystem3D, Stair, StairFlight, StairOpeningOptions, StairOptions, StairPart, StairRecord, StairShape, StairStructure, StairType, StairTypeOptions, StepAnalysis, StepEdge, StepInput, StepTrace, StoreyRecord, StreamlineOptions, StreamlineTracer, UpAxis, VecMath, VertexCurvature, Voronoi2D, VoronoiCell, VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, WallConstruction, WallJoint, WallJointOptions, WallOpening, WallOptions, WallPart, WallPartRole, WallRecord, WallSystem, WallType, WindowPartitioning, XY, acceptProposal, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, polygonFromVertices, propose, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverseContact, validateBuilding, writePdf2D } from './core.mjs';
+import { BspTree, ColorRamp, FigureSex, FigureModel, FigureBody, FigureMotion, FigureJoints, ProposalInfo, StepRecord, StepTraceJSON } from './core.mjs';
+export { AddWallSystemOptions, Adjacency, AdjacencyOptions, ArcCurve, Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, BalloonFrameOptions, BeadOptions, BindBuildingOptions, BlobDetect, Box, BspNode, BspPolygon, Building, BuildingBinding, BuildingCollection, BuildingData, BuildingDetail, BuildingIssue, BuildingPlanOptions, BuildingRecords, BuildingSession, BuildingSessionOptions, BuildingSlabType, BuildingSpaceType, BuildingSummary, BuildingTypes, BuildingWallType, Capsule2D, CltConstruction, CltOptions, ConnectionType, Contact, CubicBezierCurve, Curvature, CurveUtils, CutListItem, Delaunay2D, DistanceTransform, DoorOperation, ExtrudedRibbon, ExtrudedRibbonOptions, FigureBuild, FigureFrame, FigureJointName, FigureMeshOptions, FigureModelPart, FigurePart, FigurePoint, FloodFill, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, HolzrahmenBauOptions, ICurve, IMetricCurve, ISdf, IfcElementData, IfcFile, IfcModel, IfcModelData, IfcParseElementsOptions, IfcParseOptions, IfcRelations, IfcSpatialNode, IfcWriter, IfcWriterOptions, Intersect2DResult, Intersections, JointKind, JointParticipant, JointStyle, JointTrim, JoistOrientationOptions, JoistedSlab, JoistedSlabOptions, LatticeType, LayerPosition, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, MaterialLayer, MeshAnalysis, MeshBuffers, MeshCleanup, MeshSubdivide, MeshTransform, MicroPatternType, NoFitPolygon, NurbsCurve, NurbsSurface, OpeningFillPart, OpeningRecord, OpeningType, OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, PartProfile, Particles2D, Particles2DSpring, Pdf2DOptions, PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, Plane, PointClassification, PolylineCurve, PrintPath, PrintSlicesOptions, PrintSpiralOptions, PrintStats, PropertyMap, Proposal, ProposalChange, RGB, Ray, RealizedSlab, RealizedStorey, RealizedWall, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, RigidBodyConfig, Roof, RoofGable, RoofKind, RoofOptions, RoofPlane, RoofRecord, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, Slab, SlabConstruction, SlabContext, SlabOpening, SlabOpeningRecord, SlabOptions, SlabPart, SlabPartRole, SlabRecord, SlabType, SlabTypeOptions, SliceLayer, SliceLoop, SolidConstruction, SolidSlabConstruction, Space, SpaceOptions, SpaceRecord, Sphere, Spring, Spring2D, SpringConfig, SpringSystem3D, Stair, StairFlight, StairOpeningOptions, StairOptions, StairPart, StairRecord, StairShape, StairStructure, StairType, StairTypeOptions, StepAnalysis, StepEdge, StepInput, StepTrace, StoreyRecord, StreamlineOptions, StreamlineTracer, UpAxis, VecMath, VertexCurvature, Voronoi2D, VoronoiCell, VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, WallConstruction, WallJoint, WallJointOptions, WallOpening, WallOptions, WallPart, WallPartRole, WallRecord, WallSystem, WallType, WindowPartitioning, XY, acceptProposal, beadMesh, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, capsuleOutline, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, figureBody, figureMesh, figureModels, figureParts, figurePose, figureStride, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, polygonFromVertices, printSlices, printSpiral, printStats, propose, readFigureModel, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverseContact, sliceMesh, validateBuilding, writeFigureModel, writePdf2D } from './core.mjs';
 import { P as ParamStore, b as ParamSchema, D as Doc, d as SharedStore, e as Presence, R as RecordSchema, f as DocPatch, g as PatchResult } from './Doc-b-EFYvMi.mjs';
 export { B as BoolParam, h as ButtonParam, C as CollabAdapter, i as CollabEvents, j as CollabStatus, k as CollabUser, l as ColorParam, m as DocChange, n as DocChangeSource, o as DocEditOptions, p as DocJSON, q as DocOptions, r as DocSchema, F as FloatParam, I as IntParam, s as ParamDef, t as ParamFolder, a as ParamLayout, u as PickingView, v as PresenceView, w as SceneBinding, x as SchemaIssue, y as SelectParam, z as Selection, A as SharedRecord, E as SharedStoreOptions, G as StringParam, H as SunPosition, J as SunPositionInput, S as SunPositionResult, K as SupabaseLike, V as Vec3Param, L as applyPatch, M as bindScene, N as checkRecord, O as collabColor, Q as createLayout, T as createParams, U as devServerAdapter, W as localAdapter, X as memoryAdapter, Y as selectOnClick, Z as shareSelection, _ as supabaseAdapter } from './Doc-b-EFYvMi.mjs';
-import { T as Theme, V as ViewerTools } from './ShadingBar-hs0G1nnA.mjs';
-export { a as ShadingBarCorner, S as ShadingBarPlacement, U as UiStyle, g as getTheme } from './ShadingBar-hs0G1nnA.mjs';
-import { C as Commands, a as Command, E as ExportRegistration, I as ImportRegistration, L as Lab, S as SketchConfig, R as Reactive } from './2d-BZgKMuQB.mjs';
-export { A as AnimateFn, b as CommandInfo, D as DragHandle2DOpts, c as DrawFn, d as DrawSheetOptions, e as Lab2D, f as LayerColumns, g as LayerMap, h as LayerNode, i as LayerPanel, j as LayerState, k as LayerTree, l as LineHandle, M as MeshHandle, P as PointHandle, m as Pointer2D, n as PointerFn, o as SelectOpts, p as ShapeHandle, q as ShapeMode, r as SheetCanvas, s as SheetCanvasOptions, t as SheetTransform, u as Sketch2DConfig, v as Sketch2DFn, w as Sketch2DInstance, x as SliderOpts, V as View2D, y as ViewControl, z as activateLayer, B as computeEffectiveLock, F as computeEffectiveVisibility, G as drawSheet, H as fitSheet, J as formatKeys, K as keyMatches, N as layerDefaults, O as sketch2d, Q as viewCommands } from './2d-BZgKMuQB.mjs';
-import { b as ThreeRendererConfig, a as TopBarOptions, T as ThreeRenderer, N as NotesLayer, c as NoteInfo } from './Markup-BwsIkInf.mjs';
-export { A as AmbientOcclusionOptions, d as Appearance, C as CalloutItem, e as CalloutOptions, f as Callouts, D as DEFAULT_BACKGROUND, F as FlatLighting, L as LayoutOptions, g as MarkKind, h as MarkupBundle, i as MarkupCaptureOptions, j as MarkupObjectRef, M as MarkupRenderer, k as Note, l as NoteReply, m as NotesRenderer, P as PickInfo, n as Placement, S as SUN_PLACES, o as StudioLighting, p as SunPlace, q as SunPreset, r as SunSite, V as ViewMode, s as easeInOut, t as edgeStyle, u as fitRadius, v as flatLights, w as groundAppearance, x as hiddenLinePage, y as inkOn, z as labelWidthFor, B as layoutLabels, E as lightBalance, G as markup, H as modeBackground, I as nearestAxis, J as notesLayer, K as orbitFor, O as orthoFrustum, Q as sectionAppearance, R as sectionPlane, U as shortestTurn, W as standardOrbit, X as studioLights, Y as sunFor, Z as surfaceAppearance, _ as viewerToolbar } from './Markup-BwsIkInf.mjs';
+import { T as Theme, V as ViewerTools } from './ShadingBar-BeVqla2r.mjs';
+export { a as ShadingBarCorner, S as ShadingBarPlacement, U as UiStyle, g as getTheme } from './ShadingBar-BeVqla2r.mjs';
+import { C as Commands, a as Command, E as ExportRegistration, I as ImportRegistration, L as Lab, S as SketchConfig, R as Reactive } from './2d-B1cT80u5.mjs';
+export { A as AnimateFn, b as CommandInfo, D as DragHandle2DOpts, c as DrawFn, d as DrawSheetOptions, e as Lab2D, f as LayerColumns, g as LayerMap, h as LayerNode, i as LayerPanel, j as LayerState, k as LayerTree, l as LineHandle, M as MeshHandle, P as PointHandle, m as Pointer2D, n as PointerFn, o as SelectOpts, p as ShapeHandle, q as ShapeMode, r as SheetCanvas, s as SheetCanvasOptions, t as SheetTransform, u as Sketch2DConfig, v as Sketch2DFn, w as Sketch2DInstance, x as SliderOpts, V as View2D, y as ViewControl, z as activateLayer, B as computeEffectiveLock, F as computeEffectiveVisibility, G as drawSheet, H as fitSheet, J as formatKeys, K as keyMatches, N as layerDefaults, O as sketch2d, Q as viewCommands } from './2d-B1cT80u5.mjs';
+import { b as ThreeRendererConfig, a as TopBarOptions, T as ThreeRenderer, N as NotesLayer, c as NoteInfo } from './Markup-z4nGEwTS.mjs';
+export { A as AmbientOcclusionOptions, d as Appearance, C as CalloutItem, e as CalloutOptions, f as Callouts, D as DEFAULT_BACKGROUND, F as FlatLighting, L as LayoutOptions, g as MarkKind, h as MarkupBundle, i as MarkupCaptureOptions, j as MarkupObjectRef, M as MarkupRenderer, k as Note, l as NoteReply, m as NotesRenderer, P as PickInfo, n as Placement, S as SKIES, o as SUN_PLACES, p as SkyName, q as StudioLighting, r as SunPlace, s as SunPreset, t as SunSite, V as ViewMode, u as easeInOut, v as edgeStyle, w as fitRadius, x as flatLights, y as groundAppearance, z as hiddenLinePage, B as inkOn, E as labelWidthFor, G as layoutLabels, H as lightBalance, I as markup, J as modeBackground, K as nearestAxis, O as notesLayer, Q as orbitFor, R as orthoFrustum, U as sectionAppearance, W as sectionPlane, X as shortestTurn, Y as standardOrbit, Z as studioLights, _ as sunFor, $ as surfaceAppearance, a0 as viewerToolbar } from './Markup-z4nGEwTS.mjs';
 import * as THREE from 'three';
 import 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -637,6 +637,82 @@ declare class ControlPanel {
     private buildSection;
     private buildButtonRow;
     private buildControl;
+}
+
+/**
+ * A person who stands and walks in a 3D view: an abstract figure in one colour, jointed like
+ * a lay figure. The movement is `figurePose` (joints from speed and stride), the body is
+ * `figureParts`; this class keeps one three.js solid per part and moves them each frame, so
+ * many figures can walk without a mesh being rebuilt.
+ */
+
+/** Options for `new Figure(...)`. */
+interface FigureOptions {
+    /** Body height, m. Default 1.75 for a man, 1.65 for a woman. */
+    height?: number;
+    /** A woman's or a man's body (`figureBody`). Default "male". */
+    sex?: FigureSex;
+    /** What the body is built as: one of `figureModels` (default `layFigure`) or a model of your own (`readFigureModel`). `setModel` changes it. */
+    model?: FigureModel;
+    /** The figure's one colour. Default a light grey. */
+    color?: string | number;
+    /**
+     * "matte" (default): flat, glowing a little in its colour so it keeps it in shade. "plastic":
+     * glossy and clear-coated, like a model maker's figure, catching the sky and the room.
+     */
+    finish?: "matte" | "plastic";
+}
+/**
+ * A walking person as a three.js object, for people in a scene and avatars in a shared one.
+ * Add `figure.root` to the view (`renderer.addExternalObject(figure.root, id)`), place and
+ * turn it, and once per frame tell it how far it came: the stride follows the distance, so a
+ * foot on the ground does not slide.
+ *
+ *   const figure = new Figure({ sex: "female", color: "#e8590c" });
+ *   renderer.addExternalObject(figure.root, "anna");
+ *   // each frame, having moved `step` metres at `speed` m/s towards `heading`:
+ *   figure.root.position.set(x, y, floor);          // Z up; the root is on the ground
+ *   figure.root.rotation.z = heading;               // +X is the way the figure faces
+ *   figure.advance(step, speed);
+ *   figure.update({ speed });
+ *   renderer.requestRender();
+ *
+ * For a still person in a scene, a drawing or an export use `figureMesh` instead.
+ */
+declare class Figure {
+    /** On the ground under the body, Z up, +X the way the figure faces. Place and turn this. */
+    readonly root: THREE.Group<THREE.Object3DEventMap>;
+    /** Where in the stride the figure is, 0–1. `advance` moves it on. */
+    phase: number;
+    private _body;
+    private material;
+    private solids;
+    private last;
+    constructor(opts?: FigureOptions);
+    /** The body's measures (`figureBody`), and its model (`body.model`). */
+    get body(): FigureBody;
+    /** The figure's colour. */
+    set color(c: string | number);
+    /**
+     * Build the body as another model (one of `figureModels`, or one read with `readFigureModel`):
+     * the same person, height and sex, in the same pose, with the model's solids.
+     */
+    setModel(model: FigureModel): void;
+    /**
+     * Walked this far (m) at this speed (m/s): the stride moves on by as much, which keeps a
+     * foot on the ground where it is. Call it with the distance actually covered each frame.
+     */
+    advance(distance: number, speed: number): void;
+    /**
+     * Take the pose of this moment: `speed` 0 stands, more walks (negative: backwards);
+     * `lookYaw` / `lookPitch` turn the head; `phase` defaults to the figure's own (see
+     * `advance`). Returns the joints, for something that follows a hand or the head.
+     */
+    update(motion: Omit<FigureMotion, "phase"> & {
+        phase?: number;
+    }): FigureJoints;
+    /** Take the figure out of the view and free its material (the solids are shared and stay). */
+    dispose(): void;
 }
 
 /**
@@ -1416,7 +1492,6 @@ interface StepsPanelOptions {
  * element and calls `show(trace.toJSON())` after each run.
  */
 declare class StepsPanel {
-    private host;
     private opts;
     readonly el: HTMLDivElement;
     private pill;
@@ -1447,4 +1522,4 @@ declare class StepsPanel {
     private notifySelect;
 }
 
-export { type AgentDocApi, type AgentDocOptions, type AgentIssue, type AgentNotes, type AppShellConfig, type AppShellInstance, BspTree, type ColorLegend, type ColorLegendOptions, ColorRamp, Command, Commands, type ControlItem, ControlPanel, type ControlPanelConfig, type CustomRow, Doc, DocPatch, type DxfEdgeOptions, DxfExporter, DxfLayerDef, type DxfMeshOptions, type DxfSegment, type DxfView, type DxfWorkerRequest, type DxfWriteOptions, ExportRegistration, type ExtraTab, type IconShape, type IdBufferOptions, ImportRegistration, Lab, LightingMode, type MenuBarOptions, Mesh, NavGizmo, type NavGizmoOptions, NoteInfo, NotesLayer, type PanelButton, ParamHistory, ParamSchema, ParamStore, PatchResult, Presence, PresenceBar, type PresenceBarOptions, type ProjectedSegment, ProposalBar, type ProposalBarOptions, ProposalInfo, Reactive, RecordSchema, RenderMode, type SVGOptions, SVGRenderer, type SVGRendererConfig, Scene, SectionRequest, SharedStore, SketchConfig, SketchInstance, type StepMark, StepRecord, StepTraceJSON, StepsPanel, type StepsPanelOptions, Theme, ThreeRenderer, ThreeRendererConfig, TopBarOptions, VIEW_MODE_ICON_CORNERS, VIEW_MODE_ICON_SVG, Vec3, ViewerTools, type VisibilityOptions, type VisibilityResult, type VisibilityView, agentDoc, appShell, colorLegend, extractVisiblePolylines, hiddenLineIdBuffer, menuBar, menuSlot, polylinesToSVG, processWorkerRequest, sketch, viewModeIconShapes, viewModeIconSvg };
+export { type AgentDocApi, type AgentDocOptions, type AgentIssue, type AgentNotes, type AppShellConfig, type AppShellInstance, BspTree, type ColorLegend, type ColorLegendOptions, ColorRamp, Command, Commands, type ControlItem, ControlPanel, type ControlPanelConfig, type CustomRow, Doc, DocPatch, type DxfEdgeOptions, DxfExporter, DxfLayerDef, type DxfMeshOptions, type DxfSegment, type DxfView, type DxfWorkerRequest, type DxfWriteOptions, ExportRegistration, type ExtraTab, Figure, FigureBody, FigureJoints, FigureModel, FigureMotion, type FigureOptions, FigureSex, type IconShape, type IdBufferOptions, ImportRegistration, Lab, LightingMode, type MenuBarOptions, Mesh, NavGizmo, type NavGizmoOptions, NoteInfo, NotesLayer, type PanelButton, ParamHistory, ParamSchema, ParamStore, PatchResult, Presence, PresenceBar, type PresenceBarOptions, type ProjectedSegment, ProposalBar, type ProposalBarOptions, ProposalInfo, Reactive, RecordSchema, RenderMode, type SVGOptions, SVGRenderer, type SVGRendererConfig, Scene, SectionRequest, SharedStore, SketchConfig, SketchInstance, type StepMark, StepRecord, StepTraceJSON, StepsPanel, type StepsPanelOptions, Theme, ThreeRenderer, ThreeRendererConfig, TopBarOptions, VIEW_MODE_ICON_CORNERS, VIEW_MODE_ICON_SVG, Vec3, ViewerTools, type VisibilityOptions, type VisibilityResult, type VisibilityView, agentDoc, appShell, colorLegend, extractVisiblePolylines, hiddenLineIdBuffer, menuBar, menuSlot, polylinesToSVG, processWorkerRequest, sketch, viewModeIconShapes, viewModeIconSvg };

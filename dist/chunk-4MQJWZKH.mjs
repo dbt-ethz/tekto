@@ -5,12 +5,13 @@ import {
   createRandom,
   noise,
   pickPrim
-} from "./chunk-MPAWQFRS.mjs";
+} from "./chunk-7W4CHSST.mjs";
 import {
+  escapeHtml,
   getTheme,
   installAgentBridge,
   plainBundle
-} from "./chunk-BXIU5T7I.mjs";
+} from "./chunk-QMNY6STZ.mjs";
 import {
   MathUtils,
   Vec2
@@ -1318,7 +1319,7 @@ var Sketch2DInstance = class {
       `;
       header.innerHTML = `
         <span style="font-weight:600;font-size:14px;color:${t.accent}">
-          &#x2B21; ${this.config.title ?? "Tekto Sketch2D"}
+          &#x2B21; ${escapeHtml(this.config.title ?? "Tekto Sketch2D")}
         </span>
         <span style="font-size:9px;padding:2px 6px;border-radius:3px;
           background:${t.hoverBg};color:${t.accent}">2D</span>
@@ -1743,7 +1744,7 @@ var Sketch2DInstance = class {
   updateLog() {
     const [dim, ink] = this.logColors;
     const html = this.logs.map(
-      (l) => `<div style="display:flex;gap:8px;white-space:nowrap;"><span style="color:${dim}">${l.label}</span><span style="color:${ink}">${l.value}</span></div>`
+      (l) => `<div style="display:flex;gap:8px;white-space:nowrap;"><span style="color:${dim}">${escapeHtml(l.label)}</span><span style="color:${ink}">${escapeHtml(l.value)}</span></div>`
     ).join("");
     if (html === this._logHtml) return;
     this._logHtml = html;

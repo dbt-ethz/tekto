@@ -315,6 +315,10 @@ export const Polygon2D = {
     if (n < 3) return [...polygon];
 
     const d = distance;
+    // The RIGHT normals (rotated −90°) point out of a CCW ring and into a CW one: the winding,
+    // not the corner, says which way is out. (A corner's turn can't: it turns the other way at
+    // an inner corner, and not at all where the outline runs straight on.)
+    const out = Polygon2D.signedArea(polygon) < 0 ? -d : d;
 
     const result: Vec2[] = [];
     for (let i = 0; i < n; i++) {
@@ -323,24 +327,18 @@ export const Polygon2D = {
 
       const e1Dir = polygon[i].sub(polygon[prev]).normalize();
       const e2Dir = polygon[next].sub(polygon[i]).normalize();
-
-      // RIGHT-normals (perpendicular, rotation by −90°). For a CCW
-      // polygon these point OUTWARD; for a CW polygon they point
-      // INWARD. We DON'T flip the sign of `d` for CW — the
-      // `sinHalfAngle` cross product flips sign with the winding too,
-      // and the two cancel: positive `d` ends up outward in both cases.
       const n1 = new Vec2(e1Dir.y, -e1Dir.x);
       const n2 = new Vec2(e2Dir.y, -e2Dir.x);
 
       const bisector = n1.add(n2);
       const bisLen = bisector.len();
       if (bisLen < HMath.EPSILON) {
-        result.push(polygon[i].add(n1.mul(d)));
+        result.push(polygon[i].add(n1.mul(out)));
       } else {
+        // the corner moves along the bisector until both sides are `d` away: d / cos(half the turn)
         const bisNorm = bisector.div(bisLen);
-        const sinHalfAngle = n1.x * bisNorm.y - n1.y * bisNorm.x;
-        let scale = Math.abs(sinHalfAngle) < HMath.EPSILON ? d : d / sinHalfAngle;
-        scale = HMath.clamp(scale, -Math.abs(d) * 4, Math.abs(d) * 4);
+        const cosHalfTurn = n1.x * bisNorm.x + n1.y * bisNorm.y;
+        const scale = HMath.clamp(out / cosHalfTurn, -Math.abs(d) * 4, Math.abs(d) * 4);
         result.push(polygon[i].add(bisNorm.mul(scale)));
       }
     }

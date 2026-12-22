@@ -6,6 +6,15 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Fixed: `Polygon2D.offset` moves every side by the distance, at any corner.** It moved a
+  corner by `d / sin` of half its turn instead of `d / cos`, which is right only at 90°: a
+  hexagon's corners went 0.2 for 0.1. It also took the way out from each corner's turn, so an
+  inner corner went the wrong way, as did a point where the outline runs straight on in a
+  clockwise ring. Now the ring's winding says which way is out. Rectangles are unchanged.
+  Corrected with it: a flat `Roof` over an L-shaped (or any non-rectangular) footprint, whose
+  overhang was pulled in at the inner corner (an L of 56 m² with 0.5 m all round gave 70 m², not
+  75), and the rim of a non-rectangular `JoistedSlab`.
+
 - **Figure models: a body as data, on a skeleton that stays the same.** What a figure is built
   of is now a figure model, plain JSON: its solids placed on the joints (a ball `at` a point, or
   a capsule `from` one point `to` another; points are joints moved by offsets in the body's

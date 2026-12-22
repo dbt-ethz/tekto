@@ -6,6 +6,11 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+## 0.12.2 — 2026-12-22
+
+A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is
+renamed or removed, and no default changes; an existing app needs no change.
+
 - **`lab.onHandleDrag(fn)`: a heavy sketch can wait for the release of a drag.** A dragged
   handle re-runs the whole `sketch()` at every move. The callback gets the handle's name and
   new position before that run; return `true` and the move passes without one: the handle

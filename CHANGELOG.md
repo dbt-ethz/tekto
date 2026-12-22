@@ -6,6 +6,15 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **`lab.onHandleDrag(fn)`: a heavy sketch can wait for the release of a drag.** A dragged
+  handle re-runs the whole `sketch()` at every move. The callback gets the handle's name and
+  new position before that run; return `true` and the move passes without one: the handle
+  follows the pointer by itself, and the sketch runs once, on release, with its last
+  position (`lab.handles()` hands it to `onDrag` then). In the meantime show a quick preview
+  of your own, or nothing. Anything else re-runs as before. Per run, like `onHandlePick`.
+  From buchholz-stair, where a hand patch to tekto's built code did this for live NURBS
+  editing. Playground page *Drag Handles*, docs under *sketch*.
+
 ## 0.12.1 — 2026-12-22
 
 A camera with a lens for the 2D canvas, from the lecture's camera app (a house, trees and

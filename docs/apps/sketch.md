@@ -31,6 +31,31 @@ sketch((lab) => {
 - **Commands are the menu bar.** `lab.command([{ id, label, keys, group, run }])` gives a person a menu item and a key, and an agent an id (`__tekto.run("…")`). `group` names the menu: File, Edit and View come first, then your own. `lab.registerExport` and `lab.registerImport` add to File.
 - **Undo is built in.** Edit ▸ Undo and Redo (⌘Z / Ctrl+Z) step back through changes to the controls, one step per finished change.
 
+## Drag handles
+
+<Live page="drag-handles" label="Drag Handles" />
+
+`lab.dragHandle(x, y, z)` is a point the person drags; `lab.handles(items, { key, position, onDrag })` puts one on each item of a model and hands a moved one back to `onDrag`, so the model, kept outside the function, stays the source of truth. A drag re-runs the sketch at every move, as a slider does.
+
+A sketch too heavy for that tells tekto to wait with `lab.onHandleDrag`: return `true` and the move passes without a run. The handle follows the pointer by itself, and the sketch runs once, on release, with the last position (`onDrag` gets it then). Show a quick preview of your own in the callback, or nothing.
+
+```ts
+const cps = [new Vec3(-4, 0, 1), new Vec3(0, 0, -2), new Vec3(4, 0, 1)];   // the model
+
+sketch((lab) => {
+  const live = lab.toggle("Rebuild while dragging", true);
+  lab.handles(cps.map((p, i) => ({ p, i })), {
+    key: (d) => `cp-${d.i}`,
+    position: (d) => d.p,
+    onDrag: (d, q) => { cps[d.i] = q; },
+  });
+  lab.onHandleDrag(() => !live.value);   // true: no run until the release
+  // … build the heavy model from cps
+});
+```
+
+Like `onHandlePick`, it belongs to the run: register it in every run that should have it. It gets the handle's name and its new position, so it can tell its handles from others and return `false` for those.
+
 ::: tip Playground
 [Transforms](https://github.com/dbt-ethz/tekto/blob/main/playground/pages/transforms.ts) and [MeshFactory](https://github.com/dbt-ethz/tekto/blob/main/playground/pages/mesh-factory.ts): `npm run playground`, then `?page=transforms`.
 :::

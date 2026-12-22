@@ -6,6 +6,17 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+## 0.11.2 — 2026-12-22
+
+People, skies and 3D printing: a walking figure shaped as a lay figure (men and women, told
+apart by their build), its body as data you can save and exchange; sample skies that light a
+model and stand behind it; a print's extrusion path as a mesh, and a slicer from a form to that
+path. Additive: nothing is renamed or removed. What an existing app can notice: a Sky button in
+every 3D view's header (`viewerTools: { sky: false }` leaves it out); a flat roof or a joisted
+slab over a footprint that is not a rectangle now gets its full overhang and rim
+(`Polygon2D.offset` fixed); `lab.log` values and titles show HTML as text; the dev server's
+tekto endpoints refuse calls from other web pages; and the `three` range starts at 0.163.
+
 - **3D printing: a slicer.** A form given as a mesh is cut into the layers a printer lays, and
   the layers turned into the nozzle's path. `sliceMesh(mesh, { layerHeight })` gives each
   layer's outlines at the centre of its bead: closed (counter-clockwise round material,

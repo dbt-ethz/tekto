@@ -172,6 +172,7 @@ __export(core_exports, {
   acceptProposal: () => acceptProposal,
   aciFromHex: () => aciFromHex,
   applyPatch: () => applyPatch,
+  beadMesh: () => beadMesh,
   bindBuilding: () => bindBuilding,
   bindScene: () => bindScene,
   boundingWalls: () => boundingWalls,
@@ -179,6 +180,7 @@ __export(core_exports, {
   buildCutList: () => buildCutList,
   buildingPlan: () => buildingPlan,
   buildingSchema: () => buildingSchema,
+  capsuleOutline: () => capsuleOutline,
   checkRecord: () => checkRecord,
   chooseJoistDirection: () => chooseJoistDirection,
   clampedUniformKnots: () => clampedUniformKnots,
@@ -194,6 +196,12 @@ __export(core_exports, {
   devServerAdapter: () => devServerAdapter,
   edgeOutwardVisibility: () => edgeOutwardVisibility,
   encodePNG: () => encodePNG,
+  figureBody: () => figureBody,
+  figureMesh: () => figureMesh,
+  figureModels: () => figureModels,
+  figureParts: () => figureParts,
+  figurePose: () => figurePose,
+  figureStride: () => figureStride,
   findAdjacent: () => findAdjacent,
   holzrahmenbauLayers: () => holzrahmenbauLayers,
   joistDirectionFromBounds: () => joistDirectionFromBounds,
@@ -213,8 +221,12 @@ __export(core_exports, {
   pickPrim: () => pickPrim,
   polygonFromVertices: () => polygonFromVertices,
   polygonIntersection: () => polygonIntersection,
+  printSlices: () => printSlices,
+  printSpiral: () => printSpiral,
+  printStats: () => printStats,
   propose: () => propose,
   rasterizeSheet: () => rasterizeSheet,
+  readFigureModel: () => readFigureModel,
   realize: () => realize,
   realizeBuilding: () => realizeBuilding,
   realizeSlab: () => realizeSlab,
@@ -226,11 +238,13 @@ __export(core_exports, {
   setClipSnap: () => setClipSnap,
   shareSelection: () => shareSelection,
   sheetToPNG: () => sheetToPNG,
+  sliceMesh: () => sliceMesh,
   stampName: () => stampName,
   supabaseAdapter: () => supabaseAdapter,
   validateBuilding: () => validateBuilding,
   writeDxf2D: () => writeDxf2D,
   writeDxf3D: () => writeDxf3D,
+  writeFigureModel: () => writeFigureModel,
   writePdf2D: () => writePdf2D
 });
 module.exports = __toCommonJS(core_exports);
@@ -261,11 +275,11 @@ var HMath = {
   sweepFraction(angle, startAngle, sweepAngle) {
     if (Math.abs(sweepAngle) < 1e-12) return null;
     let delta = angle - startAngle;
-    const TAU = Math.PI * 2;
+    const TAU2 = Math.PI * 2;
     if (sweepAngle > 0) {
-      delta = (delta % TAU + TAU) % TAU;
+      delta = (delta % TAU2 + TAU2) % TAU2;
     } else {
-      delta = -((-delta % TAU + TAU) % TAU);
+      delta = -((-delta % TAU2 + TAU2) % TAU2);
     }
     const t = delta / sweepAngle;
     return t >= -1e-9 && t <= 1 + 1e-9 ? Math.max(0, Math.min(1, t)) : null;
@@ -624,25 +638,25 @@ var Mat4 = class _Mat4 {
     const m = this.m, r = new Float64Array(16);
     const a00 = m[0], a01 = m[1], a02 = m[2], a03 = m[3], a10 = m[4], a11 = m[5], a12 = m[6], a13 = m[7], a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11], a30 = m[12], a31 = m[13], a32 = m[14], a33 = m[15];
     const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11, b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12, b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30, b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
-    let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
-    if (Math.abs(det) < 1e-12) return _Mat4.identity();
-    det = 1 / det;
-    r[0] = (a11 * b11 - a12 * b10 + a13 * b09) * det;
-    r[1] = (a02 * b10 - a01 * b11 - a03 * b09) * det;
-    r[2] = (a31 * b05 - a32 * b04 + a33 * b03) * det;
-    r[3] = (a22 * b04 - a21 * b05 - a23 * b03) * det;
-    r[4] = (a12 * b08 - a10 * b11 - a13 * b07) * det;
-    r[5] = (a00 * b11 - a02 * b08 + a03 * b07) * det;
-    r[6] = (a32 * b02 - a30 * b05 - a33 * b01) * det;
-    r[7] = (a20 * b05 - a22 * b02 + a23 * b01) * det;
-    r[8] = (a10 * b10 - a11 * b08 + a13 * b06) * det;
-    r[9] = (a01 * b08 - a00 * b10 - a03 * b06) * det;
-    r[10] = (a30 * b04 - a31 * b02 + a33 * b00) * det;
-    r[11] = (a21 * b02 - a20 * b04 - a23 * b00) * det;
-    r[12] = (a11 * b07 - a10 * b09 - a12 * b06) * det;
-    r[13] = (a00 * b09 - a01 * b07 + a02 * b06) * det;
-    r[14] = (a31 * b01 - a30 * b03 - a32 * b00) * det;
-    r[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det;
+    let det2 = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+    if (Math.abs(det2) < 1e-12) return _Mat4.identity();
+    det2 = 1 / det2;
+    r[0] = (a11 * b11 - a12 * b10 + a13 * b09) * det2;
+    r[1] = (a02 * b10 - a01 * b11 - a03 * b09) * det2;
+    r[2] = (a31 * b05 - a32 * b04 + a33 * b03) * det2;
+    r[3] = (a22 * b04 - a21 * b05 - a23 * b03) * det2;
+    r[4] = (a12 * b08 - a10 * b11 - a13 * b07) * det2;
+    r[5] = (a00 * b11 - a02 * b08 + a03 * b07) * det2;
+    r[6] = (a32 * b02 - a30 * b05 - a33 * b01) * det2;
+    r[7] = (a20 * b05 - a22 * b02 + a23 * b01) * det2;
+    r[8] = (a10 * b10 - a11 * b08 + a13 * b06) * det2;
+    r[9] = (a01 * b08 - a00 * b10 - a03 * b06) * det2;
+    r[10] = (a30 * b04 - a31 * b02 + a33 * b00) * det2;
+    r[11] = (a21 * b02 - a20 * b04 - a23 * b00) * det2;
+    r[12] = (a11 * b07 - a10 * b09 - a12 * b06) * det2;
+    r[13] = (a00 * b09 - a01 * b07 + a02 * b06) * det2;
+    r[14] = (a31 * b01 - a30 * b03 - a32 * b00) * det2;
+    r[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det2;
     return new _Mat4(r);
   }
   toArray() {
@@ -663,9 +677,9 @@ var VecMath = {
   },
   /** Point on segment a→b at absolute distance from a. */
   pointBetweenAbsolute(a, b, distance) {
-    const len = a.distTo(b);
-    if (len < EPSILON) return a;
-    return a.lerp(b, distance / len);
+    const len3 = a.distTo(b);
+    if (len3 < EPSILON) return a;
+    return a.lerp(b, distance / len3);
   },
   /** Generates evenly spaced points along a segment (inclusive of endpoints). */
   pointsBetween(a, b, segments) {
@@ -677,8 +691,8 @@ var VecMath = {
   },
   /** Generates points along a segment with minimum spacing. */
   pointsAlongSegment(a, b, spacing) {
-    const len = a.distTo(b);
-    const n = Math.max(1, Math.floor(len / spacing));
+    const len3 = a.distTo(b);
+    const n = Math.max(1, Math.floor(len3 / spacing));
     const step2 = b.sub(a).div(n);
     const pts = [];
     for (let i = 0; i <= n; i++)
@@ -728,16 +742,16 @@ var VecMath = {
     const ma = a.len();
     const mb = b.len();
     if (ma < EPSILON || mb < EPSILON) return 0;
-    const dot = HMath.clamp(a.dot(b) / (ma * mb), -1, 1);
-    return Math.acos(dot);
+    const dot3 = HMath.clamp(a.dot(b) / (ma * mb), -1, 1);
+    return Math.acos(dot3);
   },
   /**
    * Signed angle from vector a to vector b around the given axis (radians, -PI..PI).
    */
   angleBetweenSigned(a, b, axis) {
     const angle = VecMath.angleBetween(a, b);
-    const cross = a.cross(b);
-    if (cross.dot(axis) < 0) return -angle;
+    const cross2 = a.cross(b);
+    if (cross2.dot(axis) < 0) return -angle;
     return angle;
   },
   /** Counter-clockwise angle from direction a to b (radians, 0..2PI). */
@@ -750,9 +764,9 @@ var VecMath = {
   angleAtVertex(p, a, b) {
     const va = a.sub(p);
     const vb = b.sub(p);
-    const dot = va.dot(vb);
-    const cross = va.x * vb.y - va.y * vb.x;
-    return Math.abs(Math.atan2(cross, dot));
+    const dot3 = va.dot(vb);
+    const cross2 = va.x * vb.y - va.y * vb.x;
+    return Math.abs(Math.atan2(cross2, dot3));
   },
   /** Angle between two line segments sharing a common endpoint (radians). */
   angleBetweenSegments(a1, a2, b1, b2) {
@@ -915,9 +929,9 @@ var VecMath = {
    * Both should be unit vectors.
    */
   rotationBetween(from, to) {
-    const dot = from.dot(to);
-    if (dot > 1 - EPSILON) return Mat4.identity();
-    if (dot < -1 + EPSILON) {
+    const dot3 = from.dot(to);
+    if (dot3 > 1 - EPSILON) return Mat4.identity();
+    if (dot3 < -1 + EPSILON) {
       let axis2 = Vec3.unitX().cross(from);
       if (axis2.lenSq() < EPSILON) axis2 = Vec3.unitY().cross(from);
       axis2 = axis2.normalize();
@@ -941,9 +955,9 @@ var VecMath = {
       m2[15] = 1;
       return new Mat4(m2);
     }
-    const cross = from.cross(to);
-    const angle = Math.acos(HMath.clamp(dot, -1, 1));
-    const axis = cross.normalize();
+    const cross2 = from.cross(to);
+    const angle = Math.acos(HMath.clamp(dot3, -1, 1));
+    const axis = cross2.normalize();
     const co = Math.cos(angle), s = Math.sin(angle), t = 1 - co;
     const { x, y, z } = axis;
     const m = new Float64Array(16);
@@ -1052,9 +1066,9 @@ var VecMath = {
     const da = a.sub(p).normalize();
     const db = b.sub(p).normalize();
     const bisect = da.add(db);
-    const len = bisect.len();
-    if (len < EPSILON) return VecMath.rotate90(da);
-    return bisect.div(len);
+    const len3 = bisect.len();
+    if (len3 < EPSILON) return VecMath.rotate90(da);
+    return bisect.div(len3);
   },
   // ================================================================
   // ARC UTILITIES
@@ -1078,9 +1092,9 @@ var VecMath = {
   segmentPerpendicular2D(ax, ay, bx, by) {
     const dx = bx - ax;
     const dy = by - ay;
-    const len = Math.sqrt(dx * dx + dy * dy);
-    if (len < EPSILON) return { dx: 0, dy: 0, len: 0, px: 0, py: 0 };
-    return { dx: dx / len, dy: dy / len, len, px: -dy / len, py: dx / len };
+    const len3 = Math.sqrt(dx * dx + dy * dy);
+    if (len3 < EPSILON) return { dx: 0, dy: 0, len: 0, px: 0, py: 0 };
+    return { dx: dx / len3, dy: dy / len3, len: len3, px: -dy / len3, py: dx / len3 };
   }
 };
 
@@ -2210,11 +2224,11 @@ var Intersections = {
    */
   segmentIntersect2D(a1, a2, b1, b2) {
     const d1 = a2.sub(a1), d2 = b2.sub(b1);
-    const cross = d1.x * d2.y - d1.y * d2.x;
-    if (Math.abs(cross) < EPS2D) return null;
+    const cross2 = d1.x * d2.y - d1.y * d2.x;
+    if (Math.abs(cross2) < EPS2D) return null;
     const diff = b1.sub(a1);
-    const t = (diff.x * d2.y - diff.y * d2.x) / cross;
-    const u = (diff.x * d1.y - diff.y * d1.x) / cross;
+    const t = (diff.x * d2.y - diff.y * d2.x) / cross2;
+    const u = (diff.x * d1.y - diff.y * d1.x) / cross2;
     if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
       return { t, u, point: a1.add(d1.mul(t)) };
     }
@@ -2223,11 +2237,11 @@ var Intersections = {
   /** Intersects two 2D line segments, returns the point or null. */
   segmentSegment2D(a1, a2, b1, b2) {
     const d1 = a2.sub(a1), d2 = b2.sub(b1);
-    const cross = d1.x * d2.y - d1.y * d2.x;
-    if (Math.abs(cross) < EPS2D) return null;
+    const cross2 = d1.x * d2.y - d1.y * d2.x;
+    if (Math.abs(cross2) < EPS2D) return null;
     const diff = b1.sub(a1);
-    const t = (diff.x * d2.y - diff.y * d2.x) / cross;
-    const u = (diff.x * d1.y - diff.y * d1.x) / cross;
+    const t = (diff.x * d2.y - diff.y * d2.x) / cross2;
+    const u = (diff.x * d1.y - diff.y * d1.x) / cross2;
     if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
       return a1.add(d1.mul(t));
     }
@@ -2244,11 +2258,11 @@ var Intersections = {
   /** Intersects a 2D ray (origin + direction) with a segment. */
   raySegment2D(rayOrigin, rayDir, a, b) {
     const d2 = b.sub(a);
-    const cross = rayDir.x * d2.y - rayDir.y * d2.x;
-    if (Math.abs(cross) < EPS2D) return null;
+    const cross2 = rayDir.x * d2.y - rayDir.y * d2.x;
+    if (Math.abs(cross2) < EPS2D) return null;
     const diff = a.sub(rayOrigin);
-    const t = (diff.x * d2.y - diff.y * d2.x) / cross;
-    const u = (diff.x * rayDir.y - diff.y * rayDir.x) / cross;
+    const t = (diff.x * d2.y - diff.y * d2.x) / cross2;
+    const u = (diff.x * rayDir.y - diff.y * rayDir.x) / cross2;
     if (t >= 0 && u >= 0 && u <= 1) {
       return rayOrigin.add(rayDir.mul(t));
     }
@@ -2277,11 +2291,11 @@ var Intersections = {
   },
   /** Intersects two 2D rays (each defined by origin + direction). */
   rayRay2D(o1, d1, o2, d2) {
-    const cross = d1.x * d2.y - d1.y * d2.x;
-    if (Math.abs(cross) < EPS2D) return null;
+    const cross2 = d1.x * d2.y - d1.y * d2.x;
+    if (Math.abs(cross2) < EPS2D) return null;
     const diff = o2.sub(o1);
-    const t = (diff.x * d2.y - diff.y * d2.x) / cross;
-    const s = (diff.x * d1.y - diff.y * d1.x) / cross;
+    const t = (diff.x * d2.y - diff.y * d2.x) / cross2;
+    const s = (diff.x * d1.y - diff.y * d1.x) / cross2;
     if (t < 0 || s < 0) return null;
     return o1.add(d1.mul(t));
   },
@@ -2626,11 +2640,11 @@ var Polygon2D = {
   /** Segment-segment intersection (2D), returns parameter t along first segment. */
   segmentIntersect2D(a1, a2, b1, b2) {
     const d1 = a2.sub(a1), d2 = b2.sub(b1);
-    const cross = d1.cross(d2);
-    if (Math.abs(cross) < 1e-10) return null;
+    const cross2 = d1.cross(d2);
+    if (Math.abs(cross2) < 1e-10) return null;
     const diff = b1.sub(a1);
-    const t = diff.cross(d2) / cross;
-    const u = diff.cross(d1) / cross;
+    const t = diff.cross(d2) / cross2;
+    const u = diff.cross(d1) / cross2;
     if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
       return { t, u, point: a1.add(d1.mul(t)) };
     }
@@ -2665,6 +2679,7 @@ var Polygon2D = {
     const n = polygon.length;
     if (n < 3) return [...polygon];
     const d = distance;
+    const out = Polygon2D.signedArea(polygon) < 0 ? -d : d;
     const result = [];
     for (let i = 0; i < n; i++) {
       const prev = (i - 1 + n) % n;
@@ -2676,12 +2691,11 @@ var Polygon2D = {
       const bisector = n1.add(n2);
       const bisLen = bisector.len();
       if (bisLen < HMath.EPSILON) {
-        result.push(polygon[i].add(n1.mul(d)));
+        result.push(polygon[i].add(n1.mul(out)));
       } else {
         const bisNorm = bisector.div(bisLen);
-        const sinHalfAngle = n1.x * bisNorm.y - n1.y * bisNorm.x;
-        let scale = Math.abs(sinHalfAngle) < HMath.EPSILON ? d : d / sinHalfAngle;
-        scale = HMath.clamp(scale, -Math.abs(d) * 4, Math.abs(d) * 4);
+        const cosHalfTurn = n1.x * bisNorm.x + n1.y * bisNorm.y;
+        const scale = HMath.clamp(out / cosHalfTurn, -Math.abs(d) * 4, Math.abs(d) * 4);
         result.push(polygon[i].add(bisNorm.mul(scale)));
       }
     }
@@ -2783,9 +2797,9 @@ var Polygon2D = {
       const a = polygon[i];
       const b = polygon[(i + 1) % n];
       result.push(a);
-      const len = a.distTo(b);
-      if (len > maxLength) {
-        const splits = Math.ceil(len / maxLength);
+      const len3 = a.distTo(b);
+      if (len3 > maxLength) {
+        const splits = Math.ceil(len3 / maxLength);
         for (let s = 1; s < splits; s++)
           result.push(a.lerp(b, s / splits));
       }
@@ -2809,8 +2823,8 @@ var Polygon2D = {
       ny += (curr.z - next.z) * (curr.x + next.x);
       nz += (curr.x - next.x) * (curr.y + next.y);
     }
-    const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
-    return len > HMath.EPSILON ? new Vec3(nx / len, ny / len, nz / len) : Vec3.unitZ();
+    const len3 = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    return len3 > HMath.EPSILON ? new Vec3(nx / len3, ny / len3, nz / len3) : Vec3.unitZ();
   },
   // ================================================================
   // FACTORY
@@ -2917,8 +2931,8 @@ var Polygon2D = {
       const a = polygon[remaining[prev]];
       const b = polygon[remaining[curr]];
       const c = polygon[remaining[next]];
-      const cross = Polygon2D.cross2D(a, b, c);
-      if (isCCW ? cross <= 0 : cross >= 0) return false;
+      const cross2 = Polygon2D.cross2D(a, b, c);
+      if (isCCW ? cross2 <= 0 : cross2 >= 0) return false;
       for (let i = 0; i < remaining.length; i++) {
         if (i === prev || i === curr || i === next) continue;
         if (pointInTriangle2D(polygon[remaining[i]], a, b, c)) return false;
@@ -3015,9 +3029,9 @@ var Polygon2D = {
     if (n === 1) return new OBB2D(hull[0], 0, 0, 0);
     if (n === 2) {
       const mid = hull[0].lerp(hull[1], 0.5);
-      const len = hull[0].distTo(hull[1]);
+      const len3 = hull[0].distTo(hull[1]);
       const angle = VecMath.angle2D(hull[1].sub(hull[0]));
-      return new OBB2D(mid, len, 0, angle);
+      return new OBB2D(mid, len3, 0, angle);
     }
     let bestArea = Infinity;
     let bestAngle = 0;
@@ -3596,8 +3610,8 @@ var FaceView = class {
     return this.m.faceData(this.id);
   }
 };
-function grow(a, len, fill = 0) {
-  const b = new a.constructor(len);
+function grow(a, len3, fill = 0) {
+  const b = new a.constructor(len3);
   b.set(a);
   if (fill !== 0) b.fill(fill, a.length);
   return b;
@@ -4250,8 +4264,8 @@ var Mesh = class _Mesh {
         ny += (pos[a + 2] - pos[b + 2]) * (pos[a] + pos[b]);
         nz += (pos[a] - pos[b]) * (pos[a + 1] + pos[b + 1]);
       }
-      const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
-      const inv = len > 1e-12 ? 1 / len : 0;
+      const len3 = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      const inv = len3 > 1e-12 ? 1 / len3 : 0;
       fn[f2 * 3] = nx * inv;
       fn[f2 * 3 + 1] = ny * inv;
       fn[f2 * 3 + 2] = nz * inv;
@@ -4278,11 +4292,11 @@ var Mesh = class _Mesh {
     }
     for (let i = 0; i < this._nodeN; i++) {
       const o = i * 3;
-      const len = Math.sqrt(nrm[o] * nrm[o] + nrm[o + 1] * nrm[o + 1] + nrm[o + 2] * nrm[o + 2]);
-      if (len > 1e-12) {
-        nrm[o] /= len;
-        nrm[o + 1] /= len;
-        nrm[o + 2] /= len;
+      const len3 = Math.sqrt(nrm[o] * nrm[o] + nrm[o + 1] * nrm[o + 1] + nrm[o + 2] * nrm[o + 2]);
+      if (len3 > 1e-12) {
+        nrm[o] /= len3;
+        nrm[o + 1] /= len3;
+        nrm[o + 2] /= len3;
       } else {
         nrm[o] = 0;
         nrm[o + 1] = 0;
@@ -4793,8 +4807,8 @@ var MeshAnalysis = {
     const ids = mesh.addNodes(points);
     let i0 = 0, i1 = 1, i2 = -1, i3 = -1;
     for (let i = 2; i < points.length; i++) {
-      const cross = points[i1].sub(points[i0]).cross(points[i].sub(points[i0]));
-      if (cross.len() > 1e-8) {
+      const cross2 = points[i1].sub(points[i0]).cross(points[i].sub(points[i0]));
+      if (cross2.len() > 1e-8) {
         i2 = i;
         break;
       }
@@ -4922,9 +4936,9 @@ var LineCurve = class {
     return this.start.distTo(this.end);
   }
   getTFromDistance(distance) {
-    const len = this.length;
-    if (len <= HMath.EPSILON) return 0;
-    return HMath.clamp(distance / len, 0, 1);
+    const len3 = this.length;
+    if (len3 <= HMath.EPSILON) return 0;
+    return HMath.clamp(distance / len3, 0, 1);
   }
   getPoint(t) {
     return this.start.lerp(this.end, HMath.clamp(t, 0, 1));
@@ -4992,9 +5006,9 @@ var HelixCurve = class {
     return absSweep * Math.sqrt(this.radius * this.radius + pitchPerRad * pitchPerRad);
   }
   getTFromDistance(distance) {
-    const len = this.length;
-    if (len <= HMath.EPSILON) return 0;
-    return HMath.clamp(distance / len, 0, 1);
+    const len3 = this.length;
+    if (len3 <= HMath.EPSILON) return 0;
+    return HMath.clamp(distance / len3, 0, 1);
   }
   getPoint(t) {
     const a = this.startAngle + this.sweepAngle * t;
@@ -5330,8 +5344,8 @@ var CurveUtils = {
     const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
     const chordDx = p2.x - p1.x, chordDy = p2.y - p1.y;
     const pbDx = -chordDy, pbDy = chordDx;
-    const det = perpX * pbDy - perpY * pbDx;
-    if (Math.abs(det) < 1e-12) {
+    const det2 = perpX * pbDy - perpY * pbDx;
+    if (Math.abs(det2) < 1e-12) {
       return new ArcCurve(
         new Vec3(mx, my, 0),
         1e6,
@@ -5340,7 +5354,7 @@ var CurveUtils = {
         Vec3.unitZ()
       );
     }
-    const t = ((mx - p1.x) * pbDy - (my - p1.y) * pbDx) / det;
+    const t = ((mx - p1.x) * pbDy - (my - p1.y) * pbDx) / det2;
     const cx = p1.x + t * perpX;
     const cy = p1.y + t * perpY;
     const radius = Math.hypot(cx - p1.x, cy - p1.y);
@@ -5676,8 +5690,8 @@ var MeshFactory = {
           ny += (a.z - b.z) * (a.x + b.x);
           nz += (a.x - b.x) * (a.y + b.y);
         }
-        const len = Math.hypot(nx, ny, nz) || 1;
-        faceNormal.set(face.id, new Vec3(nx / len, ny / len, nz / len));
+        const len3 = Math.hypot(nx, ny, nz) || 1;
+        faceNormal.set(face.id, new Vec3(nx / len3, ny / len3, nz / len3));
       }
       for (const edge of mesh.edges()) {
         if (edge.faces.length !== 2) {
@@ -6506,8 +6520,8 @@ var Curvature = {
       }
       const inv = 1 / count;
       const avg = new Vec3(sx * inv, sy * inv, sz * inv);
-      const len = avg.len();
-      if (len < 1e-9) {
+      const len3 = avg.len();
+      if (len3 < 1e-9) {
         field.set(face.id, Vec3.zero());
         continue;
       }
@@ -6690,10 +6704,10 @@ function findExitEdge(mesh, faceId, pos, dir, faceNormalFor) {
     const A = mesh.node(edge.nodes[0]).position;
     const B = mesh.node(edge.nodes[1]).position;
     const edgeDir = B.sub(A);
-    const cross = edgeDir.cross(n);
-    const denom = dir.dot(cross);
+    const cross2 = edgeDir.cross(n);
+    const denom = dir.dot(cross2);
     if (Math.abs(denom) < 1e-6) continue;
-    const t = A.sub(pos).dot(cross) / denom;
+    const t = A.sub(pos).dot(cross2) / denom;
     if (t > -1e-4 && t < closest) {
       const hit = pos.add(dir.mul(t));
       const lenSq = edgeDir.lenSq();
@@ -6989,15 +7003,15 @@ function polygonsFromMesh(positions, indices) {
     let a = new Vec3(positions[i0], positions[i0 + 1], positions[i0 + 2]);
     let b = new Vec3(positions[i1], positions[i1 + 1], positions[i1 + 2]);
     let c = new Vec3(positions[i2], positions[i2 + 1], positions[i2 + 2]);
-    const cross = b.sub(a).cross(c.sub(a));
-    if (cross.len() < EPS2) continue;
+    const cross2 = b.sub(a).cross(c.sub(a));
+    if (cross2.len() < EPS2) continue;
     const triCenter = new Vec3(
       (a.x + b.x + c.x) / 3,
       (a.y + b.y + c.y) / 3,
       (a.z + b.z + c.z) / 3
     );
     const outward = new Vec3(triCenter.x - cx, triCenter.y - cy, triCenter.z - cz);
-    if (cross.dot(outward) < 0) {
+    if (cross2.dot(outward) < 0) {
       const tmp = b;
       b = c;
       c = tmp;
@@ -8114,8 +8128,8 @@ function earClipTriangulate(poly) {
       const a = poly[remaining[pi]];
       const b = poly[remaining[i]];
       const c = poly[remaining[ni]];
-      const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-      if (cross <= 0) continue;
+      const cross2 = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+      if (cross2 <= 0) continue;
       let isEar = true;
       for (let j = 0; j < remaining.length; j++) {
         if (j === pi || j === i || j === ni) continue;
@@ -8384,9 +8398,9 @@ var PlanarGraphCleanup = {
         if (h2 === h1) continue;
         const d1 = h1.direction;
         const d2 = h2.direction;
-        const cross = d1.x * d2.y - d1.y * d2.x;
-        const dot = d1.dot(d2);
-        const angle = Math.abs(Math.atan2(cross, dot));
+        const cross2 = d1.x * d2.y - d1.y * d2.x;
+        const dot3 = d1.dot(d2);
+        const angle = Math.abs(Math.atan2(cross2, dot3));
         if (Math.abs(angle - Math.PI) < angleTolerance) {
           const a = h1.destination;
           const b = h2.destination;
@@ -8586,9 +8600,9 @@ function inCircumcircle(a, b, c, d) {
   const aSq = ax * ax + ay * ay;
   const bSq = bx * bx + by * by;
   const cSq = cx2 * cx2 + cy * cy;
-  const det = ax * (by * cSq - cy * bSq) - bx * (ay * cSq - cy * aSq) + cx2 * (ay * bSq - by * aSq);
+  const det2 = ax * (by * cSq - cy * bSq) - bx * (ay * cSq - cy * aSq) + cx2 * (ay * bSq - by * aSq);
   const orient = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-  return orient > 0 ? det > 0 : det < 0;
+  return orient > 0 ? det2 > 0 : det2 < 0;
 }
 function locateTriangle(node, p) {
   if (node.children.length === 0)
@@ -8660,8 +8674,8 @@ function repairConvexHull(graph) {
       const nxt = edges[(i + 1) % edges.length];
       const d1 = cur.direction;
       const d2 = nxt.direction;
-      const cross = d1.x * d2.y - d1.y * d2.x;
-      if (cross > 1e-9) {
+      const cross2 = d1.x * d2.y - d1.y * d2.x;
+      if (cross2 > 1e-9) {
         graph.addEdge(cur.origin, nxt.destination);
         foundConcavity = true;
         break;
@@ -8920,8 +8934,8 @@ function voronoiClipRing(clip2, eps, given) {
     changed = false;
     for (let k = 0; k < x.length && x.length >= 3; k++) {
       const a = (k + x.length - 1) % x.length, b = (k + 1) % x.length;
-      const ex = x[b] - x[a], ey = y[b] - y[a], len = Math.hypot(ex, ey);
-      const off = len > 0 ? Math.abs((x[k] - x[a]) * ey - (y[k] - y[a]) * ex) / len : Math.hypot(x[k] - x[a], y[k] - y[a]);
+      const ex = x[b] - x[a], ey = y[b] - y[a], len3 = Math.hypot(ex, ey);
+      const off = len3 > 0 ? Math.abs((x[k] - x[a]) * ey - (y[k] - y[a]) * ex) / len3 : Math.hypot(x[k] - x[a], y[k] - y[a]);
       if (off <= eps) {
         x.splice(k, 1);
         y.splice(k, 1);
@@ -8951,9 +8965,9 @@ function voronoiIsConvex(x, y) {
   for (let k = 0; k < m; k++) {
     const a = (k + m - 1) % m, b = (k + 1) % m;
     const ux = x[k] - x[a], uy = y[k] - y[a], vx = x[b] - x[k], vy = y[b] - y[k];
-    const cross = ux * vy - uy * vx;
-    if (cross <= 0) return false;
-    turning += Math.atan2(cross, ux * vx + uy * vy);
+    const cross2 = ux * vy - uy * vx;
+    if (cross2 <= 0) return false;
+    turning += Math.atan2(cross2, ux * vx + uy * vy);
   }
   return Math.abs(turning - 2 * Math.PI) < 1e-6;
 }
@@ -9116,14 +9130,14 @@ var VoronoiRingClip = class {
     const cuts = [];
     for (let k = 0; k < m; k++) {
       const ax = px[k], ay = py[k], bx = px[(k + 1) % m], by = py[(k + 1) % m];
-      const ex = bx - ax, ey = by - ay, len = Math.hypot(ex, ey);
-      if (len <= tol) continue;
+      const ex = bx - ax, ey = by - ay, len3 = Math.hypot(ex, ey);
+      if (len3 <= tol) continue;
       cuts.length = 0;
       cuts.push(0, 1);
       const cutAt = (vx, vy) => {
-        const t = ((vx - ax) * ex + (vy - ay) * ey) / (len * len);
-        if (t * len <= tol || (1 - t) * len <= tol) return;
-        if (Math.abs((vx - ax) * ey - (vy - ay) * ex) / len <= tol) cuts.push(t);
+        const t = ((vx - ax) * ex + (vy - ay) * ey) / (len3 * len3);
+        if (t * len3 <= tol || (1 - t) * len3 <= tol) return;
+        if (Math.abs((vx - ax) * ey - (vy - ay) * ex) / len3 <= tol) cuts.push(t);
       };
       for (const e of near) {
         cutAt(this.x[e], this.y[e]);
@@ -9135,7 +9149,7 @@ var VoronoiRingClip = class {
       let last = NaN;
       for (let q = 0; q + 1 < cuts.length; q++) {
         const t0 = cuts[q], t1 = cuts[q + 1];
-        if ((t1 - t0) * len <= tol) continue;
+        if ((t1 - t0) * len3 <= tol) continue;
         const x0 = ax + t0 * ex, y0 = ay + t0 * ey, x1 = ax + t1 * ex, y1 = ay + t1 * ey;
         const lab = this.classify(x0, y0, x1, y1, cell, near, tol);
         if (lab === last) continue;
@@ -9188,20 +9202,20 @@ function voronoiRingInBox(x, y, x0, y0, x1, y1) {
   return { x: px, y: py };
 }
 function voronoiAlong(x0, y0, x1, y1, ax, ay, bx, by, tol) {
-  const ex = bx - ax, ey = by - ay, len = Math.hypot(ex, ey);
-  if (len <= 0) return false;
-  if (Math.abs((x0 - ax) * ey - (y0 - ay) * ex) / len > tol) return false;
-  if (Math.abs((x1 - ax) * ey - (y1 - ay) * ex) / len > tol) return false;
-  const t = (((x0 + x1) / 2 - ax) * ex + ((y0 + y1) / 2 - ay) * ey) / len;
-  return t >= -tol && t <= len + tol;
+  const ex = bx - ax, ey = by - ay, len3 = Math.hypot(ex, ey);
+  if (len3 <= 0) return false;
+  if (Math.abs((x0 - ax) * ey - (y0 - ay) * ex) / len3 > tol) return false;
+  if (Math.abs((x1 - ax) * ey - (y1 - ay) * ex) / len3 > tol) return false;
+  const t = (((x0 + x1) / 2 - ax) * ex + ((y0 + y1) / 2 - ay) * ey) / len3;
+  return t >= -tol && t <= len3 + tol;
 }
 function voronoiSegmentEnters(ax, ay, bx, by, cell, tol) {
   let t0 = 0, t1 = 1;
   for (let k = 0; k < cell.n; k++) {
     const kn = k + 1 === cell.n ? 0 : k + 1;
-    const ex = cell.x[kn] - cell.x[k], ey = cell.y[kn] - cell.y[k], len = Math.hypot(ex, ey);
-    if (len <= 0) continue;
-    const nx = ey / len, ny = -ex / len;
+    const ex = cell.x[kn] - cell.x[k], ey = cell.y[kn] - cell.y[k], len3 = Math.hypot(ex, ey);
+    if (len3 <= 0) continue;
+    const nx = ey / len3, ny = -ex / len3;
     const fa = (ax - cell.x[k]) * nx + (ay - cell.y[k]) * ny + tol;
     const fb = (bx - cell.x[k]) * nx + (by - cell.y[k]) * ny + tol;
     if (fa > 0 && fb > 0) return false;
@@ -14441,8 +14455,8 @@ var SdfSmoothUnion = class {
     const a = this.a.distance(p);
     const b = this.b.distance(p);
     const h = HMath.clamp(0.5 + 0.5 * (b - a) / this.k, 0, 1);
-    const mix = b + h * (a - b);
-    return mix - this.k * h * (1 - h);
+    const mix2 = b + h * (a - b);
+    return mix2 - this.k * h * (1 - h);
   }
 };
 var SdfShell = class {
@@ -15017,10 +15031,10 @@ var SpringSystem3D = class {
       }
       for (const sp of this.springs) {
         const d = this.pos[sp.j].sub(this.pos[sp.i]);
-        const len = d.len();
-        if (isNaN(len) || len < 1e-8) continue;
-        const n = d.mul(1 / len);
-        const stretch = len - sp.restLength;
+        const len3 = d.len();
+        if (isNaN(len3) || len3 < 1e-8) continue;
+        const n = d.mul(1 / len3);
+        const stretch = len3 - sp.restLength;
         const currentK = this.useGlobalStiffness ? this.globalStiffness : sp.k;
         const fs = currentK * stretch;
         const vRel = this.vel[sp.j].sub(this.vel[sp.i]).dot(n);
@@ -15604,15 +15618,15 @@ var Particles2D = class _Particles2D {
     for (let k = 0; k < m; k++) {
       const a = ring2[k], b = ring2[(k + 1) % m];
       const ex = b.x - a.x, ey = b.y - a.y;
-      const len = Math.sqrt(ex * ex + ey * ey);
+      const len3 = Math.sqrt(ex * ex + ey * ey);
       e.ax[k] = a.x;
       e.ay[k] = a.y;
       e.ex[k] = ex;
       e.ey[k] = ey;
       e.lenSq[k] = ex * ex + ey * ey;
-      if (len > 0) {
-        e.nx[k] = -ey / len * inward;
-        e.ny[k] = ex / len * inward;
+      if (len3 > 0) {
+        e.nx[k] = -ey / len3 * inward;
+        e.ny[k] = ex / len3 * inward;
       }
     }
     return e;
@@ -15980,8 +15994,8 @@ function aciFromHex(hex) {
   const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
   if (Math.max(r, g, b) - Math.min(r, g, b) < 24 && (r < 40 || r > 235)) return 7;
   let best = 7, bestD = Infinity;
-  for (const [i, R, G, B] of ACI) {
-    const d = (R - r) ** 2 + (G - g) ** 2 + (B - b) ** 2;
+  for (const [i, R, G2, B] of ACI) {
+    const d = (R - r) ** 2 + (G2 - g) ** 2 + (B - b) ** 2;
     if (d < bestD) {
       bestD = d;
       best = i;
@@ -16133,13 +16147,13 @@ var forPaper = ([r, g, b]) => {
   let h = mx === r ? (g - b) / d % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   if (h < 0) h += 6;
   const X = C * (1 - Math.abs(h % 2 - 1)), m = L - C / 2;
-  const [R, G, B] = h < 1 ? [C, X, 0] : h < 2 ? [X, C, 0] : h < 3 ? [0, C, X] : h < 4 ? [0, X, C] : h < 5 ? [X, 0, C] : [C, 0, X];
-  return [R + m, G + m, B + m];
+  const [R, G2, B] = h < 1 ? [C, X, 0] : h < 2 ? [X, C, 0] : h < 3 ? [0, C, X] : h < 4 ? [0, X, C] : h < 5 ? [X, 0, C] : [C, 0, X];
+  return [R + m, G2 + m, B + m];
 };
 function writePdf2D(content, opts = {}) {
-  const scale = opts.scale ?? 50, unit2 = opts.unit ?? 1, margin = opts.margin ?? 10, lw = opts.lineWidth ?? 0.18;
+  const scale = opts.scale ?? 50, unit4 = opts.unit ?? 1, margin = opts.margin ?? 10, lw = opts.lineWidth ?? 0.18;
   if (!(Number.isFinite(scale) && scale > 0)) throw new Error(`writePdf2D: scale must be a positive number, got ${scale}`);
-  if (!(Number.isFinite(unit2) && unit2 > 0)) throw new Error(`writePdf2D: unit must be a positive number, got ${unit2}`);
+  if (!(Number.isFinite(unit4) && unit4 > 0)) throw new Error(`writePdf2D: unit must be a positive number, got ${unit4}`);
   const polylines = content.polylines ?? [], lineSegs = content.lines ?? [], circles = content.circles ?? [];
   const arcs = content.arcs ?? [], texts = content.texts ?? [], solids = content.solids ?? [];
   const finite = (p) => Number.isFinite(p.x) && Number.isFinite(p.y);
@@ -16191,7 +16205,7 @@ function writePdf2D(content, opts = {}) {
     x0 = y0 = 0;
     x1 = y1 = 1;
   }
-  const k = unit2 * 1e3 / scale;
+  const k = unit4 * 1e3 / scale;
   const foot = opts.scaleBar ?? true ? 14 : 0, head = opts.title ? 10 : 0;
   const Wmm = (x1 - x0) * k + 2 * margin, Hmm = (y1 - y0) * k + 2 * margin + foot + head;
   const X = (x) => (margin + (x - x0) * k) * MM, Y = (y) => (margin + foot + (y - y0) * k) * MM;
@@ -16288,8 +16302,8 @@ function writePdf2D(content, opts = {}) {
     text(`${opts.title} \xB7 1:${scale}`, margin * MM, (Hmm - margin - 4) * MM, 3.5 / CAP * MM, 0, "left", "baseline");
   }
   if (foot) {
-    const want = (x1 - x0) * unit2 / 5, nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3].find((v) => v >= want / 4) ?? 1e3;
-    const steps = 4, len = nice * steps, bx = margin, by = margin, bw = len / unit2 * k, bh = 1.5;
+    const want = (x1 - x0) * unit4 / 5, nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3].find((v) => v >= want / 4) ?? 1e3;
+    const steps = 4, len3 = nice * steps, bx = margin, by = margin, bw = len3 / unit4 * k, bh = 1.5;
     ops.push("[] 0 d");
     dash = "[] 0 d";
     setStroke([0, 0, 0]);
@@ -16736,17 +16750,17 @@ function rasterizeSheet(sheet, opts = {}) {
       }
     }
   };
-  const segment = (ax, ay, bx, by, w, c, flat = false) => {
+  const segment = (ax, ay, bx, by, w, c, flat2 = false) => {
     let dx = bx - ax, dy = by - ay;
-    const len = Math.hypot(dx, dy);
+    const len3 = Math.hypot(dx, dy);
     const h = w / 2;
-    if (len < 1e-9) {
+    if (len3 < 1e-9) {
       fill([[ax - h, ay - h, ax + h, ay - h, ax + h, ay + h, ax - h, ay + h]], c);
       return;
     }
-    dx = dx / len * h;
-    dy = dy / len * h;
-    const ex = flat ? 0 : dx, ey = flat ? 0 : dy;
+    dx = dx / len3 * h;
+    dy = dy / len3 * h;
+    const ex = flat2 ? 0 : dx, ey = flat2 ? 0 : dy;
     fill([[ax - ex + dy, ay - ey - dx, bx + ex + dy, by + ey - dx, bx + ex - dy, by + ey + dx, ax - ex - dy, ay - ey + dx]], c);
   };
   const stroke = (pts, w, c, pattern) => {
@@ -16761,11 +16775,11 @@ function rasterizeSheet(sheet, opts = {}) {
         segment(ax, ay, bx, by, w, c);
         continue;
       }
-      const len = Math.hypot(bx - ax, by - ay);
+      const len3 = Math.hypot(bx - ax, by - ay);
       let t = 0;
-      while (t < len - 1e-9) {
-        const step2 = Math.min(pattern[idx] - phase, len - t);
-        if (idx % 2 === 0) segment(ax + (bx - ax) * t / len, ay + (by - ay) * t / len, ax + (bx - ax) * (t + step2) / len, ay + (by - ay) * (t + step2) / len, w, c, true);
+      while (t < len3 - 1e-9) {
+        const step2 = Math.min(pattern[idx] - phase, len3 - t);
+        if (idx % 2 === 0) segment(ax + (bx - ax) * t / len3, ay + (by - ay) * t / len3, ax + (bx - ax) * (t + step2) / len3, ay + (by - ay) * (t + step2) / len3, w, c, true);
         t += step2;
         phase += step2;
         if (phase >= pattern[idx] - 1e-9) {
@@ -17244,10 +17258,10 @@ function explodeDim(a, b, o, st, P2, out) {
     ux = 0;
     uy = Math.sign(uy) || 1;
   }
-  const len = Math.hypot(ux, uy);
-  if (len < 1e-12) return;
-  ux /= len;
-  uy /= len;
+  const len3 = Math.hypot(ux, uy);
+  if (len3 < 1e-12) return;
+  ux /= len3;
+  uy /= len3;
   const nx = -uy, ny = ux;
   const measured = Math.abs((b.x - a.x) * ux + (b.y - a.y) * uy);
   const off = P2(o.offset ?? 8);
@@ -17322,9 +17336,9 @@ function upright(ux, uy) {
   return (ang % 360 + 360) % 360;
 }
 function formatLength(m, o) {
-  const unit2 = o.unit ?? "mm";
-  const value = m * (unit2 === "mm" ? 1e3 : unit2 === "cm" ? 100 : 1);
-  return value.toFixed(o.decimals ?? (unit2 === "mm" ? 0 : unit2 === "cm" ? 1 : 2));
+  const unit4 = o.unit ?? "mm";
+  const value = m * (unit4 === "mm" ? 1e3 : unit4 === "cm" ? 100 : 1);
+  return value.toFixed(o.decimals ?? (unit4 === "mm" ? 0 : unit4 === "cm" ? 1 : 2));
 }
 function toPt(p) {
   return Array.isArray(p) ? { x: p[0], y: p[1] } : p;
@@ -17355,26 +17369,26 @@ function textCorners(t) {
 }
 function boundsOf(prims) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  const add = (p) => {
+  const add3 = (p) => {
     x0 = Math.min(x0, p.x);
     y0 = Math.min(y0, p.y);
     x1 = Math.max(x1, p.x);
     y1 = Math.max(y1, p.y);
   };
   for (const p of prims) {
-    if (p.kind === "polyline") p.points.forEach(add);
-    else if (p.kind === "fill") p.rings.forEach((r) => r.forEach(add));
+    if (p.kind === "polyline") p.points.forEach(add3);
+    else if (p.kind === "fill") p.rings.forEach((r) => r.forEach(add3));
     else if (p.kind === "circle") {
-      add({ x: p.center.x - p.radius, y: p.center.y - p.radius });
-      add({ x: p.center.x + p.radius, y: p.center.y + p.radius });
+      add3({ x: p.center.x - p.radius, y: p.center.y - p.radius });
+      add3({ x: p.center.x + p.radius, y: p.center.y + p.radius });
     } else if (p.kind === "arc") {
       let sweep = (p.endDeg - p.startDeg) % 360;
       if (sweep <= 0) sweep += 360;
-      const at = (deg) => add({ x: p.center.x + p.radius * Math.cos(deg * Math.PI / 180), y: p.center.y + p.radius * Math.sin(deg * Math.PI / 180) });
+      const at = (deg) => add3({ x: p.center.x + p.radius * Math.cos(deg * Math.PI / 180), y: p.center.y + p.radius * Math.sin(deg * Math.PI / 180) });
       at(p.startDeg);
       at(p.startDeg + sweep);
       for (let q = Math.ceil(p.startDeg / 90) * 90; q < p.startDeg + sweep; q += 90) at(q);
-    } else textCorners(p).forEach(add);
+    } else textCorners(p).forEach(add3);
   }
   return x0 === Infinity ? null : { min: { x: x0, y: y0 }, max: { x: x1, y: y1 } };
 }
@@ -17609,8 +17623,8 @@ function newellNormal(pts) {
 function stampName(fileName, date = /* @__PURE__ */ new Date()) {
   const p = (n) => String(n).padStart(2, "0");
   const stamp = `${date.getFullYear()}${p(date.getMonth() + 1)}${p(date.getDate())}-${p(date.getHours())}${p(date.getMinutes())}`;
-  const dot = fileName.lastIndexOf(".");
-  return dot > 0 ? `${fileName.slice(0, dot)}-${stamp}${fileName.slice(dot)}` : `${fileName}-${stamp}`;
+  const dot3 = fileName.lastIndexOf(".");
+  return dot3 > 0 ? `${fileName.slice(0, dot3)}-${stamp}${fileName.slice(dot3)}` : `${fileName}-${stamp}`;
 }
 
 // src/io/IfcFile.ts
@@ -17697,11 +17711,11 @@ var IfcFile = {
     }
     for (let i = 0; i < normals.length; i += 3) {
       const nx = normals[i], ny = normals[i + 1], nz = normals[i + 2];
-      const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
-      if (len > 1e-9) {
-        normals[i] = nx / len;
-        normals[i + 1] = ny / len;
-        normals[i + 2] = nz / len;
+      const len3 = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (len3 > 1e-9) {
+        normals[i] = nx / len3;
+        normals[i + 1] = ny / len3;
+        normals[i + 2] = nz / len3;
       }
     }
     return {
@@ -17943,10 +17957,10 @@ var IfcModel = {
         }
         for (const set of both.flat()) {
           const setName = readValue(set?.Name) || `set_${set?.expressID}`;
-          const flat = flattenSet(set);
-          if (!Object.keys(flat).length) continue;
-          psets[setName] = { ...psets[setName], ...flat };
-          Object.assign(properties, flat);
+          const flat2 = flattenSet(set);
+          if (!Object.keys(flat2).length) continue;
+          psets[setName] = { ...psets[setName], ...flat2 };
+          Object.assign(properties, flat2);
         }
       }
       if (recenter) {
@@ -18347,11 +18361,11 @@ function computeOffsetPoint(p, prev, next, r) {
   const d2 = safeNormalize(next.sub(p));
   const n1 = new Vec2(-d1.y, d1.x);
   const n2 = new Vec2(-d2.y, d2.x);
-  const dot = d1.x * d2.x + d1.y * d2.y;
-  if (dot < -0.999) {
+  const dot3 = d1.x * d2.x + d1.y * d2.y;
+  if (dot3 < -0.999) {
     return { left: p.add(n1.mul(r)), right: p.sub(n1.mul(r)) };
   }
-  let miter = n1.add(n2).mul(r / (1 + dot));
+  let miter = n1.add(n2).mul(r / (1 + dot3));
   const maxLen = r * MITER_LIMIT;
   if (miter.lenSq() > maxLen * maxLen) miter = n1.mul(r);
   return { left: p.add(miter), right: p.sub(miter) };
@@ -18372,8 +18386,8 @@ function intersectLines(p1, d1, p2, d2) {
   return p1.add(d1.mul(t));
 }
 function safeNormalize(v) {
-  const len = v.len();
-  return len > 1e-9 ? v.div(len) : new Vec2(1, 0);
+  const len3 = v.len();
+  return len3 > 1e-9 ? v.div(len3) : new Vec2(1, 0);
 }
 function emitSideLocal(buf, frame, segLen, height, openings, side, startMiter, endMiter) {
   const w = frame.halfWidth * side;
@@ -18558,12 +18572,12 @@ function alongCentreline(wall, m) {
   const cl = wall.centerline;
   let run = 0;
   for (let i = 1; i < cl.length; i++) {
-    const a = cl[i - 1], seg = cl[i].sub(a), len = seg.len();
-    if (m <= run + len || i === cl.length - 1) {
-      const t = len > 1e-12 ? Math.max(0, Math.min(1, (m - run) / len)) : 0;
+    const a = cl[i - 1], seg = cl[i].sub(a), len3 = seg.len();
+    if (m <= run + len3 || i === cl.length - 1) {
+      const t = len3 > 1e-12 ? Math.max(0, Math.min(1, (m - run) / len3)) : 0;
       return { x: a.x + seg.x * t, y: a.y + seg.y * t, angle: Math.atan2(seg.y, seg.x) };
     }
-    run += len;
+    run += len3;
   }
   return { x: cl[0]?.x ?? 0, y: cl[0]?.y ?? 0, angle: 0 };
 }
@@ -19814,12 +19828,12 @@ function pointAlongCenterline(cl, m) {
   for (let i = 0; i < cl.length - 1; i++) {
     const dx = cl[i + 1].x - cl[i].x;
     const dy = cl[i + 1].y - cl[i].y;
-    const len = Math.hypot(dx, dy);
-    if (m <= acc + len) {
-      const t = len > 1e-9 ? (m - acc) / len : 0;
+    const len3 = Math.hypot(dx, dy);
+    if (m <= acc + len3) {
+      const t = len3 > 1e-9 ? (m - acc) / len3 : 0;
       return { x: cl[i].x + dx * t, y: cl[i].y + dy * t };
     }
-    acc += len;
+    acc += len3;
   }
   const last = cl[cl.length - 1];
   return { x: last.x, y: last.y };
@@ -19829,17 +19843,17 @@ function tangentAlongCenterline(cl, m) {
   for (let i = 0; i < cl.length - 1; i++) {
     const dx2 = cl[i + 1].x - cl[i].x;
     const dy2 = cl[i + 1].y - cl[i].y;
-    const len2 = Math.hypot(dx2, dy2);
-    if (m <= acc + len2) {
-      return len2 > 1e-9 ? { x: dx2 / len2, y: dy2 / len2 } : { x: 1, y: 0 };
+    const len4 = Math.hypot(dx2, dy2);
+    if (m <= acc + len4) {
+      return len4 > 1e-9 ? { x: dx2 / len4, y: dy2 / len4 } : { x: 1, y: 0 };
     }
-    acc += len2;
+    acc += len4;
   }
   const n = cl.length;
   const dx = cl[n - 1].x - cl[n - 2].x;
   const dy = cl[n - 1].y - cl[n - 2].y;
-  const len = Math.hypot(dx, dy);
-  return len > 1e-9 ? { x: dx / len, y: dy / len } : { x: 1, y: 0 };
+  const len3 = Math.hypot(dx, dy);
+  return len3 > 1e-9 ? { x: dx / len3, y: dy / len3 } : { x: 1, y: 0 };
 }
 function segmentAt(cl, m) {
   let acc = 0;
@@ -19988,14 +20002,14 @@ function segmentTangent(cl, m) {
     const segLen = cl[i].distTo(cl[i + 1]);
     if (m <= acc + segLen) {
       const d2 = cl[i + 1].sub(cl[i]);
-      const len2 = d2.len();
-      return len2 > 1e-9 ? d2.div(len2) : new Vec2(1, 0);
+      const len4 = d2.len();
+      return len4 > 1e-9 ? d2.div(len4) : new Vec2(1, 0);
     }
     acc += segLen;
   }
   const d = cl[cl.length - 1].sub(cl[cl.length - 2]);
-  const len = d.len();
-  return len > 1e-9 ? d.div(len) : new Vec2(1, 0);
+  const len3 = d.len();
+  return len3 > 1e-9 ? d.div(len3) : new Vec2(1, 0);
 }
 function dirAwayFromJoint(p) {
   const cl = p.ribbon.centerline;
@@ -20571,14 +20585,14 @@ function tangentAt(cl, m) {
     const segLen = cl[i].distTo(cl[i + 1]);
     if (m <= acc + segLen) {
       const d2 = cl[i + 1].sub(cl[i]);
-      const len2 = d2.len();
-      return len2 > 1e-9 ? d2.div(len2) : new Vec2(1, 0);
+      const len4 = d2.len();
+      return len4 > 1e-9 ? d2.div(len4) : new Vec2(1, 0);
     }
     acc += segLen;
   }
   const d = cl[cl.length - 1].sub(cl[cl.length - 2]);
-  const len = d.len();
-  return len > 1e-9 ? d.div(len) : new Vec2(1, 0);
+  const len3 = d.len();
+  return len3 > 1e-9 ? d.div(len3) : new Vec2(1, 0);
 }
 function subCenterline(cl, uStart, uEnd) {
   if (uEnd <= uStart) return [];
@@ -21287,8 +21301,8 @@ function joistDirectionFromPCA(boundary) {
   sxy /= boundary.length;
   syy /= boundary.length;
   const trace = sxx + syy;
-  const det = sxx * syy - sxy * sxy;
-  const disc = Math.sqrt(Math.max(0, trace * trace * 0.25 - det));
+  const det2 = sxx * syy - sxy * sxy;
+  const disc = Math.sqrt(Math.max(0, trace * trace * 0.25 - det2));
   const lamMajor = trace * 0.5 + disc;
   let mx, my;
   if (Math.abs(sxy) > 1e-12) {
@@ -21298,9 +21312,9 @@ function joistDirectionFromPCA(boundary) {
     mx = sxx >= syy ? 1 : 0;
     my = sxx >= syy ? 0 : 1;
   }
-  const len = Math.hypot(mx, my);
-  if (len < 1e-12) return new Vec2(1, 0);
-  return new Vec2(-my / len, mx / len);
+  const len3 = Math.hypot(mx, my);
+  if (len3 < 1e-12) return new Vec2(1, 0);
+  return new Vec2(-my / len3, mx / len3);
 }
 function joistDirectionFromSupports(_slab, supports, angleTol = 5 * Math.PI / 180) {
   if (supports.length < 2) return null;
@@ -21310,9 +21324,9 @@ function joistDirectionFromSupports(_slab, supports, angleTol = 5 * Math.PI / 18
     if (cl.length < 2) continue;
     const dx = cl[cl.length - 1].x - cl[0].x;
     const dy = cl[cl.length - 1].y - cl[0].y;
-    const len = Math.hypot(dx, dy);
-    if (len < 1e-9) continue;
-    const tx = dx / len, ty = dy / len;
+    const len3 = Math.hypot(dx, dy);
+    if (len3 < 1e-9) continue;
+    const tx = dx / len3, ty = dy / len3;
     let angle = Math.atan2(ty, tx);
     if (angle < 0) angle += Math.PI;
     if (angle >= Math.PI) angle -= Math.PI;
@@ -21477,9 +21491,9 @@ var Slab = class {
         const p1 = ring2[(i + 1) % n];
         const dx = p1.x - p0.x;
         const dy = p1.y - p0.y;
-        const len = Math.hypot(dx, dy);
-        if (len < 1e-9) continue;
-        const nx = dy / len, ny = -dx / len;
+        const len3 = Math.hypot(dx, dy);
+        if (len3 < 1e-9) continue;
+        const nx = dy / len3, ny = -dx / len3;
         const base = positions.length / 3;
         positions.push(p0.x, p0.y, zBot, p1.x, p1.y, zBot, p1.x, p1.y, zTop, p0.x, p0.y, zTop);
         for (let k = 0; k < 4; k++) normals.push(nx, ny, 0);
@@ -21938,13 +21952,13 @@ var Stair = class {
   /** The flights in plan, the landing between them and the outline, checking the inputs on the way. */
   plan() {
     const label = `Stair "${this.name}"`;
-    const positive = (key, value) => {
+    const positive2 = (key, value) => {
       if (!(value > 0 && Number.isFinite(value))) throw new Error(`${label}: ${key} must be above 0, got ${value}.`);
     };
-    positive("totalRise", this.totalRise);
-    positive("width", this.width);
-    positive("riserHeight", this.riserHeight);
-    positive("treadDepth", this.treadDepth);
+    positive2("totalRise", this.totalRise);
+    positive2("width", this.width);
+    positive2("riserHeight", this.riserHeight);
+    positive2("treadDepth", this.treadDepth);
     if (!(Math.hypot(this.direction.x, this.direction.y) > 0)) {
       throw new Error(`${label}: direction must be a non-zero vector in plan, got ${this.direction}.`);
     }
@@ -21973,8 +21987,8 @@ var Stair = class {
         footprint: ccw([at2(0, -halfW), at2(run, -halfW), at2(run, halfW), at2(0, halfW)])
       };
     }
-    positive("landingDepth", this.landingDepth);
-    positive("landingThickness", this.landingThickness);
+    positive2("landingDepth", this.landingDepth);
+    positive2("landingThickness", this.landingThickness);
     if (!(this.gap >= 0 && Number.isFinite(this.gap))) throw new Error(`${label}: gap must be 0 or more, got ${this.gap}.`);
     if (this.turn !== "left" && this.turn !== "right") throw new Error(`${label}: turn must be "left" or "right", got "${this.turn}".`);
     if (risers < 2) {
@@ -22211,12 +22225,12 @@ var Roof = class {
     };
     const along2 = (d) => new Vec3(f2.u.x * d, f2.u.y * d, 0);
     const out = [];
-    const add = (edge, start, end, height, area, mesh) => {
+    const add3 = (edge, start, end, height, area, mesh) => {
       out.push({ name: `${this.name} gable ${out.length + 1}`, edge: (edge + f2.first) % 4, start, end, thickness: wt, height, area, mesh });
     };
     if (this.kind === "gable") {
       const h2 = W / 2 * tan;
-      add(
+      add3(
         1,
         at2(L - wt / 2, 0),
         at2(L - wt / 2, W),
@@ -22224,7 +22238,7 @@ var Roof = class {
         W * h2 / 2,
         MeshFactory.extrude([at(L, 0, e), at(L, W, e), at(L, W / 2, e + h2)], along2(-wt))
       );
-      add(
+      add3(
         3,
         at2(wt / 2, W),
         at2(wt / 2, 0),
@@ -22235,7 +22249,7 @@ var Roof = class {
       return out;
     }
     const h = W * tan;
-    add(
+    add3(
       1,
       at2(L - wt / 2, 0),
       at2(L - wt / 2, W),
@@ -22243,7 +22257,7 @@ var Roof = class {
       W * h / 2,
       MeshFactory.extrude([at(L, 0, e), at(L, W, e), at(L, W, e + h)], along2(-wt))
     );
-    add(
+    add3(
       2,
       at2(L - wt, W - wt / 2),
       at2(wt, W - wt / 2),
@@ -22251,7 +22265,7 @@ var Roof = class {
       (L - 2 * wt) * h,
       MeshFactory.extrude([at(wt, W, e), at(wt, W, e + h), at(wt, W - wt, e + (W - wt) * tan), at(wt, W - wt, e)], along2(L - 2 * wt))
     );
-    add(
+    add3(
       3,
       at2(wt / 2, W),
       at2(wt / 2, 0),
@@ -22390,9 +22404,9 @@ function checkRecord(value, schema, path = "") {
         if (rec[key] === void 0) out.push({ path: join(path, key), message: "is required" });
       }
       for (const [key, v] of Object.entries(rec)) {
-        const sub = props[key];
-        if (sub) {
-          if (v !== void 0) out.push(...checkRecord(v, sub, join(path, key)));
+        const sub3 = props[key];
+        if (sub3) {
+          if (v !== void 0) out.push(...checkRecord(v, sub3, join(path, key)));
         } else if (schema.additionalProperties === false) {
           out.push({ path: join(path, key), message: `is not a property here (known: ${Object.keys(props).join(", ")})` });
         }
@@ -22893,13 +22907,13 @@ var Building = class {
       const wallIds = new Map([...s.walls].map(([id, w]) => [w, id]));
       const openingIds = new Map([...s.openings].map(([id, o]) => [o, id]));
       for (const [wall, wid] of wallIds) {
-        const len = wall.length;
+        const len3 = wall.length;
         const list = [...wall.openings].sort((a, b) => a.centerlinePosition - b.centerlinePosition);
         list.forEach((o, i) => {
           const key = keyOf("openings", openingIds.get(o) ?? "?");
           const from = o.centerlinePosition - o.width / 2, to = o.centerlinePosition + o.width / 2;
-          if (from < -1e-6 || to > len + 1e-6) {
-            error("opening-outside-wall", `${key} spans ${fmt(from)}\u2013${fmt(to)} m along walls/${wid}, which is ${fmt(len)} m long.`, key, keyOf("walls", wid));
+          if (from < -1e-6 || to > len3 + 1e-6) {
+            error("opening-outside-wall", `${key} spans ${fmt(from)}\u2013${fmt(to)} m along walls/${wid}, which is ${fmt(len3)} m long.`, key, keyOf("walls", wid));
           }
           if (o.headHeight > wall.height + 1e-6) {
             error("opening-above-wall", `${key} reaches ${fmt(o.headHeight)} m, above walls/${wid} (${fmt(wall.height)} m high).`, key, keyOf("walls", wid));
@@ -23021,9 +23035,9 @@ function pointOnWall(wall, m) {
   const cl = wall.centerline;
   let run = 0;
   for (let i = 1; i < cl.length; i++) {
-    const len = cl[i].distTo(cl[i - 1]);
-    if (m <= run + len || i === cl.length - 1) return cl[i - 1].lerp(cl[i], len > 1e-12 ? Math.max(0, Math.min(1, (m - run) / len)) : 0);
-    run += len;
+    const len3 = cl[i].distTo(cl[i - 1]);
+    if (m <= run + len3 || i === cl.length - 1) return cl[i - 1].lerp(cl[i], len3 > 1e-12 ? Math.max(0, Math.min(1, (m - run) / len3)) : 0);
+    run += len3;
   }
   return cl[0];
 }
@@ -23081,7 +23095,7 @@ function bindBuilding(doc, scene, opts = {}) {
   const objects = /* @__PURE__ */ new Map();
   const listeners = /* @__PURE__ */ new Set();
   let scheduled = false;
-  const add = (key, mesh, style) => {
+  const add3 = (key, mesh, style) => {
     const obj = scene.withKey(key, () => scene.addMesh(mesh, style));
     const list = objects.get(key) ?? [];
     list.push(obj.id);
@@ -23107,42 +23121,42 @@ function bindBuilding(doc, scene, opts = {}) {
         const rec = building.data.walls?.[id];
         const colour = types.walls[rec?.type ?? "exterior"]?.colour ?? "#e8e2d4";
         if (detail === "framing" && r.parts.length) {
-          for (const p of r.parts) add(keyOf("walls", id), p.mesh, { color: "#d6b07a", layer: "framing", label: void 0 });
+          for (const p of r.parts) add3(keyOf("walls", id), p.mesh, { color: "#d6b07a", layer: "framing", label: void 0 });
         } else {
-          add(keyOf("walls", id), r.envelopeMesh, { color: colour, layer: "walls" });
+          add3(keyOf("walls", id), r.envelopeMesh, { color: colour, layer: "walls" });
         }
       }
       for (const [id, o] of s.openings) {
         const wall = [...s.walls.values()].find((w) => w.openings.includes(o));
         if (!wall) continue;
         for (const part of openingFill(wall, o)) {
-          add(keyOf("openings", id), part.mesh, part.role === "glazing" ? { color: "#9cc8e8", opacity: 0.45, layer: "openings" } : { color: part.role === "leaf" ? "#9b7653" : "#7d5f45", layer: "openings" });
+          add3(keyOf("openings", id), part.mesh, part.role === "glazing" ? { color: "#9cc8e8", opacity: 0.45, layer: "openings" } : { color: part.role === "leaf" ? "#9b7653" : "#7d5f45", layer: "openings" });
         }
       }
       for (const [id, roof] of s.roofs) {
-        for (const plane of roof.planes()) add(keyOf("roofs", id), plane.mesh, { color: "#a8705a", layer: "roofs" });
+        for (const plane of roof.planes()) add3(keyOf("roofs", id), plane.mesh, { color: "#a8705a", layer: "roofs" });
         const wallColour = types.walls.exterior?.colour ?? "#e8e2d4";
-        for (const g of roof.gables(building.gableThickness(s))) add(keyOf("roofs", id), g.mesh, { color: wallColour, layer: "walls" });
+        for (const g of roof.gables(building.gableThickness(s))) add3(keyOf("roofs", id), g.mesh, { color: wallColour, layer: "walls" });
       }
       for (const [id, st] of s.stairs) {
         const color = STAIR_MATERIAL[st.structure].colour;
-        for (const f2 of st.flights()) add(keyOf("stairs", id), new Mesh(f2.positions, f2.indices), { color, flatShading: true, layer: "stairs" });
+        for (const f2 of st.flights()) add3(keyOf("stairs", id), new Mesh(f2.positions, f2.indices), { color, flatShading: true, layer: "stairs" });
         const landing = st.landing();
-        if (landing) add(keyOf("stairs", id), landing.toMesh(), { color, layer: "stairs" });
+        if (landing) add3(keyOf("stairs", id), landing.toMesh(), { color, layer: "stairs" });
       }
       for (const [id, slab] of s.slabs) {
         const rec = building.data.slabs?.[id];
         const colour = types.slabs[rec?.type ?? "floor"]?.colour ?? "#d8d0bf";
         if (detail === "framing" && slab.type?.construction) {
-          for (const p of realizeSlab(slab).parts) add(keyOf("slabs", id), p.mesh, { color: "#d6b07a", layer: "framing" });
+          for (const p of realizeSlab(slab).parts) add3(keyOf("slabs", id), p.mesh, { color: "#d6b07a", layer: "framing" });
         } else {
-          add(keyOf("slabs", id), slab.toMesh(), { color: colour, layer: "slabs" });
+          add3(keyOf("slabs", id), slab.toMesh(), { color: colour, layer: "slabs" });
         }
       }
       for (const [id, sp] of s.spaces) {
         const floor = new Slab({ boundary: Polygon2D.closeRing(sp.boundary), thickness: 0.01, elevation: sp.elevation + 0.02 }).toMesh();
         const use = (sp.function ?? "").toLowerCase();
-        add(keyOf("spaces", id), floor, {
+        add3(keyOf("spaces", id), floor, {
           color: uses[use]?.colour ?? "#d9cbe8",
           opacity: 0.5,
           layer: "spaces",
@@ -23209,8 +23223,8 @@ function pale(hex, amount) {
 }
 function distanceToSegment(p, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
-  const len2 = dx * dx + dy * dy;
-  const t = len2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2)) : 0;
+  const len22 = dx * dx + dy * dy;
+  const t = len22 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len22)) : 0;
   return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
 }
 var distanceToLine = (p, line) => {
@@ -23222,12 +23236,12 @@ function along(line, s) {
   let rest = s;
   for (let i = 0; i + 1 < line.length; i++) {
     const a = line[i], b = line[i + 1];
-    const len = a.distTo(b);
-    if (rest <= len || i === line.length - 2) {
-      const dir = len > 0 ? new Vec2((b.x - a.x) / len, (b.y - a.y) / len) : new Vec2(1, 0);
+    const len3 = a.distTo(b);
+    if (rest <= len3 || i === line.length - 2) {
+      const dir = len3 > 0 ? new Vec2((b.x - a.x) / len3, (b.y - a.y) / len3) : new Vec2(1, 0);
       return { p: new Vec2(a.x + dir.x * rest, a.y + dir.y * rest), dir };
     }
-    rest -= len;
+    rest -= len3;
   }
   return { p: line[0], dir: new Vec2(1, 0) };
 }
@@ -23278,16 +23292,16 @@ function tickStep(length) {
 }
 function storeyBox(s) {
   const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  const add = (p, pad = 0) => {
+  const add3 = (p, pad = 0) => {
     b.x0 = Math.min(b.x0, p.x - pad);
     b.y0 = Math.min(b.y0, p.y - pad);
     b.x1 = Math.max(b.x1, p.x + pad);
     b.y1 = Math.max(b.y1, p.y + pad);
   };
-  for (const w of s.walls.values()) for (const p of w.ribbon.centerline) add(p, w.ribbon.width / 2);
-  for (const sl of s.slabs.values()) sl.boundary.forEach((p) => add(p));
-  for (const sp of s.spaces.values()) sp.boundary.forEach((p) => add(p));
-  for (const st of s.stairs.values()) st.footprint().forEach((p) => add(p));
+  for (const w of s.walls.values()) for (const p of w.ribbon.centerline) add3(p, w.ribbon.width / 2);
+  for (const sl of s.slabs.values()) sl.boundary.forEach((p) => add3(p));
+  for (const sp of s.spaces.values()) sp.boundary.forEach((p) => add3(p));
+  for (const st of s.stairs.values()) st.footprint().forEach((p) => add3(p));
   return b.x0 === Infinity ? null : b;
 }
 function buildingPlan(building, opts = {}) {
@@ -25096,9 +25110,9 @@ var Scene = class _Scene {
   /** Generate a cylinder tube mesh between two points. */
   static _addTubeMesh(positions, normals, faces, a, b, radius, segs) {
     const dir = b.sub(a);
-    const len = dir.len();
-    if (len < 1e-8) return;
-    const axZ = dir.mul(1 / len);
+    const len3 = dir.len();
+    if (len3 < 1e-8) return;
+    const axZ = dir.mul(1 / len3);
     const tmp = Math.abs(axZ.x) < 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
     const axX = axZ.cross(tmp).normalize();
     const axY = axZ.cross(axX);
@@ -25337,9 +25351,9 @@ function contactBetween(a, b, opts = {}) {
   const up = opts.up ?? 2;
   const gaps = [0, 1, 2].map((k) => share(a.min[k], a.max[k], b.min[k], b.max[k]));
   if (gaps.some((g) => g < -tol)) return null;
-  const flat = [0, 1, 2].filter((k) => k !== up);
-  const area = flat.reduce((p, k) => p * Math.max(0, gaps[k]), 1);
-  const footprint = (box) => flat.reduce((p, k) => p * (box.max[k] - box.min[k]), 1);
+  const flat2 = [0, 1, 2].filter((k) => k !== up);
+  const area = flat2.reduce((p, k) => p * Math.max(0, gaps[k]), 1);
+  const footprint = (box) => flat2.reduce((p, k) => p * (box.max[k] - box.min[k]), 1);
   const smaller = Math.min(footprint(a), footprint(b));
   const overlap = smaller > 0 ? Math.min(1, area / smaller) : 0;
   const verticalTouch = gaps[up] <= tol;
@@ -25350,7 +25364,7 @@ function contactBetween(a, b, opts = {}) {
     if (aAbove) return { contact: "supportedBy", overlap };
     if (bAbove) return { contact: "supports", overlap };
   }
-  if (flat.some((k) => gaps[k] <= tol)) return { contact: "abuts", overlap };
+  if (flat2.some((k) => gaps[k] <= tol)) return { contact: "abuts", overlap };
   return { contact: "overlaps", overlap };
 }
 function reverse(contact) {
@@ -25561,6 +25575,1231 @@ function kindOf(v) {
   if (typeof v === "object") return v.constructor?.name ?? "object";
   return typeof v;
 }
+
+// src/core/figure/FigureModel.ts
+var SIDED = ["hip", "knee", "ankle", "shoulder", "elbow", "wrist"];
+var JOINTS = ["pelvis", "chest", "neck", "head", ...SIDED];
+var FRAMES = ["pelvis", "chest", "head", "foot", "hand"];
+var AXES = ["forward", "left", "up"];
+var JOINT_FRAME = {
+  pelvis: "pelvis",
+  hip: "pelvis",
+  chest: "chest",
+  neck: "chest",
+  shoulder: "chest",
+  head: "head",
+  knee: "foot",
+  ankle: "foot",
+  elbow: "hand",
+  wrist: "hand"
+};
+var isSided = (joint) => SIDED.includes(joint);
+var figureBuild = (model, sex) => sex === "female" && model.female || model.male;
+var ball = (name, joint, radius, offset) => ({ name, solid: "sphere", side: isSided(joint) || void 0, at: offset ? { joint, offset } : { joint }, radius });
+var limb = (name, from, to, radius, ends) => ({ name, solid: "capsule", side: isSided(from.joint) || isSided(to.joint) || void 0, from, to, radius, ...ends ? { ends } : {} });
+function layLimbs(o) {
+  const [back, long, wide, thin] = o.hand;
+  const wrist = { joint: "wrist", offset: [0, 0, back] };
+  return [
+    limb("thigh", { joint: "hip" }, { joint: "knee" }, o.thigh),
+    limb("shin", { joint: "knee" }, { joint: "ankle" }, o.shin),
+    limb("upperArm", { joint: "shoulder" }, { joint: "elbow" }, o.upperArm),
+    limb("forearm", { joint: "elbow" }, wrist, o.forearm),
+    ball("hip", "hip", o.hip),
+    ball("knee", "knee", o.knee),
+    ball("ankle", "ankle", o.ankle),
+    ball("shoulder", "shoulder", o.shoulder),
+    ball("elbow", "elbow", o.elbow),
+    ball("wrist", "wrist", o.wrist, [0, 0, back]),
+    // a pointed paddle, its palm to the body
+    { name: "hand", solid: "capsule", side: true, from: wrist, to: { joint: "wrist", offset: [0, 0, round4(back - long)] }, size: { forward: wide, left: thin }, ratio: 0.6, ends: [0.2, 0.45] },
+    // a wedge from heel to toe, its axis tilted down as much as it narrows, so its sole lies flat
+    { name: "foot", solid: "capsule", side: true, from: { joint: "ankle", offset: [-0.066, 0, -0.0259] }, to: { joint: "ankle", offset: [0.1878, 0, -0.0344] }, size: { left: o.foot, up: 0.0423 }, ratio: 0.8, ends: [0.3, 0.35] },
+    limb("neck", { joint: "chest" }, { joint: "head", offset: [0, 0, -0.04] }, o.neck)
+  ];
+}
+function layTrunk(o) {
+  return [
+    { name: "chest", solid: "capsule", frame: "chest", from: { joint: "chest", offset: [0, 0, o.top] }, to: { joint: "chest", offset: [0, 0, -o.ribs] }, size: { forward: o.chest[0], left: o.chest[1] }, ratio: o.taper, ends: [0.22, 0.4] },
+    { name: "waist", solid: "sphere", frame: "pelvis", from: { joint: "chest", offset: [0, 0, -o.ribs] }, to: { joint: "pelvis", offset: [0, 0, o.crest] }, extend: 0.025, size: { forward: o.belly[0], left: o.belly[1] } },
+    { name: "pelvis", solid: "capsule", frame: "pelvis", from: { joint: "pelvis", offset: [0, 0, -o.seat] }, to: { joint: "pelvis", offset: [0, 0, o.crest] }, size: { forward: o.pelvis[0], left: o.pelvis[1] }, ratio: o.narrows, ends: [o.under, 0.32] },
+    { name: "head", solid: "capsule", frame: "head", from: { joint: "head", offset: [0, 0, -0.112] }, to: { joint: "head", offset: [0, 0, 0.12] }, size: { forward: 0.076, left: 0.06 }, ratio: 1.5, ends: [0.45, 0.45] }
+  ];
+}
+var LAY_MAN = { thigh: [0.063, 0.047], shin: [0.047, 0.033], upperArm: [0.042, 0.034], forearm: [0.034, 0.026], neck: [0.042, 0.038], hip: 0.05, knee: 0.038, ankle: 0.026, shoulder: 0.05, elbow: 0.026, wrist: 0.02, hand: [0.07, 0.17, 0.034, 0.021], foot: 0.05 };
+function hairAndBust(o) {
+  return [
+    { name: "bust", solid: "sphere", side: true, at: { joint: "chest", offset: o.bust }, size: { forward: o.size[0], left: o.size[1], up: o.size[2] } },
+    { name: "hair", solid: "sphere", at: { joint: "head", offset: [-0.026, 0, -6e-3] }, size: { forward: 0.086, left: 0.089, up: 0.122 } },
+    { name: "hairFall", solid: "capsule", frame: "head", from: { joint: "head", offset: [-0.046, 0, -0.2] }, to: { joint: "head", offset: [-0.046, 0, 0] }, size: { forward: 0.056, left: 0.106 }, ratio: 0.8, ends: o.fall }
+  ];
+}
+var layFigure = {
+  name: "Lay figure",
+  about: "A wooden artist's mannequin (Gliederpuppe): round-ended limbs with a narrower ball at every joint, a shield of a ribcage, a round waist, a pelvis, an egg of a head, paddle hands, wedge feet. A woman differs by build alone: narrower shoulders, a pinched waist, a pelvis nearly as wide as her shoulders, slimmer arms, smaller hands and feet.",
+  male: {
+    shoulderHalf: 0.118,
+    hipHalf: 0.052,
+    parts: [
+      ...layLimbs(LAY_MAN),
+      ...layTrunk({ top: 0.035, ribs: 0.21, chest: [0.105, 0.161], taper: 0.72, belly: [0.064, 0.08], seat: 0.075, crest: 0.158, pelvis: [0.1, 0.145], narrows: 0.8, under: 0.3 })
+    ]
+  },
+  female: {
+    shoulderHalf: 0.101,
+    hipHalf: 0.056,
+    parts: [
+      ...layLimbs({ thigh: [0.064, 0.041], shin: [0.043, 0.028], upperArm: [0.036, 0.029], forearm: [0.029, 0.021], neck: [0.034, 0.031], hip: 0.052, knee: 0.033, ankle: 0.022, shoulder: 0.042, elbow: 0.022, wrist: 0.017, hand: [0.0644, 0.1564, 0.0313, 0.0193], foot: 0.046 }),
+      ...layTrunk({ top: 0.03, ribs: 0.2, chest: [0.094, 0.1414], taper: 0.6, belly: [0.054, 0.056], seat: 0.1, crest: 0.15, pelvis: [0.1, 0.18], narrows: 0.66, under: 0.44 })
+    ]
+  }
+};
+var layFigureHair = {
+  name: "Lay figure with hair",
+  about: "The lay figure as it was first rounded: a woman has the man's limbs, a wider pelvis, a bust, and hair falling to her shoulders, so she reads as a woman from behind.",
+  male: {
+    shoulderHalf: 0.118,
+    hipHalf: 0.052,
+    parts: [
+      ...layLimbs(LAY_MAN),
+      ...layTrunk({ top: 0.035, ribs: 0.21, chest: [0.105, 0.161], taper: 0.72, belly: [0.064, 0.08], seat: 0.075, crest: 0.158, pelvis: [0.1, 0.15], narrows: 0.78, under: 0.3 })
+    ]
+  },
+  female: {
+    shoulderHalf: 0.107,
+    hipHalf: 0.056,
+    parts: [
+      ...layLimbs(LAY_MAN),
+      ...layTrunk({ top: 0.035, ribs: 0.21, chest: [0.098, 0.146], taper: 0.66, belly: [0.06, 0.07], seat: 0.075, crest: 0.158, pelvis: [0.115, 0.18], narrows: 0.7, under: 0.3 }),
+      ...hairAndBust({ bust: [0.05, 0.064, -0.11], size: [0.04, 0.056, 0.054], fall: [0.15, 0.15] })
+    ]
+  }
+};
+function blockLimbs(o) {
+  const flat2 = [0, 0];
+  const mitten = o.hand === "mitten", wrist = mitten ? { joint: "wrist", offset: [0, 0, 0.07] } : { joint: "wrist" };
+  return [
+    limb("thigh", { joint: "hip" }, { joint: "knee" }, [0.078, 0.054], flat2),
+    limb("shin", { joint: "knee" }, { joint: "ankle" }, [0.052, 0.035], flat2),
+    limb("upperArm", { joint: "shoulder" }, { joint: "elbow" }, [0.046, 0.037], flat2),
+    limb("forearm", { joint: "elbow" }, wrist, o.forearm, flat2),
+    ball("hip", "hip", 0.08),
+    ball("knee", "knee", 0.054),
+    ball("ankle", "ankle", 0.037),
+    ball("shoulder", "shoulder", o.shoulder),
+    ball("elbow", "elbow", 0.038),
+    mitten ? ball("wrist", "wrist", o.wrist, [0, 0, 0.07]) : ball("hand", "wrist", o.wrist),
+    // a flat mitten, its palm to the body
+    ...mitten ? [{ name: "hand", solid: "sphere", side: true, at: { joint: "wrist", offset: [0, 0, -0.015] }, size: { forward: 0.045, left: 0.02, up: 0.085 } }] : [],
+    // a long rounded shoe under the ankle, a quarter of it behind
+    { name: "foot", solid: "sphere", side: true, at: { joint: "ankle", offset: [0.0609, 0, -0.0259] }, size: { forward: 0.1269, left: 0.05, up: 0.0423 } },
+    limb("neck", { joint: "neck" }, { joint: "neck", toward: "head", by: 0.6 }, [0.05, 0.045], flat2)
+  ];
+}
+function jointedTrunk(o) {
+  const below = o.ribs + o.cap, low = round4(o.pelvis[2] - 0.035);
+  return [
+    { name: "chest", solid: "capsule", frame: "chest", from: { joint: "chest", offset: [0, 0, 0.02] }, to: { joint: "chest", offset: [0, 0, -o.ribs] }, size: { forward: o.deep, left: o.wide }, ratio: o.waist, ends: [0, 0] },
+    { name: "shoulders", solid: "sphere", at: { joint: "chest" }, size: { forward: round4(o.deep * 1.08), left: round4(o.wide * 1.08), up: o.top } },
+    { name: "ribs", solid: "sphere", at: { joint: "chest", offset: [0, 0, -o.ribs] }, size: { forward: round4(o.deep * o.waist * 1.05), left: round4(o.wide * o.waist * 1.05), up: o.cap } },
+    { name: "waist", solid: "sphere", frame: "pelvis", from: { joint: "chest", offset: [0, 0, -below] }, to: { joint: "pelvis", offset: [0, 0, low] }, extend: 0.03, size: { forward: o.belly[0], left: o.belly[1] } },
+    { name: "pelvis", solid: "sphere", at: { joint: "pelvis", offset: [0, 0, -0.035] }, size: { forward: o.pelvis[0], left: o.pelvis[1], up: o.pelvis[2] } },
+    { name: "head", solid: "sphere", at: { joint: "head" }, size: { forward: 0.098, left: 0.078, up: 0.118 } }
+  ];
+}
+var jointed = {
+  name: "Jointed",
+  about: "The first lay figure: flat-ended limbs between big ball joints, mitten hands, a ribcage between two rounds, a waist joint, round pelvis and head. A woman has a bust and hair to her shoulders.",
+  male: {
+    shoulderHalf: 0.118,
+    hipHalf: 0.052,
+    parts: [
+      ...blockLimbs({ forearm: [0.036, 0.029], shoulder: 0.062, wrist: 0.03, hand: "mitten" }),
+      ...jointedTrunk({ wide: 0.1865, ribs: 0.26, deep: 0.105, waist: 0.76, top: 0.075, cap: 0.06, belly: [0.068, 0.085], pelvis: [0.1, 0.15, 0.105] })
+    ]
+  },
+  female: {
+    shoulderHalf: 0.107,
+    hipHalf: 0.056,
+    parts: [
+      ...blockLimbs({ forearm: [0.036, 0.029], shoulder: 0.062, wrist: 0.03, hand: "mitten" }),
+      ...jointedTrunk({ wide: 0.1673, ribs: 0.25, deep: 0.098, waist: 0.68, top: 0.07, cap: 0.055, belly: [0.064, 0.074], pelvis: [0.108, 0.178, 0.118] }),
+      ...hairAndBust({ bust: [0.058, 0.064, -0.11], size: [0.045, 0.06, 0.056], fall: [0, 0] })
+    ]
+  }
+};
+function abstractTrunk(o) {
+  const top = { joint: "chest", offset: [0, 0, 0.015] };
+  return [
+    { name: "chest", solid: "capsule", frame: "chest", from: top, to: { joint: "pelvis", offset: [0, 0, 0.03] }, size: { forward: o.deep, left: o.wide }, ratio: o.waist, ends: [0, 0] },
+    { name: "pelvis", solid: "sphere", at: { joint: "pelvis" }, size: { forward: o.pelvis[0], left: o.pelvis[1], up: o.pelvis[2] } },
+    { name: "shoulders", solid: "sphere", at: top, size: { forward: o.deep, left: o.wide, up: o.shoulders } },
+    { name: "head", solid: "sphere", at: { joint: "head" }, size: { forward: 0.098, left: 0.078, up: 0.118 } }
+  ];
+}
+var abstract = {
+  name: "Abstract",
+  about: "The first figure: an abstract body of flat-ended limbs, big ball joints, a tapering chest and rounds for shoulders, pelvis and head. A woman has a bust and hair to her shoulders.",
+  male: {
+    shoulderHalf: 0.118,
+    hipHalf: 0.052,
+    parts: [
+      ...blockLimbs({ forearm: [0.036, 0.027], shoulder: 0.054, wrist: 0.034, hand: "ball" }),
+      ...abstractTrunk({ wide: 0.2185, deep: 0.108, waist: 0.74, pelvis: [0.1, 0.15, 0.105], shoulders: 0.062 })
+    ]
+  },
+  female: {
+    shoulderHalf: 0.107,
+    hipHalf: 0.056,
+    parts: [
+      ...blockLimbs({ forearm: [0.036, 0.027], shoulder: 0.054, wrist: 0.034, hand: "ball" }),
+      ...abstractTrunk({ wide: 0.1993, deep: 0.1, waist: 0.62, pelvis: [0.108, 0.178, 0.118], shoulders: 0.055 }),
+      ...hairAndBust({ bust: [0.06, 0.064, -0.115], size: [0.045, 0.06, 0.056], fall: [0, 0] })
+    ]
+  }
+};
+function round4(v) {
+  return Math.round(v * 1e4) / 1e4;
+}
+function freeze(o) {
+  if (o && typeof o === "object") {
+    Object.freeze(o);
+    for (const v of Object.values(o)) freeze(v);
+  }
+  return o;
+}
+var figureModels = freeze({ layFigure: readFigureModel(layFigure), layFigureHair: readFigureModel(layFigureHair), jointed: readFigureModel(jointed), abstract: readFigureModel(abstract) });
+function writeFigureModel(model) {
+  const build = (b) => {
+    const head = [b.shoulderHalf !== void 0 ? `"shoulderHalf": ${b.shoulderHalf}` : "", b.hipHalf !== void 0 ? `"hipHalf": ${b.hipHalf}` : ""].filter(Boolean);
+    const parts = b.parts.map((p) => `      ${JSON.stringify(p)}`).join(",\n");
+    return `{
+${head.map((h) => `    ${h},
+`).join("")}    "parts": [
+${parts}
+    ]
+  }`;
+  };
+  const top = [`  "name": ${JSON.stringify(model.name)}`];
+  if (model.about !== void 0) top.push(`  "about": ${JSON.stringify(model.about)}`);
+  top.push(`  "male": ${build(model.male)}`);
+  if (model.female) top.push(`  "female": ${build(model.female)}`);
+  return `{
+${top.join(",\n")}
+}
+`;
+}
+function readFigureModel(source) {
+  let data = source;
+  if (typeof source === "string") {
+    try {
+      data = JSON.parse(source);
+    } catch (e) {
+      throw new Error(`readFigureModel: not JSON: ${e.message}`);
+    }
+  }
+  const fail2 = (where, what) => {
+    throw new Error(`readFigureModel: ${where}: ${what}`);
+  };
+  const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+  const only = (o, keys, where) => {
+    for (const key of Object.keys(o)) if (!keys.includes(key)) fail2(where, `unknown key "${key}" (known: ${keys.join(", ")})`);
+  };
+  const num2 = (v, where, min = -Infinity) => {
+    if (typeof v !== "number" || !Number.isFinite(v) || v < min) fail2(where, `${min === 0 ? "a number 0 or more" : min > -Infinity ? `a number from ${min}` : "a number"}, got ${JSON.stringify(v)}`);
+    return v;
+  };
+  const positive2 = (v, where) => {
+    if (typeof v !== "number" || !(v > 0) || !Number.isFinite(v)) fail2(where, `a number more than 0, got ${JSON.stringify(v)}`);
+    return v;
+  };
+  const oneOf = (v, list, where) => {
+    if (!list.includes(v)) fail2(where, `one of ${list.join(", ")}, got ${JSON.stringify(v)}`);
+    return v;
+  };
+  const point = (v, where, sided) => {
+    if (!isObject(v)) return fail2(where, `a point { joint, offset?, frame?, toward?, by? }, got ${JSON.stringify(v)}`);
+    only(v, ["joint", "toward", "by", "offset", "frame"], where);
+    const joint = oneOf(v.joint, JOINTS, `${where}.joint`);
+    const out = { joint };
+    for (const j of [joint, ...v.toward !== void 0 ? [v.toward] : []]) {
+      if (!sided && SIDED.includes(j)) fail2(where, `${j} is one each side: give the part "side": true`);
+    }
+    if (v.toward !== void 0) {
+      out.toward = oneOf(v.toward, JOINTS, `${where}.toward`);
+      out.by = v.by === void 0 ? 0.5 : num2(v.by, `${where}.by`);
+    } else if (v.by !== void 0) fail2(where, `"by" needs "toward"`);
+    if (v.offset !== void 0) {
+      if (!Array.isArray(v.offset) || v.offset.length !== 3) fail2(`${where}.offset`, `[forward, left, up], got ${JSON.stringify(v.offset)}`);
+      out.offset = v.offset.map((n, i) => num2(n, `${where}.offset[${i}]`));
+    }
+    if (v.frame !== void 0) out.frame = oneOf(v.frame, FRAMES, `${where}.frame`);
+    if (!sided && (out.frame === "foot" || out.frame === "hand")) fail2(where, `the ${out.frame} frame is one each side: give the part "side": true`);
+    return out;
+  };
+  const part = (v, where) => {
+    if (!isObject(v)) return fail2(where, `a part, got ${JSON.stringify(v)}`);
+    if (typeof v.name !== "string" || !v.name) fail2(where, `"name": a name, got ${JSON.stringify(v.name)}`);
+    where = `part "${v.name}"`;
+    only(v, ["name", "solid", "side", "frame", "at", "from", "to", "extend", "radius", "size", "ratio", "ends"], where);
+    const out = { name: v.name, solid: oneOf(v.solid, ["sphere", "capsule"], `${where}.solid`) };
+    if (v.side !== void 0) {
+      if (typeof v.side !== "boolean") fail2(`${where}.side`, `true or false, got ${JSON.stringify(v.side)}`);
+      if (v.side) out.side = true;
+    }
+    const sided = !!out.side;
+    if (v.frame !== void 0) {
+      out.frame = oneOf(v.frame, FRAMES, `${where}.frame`);
+      if (!sided && (out.frame === "foot" || out.frame === "hand")) fail2(where, `the ${out.frame} frame is one each side: give it "side": true`);
+    }
+    const spanned = v.from !== void 0 || v.to !== void 0;
+    if (v.at !== void 0 && spanned) fail2(where, `either "at" (a ball) or "from" and "to", not both`);
+    if (v.at === void 0 && !spanned) fail2(where, `"at" (a ball at a point) or "from" and "to"`);
+    if (v.at !== void 0 && out.solid === "capsule") fail2(where, `a capsule runs "from" a point "to" another, not "at" one`);
+    if (spanned) {
+      if (v.from === void 0 || v.to === void 0) fail2(where, `"from" and "to" both`);
+      out.from = point(v.from, `${where}.from`, sided);
+      out.to = point(v.to, `${where}.to`, sided);
+      if (v.extend !== void 0) out.extend = num2(v.extend, `${where}.extend`, 0);
+    } else {
+      out.at = point(v.at, `${where}.at`, sided);
+      if (v.extend !== void 0) fail2(where, `"extend" is for a part from point to point`);
+    }
+    if (v.radius === void 0 === (v.size === void 0)) fail2(where, `"radius" (a round section) or "size", one of them`);
+    if (v.radius !== void 0) {
+      if (Array.isArray(v.radius)) {
+        if (!spanned || v.radius.length !== 2) fail2(`${where}.radius`, `a number, or [at from, at to] for a part from point to point, got ${JSON.stringify(v.radius)}`);
+        out.radius = [positive2(v.radius[0], `${where}.radius[0]`), positive2(v.radius[1], `${where}.radius[1]`)];
+      } else out.radius = positive2(v.radius, `${where}.radius`);
+      if (v.ratio !== void 0) fail2(where, `with a radius, give its two ends as "radius": [from, to] instead of "ratio"`);
+    } else {
+      if (!isObject(v.size)) return fail2(`${where}.size`, `{ forward, left, up } half-sizes, got ${JSON.stringify(v.size)}`);
+      only(v.size, AXES, `${where}.size`);
+      const size = {};
+      for (const axis of AXES) if (v.size[axis] !== void 0) size[axis] = positive2(v.size[axis], `${where}.size.${axis}`);
+      const n = Object.keys(size).length;
+      if (spanned && n !== 2) fail2(`${where}.size`, `the two half-sizes across it (of forward, left, up), got ${n}`);
+      if (!spanned && n !== 3) fail2(`${where}.size`, `all three half-sizes: forward, left, up`);
+      out.size = size;
+      if (v.ratio !== void 0) {
+        if (out.solid !== "capsule") fail2(where, `"ratio" is for a capsule`);
+        out.ratio = positive2(v.ratio, `${where}.ratio`);
+      }
+    }
+    if (v.ends !== void 0) {
+      if (out.solid !== "capsule") fail2(where, `"ends" is for a capsule`);
+      if (v.ends === "round") {
+        if (out.radius === void 0) fail2(where, `"round" ends need a "radius"`);
+        out.ends = "round";
+      } else {
+        if (!Array.isArray(v.ends) || v.ends.length !== 2) fail2(`${where}.ends`, `[low, high] or "round", got ${JSON.stringify(v.ends)}`);
+        const e = v.ends, ends = [num2(e[0], `${where}.ends[0]`, 0), num2(e[1], `${where}.ends[1]`, 0)];
+        if (ends[0] + ends[1] > 1 + 1e-9) fail2(`${where}.ends`, `together at most 1, got ${ends[0]} + ${ends[1]}`);
+        out.ends = ends;
+      }
+    } else if (out.solid === "capsule" && out.radius === void 0) fail2(where, `"ends": a capsule with a "size" says how far its domes reach`);
+    return out;
+  };
+  const build = (v, where) => {
+    if (!isObject(v)) return fail2(where, `a body { parts, shoulderHalf?, hipHalf? }, got ${JSON.stringify(v)}`);
+    only(v, ["shoulderHalf", "hipHalf", "parts"], where);
+    if (!Array.isArray(v.parts) || v.parts.length === 0) fail2(`${where}.parts`, `a list of parts, got ${JSON.stringify(v.parts)}`);
+    const out = { parts: v.parts.map((p, i) => part(p, `${where}.parts[${i}]`)) };
+    if (v.shoulderHalf !== void 0) out.shoulderHalf = positive2(v.shoulderHalf, `${where}.shoulderHalf`);
+    if (v.hipHalf !== void 0) out.hipHalf = positive2(v.hipHalf, `${where}.hipHalf`);
+    const names = /* @__PURE__ */ new Set();
+    for (const p of out.parts) for (const name of p.side ? [`${p.name}L`, `${p.name}R`] : [p.name]) {
+      if (names.has(name)) fail2(where, `two parts named "${name}"`);
+      names.add(name);
+    }
+    return out;
+  };
+  if (!isObject(data)) return fail2("model", `an object { name, male, female? }, got ${JSON.stringify(data)}`);
+  only(data, ["name", "about", "male", "female"], "model");
+  if (typeof data.name !== "string" || !data.name) fail2("model", `"name": a name, got ${JSON.stringify(data.name)}`);
+  if (data.about !== void 0 && typeof data.about !== "string") fail2("model", `"about": a text, got ${JSON.stringify(data.about)}`);
+  const model = { name: data.name, ...data.about !== void 0 ? { about: data.about } : {}, male: build(data.male, "male") };
+  if (data.female !== void 0) model.female = build(data.female, "female");
+  return model;
+}
+
+// src/core/figure/FigurePose.ts
+function figureBody(height, sex = "male", model = figureModels.layFigure) {
+  if (sex !== "female" && sex !== "male") throw new Error(`figureBody: sex must be "female" or "male", got ${JSON.stringify(sex)}`);
+  const h = height ?? (sex === "female" ? 1.65 : 1.75);
+  if (!(h > 0)) throw new Error(`figureBody: height must be more than 0, got ${height}`);
+  const female = sex === "female", build = figureBuild(model, sex);
+  return {
+    sex,
+    height: h,
+    model,
+    ankle: 0.039 * h,
+    thigh: 0.245 * h,
+    shin: 0.246 * h,
+    hip: 0.53 * h,
+    hipHalf: (build.hipHalf ?? (female ? 0.056 : 0.052)) * h,
+    shoulder: 0.818 * h,
+    shoulderHalf: (build.shoulderHalf ?? (female ? 0.101 : 0.118)) * h,
+    upperArm: 0.172 * h,
+    forearm: 0.205 * h,
+    neck: 0.845 * h,
+    head: 0.932 * h,
+    eye: 0.936 * h,
+    foot: 0.145 * h
+  };
+}
+var G = 9.81;
+var DEG = Math.PI / 180;
+var TAU = Math.PI * 2;
+var clamp2 = (v, a, b) => Math.min(b, Math.max(a, v));
+var lerp2 = (a, b, t) => a + (b - a) * t;
+var smooth = (t) => {
+  const c = clamp2(t, 0, 1);
+  return c * c * (3 - 2 * c);
+};
+var add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+var sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+var mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+var dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+var len = (a) => Math.hypot(a[0], a[1], a[2]);
+var unit2 = (a) => {
+  const l = len(a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+function axes(yaw, pitch, roll) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  let forward = [cy, sy, 0], left = [-sy, cy, 0], up = [0, 0, 1];
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const f2 = add(mul(forward, cp), mul(up, -sp)), u2 = add(mul(up, cp), mul(forward, sp));
+  forward = f2;
+  up = u2;
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const l2 = add(mul(left, cr), mul(up, sr)), u3 = add(mul(up, cr), mul(left, -sr));
+  left = l2;
+  up = u3;
+  return { forward, left, up };
+}
+function figureStride(speed, body) {
+  const leg = body.thigh + body.shin;
+  const u = Math.abs(speed) / Math.sqrt(G * leg);
+  return clamp2(2.6 * Math.pow(u, 0.6), 0.55, 2.15) * leg;
+}
+function stanceShare(speed, body) {
+  const u = Math.abs(speed) / Math.sqrt(G * (body.thigh + body.shin));
+  return clamp2(0.67 - 0.11 * u, 0.56, 0.67);
+}
+function footAt(p, L, beta, body, w) {
+  const hA = body.ankle;
+  const reach = 0.235 * L;
+  const toe = 0.62 * body.foot;
+  const HEEL = 16 * DEG, OFF = 52 * DEG;
+  const flatAt = (s) => reach - s * beta * L;
+  const lifted = (s, a) => {
+    const ball2 = flatAt(s) + toe;
+    return [ball2 - toe * Math.cos(a) + hA * Math.sin(a), 0, toe * Math.sin(a) + hA * Math.cos(a)];
+  };
+  if (p < beta) {
+    const s = p / beta;
+    if (s < 0.14) {
+      const k = 1 - smooth(s / 0.14);
+      return { ankle: [flatAt(s), 0, hA + 0.012 * k * w], pitch: HEEL * k * w };
+    }
+    if (s < 0.58) return { ankle: [flatAt(s), 0, hA], pitch: 0 };
+    const a = OFF * smooth((s - 0.58) / 0.42) * w;
+    return { ankle: lifted(s, a), pitch: -a };
+  }
+  const u = (p - beta) / (1 - beta);
+  const from = lifted(1, OFF * w), to = [reach, 0, hA + 0.012 * w];
+  const slope = -L * (1 - beta);
+  const h00 = 2 * u ** 3 - 3 * u ** 2 + 1, h10 = u ** 3 - 2 * u ** 2 + u, h01 = -2 * u ** 3 + 3 * u ** 2, h11 = u ** 3 - u ** 2;
+  const x = h00 * from[0] + h10 * slope + h01 * to[0] + h11 * slope;
+  const clear = 0.04 * body.height * w * Math.sin(Math.PI * Math.pow(u, 0.6)) ** 2;
+  const z = lerp2(from[2], to[2], smooth(u / 0.7)) + clear;
+  const pitch = u < 0.25 ? lerp2(-OFF, -OFF * 1.1, u / 0.25) * w : lerp2(-OFF * 1.1, HEEL, smooth((u - 0.25) / 0.75)) * w;
+  return { ankle: [x, 0, z], pitch };
+}
+function knee(hip, ankle, thigh, shin, forward) {
+  let d = sub(ankle, hip), dist = len(d);
+  const max = (thigh + shin) * 0.999;
+  if (dist > max) {
+    d = mul(d, max / dist);
+    dist = max;
+    ankle = add(hip, d);
+  }
+  const n = mul(d, 1 / dist);
+  const along2 = (thigh * thigh - shin * shin + dist * dist) / (2 * dist);
+  const out = Math.sqrt(Math.max(0, thigh * thigh - along2 * along2));
+  let pole = sub(forward, mul(n, dot(forward, n)));
+  pole = len(pole) < 1e-6 ? [1, 0, 0] : unit2(pole);
+  return { knee: add(add(hip, mul(n, along2)), mul(pole, out)), ankle };
+}
+function figurePose(motion, body = figureBody()) {
+  const back = motion.speed < 0;
+  const speed = Math.abs(motion.speed);
+  const w = smooth(speed / 0.45);
+  const leg = body.thigh + body.shin;
+  const u = speed / Math.sqrt(G * leg);
+  const L = figureStride(speed, body), beta = stanceShare(speed, body);
+  const phase = ((back ? -motion.phase : motion.phase) % 1 + 1) % 1;
+  const t = motion.time ?? 0;
+  const pace = clamp2(u / 0.45, 0, 1.5);
+  const feet = [footAt(phase, L, beta, body, w), footAt((phase + 0.5) % 1, L, beta, body, w)];
+  const female = body.sex === "female";
+  const track = lerp2(body.hipHalf * (female ? 1.05 : 1.25), body.hipHalf * (female ? 0.55 : 0.75), w);
+  const stand = [0.01, 0, body.ankle];
+  const ankles = feet.map((f2, i) => {
+    const side = i === 0 ? 1 : -1;
+    return [lerp2(stand[0], f2.ankle[0], w), side * track, lerp2(stand[2], f2.ankle[2], w)];
+  });
+  const reach = 0.235 * L;
+  const low = body.ankle + Math.sqrt(Math.max(0.01, (leg * 0.992) ** 2 - reach * reach));
+  const bob = Math.min(0.022 * body.height * pace, Math.max(0, body.ankle + leg * 0.985 - low));
+  const walkHip = low + bob * (0.5 - 0.5 * Math.cos(2 * TAU * (phase - 0.04)));
+  const standHip = body.ankle + leg * 0.996 + 2e-3 * Math.sin(t * 1.1);
+  const hipZ = lerp2(standHip, walkHip, w);
+  const sway = 0.012 * body.height * w * Math.cos(TAU * (phase - 0.28));
+  const pelvisYaw = -5 * DEG * w * pace * Math.cos(TAU * phase);
+  const pelvisRoll = (female ? 4.5 : 3) * DEG * w * Math.sin(TAU * (phase - 0.05));
+  const pelvisAxes = axes(pelvisYaw, 3 * DEG * w, pelvisRoll);
+  const hipMid = [0, sway, hipZ];
+  const hips = [add(hipMid, mul(pelvisAxes.left, body.hipHalf)), add(hipMid, mul(pelvisAxes.left, -body.hipHalf))];
+  const pelvis = add(hipMid, mul(pelvisAxes.up, 0.03 * body.height));
+  const legs = hips.map((h, i) => knee(h, ankles[i], body.thigh, body.shin, [1, (i === 0 ? 1 : -1) * 0.04, 0]));
+  const footAlong = feet.map((f2) => [Math.cos(f2.pitch), 0, Math.sin(f2.pitch)]);
+  const footUp = feet.map((f2) => [-Math.sin(f2.pitch), 0, Math.cos(f2.pitch)]);
+  const breath = 3e-3 * body.height * Math.sin(t * 1.1) * (1 - w);
+  const chestYaw = 6.5 * DEG * w * pace * Math.cos(TAU * phase);
+  const lean = (3 + 5 * u) * DEG * w + 1 * DEG;
+  const chestAxes = axes(chestYaw, lean, -pelvisRoll * 0.35);
+  const spine = body.shoulder - body.hip;
+  const chest = add(add(hipMid, [0, -sway * 0.35, 0]), add(mul(chestAxes.up, spine), [0, 0, breath]));
+  const shoulders = [add(chest, mul(chestAxes.left, body.shoulderHalf)), add(chest, mul(chestAxes.left, -body.shoulderHalf))];
+  const swing = clamp2(0.55 + 0.6 * pace, 0, 1.5) * w;
+  const arms = shoulders.map((s, i) => {
+    const side = i === 0 ? 1 : -1;
+    const c = Math.cos(TAU * phase) * (i === 0 ? -1 : 1);
+    const a = (c > 0 ? 11 : 23) * DEG * c * swing;
+    const bend = (11 + 17 * w * Math.min(1.2, swing) * (0.5 + 0.5 * c) ** 1.5) * DEG;
+    const out = 5.5 * DEG;
+    const down = (angle) => add(add(mul(chestAxes.up, -Math.cos(angle) * Math.cos(out)), mul(chestAxes.forward, Math.sin(angle))), mul(chestAxes.left, side * Math.sin(out) * Math.cos(angle)));
+    const elbow = add(s, mul(down(a), body.upperArm));
+    const wrist = add(elbow, mul(down(a + bend), body.forearm));
+    return { elbow, wrist };
+  });
+  const neck = add(chest, mul(chestAxes.up, body.neck - body.shoulder));
+  const lookYaw = clamp2(motion.lookYaw ?? 0, -80 * DEG, 80 * DEG), lookPitch = clamp2(motion.lookPitch ?? 0, -45 * DEG, 45 * DEG);
+  const headAxes = axes(lookYaw + chestYaw * 0.25, -lookPitch, 0);
+  const head = add(neck, add(mul(chestAxes.forward, 0.012 * body.height), mul(headAxes.up, body.head - body.neck)));
+  return {
+    pelvis,
+    chest,
+    neck,
+    head,
+    hip: hips,
+    knee: [legs[0].knee, legs[1].knee],
+    ankle: [legs[0].ankle, legs[1].ankle],
+    footAlong,
+    footUp,
+    shoulder: shoulders,
+    elbow: [arms[0].elbow, arms[1].elbow],
+    wrist: [arms[0].wrist, arms[1].wrist],
+    pelvisAxes,
+    chestAxes,
+    headAxes
+  };
+}
+
+// src/core/figure/FigureMesh.ts
+var add2 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+var sub2 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+var mul2 = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+var len2 = (a) => Math.hypot(a[0], a[1], a[2]);
+var cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+var mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+var dot2 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+var unit3 = (a) => {
+  const l = len2(a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+function square(n) {
+  const other = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const a = cross(other, n), l = len2(a) || 1;
+  const u = [a[0] / l, a[1] / l, a[2] / l];
+  return [u, cross(n, u)];
+}
+function capsuleOutline(part, steps) {
+  const [low, high] = part.ends, out = [];
+  const taper = (y) => 1 + (part.ratio - 1) * (y + 0.5);
+  for (let i = 0; i <= steps; i++) {
+    const a = i / steps * (Math.PI / 2), y = -0.5 + low * (1 - Math.cos(a));
+    out.push([taper(y) * Math.sin(a), y]);
+  }
+  for (let i = low + high < 1 - 1e-9 ? steps : steps - 1; i >= 0; i--) {
+    const a = i / steps * (Math.PI / 2), y = 0.5 - high * (1 - Math.cos(a));
+    out.push([taper(y) * Math.sin(a), y]);
+  }
+  return out;
+}
+function skeleton(j, side) {
+  const s = Math.max(0, side);
+  const joint = (name) => {
+    switch (name) {
+      case "pelvis":
+      case "chest":
+      case "neck":
+      case "head":
+        return j[name];
+      default:
+        return j[name][s];
+    }
+  };
+  const frame = (name) => {
+    switch (name) {
+      case "pelvis":
+        return j.pelvisAxes;
+      case "chest":
+        return j.chestAxes;
+      case "head":
+        return j.headAxes;
+      case "foot": {
+        const forward = j.footAlong[s], up = j.footUp[s];
+        return { forward, left: cross(up, forward), up };
+      }
+      case "hand": {
+        const f2 = unit3(sub2(j.wrist[s], j.elbow[s]));
+        let left = sub2(j.chestAxes.left, mul2(f2, dot2(j.chestAxes.left, f2)));
+        left = len2(left) > 1e-6 ? unit3(left) : square(f2)[0];
+        const up = mul2(f2, -1);
+        return { forward: cross(left, up), left, up };
+      }
+    }
+  };
+  return { joint, frame };
+}
+function figureParts(joints, body = figureBody()) {
+  const build = figureBuild(body.model, body.sex), k = body.height / 1.75;
+  const standing = build.parts.some((p) => p.solid === "capsule" && (p.ends === void 0 || p.ends === "round")) ? figurePose({ phase: 0, speed: 0 }, body) : null;
+  const out = [];
+  for (const spec of build.parts) {
+    if (spec.side) {
+      out.push(place(spec, joints, 0, k, standing));
+      out.push(place(spec, joints, 1, k, standing));
+    } else out.push(place(spec, joints, -1, k, standing));
+  }
+  return out;
+}
+function place(spec, j, side, k, standing) {
+  const name = side < 0 ? spec.name : `${spec.name}${side === 0 ? "L" : "R"}`;
+  const mirror = side === 1 ? -1 : 1;
+  const point = (p, joints) => {
+    if (side < 0 && (isSided(p.joint) || p.toward && isSided(p.toward))) {
+      throw new Error(`figureParts: part "${spec.name}": ${p.joint} is one each side: give the part side: true`);
+    }
+    const s = skeleton(joints, side);
+    let at = s.joint(p.joint);
+    if (p.toward) at = mix(at, s.joint(p.toward), p.by ?? 0.5);
+    if (!p.offset) return at;
+    const f2 = s.frame(p.frame ?? JOINT_FRAME[p.joint]), [o0, o1, o2] = p.offset;
+    return add2(at, add2(add2(mul2(f2.forward, o0 * k), mul2(f2.left, o1 * k * mirror)), mul2(f2.up, o2 * k)));
+  };
+  const anchor = spec.at ?? spec.from;
+  const frame = skeleton(j, side).frame(spec.frame ?? JOINT_FRAME[anchor.joint]);
+  if (spec.at) {
+    const at = point(spec.at, j);
+    if (typeof spec.radius === "number") {
+      const r = spec.radius * k;
+      return { name, solid: "sphere", ratio: 1, ends: [0.5, 0.5], x: [r, 0, 0], y: [0, r, 0], z: [0, 0, r], at };
+    }
+    const sz = spec.size ?? {};
+    return { name, solid: "sphere", ratio: 1, ends: [0.5, 0.5], x: mul2(frame.forward, (sz.forward ?? 0) * k), y: mul2(frame.left, (sz.left ?? 0) * k), z: mul2(frame.up, (sz.up ?? 0) * k), at };
+  }
+  const span = (joints) => {
+    const a2 = point(spec.from, joints), b2 = point(spec.to, joints), e = (spec.extend ?? 0) * k;
+    if (!e) return [a2, b2];
+    const n = unit3(sub2(b2, a2));
+    return [sub2(a2, mul2(n, e)), add2(b2, mul2(n, e))];
+  };
+  const [a, b] = span(j), d = sub2(b, a), length = len2(d) || 1e-6;
+  let x, z, ratio, r0 = 0, r1 = 0;
+  if (spec.radius !== void 0) {
+    [r0, r1] = typeof spec.radius === "number" ? [spec.radius, spec.radius] : spec.radius;
+    const [u, w] = square(mul2(d, 1 / length));
+    x = mul2(w, r0 * k);
+    z = mul2(u, r0 * k);
+    ratio = r1 / r0;
+  } else {
+    const sz = spec.size ?? {}, axes2 = ["forward", "left", "up"].filter((axis) => sz[axis] !== void 0);
+    x = mul2(frame[axes2[0]], sz[axes2[0]] * k);
+    z = mul2(frame[axes2[1]], sz[axes2[1]] * k);
+    ratio = spec.ratio ?? 1;
+  }
+  if (spec.solid === "sphere") {
+    const sz = spec.size ?? {}, third = ["forward", "left", "up"].find((axis) => sz[axis] === void 0) ?? "up";
+    return { name, solid: "sphere", ratio: 1, ends: [0.5, 0.5], x, y: mul2(frame[third], length / 2), z, at: mix(a, b, 0.5) };
+  }
+  let ends;
+  if (Array.isArray(spec.ends)) ends = [spec.ends[0], spec.ends[1]];
+  else {
+    const [sa, sb] = span(standing), rest = len2(sub2(sb, sa)) || 1e-6;
+    ends = [r0 * k / rest, r1 * k / rest];
+  }
+  return { name, solid: "capsule", ratio, ends, x, y: d, z, at: mix(a, b, 0.5) };
+}
+function figureMesh(opts = {}) {
+  const body = figureBody(opts.height, opts.sex, opts.model);
+  const joints = figurePose({ phase: opts.phase ?? 0, speed: opts.speed ?? 0, time: opts.time, lookYaw: opts.lookYaw, lookPitch: opts.lookPitch }, body);
+  const n = Math.max(3, Math.round(opts.segments ?? 12)), rings = Math.max(2, Math.round(n / 2));
+  const [ox, oy, oz] = opts.at ?? [0, 0, 0];
+  const ch = Math.cos(opts.heading ?? 0), sh = Math.sin(opts.heading ?? 0);
+  const positions = [], indices = [];
+  for (const part of figureParts(joints, body)) {
+    const base = positions.length / 3;
+    const put = (x, y, z) => {
+      const fx = part.at[0] + part.x[0] * x + part.y[0] * y + part.z[0] * z;
+      const fy = part.at[1] + part.x[1] * x + part.y[1] * y + part.z[1] * z;
+      const fz = part.at[2] + part.x[2] * x + part.y[2] * y + part.z[2] * z;
+      positions.push(ox + fx * ch - fy * sh, oy + fx * sh + fy * ch, oz + fz);
+    };
+    const flip = det(part.x, part.y, part.z) < 0;
+    const tri = (a, b, c) => flip ? indices.push(base + a, base + c, base + b) : indices.push(base + a, base + b, base + c);
+    if (part.solid === "sphere") {
+      put(0, 0, 1);
+      for (let r = 1; r < rings; r++) {
+        const phi = r / rings * Math.PI, s = Math.sin(phi), c = Math.cos(phi);
+        for (let i = 0; i < n; i++) {
+          const a = i / n * Math.PI * 2;
+          put(s * Math.cos(a), s * Math.sin(a), c);
+        }
+      }
+      put(0, 0, -1);
+      const last = 1 + (rings - 1) * n;
+      for (let i = 0; i < n; i++) {
+        const i2 = (i + 1) % n;
+        tri(0, 1 + i, 1 + i2);
+        for (let r = 0; r < rings - 2; r++) {
+          const a = 1 + r * n + i, b = 1 + r * n + i2, c = a + n, d = b + n;
+          tri(a, c, d);
+          tri(a, d, b);
+        }
+        tri(last, 1 + (rings - 2) * n + i2, 1 + (rings - 2) * n + i);
+      }
+    } else {
+      const outline = capsuleOutline(part, Math.max(2, Math.round(n / 4))), ringCount = outline.length - 2;
+      put(0, -0.5, 0);
+      for (let r = 1; r <= ringCount; r++) {
+        const [radius, y] = outline[r];
+        for (let i = 0; i < n; i++) {
+          const a = i / n * Math.PI * 2;
+          put(radius * Math.sin(a), y, radius * Math.cos(a));
+        }
+      }
+      put(0, 0.5, 0);
+      const tip = 1 + ringCount * n, last = 1 + (ringCount - 1) * n;
+      for (let i = 0; i < n; i++) {
+        const i2 = (i + 1) % n;
+        tri(0, 1 + i2, 1 + i);
+        for (let r = 0; r < ringCount - 1; r++) {
+          const a = 1 + r * n + i, b = 1 + r * n + i2;
+          tri(a, b, b + n);
+          tri(a, b + n, a + n);
+        }
+        tri(tip, last + i, last + i2);
+      }
+    }
+  }
+  return new Mesh(new Float32Array(positions), new Uint32Array(indices));
+}
+var det = (x, y, z) => x[0] * (y[1] * z[2] - y[2] * z[1]) - x[1] * (y[0] * z[2] - y[2] * z[0]) + x[2] * (y[0] * z[1] - y[1] * z[0]);
+
+// src/core/print3d/PrintPath.ts
+var MITER_MAX = 2.5;
+function flat(path, fn) {
+  if (path.length === 0 || typeof path[0] === "number") {
+    if (path.length % 3 !== 0) throw new Error(`${fn}: a flat path is x, y, z per point; got ${path.length} numbers`);
+    return path;
+  }
+  const points = path, out = new Float64Array(points.length * 3);
+  for (let i = 0; i < points.length; i++) {
+    out[i * 3] = points[i].x;
+    out[i * 3 + 1] = points[i].y;
+    out[i * 3 + 2] = points[i].z;
+  }
+  return out;
+}
+function positive(value, name, fn) {
+  if (!(value > 0) || !Number.isFinite(value)) throw new Error(`${fn}: ${name} must be a number above 0, got ${value}`);
+}
+function printSpiral(opts) {
+  const { outline, height, layerHeight } = opts;
+  positive(height, "height", "printSpiral");
+  positive(layerHeight, "layerHeight", "printSpiral");
+  const segments = Math.max(3, Math.floor(opts.segments ?? 96));
+  const layers = Math.max(1, Math.round(height / layerHeight));
+  const out = [];
+  const put = (t, z) => {
+    const [x, y] = outline(t, z);
+    out.push(x, y, z);
+  };
+  if (opts.spiral === false) {
+    for (let k = 0; k < layers; k++) {
+      const z = (k + 0.5) * layerHeight;
+      for (let i = 0; i <= segments; i++) put(i / segments, z);
+    }
+    return Float64Array.from(out);
+  }
+  const turns = layers + 1;
+  for (let i = 0; i <= turns * segments; i++) {
+    const u = i / segments;
+    const z = (0.5 + Math.min(Math.max(u - 1, 0), layers - 1)) * layerHeight;
+    put(u - Math.floor(u), z);
+  }
+  return Float64Array.from(out);
+}
+function beadMesh(path, opts) {
+  const p = flat(path, "beadMesh"), n = p.length / 3;
+  if (n < 2) throw new Error(`beadMesh: a path needs 2 points or more, got ${n}`);
+  positive(opts.height, "height", "beadMesh");
+  const sides = opts.sides ?? 10;
+  if (!(sides >= 6) || (sides - 2) % 4 !== 0) throw new Error(`beadMesh: sides must be 6, 10, 14 \u2026 (two flat edges, and as many edges in each quarter round), got ${opts.sides}`);
+  const closed = !!opts.closed, caps = !closed && (opts.caps ?? true);
+  const upIn = opts.up ?? [0, 0, 1], upLen = Math.hypot(upIn[0], upIn[1], upIn[2]);
+  positive(upLen, "up's length", "beadMesh");
+  const ux = upIn[0] / upLen, uy = upIn[1] / upLen, uz = upIn[2] / upLen;
+  const widthAt = typeof opts.width === "function" ? opts.width : () => opts.width;
+  const half = opts.height / 2;
+  const arc = sides / 2 - 1;
+  const section = [];
+  for (let k = 0; k <= arc; k++) {
+    const a = -Math.PI / 2 + k / arc * Math.PI;
+    section.push([1, Math.cos(a), Math.sin(a)]);
+  }
+  for (let k = 0; k <= arc; k++) {
+    const a = Math.PI / 2 + k / arc * Math.PI;
+    section.push([-1, Math.cos(a), Math.sin(a)]);
+  }
+  const positions = new Float64Array(n * sides * 3), normals = new Float32Array(n * sides * 3);
+  const colors = opts.color ? new Float32Array(n * sides * 4) : void 0;
+  const at = (i) => (closed ? (i % n + n) % n : Math.min(n - 1, Math.max(0, i))) * 3;
+  let sx = 0, sy = 0, sz = 0, haveSide = false;
+  let printed = 0;
+  for (let i = 0; i < n; i++) {
+    const a = at(i - 1), b = i * 3, c = at(i + 1);
+    if (i > 0) printed += Math.hypot(p[b] - p[b - 3], p[b + 1] - p[b - 2], p[b + 2] - p[b - 1]);
+    let ix = p[b] - p[a], iy = p[b + 1] - p[a + 1], iz = p[b + 2] - p[a + 2];
+    let ox = p[c] - p[b], oy = p[c + 1] - p[b + 1], oz = p[c + 2] - p[b + 2];
+    let d = ix * ux + iy * uy + iz * uz;
+    ix -= d * ux;
+    iy -= d * uy;
+    iz -= d * uz;
+    d = ox * ux + oy * uy + oz * uz;
+    ox -= d * ux;
+    oy -= d * uy;
+    oz -= d * uz;
+    const il = Math.hypot(ix, iy, iz), ol = Math.hypot(ox, oy, oz);
+    if (il > 1e-9) {
+      ix /= il;
+      iy /= il;
+      iz /= il;
+    }
+    if (ol > 1e-9) {
+      ox /= ol;
+      oy /= ol;
+      oz /= ol;
+    }
+    if (il <= 1e-9) {
+      ix = ox;
+      iy = oy;
+      iz = oz;
+    }
+    if (ol <= 1e-9) {
+      ox = ix;
+      oy = iy;
+      oz = iz;
+    }
+    let tx = ix + ox, ty = iy + oy, tz = iz + oz;
+    const tl = Math.hypot(tx, ty, tz);
+    let miter = 1;
+    if (tl > 1e-9) {
+      tx /= tl;
+      ty /= tl;
+      tz /= tl;
+      sx = ty * uz - tz * uy;
+      sy = tz * ux - tx * uz;
+      sz = tx * uy - ty * ux;
+      haveSide = true;
+      miter = Math.min(MITER_MAX, 1 / Math.max(1e-6, tl / 2));
+    } else if (!haveSide) {
+      const ax = Math.abs(ux) < 0.9 ? 1 : 0, ay = ax ? 0 : 1;
+      sx = ay * uz;
+      sy = -ax * uz;
+      sz = ax * uy - ay * ux;
+      const sl = Math.hypot(sx, sy, sz);
+      sx /= sl;
+      sy /= sl;
+      sz /= sl;
+      haveSide = true;
+    }
+    const width = widthAt(i);
+    positive(width, `width at point ${i}`, "beadMesh");
+    const r = Math.min(width / 2, half), flatHalf = Math.max(0, width / 2 - half);
+    const col = opts.color?.(i, printed);
+    for (let k = 0; k < sides; k++) {
+      const [side, cos, sin] = section[k];
+      const across = (side * flatHalf + r * cos) * miter, v = (i * sides + k) * 3;
+      positions[v] = p[b] + sx * across + ux * half * sin;
+      positions[v + 1] = p[b + 1] + sy * across + uy * half * sin;
+      positions[v + 2] = p[b + 2] + sz * across + uz * half * sin;
+      let nc = cos * half, ns = sin * r;
+      const nl = Math.hypot(nc, ns) || 1;
+      nc /= nl;
+      ns /= nl;
+      normals[v] = sx * nc + ux * ns;
+      normals[v + 1] = sy * nc + uy * ns;
+      normals[v + 2] = sz * nc + uz * ns;
+      if (colors && col) colors.set([col[0], col[1], col[2], 1], (i * sides + k) * 4);
+    }
+  }
+  const rings = closed ? n : n - 1;
+  const indices = new Uint32Array(rings * sides * 6 + (caps ? 2 * (sides - 2) * 3 : 0));
+  let w = 0;
+  for (let i = 0; i < rings; i++) {
+    const r0 = i * sides, r1 = (i + 1) % n * sides;
+    for (let k = 0; k < sides; k++) {
+      const k1 = (k + 1) % sides;
+      indices[w++] = r0 + k;
+      indices[w++] = r1 + k1;
+      indices[w++] = r0 + k1;
+      indices[w++] = r0 + k;
+      indices[w++] = r1 + k;
+      indices[w++] = r1 + k1;
+    }
+  }
+  if (caps) {
+    const last = (n - 1) * sides;
+    for (let k = 1; k < sides - 1; k++) {
+      indices[w++] = 0;
+      indices[w++] = k;
+      indices[w++] = k + 1;
+      indices[w++] = last;
+      indices[w++] = last + k + 1;
+      indices[w++] = last + k;
+    }
+  }
+  return new Mesh(positions, indices, normals, void 0, colors);
+}
+function printStats(path, opts) {
+  const p = flat(path, "printStats"), n = p.length / 3;
+  positive(opts.width, "width", "printStats");
+  positive(opts.height, "height", "printStats");
+  let length = 0;
+  for (let i = 1; i < n; i++) length += Math.hypot(p[i * 3] - p[i * 3 - 3], p[i * 3 + 1] - p[i * 3 - 2], p[i * 3 + 2] - p[i * 3 - 1]);
+  if (opts.closed && n > 1) length += Math.hypot(p[0] - p[n * 3 - 3], p[1] - p[n * 3 - 2], p[2] - p[n * 3 - 1]);
+  const { width, height } = opts;
+  const area = width >= height ? (width - height) * height + Math.PI * (height / 2) ** 2 : Math.PI * (width / 2) * (height / 2);
+  const volume = length * area;
+  const stats = { length, volume };
+  if (opts.density !== void 0) {
+    positive(opts.density, "density", "printStats");
+    stats.mass = volume * opts.density;
+  }
+  if (opts.speed !== void 0) {
+    positive(opts.speed, "speed", "printStats");
+    stats.time = length / opts.speed;
+  }
+  return stats;
+}
+
+// src/core/print3d/Slicer.ts
+var SAME = 1e-9;
+function sliceMesh(mesh, opts) {
+  const h = opts.layerHeight;
+  positive(h, "layerHeight", "sliceMesh");
+  const pos = mesh.positions, idx = mesh.indices;
+  if (idx.length === 0) return [];
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < idx.length; i++) {
+    const v = idx[i] * 3, x = pos[v], y = pos[v + 1], z = pos[v + 2];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  const size = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+  if (!Number.isFinite(size)) throw new Error(`sliceMesh: the mesh has a position that is not a number`);
+  const q = size * SAME || 1e-12;
+  const same2 = new Int32Array(pos.length / 3).fill(-1);
+  const at = /* @__PURE__ */ new Map();
+  for (let i = 0; i < idx.length; i++) {
+    const v = idx[i];
+    if (same2[v] >= 0) continue;
+    const key = `${Math.round(pos[v * 3] / q)},${Math.round(pos[v * 3 + 1] / q)},${Math.round(pos[v * 3 + 2] / q)}`;
+    let first = at.get(key);
+    if (first === void 0) {
+      first = v;
+      at.set(key, v);
+    }
+    same2[v] = first;
+  }
+  const count = Math.max(1, Math.ceil((z1 - z0) / h - 0.5));
+  const zs = new Float64Array(count);
+  for (let k = 0; k < count; k++) zs[k] = Math.min(z0 + (k + 0.5) * h, (z0 + z1) / 2 + (k - (count - 1) / 2) * h);
+  const nv = pos.length / 3;
+  const segs = Array.from({ length: count }, () => []);
+  const cross2 = (a, b, z, out) => {
+    if (a > b) {
+      const t2 = a;
+      a = b;
+      b = t2;
+    }
+    const za = pos[a * 3 + 2], t = (z - za) / (pos[b * 3 + 2] - za);
+    out.push(pos[a * 3] + t * (pos[b * 3] - pos[a * 3]), pos[a * 3 + 1] + t * (pos[b * 3 + 1] - pos[a * 3 + 1]));
+    return a * nv + b;
+  };
+  const point = [];
+  for (let f2 = 0; f2 < idx.length; f2 += 3) {
+    const a = same2[idx[f2]], b = same2[idx[f2 + 1]], c = same2[idx[f2 + 2]];
+    if (a === b || b === c || c === a) continue;
+    const za = pos[a * 3 + 2], zb = pos[b * 3 + 2], zc = pos[c * 3 + 2];
+    const lo = Math.min(za, zb, zc), hi = Math.max(za, zb, zc);
+    const kFrom = Math.max(0, Math.floor((lo - z0) / h - 0.5)), kTo = Math.min(count - 1, Math.floor((hi - z0) / h - 0.5) + 1);
+    for (let k = kFrom; k <= kTo; k++) {
+      const z = zs[k], A = za >= z, B = zb >= z, C = zc >= z;
+      if (A === B && B === C) continue;
+      const [i, j, l, alone] = A !== B && A !== C ? [a, b, c, A] : B !== A && B !== C ? [b, c, a, B] : [c, a, b, C];
+      point.length = 0;
+      const e1 = cross2(i, j, z, point), e2 = cross2(l, i, z, point);
+      if (alone) segs[k].push(e1, e2, point[0], point[1], point[2], point[3]);
+      else segs[k].push(e2, e1, point[2], point[3], point[0], point[1]);
+    }
+  }
+  return Array.from(zs, (z, k) => ({ z, loops: joinSegments(segs[k], z, q * 100) }));
+}
+function joinSegments(s, z, close) {
+  const n = s.length / 6;
+  const byFrom = /* @__PURE__ */ new Map(), byTo = /* @__PURE__ */ new Map();
+  for (let i = 0; i < n; i++) {
+    if (!byFrom.has(s[i * 6])) byFrom.set(s[i * 6], i);
+    if (!byTo.has(s[i * 6 + 1])) byTo.set(s[i * 6 + 1], i);
+  }
+  const used = new Uint8Array(n), back = new Int32Array(n).fill(-1);
+  const loops = [];
+  for (let s0 = 0; s0 < n; s0++) {
+    if (used[s0]) continue;
+    let first = s0;
+    back[s0] = s0;
+    for (; ; ) {
+      const p = byTo.get(s[first * 6]);
+      if (p === void 0 || used[p] || back[p] === s0) break;
+      back[p] = s0;
+      first = p;
+    }
+    const xy = [];
+    let seg = first, closed = false;
+    for (; ; ) {
+      used[seg] = 1;
+      xy.push(s[seg * 6 + 2], s[seg * 6 + 3]);
+      const next = byFrom.get(s[seg * 6 + 1]);
+      if (next === first) {
+        closed = true;
+        break;
+      }
+      if (next === void 0 || used[next]) {
+        xy.push(s[seg * 6 + 4], s[seg * 6 + 5]);
+        break;
+      }
+      seg = next;
+    }
+    const out = [];
+    for (let i = 0; i < xy.length; i += 2) {
+      const m = out.length;
+      if (m && Math.abs(xy[i] - out[m - 3]) <= close && Math.abs(xy[i + 1] - out[m - 2]) <= close) continue;
+      out.push(xy[i], xy[i + 1], z);
+    }
+    if (closed && out.length > 3 && Math.abs(out[0] - out[out.length - 3]) <= close && Math.abs(out[1] - out[out.length - 2]) <= close) out.length -= 3;
+    const points = withoutStraight(out, closed);
+    if (points.length >= (closed ? 9 : 6)) loops.push({ points: Float64Array.from(points), closed });
+  }
+  return loops;
+}
+function withoutStraight(p, closed) {
+  const n = p.length / 3, out = [];
+  for (let i = 0; i < n; i++) {
+    if (closed || i > 0 && i < n - 1) {
+      const a = (i - 1 + n) % n * 3, b = i * 3, c = (i + 1) % n * 3;
+      const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], vx = p[c] - p[b], vy = p[c + 1] - p[b + 1];
+      if (Math.abs(ux * vy - uy * vx) <= 1e-9 * Math.hypot(ux, uy) * Math.hypot(vx, vy) && ux * vx + uy * vy > 0) continue;
+    }
+    out.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+  }
+  return out;
+}
+function printSlices(layers, opts = {}) {
+  const inset = opts.inset ?? 0;
+  if (!(inset >= 0) || !Number.isFinite(inset)) throw new Error(`printSlices: inset must be 0 or more, got ${inset}`);
+  const rings = layers.map((layer) => outlines(layer, inset));
+  const full = rings.filter((r) => r.length > 0);
+  if (full.length === 0) return [];
+  let step2 = Infinity;
+  for (let k = 1; k < layers.length; k++) step2 = Math.min(step2, Math.abs(layers[k].z - layers[k - 1].z));
+  if (!Number.isFinite(step2) || step2 === 0) step2 = 0;
+  const join2 = opts.join ?? 2 * step2;
+  let px = 0, py = -Infinity;
+  if (opts.start) [px, py] = opts.start;
+  else {
+    let xa = Infinity, xb = -Infinity;
+    for (const o of full[0]) for (let i = 0; i < o.xy.length; i += 2) {
+      xa = Math.min(xa, o.xy[i]);
+      xb = Math.max(xb, o.xy[i]);
+      py = Math.max(py, o.xy[i + 1]);
+    }
+    px = (xa + xb) / 2;
+    py += 1e3 * Math.max(step2, 1e-3);
+  }
+  const canSpiral = layers.length > 1 && full.length === layers.length && rings.every((r) => r.length === 1 && r[0].closed);
+  if (opts.spiral === true && !canSpiral) {
+    if (layers.length < 2) throw new Error(`printSlices: a spiral climbs from layer to layer, and there is ${layers.length} layer. spiral: false prints it`);
+    const k = rings.findIndex((r2) => r2.length !== 1 || !r2[0].closed);
+    const r = rings[k];
+    throw new Error(`printSlices: a spiral needs one closed outline in every layer; layer ${k} has ${r.length === 1 ? "an open one" : r.length}. spiral: false prints it layer by layer`);
+  }
+  if (canSpiral && opts.spiral !== false) {
+    const order = rings.map((r) => r[0]);
+    const seams = [];
+    for (const o of order) {
+      const s = nearestVertex(o.xy, px, py);
+      seams.push(s);
+      px = o.xy[s * 2];
+      py = o.xy[s * 2 + 1];
+    }
+    return [spiralPath(order, seams, layers.map((l) => l.z))];
+  }
+  const beads = [];
+  let bead = [];
+  const moveTo = (x, y) => {
+    if (bead.length && Math.hypot(x - px, y - py) > join2) {
+      beads.push(bead);
+      bead = [];
+    }
+  };
+  layers.forEach((layer, k) => {
+    const left = rings[k].slice();
+    while (left.length) {
+      let best = 0, bestAt = 0, bestD = Infinity, reverse2 = false;
+      left.forEach((o2, i) => {
+        if (o2.closed) {
+          const v = nearestVertex(o2.xy, px, py), d = Math.hypot(o2.xy[v * 2] - px, o2.xy[v * 2 + 1] - py);
+          if (d < bestD) {
+            bestD = d;
+            best = i;
+            bestAt = v;
+            reverse2 = false;
+          }
+        } else {
+          const m2 = o2.xy.length / 2 - 1;
+          const d0 = Math.hypot(o2.xy[0] - px, o2.xy[1] - py), d1 = Math.hypot(o2.xy[m2 * 2] - px, o2.xy[m2 * 2 + 1] - py);
+          if (Math.min(d0, d1) < bestD) {
+            bestD = Math.min(d0, d1);
+            best = i;
+            bestAt = 0;
+            reverse2 = d1 < d0;
+          }
+        }
+      });
+      const o = left.splice(best, 1)[0], m = o.xy.length / 2;
+      const order = o.closed ? Array.from({ length: m + 1 }, (_, i) => (bestAt + i) % m) : Array.from({ length: m }, (_, i) => reverse2 ? m - 1 - i : i);
+      moveTo(o.xy[order[0] * 2], o.xy[order[0] * 2 + 1]);
+      for (const i of order) {
+        px = o.xy[i * 2];
+        py = o.xy[i * 2 + 1];
+        bead.push(px, py, layer.z);
+      }
+    }
+  });
+  if (bead.length) beads.push(bead);
+  return beads.filter((b) => b.length >= 6).map((b) => Float64Array.from(b));
+}
+function outlines(layer, inset) {
+  const plan = layer.loops.map((l) => {
+    const xy = [];
+    for (let i = 0; i < l.points.length; i += 3) xy.push(l.points[i], l.points[i + 1]);
+    return { xy, closed: l.closed };
+  });
+  if (inset === 0) return plan;
+  const open = plan.filter((o) => !o.closed), closed = plan.filter((o) => o.closed);
+  if (closed.length === 0) return open;
+  let lo = Infinity, hi = -Infinity;
+  for (const o of closed) for (const v of o.xy) {
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
+  }
+  const s = 1e4 / Math.max(hi - lo, 1e-12), d = inset * s;
+  const rings = closed.map((o) => Array.from({ length: o.xy.length / 2 }, (_, i) => new Vec2(o.xy[i * 2] * s, o.xy[i * 2 + 1] * s)));
+  const depth = rings.map((r, i) => rings.reduce((n, other, j) => n + (j !== i && Polygon2D.pointInPolygon(r[0], other) ? 1 : 0), 0));
+  const pieces = [];
+  rings.forEach((r, i) => {
+    if (depth[i] % 2) return;
+    const shrunk = Polygon2D.offset(r, -d);
+    if (shrunk.length < 3) return;
+    const holes = rings.filter((h, j) => depth[j] === depth[i] + 1 && Polygon2D.pointInPolygon(h[0], r)).map((h) => PolygonBool.fromRing(Polygon2D.offset(h, d)));
+    pieces.push(PolygonBool.difference(PolygonBool.fromRing(shrunk), ...holes));
+  });
+  const moved = PolygonBool.rings(PolygonBool.union(...pieces));
+  return [...open, ...moved.map((r) => ({ xy: r.flatMap((p) => [p.x / s, p.y / s]), closed: true }))];
+}
+function nearestVertex(xy, x, y) {
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < xy.length; i += 2) {
+    const d = (xy[i] - x) ** 2 + (xy[i + 1] - y) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = i / 2;
+    }
+  }
+  return best;
+}
+function spiralPath(rings, seams, zs) {
+  const turns = rings.map((o, k) => {
+    const m = o.xy.length / 2, xs = [], ys = [], ts = [0];
+    for (let i = 0; i <= m; i++) {
+      const v = (seams[k] + i) % m;
+      xs.push(o.xy[v * 2]);
+      ys.push(o.xy[v * 2 + 1]);
+    }
+    for (let i = 1; i <= m; i++) ts.push(ts[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]));
+    const length = ts[m] || 1;
+    return { xs, ys, ts: ts.map((t) => t / length) };
+  });
+  const at = (r, t) => {
+    let lo = 0, hi = r.ts.length - 1;
+    while (hi - lo > 1) {
+      const mid = lo + hi >> 1;
+      if (r.ts[mid] <= t) lo = mid;
+      else hi = mid;
+    }
+    const span = r.ts[hi] - r.ts[lo], u = span > 0 ? (t - r.ts[lo]) / span : 0;
+    return [r.xs[lo] + u * (r.xs[hi] - r.xs[lo]), r.ys[lo] + u * (r.ys[hi] - r.ys[lo])];
+  };
+  const out = [];
+  const level = (k) => {
+    const r = turns[k];
+    for (let i = 0; i < r.xs.length - 1; i++) out.push(r.xs[i], r.ys[i], zs[k]);
+  };
+  level(0);
+  for (let k = 0; k + 1 < turns.length; k++) {
+    const a = turns[k], b = turns[k + 1];
+    const ts = [...a.ts.slice(0, -1), ...b.ts.slice(0, -1)].sort((x, y) => x - y).filter((t, i, all) => i === 0 || t - all[i - 1] > 1e-9);
+    for (const t of ts) {
+      const [ax, ay] = at(a, t), [bx, by] = at(b, t);
+      out.push(ax + t * (bx - ax), ay + t * (by - ay), zs[k] + t * (zs[k + 1] - zs[k]));
+    }
+  }
+  const last = turns.length - 1;
+  level(last);
+  out.push(turns[last].xs[0], turns[last].ys[0], zs[last]);
+  return Float64Array.from(out);
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   AABB,
@@ -25705,6 +26944,7 @@ function kindOf(v) {
   acceptProposal,
   aciFromHex,
   applyPatch,
+  beadMesh,
   bindBuilding,
   bindScene,
   boundingWalls,
@@ -25712,6 +26952,7 @@ function kindOf(v) {
   buildCutList,
   buildingPlan,
   buildingSchema,
+  capsuleOutline,
   checkRecord,
   chooseJoistDirection,
   clampedUniformKnots,
@@ -25727,6 +26968,12 @@ function kindOf(v) {
   devServerAdapter,
   edgeOutwardVisibility,
   encodePNG,
+  figureBody,
+  figureMesh,
+  figureModels,
+  figureParts,
+  figurePose,
+  figureStride,
   findAdjacent,
   holzrahmenbauLayers,
   joistDirectionFromBounds,
@@ -25746,8 +26993,12 @@ function kindOf(v) {
   pickPrim,
   polygonFromVertices,
   polygonIntersection,
+  printSlices,
+  printSpiral,
+  printStats,
   propose,
   rasterizeSheet,
+  readFigureModel,
   realize,
   realizeBuilding,
   realizeSlab,
@@ -25759,10 +27010,12 @@ function kindOf(v) {
   setClipSnap,
   shareSelection,
   sheetToPNG,
+  sliceMesh,
   stampName,
   supabaseAdapter,
   validateBuilding,
   writeDxf2D,
   writeDxf3D,
+  writeFigureModel,
   writePdf2D
 });

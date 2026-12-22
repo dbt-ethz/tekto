@@ -982,6 +982,9 @@ var PAPER = {
 function getTheme(mode = "dark") {
   return mode === "paper" ? PAPER : mode === "light" ? LIGHT : DARK;
 }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
 
 // src/gui/ControlPanel.ts
 var DEFAULT_GROUP = "Parameters";
@@ -2581,7 +2584,7 @@ var Sketch2DInstance = class {
       `;
       header.innerHTML = `
         <span style="font-weight:600;font-size:14px;color:${t.accent}">
-          &#x2B21; ${this.config.title ?? "Tekto Sketch2D"}
+          &#x2B21; ${escapeHtml(this.config.title ?? "Tekto Sketch2D")}
         </span>
         <span style="font-size:9px;padding:2px 6px;border-radius:3px;
           background:${t.hoverBg};color:${t.accent}">2D</span>
@@ -3006,7 +3009,7 @@ var Sketch2DInstance = class {
   updateLog() {
     const [dim, ink] = this.logColors;
     const html = this.logs.map(
-      (l) => `<div style="display:flex;gap:8px;white-space:nowrap;"><span style="color:${dim}">${l.label}</span><span style="color:${ink}">${l.value}</span></div>`
+      (l) => `<div style="display:flex;gap:8px;white-space:nowrap;"><span style="color:${dim}">${escapeHtml(l.label)}</span><span style="color:${ink}">${escapeHtml(l.value)}</span></div>`
     ).join("");
     if (html === this._logHtml) return;
     this._logHtml = html;
@@ -3789,6 +3792,7 @@ var Polygon2D = {
     const n = polygon.length;
     if (n < 3) return [...polygon];
     const d = distance;
+    const out = Polygon2D.signedArea(polygon) < 0 ? -d : d;
     const result = [];
     for (let i = 0; i < n; i++) {
       const prev = (i - 1 + n) % n;
@@ -3800,12 +3804,11 @@ var Polygon2D = {
       const bisector = n1.add(n2);
       const bisLen = bisector.len();
       if (bisLen < HMath.EPSILON) {
-        result.push(polygon[i].add(n1.mul(d)));
+        result.push(polygon[i].add(n1.mul(out)));
       } else {
         const bisNorm = bisector.div(bisLen);
-        const sinHalfAngle = n1.x * bisNorm.y - n1.y * bisNorm.x;
-        let scale = Math.abs(sinHalfAngle) < HMath.EPSILON ? d : d / sinHalfAngle;
-        scale = HMath.clamp(scale, -Math.abs(d) * 4, Math.abs(d) * 4);
+        const cosHalfTurn = n1.x * bisNorm.x + n1.y * bisNorm.y;
+        const scale = HMath.clamp(out / cosHalfTurn, -Math.abs(d) * 4, Math.abs(d) * 4);
         result.push(polygon[i].add(bisNorm.mul(scale)));
       }
     }

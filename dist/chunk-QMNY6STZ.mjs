@@ -57,6 +57,9 @@ var PAPER = {
 function getTheme(mode = "dark") {
   return mode === "paper" ? PAPER : mode === "light" ? LIGHT : DARK;
 }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
 
 // src/render/snapshot.ts
 function snapshotWithOverlays(renderer, wrap) {
@@ -477,19 +480,30 @@ function callSite() {
   Error.stackTraceLimit = 40;
   const stack = new Error().stack ?? "";
   Error.stackTraceLimit = limit;
+  let own;
   for (const line of stack.split("\n").slice(1)) {
     const m = line.match(/(https?:\/\/[^\s)]+):(\d+):(\d+)/) ?? line.match(/@(\S+):(\d+):(\d+)$/);
     if (!m) continue;
     const url = m[1];
-    if (/\/tekto\/(src|dist)\/|node_modules|\/@vite\/|\/@fs\/.*\/tekto\/src\//.test(url)) continue;
+    if (own === void 0) {
+      own = libraryRoot(url);
+      continue;
+    }
+    if (url.startsWith(own) || /node_modules|\/@vite\//.test(url)) continue;
     return `${url}:${m[2]}:${m[3]}`;
   }
   return void 0;
+}
+function libraryRoot(url) {
+  const path = url.replace(/[?#].*$/, "");
+  const src = path.match(/^(.*\/)sketch\/AgentBridge\.[a-z]+$/);
+  return src ? src[1] : path.slice(0, path.lastIndexOf("/") + 1);
 }
 
 export {
   VIEW_BG_DARK,
   getTheme,
+  escapeHtml,
   snapshotWithOverlays,
   downloadSnapshot,
   installAgentBridge,

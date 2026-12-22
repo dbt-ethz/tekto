@@ -66,6 +66,8 @@ interface ViewerTools {
     light?: boolean;
     /** The sun: morning, noon, sunset, or a date, an hour and a place. */
     sun?: boolean;
+    /** The sky: a sample sky that lights the model and stands behind it. */
+    sky?: boolean;
     /** The section through the model. */
     section?: boolean;
     /** The overlays' switches: grid, axes, wireframe, labels, notes. */

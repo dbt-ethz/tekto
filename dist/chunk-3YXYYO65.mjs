@@ -5,7 +5,7 @@ import {
   sceneSummary,
   slug,
   snapshotWithOverlays
-} from "./chunk-BXIU5T7I.mjs";
+} from "./chunk-QMNY6STZ.mjs";
 import {
   SunPosition
 } from "./chunk-PPIR23JZ.mjs";

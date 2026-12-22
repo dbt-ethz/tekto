@@ -50,6 +50,7 @@ __export(core_exports, {
   DASH_PATTERNS: () => DASH_PATTERNS,
   DRAWING_PALETTE: () => DRAWING_PALETTE,
   Delaunay2D: () => Delaunay2D,
+  DepthOrder: () => DepthOrder,
   DistanceTransform: () => DistanceTransform,
   Doc: () => Doc,
   ExtrudedRibbon: () => ExtrudedRibbon,
@@ -65,6 +66,7 @@ __export(core_exports, {
   IfcWriter: () => IfcWriter,
   Intersections: () => Intersections,
   JoistedSlab: () => JoistedSlab,
+  LSystem: () => LSystem,
   LineCurve: () => LineCurve,
   MITER_LIMIT: () => MITER_LIMIT,
   MarchingCubes: () => MarchingCubes,
@@ -89,6 +91,8 @@ __export(core_exports, {
   PROPOSALS: () => PROPOSALS,
   ParamStore: () => ParamStore,
   Particles2D: () => Particles2D,
+  Perspective: () => Perspective,
+  Photo: () => Photo,
   PixelView: () => PixelView,
   PlanarGraph: () => PlanarGraph,
   PlanarGraphCleanup: () => PlanarGraphCleanup,
@@ -7176,6 +7180,189 @@ var BspTree = class _BspTree {
     invertNode(ac.root);
     invertNode(bc.root);
     return _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
+  }
+};
+var DepthOrder = class {
+  constructor(list) {
+    const sources = [];
+    const polys = [];
+    for (const item of list) {
+      if (item.points.length < 3) continue;
+      const own = Polygon2D.normal3D(item.points);
+      sources.push({ points: item.points, normal: (item.normal ?? own).normalize(), data: item.data });
+      polys.push({ vertices: [...item.points], plane: Plane.fromPointNormal(item.points[0], own), shared: sources.length - 1 });
+    }
+    this.tree = BspTree.fromPolygons(polys);
+    let count = 0;
+    for (const pg of allPolygons(this.tree.root)) {
+      const src = sources[pg.shared];
+      const n = pg.vertices.length;
+      const edges = pg.vertices.map((a, i) => onOneEdge(src.points, a, pg.vertices[(i + 1) % n]));
+      const piece2 = { points: pg.vertices, normal: src.normal, data: src.data, edges, cut: edges.includes(false) };
+      pg.shared = piece2;
+      count++;
+    }
+    this.count = count;
+  }
+  /** The pieces from the farthest to the nearest, as seen from a point (a perspective). */
+  from(eye) {
+    const out = [];
+    walkFarToNear(this.tree.root, (plane) => plane.distToPoint(eye), out);
+    return out;
+  }
+  /** The pieces from the farthest to the nearest for a parallel view that looks along `forward` (into the drawing). */
+  along(forward) {
+    const out = [];
+    walkFarToNear(this.tree.root, (plane) => -plane.normal.dot(forward), out);
+    return out;
+  }
+};
+function walkFarToNear(node, side, out) {
+  if (!node) return;
+  const front = side(node.plane) > 0;
+  walkFarToNear(front ? node.back : node.front, side, out);
+  for (const pg of front ? node.coplanarBack : node.coplanarFront) out.push(pg.shared);
+  for (const pg of front ? node.coplanarFront : node.coplanarBack) out.push(pg.shared);
+  walkFarToNear(front ? node.front : node.back, side, out);
+}
+function onOneEdge(poly, a, b) {
+  const TOL = 1e-4;
+  const near = (q, p0, p1) => {
+    const d = p1.sub(p0), l2 = d.lenSq() || 1;
+    const t = Math.max(0, Math.min(1, q.sub(p0).dot(d) / l2));
+    return q.distTo(p0.add(d.mul(t))) < TOL;
+  };
+  for (let i = 0; i < poly.length; i++) {
+    const p0 = poly[i], p1 = poly[(i + 1) % poly.length];
+    if (near(a, p0, p1) && near(b, p0, p1)) return true;
+  }
+  return false;
+}
+
+// src/kernel/algo/LSystem.ts
+var DEG = Math.PI / 180;
+function turn(v, k, a) {
+  const c = Math.cos(a), s = Math.sin(a);
+  return v.mul(c).add(k.cross(v).mul(s)).add(k.mul(k.dot(v) * (1 - c)));
+}
+var LSystem = {
+  /**
+   * Every generation of a string, from the axiom on: `result[n]` is the string after n
+   * rewritings, each symbol replaced by its rule (or kept when it has none), all at once.
+   * `maxLength` (default 400 000 symbols) stops a system that grows out of hand: the last
+   * string returned is then cut short.
+   */
+  rewrite(axiom, rules, generations, maxLength = 4e5) {
+    const out = [axiom];
+    let s = axiom;
+    for (let i = 0; i < generations && s.length <= maxLength; i++) {
+      let next = "";
+      for (const c of s) {
+        next += rules[c] ?? c;
+        if (next.length > maxLength) break;
+      }
+      s = next;
+      out.push(s);
+    }
+    return out;
+  },
+  /** Read a string as a path: the segments drawn, and the marks left by symbols that are no commands. */
+  turtle(commands, opts = {}) {
+    const angle = (opts.angle ?? 25) * DEG, roll = (opts.roll ?? opts.angle ?? 25) * DEG;
+    const random = opts.random ?? Math.random;
+    const aj = opts.angleJitter ?? 0, lj = opts.lengthJitter ?? 0, wobble = opts.wobble ?? 0;
+    const ls = opts.lengthScale ?? 1, ws = opts.widthScale ?? 1;
+    const skip = typeof opts.skip === "function" ? opts.skip : () => opts.skip ?? 0;
+    const vary = (a) => aj ? a * (1 + (random() * 2 - 1) * aj) : a;
+    let H = (opts.heading ?? new Vec3(0, 0, 1)).normalize();
+    if (H.len() === 0) throw new Error("LSystem.turtle: heading must not be the zero vector");
+    const side = opts.left ?? (Math.abs(H.x) > 0.9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0));
+    let L = side.sub(H.mul(side.dot(H))).normalize();
+    if (L.len() === 0) throw new Error("LSystem.turtle: left must not be parallel to the heading");
+    let P2 = opts.position ?? new Vec3(0, 0, 0);
+    let len3 = opts.length ?? 1, width = opts.width ?? 1, depth = 0;
+    const stack = [];
+    const segments = [], marks = [];
+    for (let i = 0; i < commands.length; i++) {
+      const c = commands[i];
+      switch (c) {
+        case "F":
+        case "G":
+        case "f": {
+          let dir = H;
+          if (wobble) dir = dir.add(new Vec3((random() - 0.5) * 2 * wobble, (random() - 0.5) * 2 * wobble, (random() - 0.5) * 2 * wobble));
+          if (opts.tropism) dir = dir.add(opts.tropism);
+          dir = dir.normalize();
+          if (dir.len() > 0 && dir !== H) {
+            H = dir;
+            const l = L.sub(H.mul(L.dot(H)));
+            L = l.len() > 1e-9 ? l.normalize() : L;
+          }
+          const Q = P2.add(H.mul(len3));
+          if (c !== "f") segments.push({ a: P2, b: Q, width, depth });
+          P2 = Q;
+          break;
+        }
+        case "+": {
+          const U = H.cross(L), a = vary(angle);
+          H = turn(H, U, a);
+          L = turn(L, U, a);
+          break;
+        }
+        case "-":
+        case "\u2212": {
+          const U = H.cross(L), a = -vary(angle);
+          H = turn(H, U, a);
+          L = turn(L, U, a);
+          break;
+        }
+        case "&":
+          H = turn(H, L, vary(angle));
+          break;
+        case "^":
+          H = turn(H, L, -vary(angle));
+          break;
+        case "\\":
+          L = turn(L, H, vary(roll));
+          break;
+        case "/":
+          L = turn(L, H, -vary(roll));
+          break;
+        case "|": {
+          const U = H.cross(L);
+          H = turn(H, U, Math.PI);
+          L = turn(L, U, Math.PI);
+          break;
+        }
+        case "[": {
+          const p = skip(depth);
+          if (p > 0 && random() < p) {
+            let open = 1;
+            while (open && ++i < commands.length) open += commands[i] === "[" ? 1 : commands[i] === "]" ? -1 : 0;
+            break;
+          }
+          stack.push({ P: P2, H, L, len: len3, width });
+          len3 *= ls * (lj ? 1 + (random() * 2 - 1) * lj : 1);
+          width *= ws;
+          depth++;
+          break;
+        }
+        case "]": {
+          const st = stack.pop();
+          if (!st) throw new Error(`LSystem.turtle: "]" without a "[" at position ${i}`);
+          ({ P: P2, H, L, len: len3, width } = st);
+          depth--;
+          break;
+        }
+        case " ":
+        case "\n":
+        case "	":
+          break;
+        default:
+          marks.push({ symbol: c, position: P2, heading: H, depth, length: len3, width });
+      }
+    }
+    return { segments, marks };
   }
 };
 
@@ -17563,11 +17750,22 @@ var Axonometric = class _Axonometric {
   /**
    * Polygons in painter's order (far first), each projected, with its depth, normal and light.
    * `cull` (default true) leaves out the faces turned away; a polygon's normal comes from its
-   * corners (counter-clockwise seen from outside), or from `normal` when given.
+   * corners (counter-clockwise seen from outside), or from `normal` when given. A `DepthOrder`
+   * in place of the list gives the exact order for faces that overlap, in pieces where it had
+   * to cut them (each piece says which of its `edges` are the face's own).
    */
   polygons(list, opts = {}) {
     const cull = opts.cull ?? true;
     const out = [];
+    if (list instanceof DepthOrder) {
+      for (const piece2 of list.along(this.forward)) {
+        if (cull && !this.facing(piece2.normal)) continue;
+        let depth = 0;
+        for (const p of piece2.points) depth += this.depth(p);
+        out.push({ points: piece2.points.map((p) => this.project(p)), depth: depth / piece2.points.length, normal: piece2.normal, light: this.shade(piece2.normal), data: piece2.data, edges: piece2.edges });
+      }
+      return out;
+    }
     for (const item of list) {
       const pts = item.points;
       if (pts.length < 2) continue;
@@ -17618,6 +17816,153 @@ function newellNormal(pts) {
   }
   return new Vec3(x, y, z);
 }
+
+// src/drawing/Perspective.ts
+var Perspective = class {
+  constructor(opts) {
+    this.eye = opts.eye;
+    this.focalLength = opts.focalLength ?? 35;
+    this.sensorWidth = opts.sensorWidth ?? 36;
+    this.sensorHeight = opts.sensorHeight ?? 24;
+    this.near = opts.near ?? 0.1;
+    if (!(this.focalLength > 0) || !(this.sensorWidth > 0) || !(this.sensorHeight > 0) || !(this.near > 0)) {
+      throw new Error(`Perspective: focalLength, sensorWidth, sensorHeight and near must be positive, got ${opts.focalLength}, ${opts.sensorWidth}, ${opts.sensorHeight}, ${opts.near}`);
+    }
+    const worldUp = opts.up === "y" ? new Vec3(0, 1, 0) : new Vec3(0, 0, 1);
+    const to = opts.target.sub(opts.eye);
+    const rise = to.dot(worldUp), flat2 = to.sub(worldUp.mul(rise));
+    if (flat2.len() < 1e-9) throw new Error("Perspective: the target must not be straight above or below the eye");
+    const level = flat2.normalize();
+    this.pitch = Math.atan2(rise, flat2.len());
+    const shifted = opts.verticals === "shift";
+    this.forward = shifted ? level : to.normalize();
+    this.right = level.cross(worldUp).normalize();
+    this.upward = this.right.cross(this.forward).normalize();
+    this.shift = shifted ? this.focalLength * Math.tan(this.pitch) : 0;
+    this.light = worldUp.mul(1.4).sub(this.right.mul(0.7)).sub(this.forward.mul(0.5)).normalize();
+  }
+  /** The horizontal angle of view, in degrees. */
+  get angleOfView() {
+    return Photo.angleOfView(this.focalLength, this.sensorWidth);
+  }
+  /** A model point as the camera has it: x to the right, y up, z the distance along the view. */
+  toCamera(p) {
+    const v = p.sub(this.eye);
+    return new Vec3(v.dot(this.right), v.dot(this.upward), v.dot(this.forward));
+  }
+  /** A model point on the sensor, in mm (y up); null when it is not in front of the camera. */
+  project(p) {
+    const c = this.toCamera(p);
+    return c.z < this.near ? null : this.onSensor(c);
+  }
+  /** How far a point is from the camera, along its view: larger is farther. */
+  depth(p) {
+    return p.sub(this.eye).dot(this.forward);
+  }
+  /** How many mm on the sensor one unit of the model takes at this depth: the size of things there. */
+  scaleAt(depth) {
+    return this.focalLength / depth;
+  }
+  /** Whether a face with this outward normal, through this point, is turned towards the camera. */
+  facing(normal, point) {
+    return normal.dot(this.eye.sub(point)) > 0;
+  }
+  /** 0 to 1: how much a face with this normal turns to the light (0 when it turns away). */
+  shade(normal) {
+    return Math.max(0, normal.normalize().dot(this.light));
+  }
+  /**
+   * Polygons in painter's order (far first), each projected, with its depth, normal and light.
+   * A list is sorted by mean depth, which is right for separate convex faces; a `DepthOrder`
+   * gives the exact order for faces that overlap (a roof over a wall), in pieces where it had
+   * to cut them. `cull` (default true) leaves out the faces turned away; what reaches behind
+   * the camera is cut off just in front of the lens.
+   */
+  polygons(list, opts = {}) {
+    const cull = opts.cull ?? true;
+    const exact = list instanceof DepthOrder;
+    const items = exact ? list.from(this.eye) : list.filter((it) => it.points.length >= 3).map((it) => ({ points: it.points, normal: (it.normal ?? Polygon2D.normal3D(it.points)).normalize(), data: it.data }));
+    const out = [];
+    for (const it of items) {
+      if (cull && !this.facing(it.normal, it.points[0])) continue;
+      const cam = it.points.map((p) => this.toCamera(p));
+      const cut = this.clipNear(cam, it.edges ?? cam.map(() => true));
+      if (cut.points.length < 3) continue;
+      let depth = 0;
+      for (const c of cut.points) depth += c.z;
+      out.push({ points: cut.points.map((c) => this.onSensor(c)), depth: depth / cut.points.length, normal: it.normal, light: this.shade(it.normal), data: it.data, edges: cut.edges });
+    }
+    return exact ? out : out.sort((a, b) => b.depth - a.depth);
+  }
+  /**
+   * The view that fits the sensor into a `width × height` area with `margin` around it:
+   * `{ scale, x, y }`, a point (u, v) of the sensor drawn at (`x + u * scale`, `y - v * scale`).
+   * `scale` is pixels per mm of sensor.
+   */
+  fit(width, height, margin = 0) {
+    const scale = Math.max(1e-9, Math.min((width - 2 * margin) / this.sensorWidth, (height - 2 * margin) / this.sensorHeight));
+    return { scale, x: width / 2, y: height / 2 };
+  }
+  onSensor(c) {
+    return new Vec2(this.focalLength * c.x / c.z, this.focalLength * c.y / c.z - this.shift);
+  }
+  /** Cut a polygon (in camera coordinates) at the plane just in front of the lens, keeping track of which edges are its own. */
+  clipNear(cam, edges) {
+    const zn = this.near;
+    if (cam.every((c) => c.z >= zn)) return { points: cam, edges };
+    const points = [], flags = [];
+    for (let i = 0; i < cam.length; i++) {
+      const p = cam[i], q = cam[(i + 1) % cam.length];
+      const pin = p.z >= zn, qin = q.z >= zn;
+      if (pin) {
+        points.push(p);
+        flags.push(edges[i]);
+      }
+      if (pin !== qin) {
+        points.push(p.lerp(q, (zn - p.z) / (q.z - p.z)));
+        flags.push(pin ? false : edges[i]);
+      }
+    }
+    return { points, edges: flags };
+  }
+};
+var Photo = {
+  /** The angle of view across a sensor (default 36 mm wide), in degrees: 54° for 35 mm, 12° for 170 mm. */
+  angleOfView(focalLength, sensor = 36) {
+    return 2 * Math.atan(sensor / 2 / focalLength) * 180 / Math.PI;
+  },
+  /**
+   * The hyperfocal distance in metres: focused there, everything from half that distance to
+   * the horizon is sharp. `coc` is the largest blur that still counts as sharp, in mm on the
+   * sensor (default 0.03, the usual value for a 36 mm sensor).
+   */
+  hyperfocal(focalLength, aperture, coc = 0.03) {
+    return (focalLength * focalLength / (aperture * coc) + focalLength) / 1e3;
+  },
+  /** The nearest and the farthest distance that are sharp when the lens is focused at `focus` (metres); `far` is Infinity from the hyperfocal distance on. */
+  depthOfField(focalLength, aperture, focus, coc = 0.03) {
+    const H = Photo.hyperfocal(focalLength, aperture, coc) * 1e3, f2 = focalLength, s = focus * 1e3;
+    return { near: s * (H - f2) / (H + s - 2 * f2) / 1e3, far: s < H ? s * (H - f2) / (H - s) / 1e3 : Infinity };
+  },
+  /** The diameter of the blur, in mm on the sensor, of a point at `distance` when the lens is focused at `focus` (metres): 0 in the plane of focus. */
+  blur(focalLength, aperture, focus, distance) {
+    const f2 = focalLength, s = focus * 1e3, z = Math.max(1e-6, distance) * 1e3;
+    return f2 * f2 / (aperture * (s - f2)) * (Math.abs(z - s) / z);
+  },
+  /** The exposure value of an aperture and a shutter time at ISO 100: log2(N² / t). One more is half the light; 15 suits a sunny day, 8 a lit street at night. */
+  exposureValue(aperture, time) {
+    return Math.log2(aperture * aperture / time);
+  },
+  /**
+   * The sensitivity (ISO) this aperture and shutter time need for a scene of brightness
+   * `sceneEV` (the exposure value that suits it at ISO 100). Below 100 there is too much
+   * light for the setting: the difference, `log2(100 / iso)` stops, is what a grey filter
+   * has to take away.
+   */
+  iso(aperture, time, sceneEV) {
+    return 100 * Math.pow(2, Photo.exposureValue(aperture, time) - sceneEV);
+  }
+};
 
 // src/io/download.ts
 function stampName(fileName, date = /* @__PURE__ */ new Date()) {
@@ -25949,7 +26294,7 @@ function figureBody(height, sex = "male", model = figureModels.layFigure) {
   };
 }
 var G = 9.81;
-var DEG = Math.PI / 180;
+var DEG2 = Math.PI / 180;
 var TAU = Math.PI * 2;
 var clamp2 = (v, a, b) => Math.min(b, Math.max(a, v));
 var lerp2 = (a, b, t) => a + (b - a) * t;
@@ -25992,7 +26337,7 @@ function footAt(p, L, beta, body, w) {
   const hA = body.ankle;
   const reach = 0.235 * L;
   const toe = 0.62 * body.foot;
-  const HEEL = 16 * DEG, OFF = 52 * DEG;
+  const HEEL = 16 * DEG2, OFF = 52 * DEG2;
   const flatAt = (s) => reach - s * beta * L;
   const lifted = (s, a) => {
     const ball2 = flatAt(s) + toe;
@@ -26058,9 +26403,9 @@ function figurePose(motion, body = figureBody()) {
   const standHip = body.ankle + leg * 0.996 + 2e-3 * Math.sin(t * 1.1);
   const hipZ = lerp2(standHip, walkHip, w);
   const sway = 0.012 * body.height * w * Math.cos(TAU * (phase - 0.28));
-  const pelvisYaw = -5 * DEG * w * pace * Math.cos(TAU * phase);
-  const pelvisRoll = (female ? 4.5 : 3) * DEG * w * Math.sin(TAU * (phase - 0.05));
-  const pelvisAxes = axes(pelvisYaw, 3 * DEG * w, pelvisRoll);
+  const pelvisYaw = -5 * DEG2 * w * pace * Math.cos(TAU * phase);
+  const pelvisRoll = (female ? 4.5 : 3) * DEG2 * w * Math.sin(TAU * (phase - 0.05));
+  const pelvisAxes = axes(pelvisYaw, 3 * DEG2 * w, pelvisRoll);
   const hipMid = [0, sway, hipZ];
   const hips = [add(hipMid, mul(pelvisAxes.left, body.hipHalf)), add(hipMid, mul(pelvisAxes.left, -body.hipHalf))];
   const pelvis = add(hipMid, mul(pelvisAxes.up, 0.03 * body.height));
@@ -26068,8 +26413,8 @@ function figurePose(motion, body = figureBody()) {
   const footAlong = feet.map((f2) => [Math.cos(f2.pitch), 0, Math.sin(f2.pitch)]);
   const footUp = feet.map((f2) => [-Math.sin(f2.pitch), 0, Math.cos(f2.pitch)]);
   const breath = 3e-3 * body.height * Math.sin(t * 1.1) * (1 - w);
-  const chestYaw = 6.5 * DEG * w * pace * Math.cos(TAU * phase);
-  const lean = (3 + 5 * u) * DEG * w + 1 * DEG;
+  const chestYaw = 6.5 * DEG2 * w * pace * Math.cos(TAU * phase);
+  const lean = (3 + 5 * u) * DEG2 * w + 1 * DEG2;
   const chestAxes = axes(chestYaw, lean, -pelvisRoll * 0.35);
   const spine = body.shoulder - body.hip;
   const chest = add(add(hipMid, [0, -sway * 0.35, 0]), add(mul(chestAxes.up, spine), [0, 0, breath]));
@@ -26078,16 +26423,16 @@ function figurePose(motion, body = figureBody()) {
   const arms = shoulders.map((s, i) => {
     const side = i === 0 ? 1 : -1;
     const c = Math.cos(TAU * phase) * (i === 0 ? -1 : 1);
-    const a = (c > 0 ? 11 : 23) * DEG * c * swing;
-    const bend = (11 + 17 * w * Math.min(1.2, swing) * (0.5 + 0.5 * c) ** 1.5) * DEG;
-    const out = 5.5 * DEG;
+    const a = (c > 0 ? 11 : 23) * DEG2 * c * swing;
+    const bend = (11 + 17 * w * Math.min(1.2, swing) * (0.5 + 0.5 * c) ** 1.5) * DEG2;
+    const out = 5.5 * DEG2;
     const down = (angle) => add(add(mul(chestAxes.up, -Math.cos(angle) * Math.cos(out)), mul(chestAxes.forward, Math.sin(angle))), mul(chestAxes.left, side * Math.sin(out) * Math.cos(angle)));
     const elbow = add(s, mul(down(a), body.upperArm));
     const wrist = add(elbow, mul(down(a + bend), body.forearm));
     return { elbow, wrist };
   });
   const neck = add(chest, mul(chestAxes.up, body.neck - body.shoulder));
-  const lookYaw = clamp2(motion.lookYaw ?? 0, -80 * DEG, 80 * DEG), lookPitch = clamp2(motion.lookPitch ?? 0, -45 * DEG, 45 * DEG);
+  const lookYaw = clamp2(motion.lookYaw ?? 0, -80 * DEG2, 80 * DEG2), lookPitch = clamp2(motion.lookPitch ?? 0, -45 * DEG2, 45 * DEG2);
   const headAxes = axes(lookYaw + chestYaw * 0.25, -lookPitch, 0);
   const head = add(neck, add(mul(chestAxes.forward, 0.012 * body.height), mul(headAxes.up, body.head - body.neck)));
   return {
@@ -26822,6 +27167,7 @@ function spiralPath(rings, seams, zs) {
   DASH_PATTERNS,
   DRAWING_PALETTE,
   Delaunay2D,
+  DepthOrder,
   DistanceTransform,
   Doc,
   ExtrudedRibbon,
@@ -26837,6 +27183,7 @@ function spiralPath(rings, seams, zs) {
   IfcWriter,
   Intersections,
   JoistedSlab,
+  LSystem,
   LineCurve,
   MITER_LIMIT,
   MarchingCubes,
@@ -26861,6 +27208,8 @@ function spiralPath(rings, seams, zs) {
   PROPOSALS,
   ParamStore,
   Particles2D,
+  Perspective,
+  Photo,
   PixelView,
   PlanarGraph,
   PlanarGraphCleanup,

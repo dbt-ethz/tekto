@@ -1,4 +1,4 @@
-import { V as Vec3, R as RenderMode, L as LightingMode, b as SectionRequest, S as Scene } from './Scene-D4ExzRe1.js';
+import { V as Vec3, R as RenderMode, L as LightingMode, b as SectionRequest, S as Scene } from './Plane-BWvqz3DG.mjs';
 
 /** A UTC instant and a site (latitude/longitude in degrees) for `SunPosition.compute`. */
 interface SunPositionInput {
@@ -121,45 +121,6 @@ declare const SKIES: readonly {
     sun: number;
     light: number;
 }[];
-
-/**
- * Tekto Plane — Infinite plane (ax + by + cz + d = 0).
- *
- * Mirrors HDGEO.Core.Plane.
- */
-
-/**
- * Infinite plane `normal·p + d = 0` with a unit `normal`; `distToPoint` is signed (positive on the normal's side). Immutable.
- * Build it with `fromPointNormal` / `fromThreePoints` (they normalise) or `XY()`/`XZ()`/`YZ()`.
- */
-declare class Plane {
-    readonly normal: Vec3;
-    readonly d: number;
-    /** ax + by + cz + d = 0 */
-    constructor(normal: Vec3, d: number);
-    static fromPointNormal(point: Vec3, normal: Vec3): Plane;
-    static fromThreePoints(a: Vec3, b: Vec3, c: Vec3): Plane;
-    static XY(): Plane;
-    static XZ(): Plane;
-    static YZ(): Plane;
-    distToPoint(point: Vec3): number;
-    projectPoint(point: Vec3): Vec3;
-    side(point: Vec3): -1 | 0 | 1;
-    /** Reflects a vector off the plane (like a light ray bouncing). */
-    reflectVector(direction: Vec3): Vec3;
-    /** Reflects a point to the other side of the plane. */
-    reflectPoint(point: Vec3): Vec3;
-    /** Returns a new plane with the normal flipped. */
-    flipped(): Plane;
-    toJSON(): {
-        normal: {
-            x: number;
-            y: number;
-            z: number;
-        };
-        d: number;
-    };
-}
 
 /**
  * Tekto Parameter System
@@ -944,4 +905,4 @@ interface PresenceView {
  */
 declare function shareSelection(selection: Selection, store: SharedStore<any>, view?: PresenceView, scene?: Scene): () => void;
 
-export { collabColor as $, SKIES as A, type BoolParam as B, type CameraState as C, Doc as D, SUN_PLACES as E, type FloatParam as F, type SceneBinding as G, type SchemaIssue as H, type IntParam as I, type SelectParam as J, Selection as K, type SharedRecord as L, type SharedStoreOptions as M, type StringParam as N, type SunPlace as O, ParamStore as P, SunPosition as Q, type RecordSchema as R, type SunPreset as S, type SunPositionInput as T, type SunPositionResult as U, type ViewState as V, type SupabaseLike as W, type Vec3Param as X, applyPatch as Y, bindScene as Z, checkRecord as _, type ParamLayout as a, createLayout as a0, createParams as a1, devServerAdapter as a2, localAdapter as a3, memoryAdapter as a4, selectOnClick as a5, shareSelection as a6, sunFor as a7, supabaseAdapter as a8, type ParamSchema as b, type ParamValues as c, type SunSite as d, type SkyName as e, Plane as f, SharedStore as g, type Presence as h, type DocPatch as i, type PatchResult as j, type ButtonParam as k, type CollabAdapter as l, type CollabEvents as m, type CollabStatus as n, type CollabUser as o, type ColorParam as p, type DocChange as q, type DocChangeSource as r, type DocEditOptions as s, type DocJSON as t, type DocOptions as u, type DocSchema as v, type ParamDef as w, type ParamFolder as x, type PickingView as y, type PresenceView as z };
+export { createLayout as $, SUN_PLACES as A, type BoolParam as B, type CameraState as C, Doc as D, type SceneBinding as E, type FloatParam as F, type SchemaIssue as G, type SelectParam as H, type IntParam as I, Selection as J, type SharedRecord as K, type SharedStoreOptions as L, type StringParam as M, type SunPlace as N, SunPosition as O, ParamStore as P, type SunPositionInput as Q, type RecordSchema as R, type SunPreset as S, type SunPositionResult as T, type SupabaseLike as U, type ViewState as V, type Vec3Param as W, applyPatch as X, bindScene as Y, checkRecord as Z, collabColor as _, type ParamLayout as a, createParams as a0, devServerAdapter as a1, localAdapter as a2, memoryAdapter as a3, selectOnClick as a4, shareSelection as a5, sunFor as a6, supabaseAdapter as a7, type ParamSchema as b, type ParamValues as c, type SunSite as d, type SkyName as e, SharedStore as f, type Presence as g, type DocPatch as h, type PatchResult as i, type ButtonParam as j, type CollabAdapter as k, type CollabEvents as l, type CollabStatus as m, type CollabUser as n, type ColorParam as o, type DocChange as p, type DocChangeSource as q, type DocEditOptions as r, type DocJSON as s, type DocOptions as t, type DocSchema as u, type ParamDef as v, type ParamFolder as w, type PickingView as x, type PresenceView as y, SKIES as z };

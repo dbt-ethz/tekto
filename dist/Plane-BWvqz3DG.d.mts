@@ -949,4 +949,43 @@ interface SceneJSON {
     objects: any[];
 }
 
-export { AABB as A, type FlatMeshData as F, type LightingMode as L, Mesh as M, ObjFile as O, type Projection as P, type RenderMode as R, Scene as S, Triangle as T, Vec3 as V, type SceneObject as a, type SectionRequest as b, type StandardView as c, Vec2 as d, type MeshData$1 as e, type LegacyMeshJSON as f, type LightSpec as g, Mat4 as h, type MeshEdge as i, type MeshFace as j, type MeshJSON as k, type MeshNode as l, type MeshValidation as m, type ObjMaterial as n, type MeshData as o, type SceneEvent as p, type SceneEventListener as q, type SceneJSON as r, type SceneObjectType as s, Vec4 as t, type VisualStyle as u };
+/**
+ * Tekto Plane — Infinite plane (ax + by + cz + d = 0).
+ *
+ * Mirrors HDGEO.Core.Plane.
+ */
+
+/**
+ * Infinite plane `normal·p + d = 0` with a unit `normal`; `distToPoint` is signed (positive on the normal's side). Immutable.
+ * Build it with `fromPointNormal` / `fromThreePoints` (they normalise) or `XY()`/`XZ()`/`YZ()`.
+ */
+declare class Plane {
+    readonly normal: Vec3;
+    readonly d: number;
+    /** ax + by + cz + d = 0 */
+    constructor(normal: Vec3, d: number);
+    static fromPointNormal(point: Vec3, normal: Vec3): Plane;
+    static fromThreePoints(a: Vec3, b: Vec3, c: Vec3): Plane;
+    static XY(): Plane;
+    static XZ(): Plane;
+    static YZ(): Plane;
+    distToPoint(point: Vec3): number;
+    projectPoint(point: Vec3): Vec3;
+    side(point: Vec3): -1 | 0 | 1;
+    /** Reflects a vector off the plane (like a light ray bouncing). */
+    reflectVector(direction: Vec3): Vec3;
+    /** Reflects a point to the other side of the plane. */
+    reflectPoint(point: Vec3): Vec3;
+    /** Returns a new plane with the normal flipped. */
+    flipped(): Plane;
+    toJSON(): {
+        normal: {
+            x: number;
+            y: number;
+            z: number;
+        };
+        d: number;
+    };
+}
+
+export { AABB as A, type FlatMeshData as F, type LightingMode as L, Mesh as M, ObjFile as O, Plane as P, type RenderMode as R, Scene as S, Triangle as T, Vec3 as V, type SceneObject as a, type SectionRequest as b, type StandardView as c, type MeshData$1 as d, type LegacyMeshJSON as e, type LightSpec as f, Mat4 as g, type MeshEdge as h, type MeshFace as i, type MeshJSON as j, type MeshNode as k, type MeshValidation as l, type ObjMaterial as m, type MeshData as n, type Projection as o, type SceneEvent as p, type SceneEventListener as q, type SceneJSON as r, type SceneObjectType as s, Vec2 as t, Vec4 as u, type VisualStyle as v };

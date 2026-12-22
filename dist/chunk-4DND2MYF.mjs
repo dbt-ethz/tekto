@@ -2595,6 +2595,60 @@ function aciFromHex(hex) {
   return best;
 }
 
+// src/kernel/geometry/Plane.ts
+var Plane = class _Plane {
+  /** ax + by + cz + d = 0 */
+  constructor(normal, d) {
+    this.normal = normal;
+    this.d = d;
+  }
+  static fromPointNormal(point, normal) {
+    const n = normal.normalize();
+    return new _Plane(n, -n.dot(point));
+  }
+  static fromThreePoints(a, b, c) {
+    const n = b.sub(a).cross(c.sub(a)).normalize();
+    return new _Plane(n, -n.dot(a));
+  }
+  static XY() {
+    return new _Plane(Vec3.unitZ(), 0);
+  }
+  static XZ() {
+    return new _Plane(Vec3.unitY(), 0);
+  }
+  static YZ() {
+    return new _Plane(Vec3.unitX(), 0);
+  }
+  distToPoint(point) {
+    return this.normal.dot(point) + this.d;
+  }
+  projectPoint(point) {
+    return point.sub(this.normal.mul(this.distToPoint(point)));
+  }
+  side(point) {
+    const d = this.distToPoint(point);
+    if (d > HMath.EPSILON) return 1;
+    if (d < -HMath.EPSILON) return -1;
+    return 0;
+  }
+  /** Reflects a vector off the plane (like a light ray bouncing). */
+  reflectVector(direction) {
+    return direction.reflect(this.normal);
+  }
+  /** Reflects a point to the other side of the plane. */
+  reflectPoint(point) {
+    const dist = this.distToPoint(point);
+    return point.sub(this.normal.mul(2 * dist));
+  }
+  /** Returns a new plane with the normal flipped. */
+  flipped() {
+    return new _Plane(this.normal.neg(), -this.d);
+  }
+  toJSON() {
+    return { normal: this.normal.toJSON(), d: this.d };
+  }
+};
+
 export {
   HMath,
   MathUtils,
@@ -2635,5 +2689,6 @@ export {
   writeDxf3D,
   writeDxf2D,
   ACI,
-  aciFromHex
+  aciFromHex,
+  Plane
 };

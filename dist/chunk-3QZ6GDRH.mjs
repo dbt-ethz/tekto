@@ -4,16 +4,16 @@ import {
   PolygonBool,
   Sheet,
   createRandom
-} from "./chunk-PEK373XH.mjs";
+} from "./chunk-CRTE54YD.mjs";
 import {
-  Mesh,
-  Plane
-} from "./chunk-VRWHXWTU.mjs";
+  Mesh
+} from "./chunk-76TIXRYJ.mjs";
 import {
   Doc,
   HMath,
   Mat4,
   PROPOSALS,
+  Plane,
   Segment,
   Vec2,
   Vec3,
@@ -26,7 +26,7 @@ import {
   patchedCollections,
   propose,
   rejectProposal
-} from "./chunk-2V422ORG.mjs";
+} from "./chunk-4DND2MYF.mjs";
 
 // src/kernel/math/ColorRamp.ts
 var BLUE = [
@@ -2853,393 +2853,6 @@ function traceEuler(mesh, cache, startFaceId, startDir, field, maxSteps, dt, lif
   return points;
 }
 
-// src/kernel/algo/BspTree.ts
-var EPS2 = 1e-5;
-function polygonFromVertices(vertices, shared) {
-  const plane = Plane.fromThreePoints(vertices[0], vertices[1], vertices[2]);
-  return { vertices, plane, shared };
-}
-function flipPolygon(p) {
-  return { vertices: [...p.vertices].reverse(), plane: p.plane.flipped(), shared: p.shared };
-}
-function splitPolygon(polygon, plane, coplanarFront, coplanarBack, front, back) {
-  const verts = polygon.vertices;
-  const n = verts.length;
-  const dists = new Array(n);
-  const sides = new Array(n);
-  let type = 0 /* COPLANAR */;
-  for (let i = 0; i < n; i++) {
-    const d = plane.distToPoint(verts[i]);
-    dists[i] = d;
-    const s = d > EPS2 ? 1 /* FRONT */ : d < -EPS2 ? 2 /* BACK */ : 0 /* COPLANAR */;
-    sides[i] = s;
-    type |= s;
-  }
-  switch (type) {
-    case 0 /* COPLANAR */:
-      if (plane.normal.dot(polygon.plane.normal) > 0) coplanarFront.push(polygon);
-      else coplanarBack.push(polygon);
-      break;
-    case 1 /* FRONT */:
-      front.push(polygon);
-      break;
-    case 2 /* BACK */:
-      back.push(polygon);
-      break;
-    case 3 /* SPANNING */: {
-      const f = [];
-      const b = [];
-      for (let i = 0; i < n; i++) {
-        const j = (i + 1) % n;
-        const si = sides[i], sj = sides[j];
-        const vi = verts[i], vj = verts[j];
-        if (si !== 2 /* BACK */) f.push(vi);
-        if (si !== 1 /* FRONT */) b.push(vi);
-        if ((si | sj) === 3 /* SPANNING */) {
-          const t = dists[i] / (dists[i] - dists[j]);
-          const v = vi.lerp(vj, t);
-          f.push(v);
-          b.push(v);
-        }
-      }
-      if (f.length >= 3) front.push({ vertices: f, plane: polygon.plane, shared: polygon.shared });
-      if (b.length >= 3) back.push({ vertices: b, plane: polygon.plane, shared: polygon.shared });
-      break;
-    }
-  }
-}
-function buildNode(polygons) {
-  if (polygons.length === 0) return null;
-  const plane = polygons[0].plane;
-  const coF = [];
-  const coB = [];
-  const front = [];
-  const back = [];
-  for (const p of polygons) {
-    splitPolygon(p, plane, coF, coB, front, back);
-  }
-  return {
-    plane,
-    front: buildNode(front),
-    back: buildNode(back),
-    coplanarFront: coF,
-    coplanarBack: coB
-  };
-}
-function allPolygons(node) {
-  if (!node) return [];
-  return [
-    ...node.coplanarFront,
-    ...node.coplanarBack,
-    ...allPolygons(node.front),
-    ...allPolygons(node.back)
-  ];
-}
-function cloneNode(node) {
-  if (!node) return null;
-  return {
-    plane: node.plane,
-    front: cloneNode(node.front),
-    back: cloneNode(node.back),
-    coplanarFront: [...node.coplanarFront],
-    coplanarBack: [...node.coplanarBack]
-  };
-}
-function invertNode(node) {
-  if (!node) return;
-  for (let i = 0; i < node.coplanarFront.length; i++) {
-    node.coplanarFront[i] = flipPolygon(node.coplanarFront[i]);
-  }
-  for (let i = 0; i < node.coplanarBack.length; i++) {
-    node.coplanarBack[i] = flipPolygon(node.coplanarBack[i]);
-  }
-  const tmp = node.coplanarFront;
-  node.coplanarFront = node.coplanarBack;
-  node.coplanarBack = tmp;
-  node.plane = node.plane.flipped();
-  const tmpChild = node.front;
-  node.front = node.back;
-  node.back = tmpChild;
-  invertNode(node.front);
-  invertNode(node.back);
-}
-function clipPolygons(node, polygons) {
-  if (!node) return [...polygons];
-  let front = [];
-  let back = [];
-  const coF = [];
-  const coB = [];
-  for (const p of polygons) {
-    splitPolygon(p, node.plane, coF, coB, front, back);
-  }
-  front = front.concat(coF);
-  back = back.concat(coB);
-  front = clipPolygons(node.front, front);
-  back = node.back ? clipPolygons(node.back, back) : [];
-  return front.concat(back);
-}
-function clipTo(a, b) {
-  if (!a || !b) return;
-  a.coplanarFront = clipPolygons(b, a.coplanarFront);
-  a.coplanarBack = clipPolygons(b, a.coplanarBack);
-  clipTo(a.front, b);
-  clipTo(a.back, b);
-}
-function classifyPointNode(node, point) {
-  if (!node) return "outside";
-  const d = node.plane.distToPoint(point);
-  if (d > EPS2) return classifyPointNode(node.front, point);
-  if (d < -EPS2) {
-    return node.back ? classifyPointNode(node.back, point) : "inside";
-  }
-  for (const poly of node.coplanarFront) {
-    if (pointInConvexPolygon(point, poly)) return "on";
-  }
-  for (const poly of node.coplanarBack) {
-    if (pointInConvexPolygon(point, poly)) return "on";
-  }
-  const fc = classifyPointNode(node.front, point);
-  if (fc === "inside") return "inside";
-  return classifyPointNode(node.back, point);
-}
-function pointInConvexPolygon(point, poly) {
-  const verts = poly.vertices;
-  const n = verts.length;
-  const normal = poly.plane.normal;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const edge = verts[j].sub(verts[i]);
-    const toPoint = point.sub(verts[i]);
-    if (edge.cross(toPoint).dot(normal) < -EPS2) return false;
-  }
-  return true;
-}
-function traverseFTB(node, eye, visit) {
-  if (!node) return;
-  const d = node.plane.distToPoint(eye);
-  if (d > 0) {
-    traverseFTB(node.front, eye, visit);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    traverseFTB(node.back, eye, visit);
-  } else {
-    traverseFTB(node.back, eye, visit);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    traverseFTB(node.front, eye, visit);
-  }
-}
-function traverseBTF(node, eye, visit) {
-  if (!node) return;
-  const d = node.plane.distToPoint(eye);
-  if (d > 0) {
-    traverseBTF(node.back, eye, visit);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    traverseBTF(node.front, eye, visit);
-  } else {
-    traverseBTF(node.front, eye, visit);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    traverseBTF(node.back, eye, visit);
-  }
-}
-function polygonsFromMesh(positions, indices) {
-  const nVerts = positions.length / 3;
-  let cx = 0, cy = 0, cz = 0;
-  for (let i = 0; i < positions.length; i += 3) {
-    cx += positions[i];
-    cy += positions[i + 1];
-    cz += positions[i + 2];
-  }
-  cx /= nVerts;
-  cy /= nVerts;
-  cz /= nVerts;
-  const polys = [];
-  const nTri = indices.length / 3;
-  for (let i = 0; i < nTri; i++) {
-    const i0 = indices[i * 3] * 3;
-    const i1 = indices[i * 3 + 1] * 3;
-    const i2 = indices[i * 3 + 2] * 3;
-    let a = new Vec3(positions[i0], positions[i0 + 1], positions[i0 + 2]);
-    let b = new Vec3(positions[i1], positions[i1 + 1], positions[i1 + 2]);
-    let c = new Vec3(positions[i2], positions[i2 + 1], positions[i2 + 2]);
-    const cross2 = b.sub(a).cross(c.sub(a));
-    if (cross2.len() < EPS2) continue;
-    const triCenter = new Vec3(
-      (a.x + b.x + c.x) / 3,
-      (a.y + b.y + c.y) / 3,
-      (a.z + b.z + c.z) / 3
-    );
-    const outward = new Vec3(triCenter.x - cx, triCenter.y - cy, triCenter.z - cz);
-    if (cross2.dot(outward) < 0) {
-      const tmp = b;
-      b = c;
-      c = tmp;
-    }
-    polys.push(polygonFromVertices([a, b, c]));
-  }
-  return polys;
-}
-function polygonsToMesh(polys) {
-  const QUANT = 1e5;
-  const vertMap = /* @__PURE__ */ new Map();
-  const verts = [];
-  const idxs = [];
-  function addVert(v) {
-    const key = `${Math.round(v.x * QUANT)}:${Math.round(v.y * QUANT)}:${Math.round(v.z * QUANT)}`;
-    let idx = vertMap.get(key);
-    if (idx !== void 0) return idx;
-    idx = verts.length / 3;
-    vertMap.set(key, idx);
-    verts.push(v.x, v.y, v.z);
-    return idx;
-  }
-  for (const p of polys) {
-    const vs = p.vertices;
-    if (vs.length < 3) continue;
-    const i0 = addVert(vs[0]);
-    for (let j = 1; j < vs.length - 1; j++) {
-      idxs.push(i0, addVert(vs[j]), addVert(vs[j + 1]));
-    }
-  }
-  return {
-    positions: new Float32Array(verts),
-    indices: new Uint32Array(idxs)
-  };
-}
-var BspTree = class _BspTree {
-  constructor(root) {
-    this.root = root;
-  }
-  // ── Construction ──
-  /** Build a BSP tree from polygons. */
-  static fromPolygons(polys) {
-    return new _BspTree(buildNode(polys));
-  }
-  /** Build a BSP tree from an indexed triangle mesh. */
-  static fromMesh(positions, indices) {
-    return _BspTree.fromPolygons(polygonsFromMesh(positions, indices));
-  }
-  // ── Queries ──
-  /** Collect all polygons in the tree. */
-  toPolygons() {
-    return allPolygons(this.root);
-  }
-  /**
-   * Triangulate all polygons and return them as typed arrays (shared vertices) — not a `Mesh`.
-   * For a `Mesh`: `const { positions, indices } = tree.toMesh(); Mesh.fromArrays(positions, indices)`.
-   */
-  toMesh() {
-    return polygonsToMesh(this.toPolygons());
-  }
-  /** Triangulate with flat (per-face) normals — ready for rendering.
-   *  No vertex deduplication; each triangle gets its own 3 vertices + normal. */
-  toFlatMesh() {
-    const polys = this.toPolygons();
-    let nTris = 0;
-    for (const p of polys) nTris += Math.max(0, p.vertices.length - 2);
-    const positions = new Float32Array(nTris * 9);
-    const normals = new Float32Array(nTris * 9);
-    const indices = new Uint32Array(nTris * 3);
-    let vi = 0, ii = 0;
-    for (const p of polys) {
-      const vs = p.vertices;
-      if (vs.length < 3) continue;
-      const nx = p.plane.normal.x, ny = p.plane.normal.y, nz = p.plane.normal.z;
-      for (let j = 1; j < vs.length - 1; j++) {
-        const base = vi / 3;
-        positions[vi] = vs[0].x;
-        positions[vi + 1] = vs[0].y;
-        positions[vi + 2] = vs[0].z;
-        normals[vi] = nx;
-        normals[vi + 1] = ny;
-        normals[vi + 2] = nz;
-        vi += 3;
-        positions[vi] = vs[j].x;
-        positions[vi + 1] = vs[j].y;
-        positions[vi + 2] = vs[j].z;
-        normals[vi] = nx;
-        normals[vi + 1] = ny;
-        normals[vi + 2] = nz;
-        vi += 3;
-        positions[vi] = vs[j + 1].x;
-        positions[vi + 1] = vs[j + 1].y;
-        positions[vi + 2] = vs[j + 1].z;
-        normals[vi] = nx;
-        normals[vi + 1] = ny;
-        normals[vi + 2] = nz;
-        vi += 3;
-        indices[ii++] = base;
-        indices[ii++] = base + 1;
-        indices[ii++] = base + 2;
-      }
-    }
-    return { positions, normals, indices };
-  }
-  /** Deep clone. */
-  clone() {
-    return new _BspTree(cloneNode(this.root));
-  }
-  /** Flip solid inside/outside. */
-  invert() {
-    invertNode(this.root);
-    return this;
-  }
-  /** Classify a point relative to the solid. */
-  classifyPoint(point) {
-    return classifyPointNode(this.root, point);
-  }
-  // ── Traversal ──
-  /** Visit polygons front-to-back from the given eye position. */
-  traverseFrontToBack(eye, visit) {
-    traverseFTB(this.root, eye, visit);
-  }
-  /** Visit polygons back-to-front from the given eye position (painter's order). */
-  traverseBackToFront(eye, visit) {
-    traverseBTF(this.root, eye, visit);
-  }
-  // ── CSG operations (return new trees, inputs unchanged) ──
-  /** Return a new tree representing the union of a and b. */
-  static union(a, b) {
-    const ac = a.clone();
-    const bc = b.clone();
-    clipTo(ac.root, bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    return _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
-  }
-  /** Return a new tree representing a with b subtracted. */
-  static subtract(a, b) {
-    const ac = a.clone();
-    const bc = b.clone();
-    invertNode(ac.root);
-    clipTo(ac.root, bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    const result = _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
-    result.invert();
-    return result;
-  }
-  /** Return a new tree representing the intersection of a and b. */
-  static intersect(a, b) {
-    const ac = a.clone();
-    const bc = b.clone();
-    invertNode(ac.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    clipTo(ac.root, bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(ac.root);
-    invertNode(bc.root);
-    return _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
-  }
-};
-
 // src/kernel/geometry/surfaces/index.ts
 function findKnotSpan(u, degree, knots, numCtrl) {
   const n = numCtrl - 1;
@@ -4227,7 +3840,7 @@ function fuseCloseVertices(graph, tolerance) {
   reattachEdges(graph, edges);
 }
 function intersectWithVertices(graph, tolerance) {
-  const EPS3 = 1e-3;
+  const EPS2 = 1e-3;
   const edges = graph.getUniqueEdges();
   for (const h of edges) graph.detach(h);
   for (const v of graph.vertices) v.edge = null;
@@ -4241,7 +3854,7 @@ function intersectWithVertices(graph, tolerance) {
       const dist = VecMath.distanceToSegment2D(v.position, a, b);
       if (dist < tolerance) {
         const t = projectOnSegment(v.position, a, b);
-        if (t > EPS3 && t < 1 - EPS3) {
+        if (t > EPS2 && t < 1 - EPS2) {
           if (!edgeSplits.has(ei)) edgeSplits.set(ei, []);
           edgeSplits.get(ei).push({ t, v });
         }
@@ -4260,7 +3873,7 @@ function intersectWithVertices(graph, tolerance) {
   reattachEdges(graph, allEdges);
 }
 function intersectEdges(graph, tolerance) {
-  const EPS3 = 1e-3;
+  const EPS2 = 1e-3;
   const edges = graph.getUniqueEdges();
   for (const h of edges) graph.detach(h);
   for (const v of graph.vertices) v.edge = null;
@@ -4276,7 +3889,7 @@ function intersectEdges(graph, tolerance) {
         h2.origin.position,
         h2.destination.position
       );
-      if (result && result.t > EPS3 && result.t < 1 - EPS3 && result.u > EPS3 && result.u < 1 - EPS3) {
+      if (result && result.t > EPS2 && result.t < 1 - EPS2 && result.u > EPS2 && result.u < 1 - EPS2) {
         const v = graph.findClosestVertex(result.point, tolerance) ?? graph.addVertex(result.point);
         if (!edgeSplits.has(i)) edgeSplits.set(i, []);
         edgeSplits.get(i).push({ t: result.t, v });
@@ -4607,22 +4220,22 @@ function containsPoint(tri, p) {
   return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
 }
 function containsPointRelaxed(tri, p) {
-  const EPS3 = 1e-10;
+  const EPS2 = 1e-10;
   const d1 = triSign(p, tri.v0.position, tri.v1.position);
   const d2 = triSign(p, tri.v1.position, tri.v2.position);
   const d3 = triSign(p, tri.v2.position, tri.v0.position);
-  const hasNeg = d1 < -EPS3 || d2 < -EPS3 || d3 < -EPS3;
-  const hasPos = d1 > EPS3 || d2 > EPS3 || d3 > EPS3;
+  const hasNeg = d1 < -EPS2 || d2 < -EPS2 || d3 < -EPS2;
+  const hasPos = d1 > EPS2 || d2 > EPS2 || d3 > EPS2;
   return !(hasNeg && hasPos);
 }
 function triSign(p, a, b) {
   return (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
 }
 function onEdge(p, a, b, c) {
-  const EPS3 = 1e-6;
-  if (Math.abs(triSign(p, a, b)) < EPS3) return 0;
-  if (Math.abs(triSign(p, b, c)) < EPS3) return 1;
-  if (Math.abs(triSign(p, c, a)) < EPS3) return 2;
+  const EPS2 = 1e-6;
+  if (Math.abs(triSign(p, a, b)) < EPS2) return 0;
+  if (Math.abs(triSign(p, b, c)) < EPS2) return 1;
+  if (Math.abs(triSign(p, c, a)) < EPS2) return 2;
   return -1;
 }
 function removeSuperTriangle(graph, sv0, sv1, sv2) {
@@ -16063,14 +15676,14 @@ function clip(ring2, f) {
   return out;
 }
 function tidy(ring2) {
-  const EPS3 = 1e-9;
-  let pts = ring2.filter((p, i) => p.sub(ring2[(i + 1) % ring2.length]).len() > EPS3);
+  const EPS2 = 1e-9;
+  let pts = ring2.filter((p, i) => p.sub(ring2[(i + 1) % ring2.length]).len() > EPS2);
   let changed = true;
   while (changed && pts.length >= 3) {
     changed = false;
     for (let i = 0; i < pts.length; i++) {
       const a = pts[(i - 1 + pts.length) % pts.length], b = pts[i], c = pts[(i + 1) % pts.length];
-      if (Math.abs(Polygon2D.cross2D(a, b, c)) < EPS3) {
+      if (Math.abs(Polygon2D.cross2D(a, b, c)) < EPS2) {
         pts = pts.filter((_, j) => j !== i);
         changed = true;
         break;
@@ -19044,8 +18657,6 @@ export {
   Algo,
   Curvature,
   StreamlineTracer,
-  polygonFromVertices,
-  BspTree,
   clampedUniformKnots,
   NurbsSurface,
   Graph,

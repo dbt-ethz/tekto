@@ -5,7 +5,6 @@ import {
   BUILDING_SCHEMA,
   BalloonFrame,
   BlobDetect,
-  BspTree,
   Building,
   BuildingSession,
   Capsule2D,
@@ -141,7 +140,6 @@ import {
   openingFill,
   perpVisibility,
   perpVisibilityOfPolys,
-  polygonFromVertices,
   printSlices,
   printSpiral,
   printStats,
@@ -154,13 +152,18 @@ import {
   sliceMesh,
   validateBuilding,
   writeFigureModel
-} from "./chunk-RPHM2AS5.mjs";
+} from "./chunk-3QZ6GDRH.mjs";
 import {
   Axonometric,
+  BspTree,
   DASH_PATTERNS,
   DRAWING_PALETTE,
+  DepthOrder,
+  LSystem,
   OBB2D,
   ParamStore,
+  Perspective,
+  Photo,
   Polygon2D,
   PolygonBool,
   Sheet,
@@ -171,20 +174,20 @@ import {
   encodePNG,
   noise,
   pickPrim,
+  polygonFromVertices,
   polygonIntersection,
   rasterizeSheet,
   setClipSnap,
   sheetToPNG
-} from "./chunk-PEK373XH.mjs";
+} from "./chunk-CRTE54YD.mjs";
 import {
   Mesh,
   ObjFile,
-  Plane,
   Scene,
   SunPosition,
   Triangle,
   writePdf2D
-} from "./chunk-VRWHXWTU.mjs";
+} from "./chunk-76TIXRYJ.mjs";
 import {
   AABB,
   Doc,
@@ -192,6 +195,7 @@ import {
   Mat4,
   MathUtils,
   PROPOSALS,
+  Plane,
   Segment,
   Selection,
   SharedStore,
@@ -221,7 +225,7 @@ import {
   supabaseAdapter,
   writeDxf2D,
   writeDxf3D
-} from "./chunk-2V422ORG.mjs";
+} from "./chunk-4DND2MYF.mjs";
 export {
   AABB,
   Algo,
@@ -243,6 +247,7 @@ export {
   DASH_PATTERNS,
   DRAWING_PALETTE,
   Delaunay2D,
+  DepthOrder,
   DistanceTransform,
   Doc,
   ExtrudedRibbon,
@@ -258,6 +263,7 @@ export {
   IfcWriter,
   Intersections,
   JoistedSlab,
+  LSystem,
   LineCurve,
   MITER_LIMIT,
   MarchingCubes,
@@ -282,6 +288,8 @@ export {
   PROPOSALS,
   ParamStore,
   Particles2D,
+  Perspective,
+  Photo,
   PixelView,
   PlanarGraph,
   PlanarGraphCleanup,

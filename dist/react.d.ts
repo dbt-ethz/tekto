@@ -2,11 +2,11 @@
  * tekto — API index for agents: ../llms.txt (start here: names, "use Y, not Z", five rules),
  * ../llms-full.txt (every export with its one-line doc), ../CHANGELOG.md (what changed per release).
  */
-import { P as ParamStore, a as ParamLayout, b as ParamSchema, c as ParamValues } from './Doc-BNoLVnMh.js';
+import { P as ParamStore, a as ParamLayout, b as ParamSchema, c as ParamValues } from './Doc-BQGbdsTW.js';
 import * as React from 'react';
 import React__default, { ReactNode, CSSProperties, SVGProps } from 'react';
-import { S as Scene, a as SceneObject, R as RenderMode } from './Scene-D4ExzRe1.js';
-import { T as ThreeRenderer, a as TopBarOptions, M as MarkupRenderer, N as NotesLayer } from './Markup-BnTOVafO.js';
+import { S as Scene, a as SceneObject, R as RenderMode } from './Plane-BWvqz3DG.js';
+import { T as ThreeRenderer, a as TopBarOptions, M as MarkupRenderer, N as NotesLayer } from './Markup-CGBRJ7aE.js';
 import { T as Theme } from './ShadingBar-BeVqla2r.js';
 import 'three';
 import 'three/examples/jsm/controls/OrbitControls.js';

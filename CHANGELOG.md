@@ -6,6 +6,14 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **A view as plain data: `renderer.viewState()` and `setViewState(state)`.** The camera,
+  render mode, lighting, sun, daylight, sky, ambient occlusion, section and overlays as one
+  JSON value, to keep with a document, share with another window or hand to an agent;
+  `setViewState` puts it back, or changes only the parts a state names. The camera alone is
+  `cameraState()` and the new `setCameraState(state, { animate })`. `cameraState()` now also
+  gives `height` (how much of the world the view shows at its target: an orthographic view's
+  zoom, so a plan comes back at the same size) and `inside` (after `walkTo`). New types
+  `ViewState` and `CameraState`, in `tekto/core`. See the docs' *Saved views*.
 - **Internal: `src/` is organised by domain, in layers, and CI checks it.** The folders are
   now `kernel` (was `core`: math, geometry, mesh, graph, voxel, sdf), `environment` (sun,
   skies, people), `analysis`, `simulation`, `fabrication` (3D printing), `drawing` (`Sheet`,

@@ -19,6 +19,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Scene as GScene, SceneObject, SceneEvent, type SectionRequest, type StandardView } from "../../scene/Scene";
 import { Vec3 } from "../../kernel/math/vectors";
 import type { CalloutItem, CalloutOptions } from "../Callouts";
+import type { CameraState, ViewState } from "../ViewState";
 import type { RendererCore } from "./RendererCore";
 import { ObjectBuilder } from "./ObjectBuilder";
 import { Lighting } from "./Lighting";
@@ -991,7 +992,67 @@ export class ThreeRenderer {
   zoomBy(factor: number, opts?: { animate?: boolean }): void { this.rig.zoomBy(factor, opts); }
 
   /** The camera as plain numbers, enough to reproduce the view. */
-  cameraState(): { projection: "perspective" | "orthographic"; position: number[]; target: number[]; up: number[]; fov: number } { return this.rig.cameraState(); }
+  cameraState(): CameraState { return this.rig.cameraState(); }
+
+  /**
+   * Put the camera where a `cameraState()` had it: the eye, the target, the up direction, the
+   * lens, the projection and, in an orthographic view, how much it shows (`height`), so a plan
+   * comes back at the same size. What `state` leaves out stays as it is. It jumps; with
+   * `animate: true` it moves there (unless the projection or the up direction changes).
+   *
+   *   const saved = renderer.cameraState();            // plain data: keep it, send it
+   *   renderer.setCameraState(saved, { animate: true });
+   */
+  setCameraState(state: Partial<CameraState>, opts: { animate?: boolean } = {}): void { this.rig.setCameraState(state, opts); }
+
+  /**
+   * The whole view as plain data: the camera, render mode, lighting, sun, sky, ambient
+   * occlusion, section and overlays. JSON through and through, so it can be stored in a
+   * document, shared with another window or read by an agent; `setViewState` puts it back.
+   */
+  viewState(): ViewState {
+    const l = this.lighting, section = this.marks.section;
+    return {
+      camera: this.rig.cameraState(),
+      renderMode: this.gScene.renderMode,
+      lighting: this.gScene.lightingMode,
+      sun: l.currentSunSite ? { site: { ...l.currentSunSite } } : l.currentSunPreset ? { preset: l.currentSunPreset } : { direction: l.sunDirection },
+      daylight: l.daylightOn,
+      sky: this.sky,
+      ambientOcclusion: this.ao.enabled,
+      section: section ? { ...section } : null,
+      overlays: this.overlays,
+    };
+  }
+
+  /**
+   * Put a view back from `viewState()`, or change the parts `state` names: what it leaves out
+   * stays as it is. A sky of your own (`sky.name` "custom") cannot come back from data and is
+   * left alone. `animate` moves the camera there (see `setCameraState`); the rest changes at once.
+   *
+   *   doc.add("views", renderer.viewState(), { id: "entrance" });
+   *   renderer.setViewState(doc.get("views", "entrance")!, { animate: true });
+   */
+  setViewState(state: Partial<ViewState>, opts: { animate?: boolean } = {}): void {
+    // The sun first: a named sun or a place switches Studio lighting and daylight on, and the
+    // state's own lighting and daylight then have the last word.
+    const sun = state.sun, before = { lighting: this.gScene.lightingMode, daylight: this.lighting.daylightOn };
+    if (sun) {
+      if ("site" in sun) this.setSunAt(sun.site);
+      else if ("preset" in sun) this.setSunPreset(sun.preset);
+      else this.setSunDirection(new Vec3(sun.direction[0], sun.direction[1], sun.direction[2]));
+    }
+    if (sun || state.lighting !== undefined) this.gScene.setLightingMode(state.lighting ?? before.lighting);
+    if (sun || state.daylight !== undefined) this.setDaylight(state.daylight ?? before.daylight);
+    if (state.renderMode !== undefined) this.gScene.setRenderMode(state.renderMode);
+    if (state.sky === null) this.setSky(null);
+    else if (state.sky && state.sky.name !== "custom") this.setSky(state.sky.name, { intensity: state.sky.intensity, background: state.sky.background });
+    if (state.ambientOcclusion !== undefined) this.setAmbientOcclusion(state.ambientOcclusion);
+    if (state.section !== undefined) this.setSection(state.section);
+    if (state.overlays) this.setOverlays(state.overlays);
+    if (state.camera) this.rig.setCameraState(state.camera, opts);
+    this.requestRender();
+  }
 
   /**
    * Switch between perspective and orthographic projection.

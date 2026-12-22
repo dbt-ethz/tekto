@@ -5,6 +5,9 @@
 import { SunPosition, type SunPositionResult } from "./SunPosition";
 import { Vec3 } from "../kernel/math/vectors";
 
+/** The named suns of a view (`renderer.setSunPreset`): low from the east, high, low from the west. */
+export type SunPreset = "morning" | "noon" | "sunset";
+
 /** A place, a date and an hour of the day for the sun (`renderer.setSunAt`). */
 export interface SunSite {
   /** The place's name, if it is one of `SUN_PLACES` (shown in the sun menu). */

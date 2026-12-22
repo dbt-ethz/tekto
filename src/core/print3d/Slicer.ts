@@ -13,6 +13,7 @@
 import { Vec2 } from "../math/vectors";
 import { Mesh } from "../geometry/mesh/Mesh";
 import { Polygon2D } from "../geometry/Polygon2D";
+import { PolygonBool, type MultiPoly2 } from "../geometry/PolygonBool";
 import { positive } from "./PrintPath";
 
 /** One outline a layer cuts through a form: its points at the layer's height, x, y, z each. */
@@ -46,7 +47,8 @@ export interface PrintSlicesOptions {
   /**
    * How far the bead's centre lies inside a closed outline, metres: half the bead's width puts
    * the outside of the print on the form's surface. Default 0: the bead's centre on the surface,
-   * as for a form drawn as the wall's middle. Open outlines are not moved.
+   * as for a form drawn as the wall's middle. Open outlines are not moved. Where the material is
+   * thinner than twice the inset no bead fits, and it is left out, as slicers do.
    */
   inset?: number;
   /** Where in plan the nozzle comes from, [x, y]: the print starts at the nearest point. Default: behind the form (largest y). */
@@ -174,9 +176,24 @@ function joinSegments(s: number[], z: number, close: number): SliceLoop[] {
       out.push(xy[i], xy[i + 1], z);
     }
     if (closed && out.length > 3 && Math.abs(out[0] - out[out.length - 3]) <= close && Math.abs(out[1] - out[out.length - 2]) <= close) out.length -= 3;
-    if (out.length >= (closed ? 9 : 6)) loops.push({ points: Float64Array.from(out), closed });
+    const points = withoutStraight(out, closed);
+    if (points.length >= (closed ? 9 : 6)) loops.push({ points: Float64Array.from(points), closed });
   }
   return loops;
+}
+
+/** An outline less the points it runs straight on through (a cut across a flat quad's diagonal gives one). */
+function withoutStraight(p: number[], closed: boolean): number[] {
+  const n = p.length / 3, out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (closed || (i > 0 && i < n - 1)) {
+      const a = ((i - 1 + n) % n) * 3, b = i * 3, c = ((i + 1) % n) * 3;
+      const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], vx = p[c] - p[b], vy = p[c + 1] - p[b + 1];
+      if (Math.abs(ux * vy - uy * vx) <= 1e-9 * Math.hypot(ux, uy) * Math.hypot(vx, vy) && ux * vx + uy * vy > 0) continue;
+    }
+    out.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+  }
+  return out;
 }
 
 /**
@@ -209,8 +226,9 @@ export function printSlices(layers: readonly SliceLayer[], opts: PrintSlicesOpti
     py += 1e3 * Math.max(step, 1e-3);
   }
 
-  const canSpiral = full.length === layers.length && rings.every((r) => r.length === 1 && r[0].closed);
+  const canSpiral = layers.length > 1 && full.length === layers.length && rings.every((r) => r.length === 1 && r[0].closed);
   if (opts.spiral === true && !canSpiral) {
+    if (layers.length < 2) throw new Error(`printSlices: a spiral climbs from layer to layer, and there is ${layers.length} layer. spiral: false prints it`);
     const k = rings.findIndex((r) => r.length !== 1 || !r[0].closed);
     const r = rings[k];
     throw new Error(`printSlices: a spiral needs one closed outline in every layer; layer ${k} has ${r.length === 1 ? "an open one" : r.length}. spiral: false prints it layer by layer`);
@@ -264,22 +282,33 @@ function outlines(layer: SliceLayer, inset: number): Outline[] {
     return { xy, closed: l.closed };
   });
   if (inset === 0) return plan;
-  const closed = plan.filter((o) => o.closed).map((o) => toVec2(o.xy));
-  const out: Outline[] = [];
-  for (const o of plan) {
-    if (!o.closed) { out.push(o); continue; }
-    // an outline inside an odd number of others is a hole's: it grows, into the material round it
-    const ring = toVec2(o.xy);
-    let depth = 0;
-    for (const other of closed) if (other.length !== ring.length || other[0] !== ring[0] ? Polygon2D.pointInPolygon(ring[0], other) && !sameRing(other, o.xy) : false) depth++;
-    const moved = Polygon2D.offset(ring, depth % 2 ? inset : -inset);
-    if (moved.length >= 3) out.push({ xy: moved.flatMap((p) => [p.x, p.y]), closed: true });
-  }
-  return out;
-}
+  const open = plan.filter((o) => !o.closed), closed = plan.filter((o) => o.closed);
+  if (closed.length === 0) return open;
 
-const toVec2 = (xy: number[]) => Array.from({ length: xy.length / 2 }, (_, i) => new Vec2(xy[i * 2], xy[i * 2 + 1]));
-const sameRing = (ring: Vec2[], xy: number[]) => ring.length * 2 === xy.length && ring[0].x === xy[0] && ring[0].y === xy[1];
+  // PolygonBool snaps to a 0.001 grid (made for millimetres): scaled, that grid is a
+  // ten-millionth of the layer's size
+  let lo = Infinity, hi = -Infinity;
+  for (const o of closed) for (const v of o.xy) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  const s = 1e4 / Math.max(hi - lo, 1e-12), d = inset * s;
+  const rings = closed.map((o) => Array.from({ length: o.xy.length / 2 }, (_, i) => new Vec2(o.xy[i * 2] * s, o.xy[i * 2 + 1] * s)));
+
+  // how many others each outline lies in: in an odd number, it is a hole's
+  const depth = rings.map((r, i) => rings.reduce((n, other, j) => n + (j !== i && Polygon2D.pointInPolygon(r[0], other) ? 1 : 0), 0));
+  // the material, moved in: each outer outline shrunk, less the holes in it grown. Where it
+  // is thinner than twice the inset, nothing is left: no bead fits there.
+  const pieces: MultiPoly2[] = [];
+  rings.forEach((r, i) => {
+    if (depth[i] % 2) return;
+    const shrunk = Polygon2D.offset(r, -d);
+    if (shrunk.length < 3) return;
+    const holes = rings
+      .filter((h, j) => depth[j] === depth[i] + 1 && Polygon2D.pointInPolygon(h[0], r))
+      .map((h) => PolygonBool.fromRing(Polygon2D.offset(h, d)));
+    pieces.push(PolygonBool.difference(PolygonBool.fromRing(shrunk), ...holes));
+  });
+  const moved = PolygonBool.rings(PolygonBool.union(...pieces));
+  return [...open, ...moved.map((r) => ({ xy: r.flatMap((p) => [p.x / s, p.y / s]), closed: true }))];
+}
 
 function nearestVertex(xy: number[], x: number, y: number): number {
   let best = 0, bestD = Infinity;

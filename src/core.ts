@@ -244,9 +244,11 @@ export type { FigurePart, FigureMeshOptions } from "./core/figure/FigureMesh";
 export { figureModels, readFigureModel, writeFigureModel } from "./core/figure/FigureModel";
 export type { FigureModel, FigureBuild, FigureModelPart, FigurePoint, FigureFrame, FigureJointName } from "./core/figure/FigureModel";
 
-// 3D printing by extrusion: the nozzle's path, and the bead it leaves as a mesh
+// 3D printing by extrusion: the nozzle's path, and the bead it leaves as a mesh; a form sliced into it
 export { printSpiral, beadMesh, printStats } from "./core/print3d/PrintPath";
 export type { PrintPath, PrintSpiralOptions, BeadOptions, PrintStats } from "./core/print3d/PrintPath";
+export { sliceMesh, printSlices } from "./core/print3d/Slicer";
+export type { SliceLayer, SliceLoop, PrintSlicesOptions } from "./core/print3d/Slicer";
 // Records checked against a JSON Schema: one schema validates, defines an agent's tool input, documents.
 // Proposals: a change that waits in the document for a person to accept or reject it.
 export { PROPOSALS, propose, listProposals, acceptProposal, rejectProposal, patchedCollections, patchChanges } from "./collab/proposals";

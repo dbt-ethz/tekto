@@ -42,6 +42,36 @@ A path is the bead's **centreline**, in the order it is printed: x, y, z per poi
 
 Any other path works the same way: infill, a lattice, a path read from G-code. `beadMesh` takes points, not a spiral.
 
+## Slicing a form
+
+<Live page="slicer" label="Slicer" />
+
+When the form is a mesh (modelled elsewhere, opened from a file), the slicer finds the path. `sliceMesh` cuts the form into layers, and `printSlices` turns their outlines into beads:
+
+```ts
+import { beadMesh, printSlices, printStats, sliceMesh } from "tekto/core";
+
+const LAYER = 0.02, BEAD = 0.032;
+
+const layers = sliceMesh(form, { layerHeight: LAYER });           // the outlines, layer by layer
+const beads = printSlices(layers, { inset: BEAD / 2 });          // the nozzle's path, as beads
+const meshes = beads.map((b) => beadMesh(b, { width: BEAD, height: LAYER }));
+const kg = beads.reduce((n, b) => n + printStats(b, { width: BEAD, height: LAYER, density: 1270 }).mass!, 0);
+```
+
+**The layers.** `sliceMesh(mesh, { layerHeight })` cuts at the centre of each bead, half a layer above the one below, from the bottom of the form up. Each layer is `{ z, loops }`. A loop is an outline, x, y, z per point. It is **closed** where it comes round (every outline of a closed form), running counter-clockwise round material and clockwise round a hole. It is **open** where the mesh ends, as on a single wall modelled as a surface.
+- A mesh whose triangles don't share their corners, as an STL has them, slices the same: points at one place are taken as one.
+- Where the outline runs straight on through a point, as where a cut crosses a flat quad's diagonal, the point is left out.
+- The form must be Z up, as on a printer. Turn a Y-up mesh first, by a rotation (`mesh.mapPositions((x, y, z) => [x, -z, y])`).
+
+**The path.** `printSlices(layers, options)` gives an array of beads, each a path the nozzle prints without stopping. Between two beads it travels without printing.
+- **`spiral`**: one bead that climbs a layer each turn (vase mode). It needs one closed outline in every layer. The default is a spiral where that holds, else layer by layer. `true` insists on a spiral, and throws where there can't be one; `false` prints layer by layer.
+- **Layer by layer**, the nozzle goes to the nearest outline next and starts at its nearest point. A closed outline is printed round and back to that point (the seam); an open one end to end, so a single wall goes back and forth. A step up to the next layer is short, so the bead runs on. A longer move than `join` (default: two layers) is a travel, and starts a new bead.
+- **`inset`** puts the bead's centre that far inside the material. Half the bead's width puts the outside of the print on the form's surface. The default 0 puts the bead's centre on the surface, for a form drawn as the wall's middle. Where the material is thinner than twice the inset, no bead fits and it is left out, as slicers do.
+- **`start: [x, y]`** is where the nozzle comes from (default: behind the form).
+
+Each outline is printed once, a wall one bead thick, as large prints are. There is no infill yet, and no G-code: the beads are the path, ready for both.
+
 ## The bead
 
 `beadMesh(path, { width, height })` sweeps the bead's section along the path. The section is flat where the bead lies on the layer below and under the one above, and round at its two sides, as a squeezed bead is.

@@ -6,6 +6,18 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **3D printing: a slicer.** A form given as a mesh is cut into the layers a printer lays, and
+  the layers turned into the nozzle's path. `sliceMesh(mesh, { layerHeight })` gives each
+  layer's outlines at the centre of its bead: closed (counter-clockwise round material,
+  clockwise round a hole) or open where the mesh ends. A mesh whose triangles don't share
+  their corners (an STL) slices the same. `printSlices(layers, { spiral?, inset?, start?, join? })`
+  gives the beads, ready for `beadMesh` and `printStats`. It prints one spiral where every
+  layer has one outline, else layer by layer: the nearest outline next, a seam where it
+  starts, a single wall back and forth, a new bead after a travel. `inset` puts the print's
+  outside on the form's surface, and leaves out material too thin for a bead. Both are in
+  `tekto/core`. The playground's *Slicer* page slices five forms, or an OBJ of your own. The
+  3D-printing code lives in `src/core/print3d/`.
+
 - **Fixed: `Polygon2D.offset` moves every side by the distance, at any corner.** It moved a
   corner by `d / sin` of half its turn instead of `d / cos`, which is right only at 90°: a
   hexagon's corners went 0.2 for 0.1. It also took the way out from each corner's turn, so an

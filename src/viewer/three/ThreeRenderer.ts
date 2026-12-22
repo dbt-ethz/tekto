@@ -138,11 +138,6 @@ const DEFAULTS: ThreeRendererConfig = {
 const EDGE_BUDGET_MS = 8;
 
 /**
- * The one 3D renderer under `sketch()` and `appShell()`: keeps a three.js scene in step with a tekto `Scene` and draws it on demand.
- * The work is split into parts (ObjectBuilder, Lighting, CameraRig, Pointer, Marks — see the file header); this class owns the scene sync and the draw loop, and its methods are the app API.
- * Drive it with `renderIfNeeded()` each animation frame, or `startLoop()`.
- */
-/**
  * The three.js objects under a `ThreeRenderer` (`renderer.three`): the one place its API names
  * three.js types. Use it for what tekto has no word for; what you add here is yours to dispose.
  */
@@ -169,6 +164,11 @@ export interface ThreeAccess {
   setSky(texture: THREE.Texture, opts?: { background?: boolean; intensity?: number }): void;
 }
 
+/**
+ * The one 3D renderer under `sketch()` and `appShell()`: keeps a three.js scene in step with a tekto `Scene` and draws it on demand.
+ * The work is split into parts (ObjectBuilder, Lighting, CameraRig, Pointer, Marks — see the file header); this class owns the scene sync and the draw loop, and its methods are the app API.
+ * Drive it with `renderIfNeeded()` each animation frame, or `startLoop()`.
+ */
 export class ThreeRenderer {
   /**
    * The three.js objects under this view, for code that needs three.js itself: an object or a

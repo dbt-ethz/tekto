@@ -36,5 +36,35 @@ app.onAnimate((dt) => {
 - **Women and men.** `sex: "female"` gives a woman's body: 1.65 m unless a `height` is given (a man is 1.75 m), and, as a female lay figure, the same parts in another build: narrower shoulders, a pinched waist, a pelvis nearly as wide as her shoulders, slimmer arms and smaller hands and feet, so she reads as a woman from any side and at a distance. She walks with her feet nearer one line and a little more roll of the hips. The default is `"male"`.
 - **A finish.** `new Figure({ finish: "plastic" })` makes a figure glossy and clear-coated, like a model maker's figure in a strong colour, catching the sky and the room; the default `"matte"` glows a little in its colour so it keeps it in shade.
 - **Z up, metres.** In a Y-up `sketch()` pass `up: "z"`, or turn the mesh with `MeshTransform.swapAxes`.
-- **Without a view**: `figurePose` gives the joints for a moment of the stride and `figureParts` the solids of the body (29 of them: balls, and capsules whose outline `capsuleOutline` gives), all in `tekto/core` (no three.js), for a renderer of your own or a drawing.
+- **Without a view**: `figurePose` gives the joints for a moment of the stride and `figureParts` the solids of the body (balls, and capsules whose outline `capsuleOutline` gives), all in `tekto/core` (no three.js), for a renderer of your own or a drawing.
 - `figureMesh` builds a closed mesh each call: right for a handful of still people, not for animating. For that use `Figure`.
+
+## Figure models
+
+The skeleton and its walk are code and stay the same; what is built on them is a **figure model**: plain data, a list of solids placed on the joints. Every figure takes `model` (`figureMesh({ model })`, `new Figure({ model })`, `figure.setModel(model)`). tekto ships the versions the figure has had, in `figureModels`:
+
+- `layFigure` (the default): the wooden artist's mannequin; a woman differs by build alone.
+- `layFigureHair`: the lay figure as it was first rounded, a woman with a bust and hair.
+- `jointed`: the first lay figure, flat-ended limbs between big ball joints, mitten hands.
+- `abstract`: the first figure, rounded blocks and balls.
+
+A model saves and reads back as JSON, one part to a line, so it can be sent, edited by hand or by an agent, and opened again: `writeFigureModel(model)` gives the text, `readFigureModel(text)` checks it part by part and says what is wrong with a part it cannot read. The playground's Figures page has File ▸ Save figure model and Open figure model.
+
+```json
+{
+  "name": "Stick",
+  "male": {
+    "parts": [
+      {"name":"leg","solid":"capsule","side":true,"from":{"joint":"hip"},"to":{"joint":"ankle"},"radius":0.02},
+      {"name":"arm","solid":"capsule","side":true,"from":{"joint":"shoulder"},"to":{"joint":"wrist"},"radius":0.015},
+      {"name":"body","solid":"capsule","from":{"joint":"pelvis"},"to":{"joint":"neck"},"radius":0.03},
+      {"name":"head","solid":"sphere","at":{"joint":"head"},"radius":0.1}
+    ]
+  }
+}
+```
+
+- **A part** is a ball `at` a point, or a solid `from` one point `to` another. A point is a joint (`pelvis`, `chest`, `neck`, `head`, and one each side: `hip`, `knee`, `ankle`, `shoulder`, `elbow`, `wrist`), moved by an `offset` of [forward, left, up] in the joint's frame; `toward` and `by` take a point part of the way to another joint.
+- **Its size** is a `radius` (a ball's, or a limb's at each end, `[from, to]`), or half-sizes along the frame's directions (`size: { forward, left, up }`). A capsule's `ends` are how far its domes reach as shares of its length: `[0, 0]` is flat-ended, `"round"` (the default with a radius) is half a ball at each end.
+- **`side: true`** makes one each side, `nameL` and `nameR`; an offset to the left goes to the right on the right side.
+- **Sizes are metres for a body 1.75 m tall** and scale with the figure's height. A model may set where the shoulder and hip joints are (`shoulderHalf`, `hipHalf`, shares of the height) and give a woman a body of her own (`female`); without one she is built as the man, at her height.

@@ -240,6 +240,9 @@ export { figureBody, figurePose, figureStride } from "./core/figure/FigurePose";
 export type { FigureBody, FigureMotion, FigureJoints, FigureSex } from "./core/figure/FigurePose";
 export { figureParts, figureMesh, capsuleOutline } from "./core/figure/FigureMesh";
 export type { FigurePart, FigureMeshOptions } from "./core/figure/FigureMesh";
+// Figure models: a body as data, its solids placed on the skeleton; saved and read as JSON.
+export { figureModels, readFigureModel, writeFigureModel } from "./core/figure/FigureModel";
+export type { FigureModel, FigureBuild, FigureModelPart, FigurePoint, FigureFrame, FigureJointName } from "./core/figure/FigureModel";
 
 // 3D printing by extrusion: the nozzle's path, and the bead it leaves as a mesh
 export { printSpiral, beadMesh, printStats } from "./core/print/PrintPath";

@@ -1,10 +1,11 @@
 /**
  * The figure: a gait whose feet stay planted, bones that keep their length, a body as parts
- * and as one mesh.
+ * and as one mesh, built as a figure model that saves and reads back as JSON.
  */
 import { describe, it, expect } from "vitest";
 import { figureBody, figurePose, figureStride, type FigureJoints } from "../src/core/figure/FigurePose";
 import { capsuleOutline, figureMesh, figureParts, type FigurePart } from "../src/core/figure/FigureMesh";
+import { figureModels, readFigureModel, writeFigureModel, type FigureModel } from "../src/core/figure/FigureModel";
 
 const d = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -144,7 +145,11 @@ describe("a figure's body", () => {
     // her build, a man's at her height: a narrower ribcage, a pinched waist, a wider pelvis, slimmer arms
     const her = figureBody(1.75, "female");
     const hers = figureParts(figurePose({ phase: 0, speed: 0 }, her), her);
-    const wide = (parts: FigurePart[], name: string) => Math.hypot(...parts.find((p) => p.name === name)![name === "waist" ? "y" : "z"]);
+    // how far a part reaches to the side (+Y, standing), whatever its axes are called
+    const wide = (parts: FigurePart[], name: string) => {
+      const p = parts.find((q) => q.name === name)!;
+      return p.solid === "sphere" ? Math.hypot(p.x[1], p.y[1], p.z[1]) : Math.hypot(p.x[1], p.z[1]);
+    };
     expect(wide(hers, "chest")).toBeLessThan(wide(man, "chest"));
     expect(wide(hers, "waist")).toBeLessThan(wide(man, "waist") * 0.8);
     expect(wide(hers, "pelvis")).toBeGreaterThan(wide(man, "pelvis") * 1.1);
@@ -174,5 +179,87 @@ describe("a figure's body", () => {
     const v = figureMesh({ speed: 1.3, phase: 0.3 }).volume();
     expect(v).toBeGreaterThan(0.03);       // a lay figure is slimmer than a person, and its parts overlap at the joints
     expect(v).toBeLessThan(0.12);
+  });
+});
+
+describe("figure models", () => {
+  const shape = (p: FigurePart) => [p.name, p.solid, p.ratio.toFixed(2), p.ends.map((e) => e.toFixed(2))];
+
+  for (const [key, model] of Object.entries(figureModels)) {
+    it(`${key}: a man and a woman, each closed, the same parts in every pose, saved and read back the same`, () => {
+      for (const sex of ["male", "female"] as const) {
+        const body = figureBody(undefined, sex, model);
+        const a = figureParts(figurePose({ phase: 0, speed: 0 }, body), body);
+        const b = figureParts(figurePose({ phase: 0.6, speed: 1.8, lookYaw: 0.5 }, body), body);
+        expect(b.map(shape)).toEqual(a.map(shape));
+        expect(new Set(a.map((p) => p.name)).size).toBe(a.length);
+        const m = figureMesh({ sex, model, speed: 1.3, phase: 0.3 });
+        const check = m.validate();
+        expect(check.issues).toEqual([]);
+        expect(check.closed).toBe(true);
+        expect(m.volume()).toBeGreaterThan(0.02);
+      }
+      const text = writeFigureModel(model);
+      expect(readFigureModel(text)).toEqual(model);
+      // one part to a line
+      expect(text.split("\n").filter((l) => l.trim().startsWith('{"name"')).length).toBe(model.male.parts.length + (model.female?.parts.length ?? 0));
+    });
+  }
+
+  it("the lay figure is the default, and a model can set where the shoulders and hips are", () => {
+    expect(figureBody().model).toBe(figureModels.layFigure);
+    expect(figureMesh().positions).toEqual(figureMesh({ model: figureModels.layFigure }).positions);
+    expect(figureBody(1.75, "female", figureModels.layFigureHair).shoulderHalf).toBeCloseTo(0.107 * 1.75, 12);
+    expect(figureBody(1.75, "female").shoulderHalf).toBeCloseTo(0.101 * 1.75, 12);
+    // the women of the earlier models have hair; the lay figure's have none
+    const names = (model: FigureModel) => { const b = figureBody(undefined, "female", model); return figureParts(figurePose({ phase: 0, speed: 0 }, b), b).map((p) => p.name); };
+    expect(names(figureModels.layFigureHair)).toContain("hairFall");
+    expect(names(figureModels.layFigure)).not.toContain("hair");
+    expect(Object.isFrozen(figureModels.layFigure.male.parts[0])).toBe(true);
+  });
+
+  it("a model of your own: a stick figure, read from JSON; a woman without a body of her own is built as the man", () => {
+    const stick = readFigureModel({
+      name: "Stick",
+      male: {
+        parts: [
+          { name: "leg", solid: "capsule", side: true, from: { joint: "hip" }, to: { joint: "ankle" }, radius: 0.02 },
+          { name: "arm", solid: "capsule", side: true, from: { joint: "shoulder" }, to: { joint: "wrist" }, radius: 0.015 },
+          { name: "body", solid: "capsule", from: { joint: "pelvis" }, to: { joint: "neck" }, radius: 0.03 },
+          { name: "head", solid: "sphere", at: { joint: "head" }, radius: 0.1 },
+        ],
+      },
+    });
+    for (const sex of ["male", "female"] as const) {
+      const body = figureBody(undefined, sex, stick), parts = figureParts(figurePose({ phase: 0.2, speed: 1.2 }, body), body);
+      expect(parts.map((p) => p.name)).toEqual(["legL", "legR", "armL", "armR", "body", "head"]);
+      // round ends: a hemisphere each end, of the limb's standing length
+      const leg = parts[0];
+      expect(leg.ends[0]).toBeCloseTo((0.02 * body.height / 1.75) / (body.hip - body.ankle), 2);
+      expect(figureMesh({ sex, model: stick }).validate().closed).toBe(true);
+    }
+  });
+
+  it("an offset to the left is to the right on the right side", () => {
+    const body = figureBody(undefined, "female", figureModels.abstract);
+    const parts = figureParts(figurePose({ phase: 0, speed: 0 }, body), body);
+    const l = parts.find((p) => p.name === "bustL")!, r = parts.find((p) => p.name === "bustR")!;
+    expect(l.at[1]).toBeCloseTo(-r.at[1], 9);
+    expect(l.at[1]).toBeGreaterThan(0.05);
+  });
+
+  it("says what is wrong with a model it cannot read", () => {
+    const good = JSON.parse(writeFigureModel(figureModels.layFigure));
+    const bad = (change: (m: any) => void) => { const m = structuredClone(good); change(m); return () => readFigureModel(m); };
+    expect(() => readFigureModel("{ not json")).toThrow(/readFigureModel: not JSON/);
+    expect(bad((m) => { m.male.parts[0].from.joint = "hipp"; })).toThrow(/part "thigh"\.from\.joint: one of pelvis, chest.*got "hipp"/);
+    expect(bad((m) => { m.male.parts[0].radious = 1; })).toThrow(/part "thigh": unknown key "radious"/);
+    expect(bad((m) => { delete m.male.parts[0].side; })).toThrow(/hip is one each side: give the part "side": true/);
+    expect(bad((m) => { m.male.parts[0].at = { joint: "hip" }; })).toThrow(/either "at".*not both/);
+    expect(bad((m) => { m.male.parts.find((p: any) => p.name === "head").ends = [0.6, 0.6]; })).toThrow(/ends: together at most 1/);
+    expect(bad((m) => { m.male.parts.find((p: any) => p.name === "head").size = { forward: 0.07 }; })).toThrow(/size: the two half-sizes across it/);
+    expect(bad((m) => { m.male.parts.push(m.male.parts[0]); })).toThrow(/two parts named "thighL"/);
+    expect(bad((m) => { m.male.parts.find((p: any) => p.name === "pelvis").ratio = -1; })).toThrow(/ratio: a number more than 0/);
+    expect(bad((m) => { delete m.male; })).toThrow(/male: a body/);
   });
 });

@@ -200,6 +200,9 @@ export type { BuildingSessionOptions, BuildingSummary } from "./bim/buildingSess
 
 // Scene
 export { Scene } from "./scene/Scene";
+// A view as plain data (the camera; render mode, lighting, sun, sky, section): what
+// `renderer.viewState()` gives and `setViewState` takes, to keep, share or hand to an agent.
+export type { CameraState, ViewState } from "./viewer/ViewState";
 export type {
   SceneObject, SceneObjectType, LightSpec, VisualStyle, RenderMode, SectionRequest, Projection, StandardView, LightingMode,
   FlatMeshData as ColoredMeshData,

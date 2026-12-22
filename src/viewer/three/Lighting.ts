@@ -191,6 +191,9 @@ export class Lighting {
   }
 
   /** The last preset `sunPreset` set, until the sun is moved another way. */
+  /** The direction towards the sun, [x, y, z], unit length. */
+  get sunDirection(): number[] { return [this.sunDir.x, this.sunDir.y, this.sunDir.z]; }
+
   currentSunPreset: SunPreset | null = null;
 
   /** A named sun: Studio, the light following the sun, the sun where the preset puts it. */

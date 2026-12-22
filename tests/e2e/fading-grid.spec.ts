@@ -12,7 +12,7 @@ test("the fading grid follows the content: centred on it, spaced for its size", 
     r.render();
     const u = r.fadingGrid.mesh.material.uniforms;
     let lineGrids = 0;
-    r.threeScene.traverse((o: any) => { if (o.isGridHelper) lineGrids++; });
+    r.three.scene.traverse((o: any) => { if (o.isGridHelper) lineGrids++; });
     return { minor: u.uMinor.value, centre: u.uCentre.value.toArray().map(Math.round), lineGrids };
   });
   // A house-sized block: a metre grid.

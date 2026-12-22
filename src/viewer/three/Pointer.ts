@@ -7,6 +7,7 @@ import * as THREE from "three";
 // @ts-ignore — TransformControls typings vary across Three.js versions
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { Vec3 } from "../../kernel/math/vectors";
+import type { Plane } from "../../kernel/geometry/Plane";
 import type { RendererCore } from "./RendererCore";
 import { shown } from "./viewRules";
 import type { ObjectBuilder } from "./ObjectBuilder";
@@ -449,7 +450,7 @@ export class Pointer {
     for (const l of this.hoverListeners) l(id);
   }
 
-  pick(screenX: number, screenY: number): { id: string; point: THREE.Vector3 } | null {
+  pick(screenX: number, screenY: number): { id: string; point: Vec3 } | null {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
     const mouse = new THREE.Vector2(
       ((screenX - rect.left) / rect.width) * 2 - 1,
@@ -466,7 +467,7 @@ export class Pointer {
       let obj: THREE.Object3D | null = hit.object;
       while (obj && !obj.userData.geomId) obj = obj.parent;
       if (obj?.userData.geomId) {
-        return { id: obj.userData.geomId, point: hit.point };
+        return { id: obj.userData.geomId, point: new Vec3(hit.point.x, hit.point.y, hit.point.z) };
       }
     }
     return null;
@@ -474,10 +475,11 @@ export class Pointer {
 
   screenToPlane(
     screenX: number, screenY: number,
-    plane?: THREE.Plane
-  ): THREE.Vector3 | null {
+    plane?: Plane
+  ): Vec3 | null {
     const defaultNormal = this.core.isZUp ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
-    const p = plane ?? new THREE.Plane(defaultNormal, 0);
+    // tekto's Plane and three's agree: normal·p + d = 0.
+    const p = plane ? new THREE.Plane(new THREE.Vector3(plane.normal.x, plane.normal.y, plane.normal.z), plane.d) : new THREE.Plane(defaultNormal, 0);
     const rect = this.core.renderer.domElement.getBoundingClientRect();
     const mouse = new THREE.Vector2(
       ((screenX - rect.left) / rect.width) * 2 - 1,
@@ -486,7 +488,7 @@ export class Pointer {
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(mouse, this.core.camera);
     const target = new THREE.Vector3();
-    return raycaster.ray.intersectPlane(p, target) ? target : null;
+    return raycaster.ray.intersectPlane(p, target) ? new Vec3(target.x, target.y, target.z) : null;
   }
 
   dispose(): void {

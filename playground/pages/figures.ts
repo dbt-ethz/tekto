@@ -74,7 +74,7 @@ export default function (container: HTMLElement) {
 
   let walkers: { figure: Figure; id: string; angle: number; radius: number; pace: number }[] = [];
   const clearWalkers = () => {
-    for (const w of walkers) { renderer.removeExternalObject(w.id); w.figure.dispose(); }
+    for (const w of walkers) { renderer.three.remove(w.id); w.figure.dispose(); }
     walkers = [];
   };
 
@@ -102,7 +102,7 @@ export default function (container: HTMLElement) {
       const figure = new Figure({ sex: sexOf(i), color: COLORS[i % COLORS.length], height: heightOf(i) * (1 - 0.04 * (i % 3)), model });
       figure.phase = (i * 0.37) % 1;
       const id = `walker-${i}`;
-      renderer.addExternalObject(figure.root, id);
+      renderer.three.add(figure.root, id);
       walkers.push({ figure, id, angle: (i / count) * Math.PI * 2, radius: 3 + (i % 2) * 0.9, pace: speed * (1 - 0.08 * (i % 3)) });
     }
     place(0, 0);

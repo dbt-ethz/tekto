@@ -43,12 +43,12 @@ function solidFor(part: FigurePart): THREE.BufferGeometry {
 
 /**
  * A walking person as a three.js object, for people in a scene and avatars in a shared one.
- * Add `figure.root` to the view (`renderer.addExternalObject(figure.root, id)`), place and
+ * Add `figure.root` to the view (`renderer.three.add(figure.root, id)`), place and
  * turn it, and once per frame tell it how far it came: the stride follows the distance, so a
  * foot on the ground does not slide.
  *
  *   const figure = new Figure({ sex: "female", color: "#e8590c" });
- *   renderer.addExternalObject(figure.root, "anna");
+ *   renderer.three.add(figure.root, "anna");
  *   // each frame, having moved `step` metres at `speed` m/s towards `heading`:
  *   figure.root.position.set(x, y, floor);          // Z up; the root is on the ground
  *   figure.root.rotation.z = heading;               // +X is the way the figure faces

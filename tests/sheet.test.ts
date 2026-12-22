@@ -11,7 +11,7 @@
 import { describe, it, expect } from "vitest";
 import { Sheet, pickPrim, type SheetPrim } from "../src/core/drawing/Sheet";
 import { drawSheet, fitSheet } from "../src/render/SheetCanvas";
-import { aciFromHex } from "../src/io/DxfWriter";
+import { aciFromHex } from "../src/core/drawing/DxfWriter";
 import { Vec3 } from "../src/core/math/vectors";
 
 const close = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) < eps;

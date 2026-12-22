@@ -30,7 +30,8 @@ The public surface is three entry files — **read them first**; they are the au
 - math → `src/core/math/`
 - geometry primitives (Ray, Plane, Triangle, AABB, Sphere), 2D polygon ops, curves, surfaces → `src/core/geometry/` (**not** `core/primitives/` — that dir was removed)
 - the mesh → `src/core/geometry/mesh/Mesh.ts` (one class: id-based editing + typed arrays + connectivity), its generators in `MeshFactory.ts` next to it, and the operations (`MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`, `MeshOffset`) in the same folder. (`ConnectedMesh.ts` and `src/core/mesh/` are gone.)
-- BIM → `src/bim/`, IO → `src/io/`, renderers → `src/render/`
+- BIM → `src/bim/` (the wall envelope `Wall` in `walls/envelope.ts`, the IFC writer in `IfcWriter.ts`), IO → `src/io/`, renderers → `src/render/`
+- **The folders are layers**: `core` → `io` → `scene` → `collab` → `bim`, `gui` → `render` → `sketch` → `react`. A folder imports only from the ones before it (the exact table is `LAYERS` in [tools/check-layers.mjs](tools/check-layers.mjs)); `npm run lint` fails on an import that points the wrong way. When it does, the code is usually in the wrong folder: move it instead of adding the dependency. A writer that knows a domain lives with that domain (`IfcWriter` in `bim/`, the sheet's DXF in `core/drawing/`), not in `io/`.
 
 ## What catches agents out most
 
@@ -55,7 +56,7 @@ Mixing them is the classic mistake: a Y-up primitive in a Z-up app lies on its s
 - **Use `MeshFactory`** for procedural meshes; `Mesh` carries connectivity at every size, so there is no separate "big mesh" path. For data that arrives as arrays (a scan, an IFC), `new Mesh(positions, indices)` — 1M triangles load in under 100 ms.
 - **Hot loops read arrays, not views.** `mesh.faceVerts(id)`, `mesh.positions`, `mesh.indices` cost nothing; `mesh.node(id).position` allocates a view and a `Vec3`. Fine for a pass over a few thousand nodes, not for an inner loop over a million.
 - **Use `sketch(...)`** to build a runnable demo. Don't reach for the React app shell unless you specifically need persistent state, multiple panels, or routing.
-- **`three` is allowed only in `src/render/`** (`ThreeRenderer` and its parts, `viewRules`, `Callouts`, `NavGizmo`) **and the two GPU-assisted exporters in `src/io/`** (`IdBufferHiddenLine`, `PolylineVisibility`). Never in `core/`, `scene/`, `sketch/`, `gui/` or `bim/` — those must run without WebGL (tests, workers, the 2D sketch). It's an externalised peer dep; a sketch reaches the renderer through the `Lab` / `SketchInstance` API, not by importing three itself.
+- **`three` is allowed only in `src/render/`** (`ThreeRenderer` and its parts, `viewRules`, `Callouts`, `NavGizmo`) **and the two GPU-assisted exporters in `src/io/`** (`IdBufferHiddenLine`, `PolylineVisibility`); `tools/check-layers.mjs` checks it. Never in `core/`, `scene/`, `sketch/`, `gui/` or `bim/` — those must run without WebGL (tests, workers, the 2D sketch). It's an externalised peer dep; a sketch reaches the renderer through the `Lab` / `SketchInstance` API, not by importing three itself.
 - **`@experimental` exports** (47 of them: much of the SDF family, most of the React components, `SVGRenderer`, a few helpers) have no known app using them yet — prefer the others when both would do. They are kept, not deprecated; when an app starts using one, drop its tag. `llms-full.txt` shows the tag.
 - **Avoid** adding new files when an existing file is a good home. The library prefers a handful of larger, well-organised modules over many tiny ones.
 

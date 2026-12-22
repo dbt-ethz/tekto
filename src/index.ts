@@ -95,10 +95,10 @@ export type { AppShellConfig, AppShellInstance } from "./sketch/AppShell";
 export { viewerToolbar } from "./sketch/ViewerToolbar";
 export type { TopBarOptions } from "./sketch/ViewerToolbar";
 
-export { PresenceBar } from "./collab/PresenceBar";
-export type { PresenceBarOptions } from "./collab/PresenceBar";
-export { ProposalBar } from "./collab/ProposalBar";
-export type { ProposalBarOptions } from "./collab/ProposalBar";
+export { PresenceBar } from "./gui/PresenceBar";
+export type { PresenceBarOptions } from "./gui/PresenceBar";
+export { ProposalBar } from "./gui/ProposalBar";
+export type { ProposalBarOptions } from "./gui/ProposalBar";
 
 // Markup overlay types (the overlay itself is mounted by sketch(); see sketch/Markup.ts)
 export type { MarkupBundle, MarkupCaptureOptions, MarkupObjectRef, MarkKind, MarkupRenderer } from "./sketch/Markup";

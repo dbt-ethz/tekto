@@ -111,11 +111,11 @@ export type { Particles2DSpring } from "./core/physics/Particles2D";
 // IO
 export { ObjFile } from "./io";
 export type { MeshData as ObjMeshData, ObjMaterial } from "./io";
-export { writeDxf3D, writeDxf2D, aciFromHex } from "./io/DxfWriter";
+export { writeDxf3D, writeDxf2D, aciFromHex } from "./core/drawing/DxfWriter";
 export { writePdf2D } from "./io/PdfWriter";
 export type { Pdf2DOptions } from "./io/PdfWriter";
-export type { DxfLayerDef, Dxf3DContent, Dxf3DPolyline, Dxf3DLine, Dxf3DPoint, Dxf3DArc, Dxf3DCircle } from "./io/DxfWriter";
-export type { Dxf2DContent, Dxf2DPolyline, Dxf2DLine, Dxf2DCircle, Dxf2DArc, Dxf2DText, Dxf2DPoint, Dxf2DSolid, Dxf2DLook } from "./io/DxfWriter";
+export type { DxfLayerDef, Dxf3DContent, Dxf3DPolyline, Dxf3DLine, Dxf3DPoint, Dxf3DArc, Dxf3DCircle } from "./core/drawing/DxfWriter";
+export type { Dxf2DContent, Dxf2DPolyline, Dxf2DLine, Dxf2DCircle, Dxf2DArc, Dxf2DText, Dxf2DPoint, Dxf2DSolid, Dxf2DLook } from "./core/drawing/DxfWriter";
 // Drawings: views, entities and dimensions on a sheet — one source for screen, SVG and DXF.
 export { Sheet, SheetView, DASH_PATTERNS, DRAWING_PALETTE, pickPrim } from "./core/drawing/Sheet";
 // Axonometric views: 3D geometry projected for a 2D canvas or a Sheet, culled and depth-sorted.
@@ -132,8 +132,8 @@ export { IfcModel } from "./io/IfcModel";
 export type {
   IfcParseElementsOptions, IfcElementData, IfcModelData, IfcSpatialNode, IfcRelations,
 } from "./io/IfcModel";
-export { IfcWriter } from "./io/IfcWriter";
-export type { IfcWriterOptions, AddWallSystemOptions } from "./io/IfcWriter";
+export { IfcWriter } from "./bim/IfcWriter";
+export type { IfcWriterOptions, AddWallSystemOptions } from "./bim/IfcWriter";
 
 // Ribbons + Walls + Slabs (BIM-grade timber framing).
 export { ExtrudedRibbon, RibbonFrame, RibbonOpening, RibbonEndTrim, MITER_LIMIT } from "./core/geometry/ExtrudedRibbon";
@@ -141,8 +141,8 @@ export type { ExtrudedRibbonOptions, MeshBuffers } from "./core/geometry/Extrude
 export { RibbonSystem } from "./core/geometry/RibbonSystem";
 export { RibbonJoint } from "./core/geometry/RibbonJoint";
 export type { JointStyle, JointKind, JointParticipant, JointTrim } from "./core/geometry/RibbonJoint";
-export { Wall, WallOpening, WallSystem } from "./core/geometry/walls";
-export type { WallOptions } from "./core/geometry/walls";
+export { Wall, WallOpening, WallSystem } from "./bim/walls/envelope";
+export type { WallOptions } from "./bim/walls/envelope";
 
 export {
   WallType, realize, buildCutList,

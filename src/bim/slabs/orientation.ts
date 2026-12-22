@@ -16,7 +16,7 @@
 // otherwise.
 
 import { Vec2 } from "../../core/math/vectors";
-import type { Wall } from "../../core/geometry/walls";
+import type { Wall } from "../walls/envelope";
 import type { Slab } from "./types";
 
 /** Strategy options for `chooseJoistDirection`. */

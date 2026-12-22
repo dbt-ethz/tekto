@@ -3,7 +3,7 @@
 // ====================================================================
 //
 // Domain-semantics layer over the geometric wall envelope
-// (`src/core/geometry/walls.ts`). Borrowed-and-trimmed from IFC.
+// (`src/bim/walls/envelope.ts`). Borrowed-and-trimmed from IFC.
 //
 // Three patterns from IFC, three patterns left out:
 //
@@ -26,7 +26,7 @@
 //                                exporter expands as needed.
 
 import type { Mesh } from "../../core/geometry/mesh/Mesh";
-import type { Wall, WallSystem } from "../../core/geometry/walls";
+import type { Wall, WallSystem } from "./envelope";
 import type { RibbonEndTrim } from "../../core/geometry/ExtrudedRibbon";
 import { newBuffers, finishMesh } from "../../core/geometry/ExtrudedRibbon";
 import type { JointStyle } from "../../core/geometry/RibbonJoint";

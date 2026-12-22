@@ -105,7 +105,7 @@ export interface SlabContext {
   /** Resolved joist direction (unit vector in the XY plane). */
   joistDirection: Vec2;
   /** Walls that support this slab (used by joisted constructions). */
-  supports?: import("../../core/geometry/walls").Wall[];
+  supports?: import("../walls/envelope").Wall[];
 }
 
 // ─── Construction function ──────────────────────────────────────────

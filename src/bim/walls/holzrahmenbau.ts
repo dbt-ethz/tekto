@@ -25,7 +25,7 @@
 // under the parent `IfcWall`. The Pset_WallCommon defaults reflect German
 // practice (fire rating REI, U-value lower target).
 
-import type { Wall, WallOpening } from "../../core/geometry/walls";
+import type { Wall, WallOpening } from "./envelope";
 import type {
   WallConstruction, WallPart, PartProfile, MaterialLayer, WallContext,
 } from "./types";

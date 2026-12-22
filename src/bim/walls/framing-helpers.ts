@@ -17,7 +17,7 @@ import { Polygon2D } from "../../core/geometry/Polygon2D";
 import {
   ExtrudedRibbon, RibbonEndTrim, newBuffers, finishMesh, intersectLines, safeNormalize,
 } from "../../core/geometry/ExtrudedRibbon";
-import type { Wall, WallOpening } from "../../core/geometry/walls";
+import type { Wall, WallOpening } from "./envelope";
 import type { PartProfile, WallPart, WallPartRole, WallTJunction } from "./types";
 
 // ─── Geometry primitives ─────────────────────────────────────────────

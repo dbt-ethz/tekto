@@ -11,16 +11,16 @@
 //
 // Ported from HDGEO C# (HDGEO.Core.BIM).
 
-import { Vec2 } from "../math/vectors";
-import { Mesh } from "./mesh/Mesh";
+import { Vec2 } from "../../core/math/vectors";
+import { Mesh } from "../../core/geometry/mesh/Mesh";
 import {
   ExtrudedRibbon, RibbonOpening, newBuffers, finishMesh,
-} from "./ExtrudedRibbon";
-import { RibbonSystem } from "./RibbonSystem";
-import type { WallType, PropertyMap, RealizedWall } from "../../bim/walls/types";
-import { realizeSystem } from "../../bim/walls/types";
-import { WallJoint } from "../../bim/walls/joints";
-import type { OpeningType, OpeningFillPart } from "../../bim/openings";
+} from "../../core/geometry/ExtrudedRibbon";
+import { RibbonSystem } from "../../core/geometry/RibbonSystem";
+import type { WallType, PropertyMap, RealizedWall } from "./types";
+import { realizeSystem } from "./types";
+import { WallJoint } from "./joints";
+import type { OpeningType, OpeningFillPart } from "../openings";
 
 // ─── Wall openings (doors / windows) ────────────────────────────────
 

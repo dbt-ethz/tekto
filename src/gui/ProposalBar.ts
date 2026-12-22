@@ -9,10 +9,10 @@
  *
  *   const bar = new ProposalBar(doc, viewEl, { schema: buildingSchema(), onFocus: (keys) => selection.select(keys) });
  */
-import { getTheme, type Theme } from "../gui/theme";
-import type { Doc } from "./Doc";
-import type { RecordSchema } from "./recordSchema";
-import { acceptProposal, listProposals, rejectProposal } from "./proposals";
+import { getTheme, type Theme } from "./theme";
+import type { Doc } from "../collab/Doc";
+import type { RecordSchema } from "../collab/recordSchema";
+import { acceptProposal, listProposals, rejectProposal } from "../collab/proposals";
 
 /** Options for `new ProposalBar(doc, host, …)`: the schema a patch is checked against, who decides, and what a click on a record does. */
 export interface ProposalBarOptions {

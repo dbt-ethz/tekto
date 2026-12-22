@@ -18,6 +18,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Scene as GScene, SceneObject, SceneEvent, type SectionRequest, type StandardView } from "../../scene/Scene";
 import { Vec3 } from "../../kernel/math/vectors";
+import type { Plane } from "../../kernel/geometry/Plane";
 import type { CalloutItem, CalloutOptions } from "../Callouts";
 import type { CameraState, ViewState } from "../ViewState";
 import type { RendererCore } from "./RendererCore";
@@ -138,18 +139,54 @@ const DEFAULTS: ThreeRendererConfig = {
 const EDGE_BUDGET_MS = 8;
 
 /**
+ * The three.js objects under a `ThreeRenderer` (`renderer.three`): the one place its API names
+ * three.js types. Use it for what tekto has no word for; what you add here is yours to dispose.
+ */
+export interface ThreeAccess {
+  /** The three.js scene the renderer draws. tekto's own objects come and go in it with the tekto `Scene`: add yours with `add`, so a sketch re-run leaves them alone. */
+  readonly scene: THREE.Scene;
+  /** The perspective camera (in an orthographic view, `activeCamera` is the one drawing). */
+  readonly camera: THREE.PerspectiveCamera;
+  /** The camera in use: perspective or orthographic. */
+  readonly activeCamera: THREE.Camera;
+  /** The WebGL renderer: its canvas, colour space, tone mapping, XR. */
+  readonly renderer: THREE.WebGLRenderer;
+  /** The orbit controls, unless the renderer was made with `enableOrbitControls: false`. */
+  readonly controls?: OrbitControls;
+  /** The three.js object drawn for a tekto scene object, by its id. Rebuilt when the object changes, so don't keep it. */
+  object(id: string): THREE.Object3D | undefined;
+  /** Add an object of your own (a loaded glTF, a custom mesh) under an id: kept across sketch re-runs, replaced when the id is added again. Its meshes cast and receive shadows (Studio lighting). */
+  add(obj: THREE.Object3D, id: string): void;
+  /** Take an object added with `add` out again. Disposing its geometry and materials is yours. */
+  remove(id: string): void;
+  /** An equirectangular texture as the environment's source (an .hdr from three's `HDRLoader`); null brings the built-in gradient back. Prefiltered here; the texture stays yours. */
+  setEnvironmentSource(equirect: THREE.Texture | null): void;
+  /** A sky from an equirectangular three.js texture, as `renderer.setSky` takes a sample sky's name or an image. */
+  setSky(texture: THREE.Texture, opts?: { background?: boolean; intensity?: number }): void;
+}
+
+/**
  * The one 3D renderer under `sketch()` and `appShell()`: keeps a three.js scene in step with a tekto `Scene` and draws it on demand.
  * The work is split into parts (ObjectBuilder, Lighting, CameraRig, Pointer, Marks — see the file header); this class owns the scene sync and the draw loop, and its methods are the app API.
  * Drive it with `renderIfNeeded()` each animation frame, or `startLoop()`.
  */
 export class ThreeRenderer {
-  readonly threeScene: THREE.Scene;
-  readonly camera: THREE.PerspectiveCamera;
-  readonly renderer: THREE.WebGLRenderer;
-  readonly controls?: OrbitControls;
+  /**
+   * The three.js objects under this view, for code that needs three.js itself: an object or a
+   * material of your own, a loaded glTF, an .hdr sky, WebXR. Everything else on `ThreeRenderer`
+   * takes and gives tekto's own types, so the code that reads `.three` is the code tied to three.js.
+   *
+   *   renderer.three.add(gltf.scene, "tree");          // kept across sketch re-runs
+   *   renderer.three.scene.traverse((o) => { … });
+   *   renderer.three.setSky(await new HDRLoader().loadAsync("sky.hdr"));
+   */
+  readonly three: ThreeAccess;
 
-  /** The currently active camera — perspective or orthographic. */
-  get activeCamera(): THREE.Camera { return this.rig.activeCamera; }
+  private readonly threeScene: THREE.Scene;
+  private readonly camera: THREE.PerspectiveCamera;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly controls?: OrbitControls;
+  private get activeCamera(): THREE.Camera { return this.rig.activeCamera; }
 
   private gScene: GScene;
   private config: ThreeRendererConfig;
@@ -278,6 +315,16 @@ export class ThreeRenderer {
 
     // Sync existing objects
     for (const obj of gScene.all()) this.addToThree(obj);
+
+    this.three = {
+      scene: this.threeScene, camera: this.camera, renderer: this.renderer, controls: this.controls,
+      get activeCamera() { return self.rig.activeCamera; },
+      object: (id) => this.objectMap.get(id),
+      add: (obj, id) => this.addExternalObject(obj, id),
+      remove: (id) => this.removeExternalObject(id),
+      setEnvironmentSource: (equirect) => this.lighting.setEnvironmentSource(equirect),
+      setSky: (texture, opts = {}) => { this.lighting.setSky(texture, opts); this.shadingBar?.paint(); },
+    };
   }
 
   // ── Event Handling ──
@@ -512,12 +559,7 @@ export class ThreeRenderer {
     return type === "segment" || type === "polyline" || type === "point" || type === "circle";
   }
 
-  /**
-   * Add a raw THREE.Object3D (e.g. a loaded glTF/GLB scene) to the renderer,
-   * persisting across sketch re-runs. Re-adding the same id replaces it.
-   * Meshes are flagged to cast + receive shadows (visible in Studio lighting).
-   */
-  addExternalObject(obj: THREE.Object3D, id: string): void {
+  private addExternalObject(obj: THREE.Object3D, id: string): void {
     const prev = this.externalObjects.get(id);
     if (prev) this.threeScene.remove(prev);
     obj.traverse((o) => {
@@ -529,7 +571,7 @@ export class ThreeRenderer {
     this.requestRender();
   }
 
-  removeExternalObject(id: string): void {
+  private removeExternalObject(id: string): void {
     const prev = this.externalObjects.get(id);
     if (prev) { this.threeScene.remove(prev); this.externalObjects.delete(id); }
     this.requestRender();
@@ -616,12 +658,6 @@ export class ThreeRenderer {
    *  `fileName` with a date-time stamp. */
   saveSnapshot(fileName = "view.png"): void {
     downloadSnapshot(this, this.container.parentElement ?? this.container, fileName);
-  }
-
-  // ── Get Three.js object for a scene ID ──
-
-  getThreeObject(id: string): THREE.Object3D | undefined {
-    return this.objectMap.get(id);
   }
 
   /** World-space bounds of a scene object as currently rendered, or null if empty/unknown. */
@@ -895,15 +931,8 @@ export class ThreeRenderer {
   get ambientOcclusion(): boolean { return this.ao.enabled; }
 
   /**
-   * Set an equirectangular source texture for the environment (e.g. a loaded
-   * HDR via RGBELoader). Pass null to use the built-in procedural gradient.
-   * The texture is PMREM-prefiltered here; the caller keeps ownership of it.
-   */
-  setEnvironmentSource(equirect: THREE.Texture | null): void { this.lighting.setEnvironmentSource(equirect); }
-
-  /**
    * Show the equirectangular environment source as the scene backdrop (sky).
-   * No-op until a source is set via setEnvironmentSource. When off, the
+   * No-op until a source is set via `three.setEnvironmentSource`. When off, the
    * background is left to setBackground().
    */
   setEnvironmentBackground(visible: boolean): void { this.lighting.setEnvironmentBackground(visible); }
@@ -917,8 +946,8 @@ export class ThreeRenderer {
   /**
    * A sky in one call. A sample sky by name (`SKIES`: "overcast", "clear", "dusk", "studio",
    * "white"; made in code, high dynamic range, "clear" follows the sun), or your own
-   * equirectangular image (an .hdr from three's `HDRLoader`, or `RGBELoader` before r180, or
-   * a plain panorama as an image or a canvas). It lights the scene (Studio's PBR materials:
+   * panorama as an image or a canvas (an .hdr loaded as a three.js texture goes to
+   * `three.setSky`). It lights the scene (Studio's PBR materials:
    * Flat lighting only shows it behind the model) and, unless `background: false`, shows
    * behind it. In a Z-up scene it is stood upright (an equirect's
    * up is +Y). `intensity` (default 1) scales both: turn it down for an interior view, since
@@ -926,9 +955,9 @@ export class ThreeRenderer {
    *
    *   renderer.setSky("overcast");                                  // soft light, no direction
    *   renderer.setSky("clear", { background: false });              // lit by a blue sky, on the plain page
-   *   renderer.setSky(await new HDRLoader().loadAsync("sky.hdr"));  // your own
+   *   renderer.setSky(panoramaImage);                               // your own
    */
-  setSky(sky: SkyName | THREE.Texture | HTMLImageElement | HTMLCanvasElement | null, opts: { background?: boolean; intensity?: number } = {}): void {
+  setSky(sky: SkyName | HTMLImageElement | HTMLCanvasElement | null, opts: { background?: boolean; intensity?: number } = {}): void {
     this.lighting.setSky(sky, opts);
     this.shadingBar?.paint();
   }
@@ -1140,13 +1169,13 @@ export class ThreeRenderer {
   groundAt(clientX: number, clientY: number): Vec3 | null { return this.pointer.groundAt(clientX, clientY); }
 
   /** Pick scene objects under a screen coordinate */
-  pick(screenX: number, screenY: number): { id: string; point: THREE.Vector3 } | null { return this.pointer.pick(screenX, screenY); }
+  pick(screenX: number, screenY: number): { id: string; point: Vec3 } | null { return this.pointer.pick(screenX, screenY); }
 
-  /** Project a screen position onto a plane */
+  /** Project a screen position onto a plane (the ground plane without one) */
   screenToPlane(
     screenX: number, screenY: number,
-    plane?: THREE.Plane
-  ): THREE.Vector3 | null { return this.pointer.screenToPlane(screenX, screenY, plane); }
+    plane?: Plane
+  ): Vec3 | null { return this.pointer.screenToPlane(screenX, screenY, plane); }
 
   /**
    * Hear which object the pointer is over (null over nothing): reported only when it

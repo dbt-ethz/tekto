@@ -50,7 +50,7 @@ test("ghost draws a selection solid; poché only on opaque surfaces, none in gho
   const surface = () => page.evaluate(() => {
     const { doc, blocks } = (window as any).siteEditor;
     const r = (window as any).__tekto.owner.renderer;
-    const group = r.getThreeObject(blocks.objectsOf(doc.ids("blocks")[0])[0]);
+    const group = r.three.object(blocks.objectsOf(doc.ids("blocks")[0])[0]);
     const s = group.children.find((c: any) => c.userData.surface);
     return { opacity: s.material.opacity, depthWrite: s.material.depthWrite, poche: group.children.some((c: any) => c.userData.poche) };
   });
@@ -89,7 +89,7 @@ test("the viewer header's Section and Ghost reach a sketch() page, and the cut s
   expect(await section()).toEqual({ axis: "y", at: 0.3 });
   const clipped = await page.evaluate(() => {
     let n = 0;
-    (window as any).__tekto.owner.renderer.threeScene.traverse((o: any) => { if (o.material?.clippingPlanes?.length) n++; });
+    (window as any).__tekto.owner.renderer.three.scene.traverse((o: any) => { if (o.material?.clippingPlanes?.length) n++; });
     return n;
   });
   expect(clipped).toBeGreaterThan(0);

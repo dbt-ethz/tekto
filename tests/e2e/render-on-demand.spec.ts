@@ -15,7 +15,7 @@ function watchErrors(page: Page): string[] {
 /** Count WebGL draws and animation frames (renderer reached through window.__tekto). */
 async function countDraws(page: Page) {
   await page.evaluate(() => {
-    const gl = (window as any).__tekto.owner.renderer.renderer;
+    const gl = (window as any).__tekto.owner.renderer.three.renderer;
     const w = window as any;
     w.__draws = 0;
     w.__frames = 0;
@@ -50,7 +50,7 @@ test("an idle sketch stops drawing; orbiting and re-runs draw", async ({ page })
 
   // Orbit with the mouse: draws during the drag and while damping settles. Damping
   // decays per frame and headless frames are slow: settle in ~20 frames, not ~150.
-  await page.evaluate(() => { (window as any).__tekto.owner.renderer.controls.dampingFactor = 0.5; });
+  await page.evaluate(() => { (window as any).__tekto.owner.renderer.three.controls.dampingFactor = 0.5; });
   const box = (await page.locator("canvas").first().boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await page.mouse.down();
@@ -70,7 +70,7 @@ test("an idle sketch stops drawing; orbiting and re-runs draw", async ({ page })
   await page.waitForTimeout(300);
   const cam = await page.evaluate(() => {
     const w = window as any;
-    return { drawn: w.__drawnCam, now: w.__tekto.owner.renderer.activeCamera.position.toArray() };
+    return { drawn: w.__drawnCam, now: w.__tekto.owner.renderer.three.activeCamera.position.toArray() };
   });
   // Within float noise: OrbitControls recomputes the position from spherical
   // coordinates on every update, which can flip the last bit (~1e-15 m) without
@@ -89,7 +89,7 @@ test("a restored WebGL context draws again without input", async ({ page }) => {
   await open(page, "lines-points");
   const draws = await countDraws(page);
   await page.evaluate(async () => {
-    const ext = (window as any).__tekto.owner.renderer.renderer.getContext().getExtension("WEBGL_lose_context");
+    const ext = (window as any).__tekto.owner.renderer.three.renderer.getContext().getExtension("WEBGL_lose_context");
     ext.loseContext();
     await new Promise((r) => setTimeout(r, 300));
     (window as any).__draws = 0;
@@ -116,11 +116,11 @@ test("colour, layer and pickTag restyle the existing three object", async ({ pag
   const r = await page.evaluate(() => {
     const owner = (window as any).__tekto.owner;
     const seg = owner.scene.all().find((o: { type: string }) => o.type === "segment");
-    const before = owner.renderer.getThreeObject(seg.id);
+    const before = owner.renderer.three.object(seg.id);
     owner.scene.setStyle(seg.id, { color: "#ff0000", layer: "x" });
     owner.scene.setStyle(seg.id, { opacity: 0.5 });
     owner.scene.update(seg.id, { pickTag: "t", pickable: false });
-    const after = owner.renderer.getThreeObject(seg.id);
+    const after = owner.renderer.three.object(seg.id);
     owner.scene.setStyle(seg.id, { dash: { size: 0.1, gap: 0.1 } });   // not in place → rebuilt
     return {
       same: before === after,
@@ -128,7 +128,7 @@ test("colour, layer and pickTag restyle the existing three object", async ({ pag
       opacity: after.material.opacity,
       transparent: after.material.transparent,
       pickable: after.userData.pickable,
-      rebuiltForDash: owner.renderer.getThreeObject(seg.id) !== after,
+      rebuiltForDash: owner.renderer.three.object(seg.id) !== after,
     };
   });
   expect(r).toEqual({ same: true, color: "ff0000", opacity: 0.5, transparent: true, pickable: false, rebuiltForDash: true });

@@ -36,8 +36,8 @@ test("fitTo frames a selection, in perspective and in orthographic", async ({ pa
   await open(page);
   const cam = () => page.evaluate(() => {
     const r = (window as any).__tekto.owner.renderer;
-    const t = r.controls.target, c = r.activeCamera.position;
-    return { target: [t.x, t.y, t.z], dist: c.distanceTo(t), zoom: r.activeCamera.zoom };
+    const t = r.three.controls.target, c = r.three.activeCamera.position;
+    return { target: [t.x, t.y, t.z], dist: c.distanceTo(t), zoom: r.three.activeCamera.zoom };
   });
   const before = await cam();
   const centre = await page.evaluate(() => {

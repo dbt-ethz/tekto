@@ -6,6 +6,27 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Breaking: the three.js objects under a view are in one place, `renderer.three`.** The
+  rest of `ThreeRenderer` now takes and gives tekto's own types only, so the code that names
+  three.js in an app is the code that reads `.three`. Rename:
+
+  | Before | Now |
+  |---|---|
+  | `renderer.threeScene` | `renderer.three.scene` |
+  | `renderer.camera` / `renderer.activeCamera` | `renderer.three.camera` / `renderer.three.activeCamera` |
+  | `renderer.renderer` | `renderer.three.renderer` |
+  | `renderer.controls` | `renderer.three.controls` |
+  | `renderer.getThreeObject(id)` | `renderer.three.object(id)` |
+  | `renderer.addExternalObject(obj, id)` / `removeExternalObject(id)` | `renderer.three.add(obj, id)` / `renderer.three.remove(id)` |
+  | `renderer.setEnvironmentSource(texture)` | `renderer.three.setEnvironmentSource(texture)` |
+  | `renderer.setSky(texture)` (a three.js texture) | `renderer.three.setSky(texture)` |
+
+  `renderer.setSky` keeps a sample sky's name, an image or a canvas. On a sketch instance,
+  `addExternalObject`, `removeExternalObject` and `setEnvironmentSource` are
+  `sketch.three.add`, `sketch.three.remove` and `sketch.three.setEnvironmentSource`.
+  `renderer.pick` gives its point as a tekto `Vec3`, and `renderer.screenToPlane` takes a
+  tekto `Plane` and gives a `Vec3` (both were three.js types). The canvas is
+  `renderer.canvasEl`, as before. New type: `ThreeAccess`.
 - **A view as plain data: `renderer.viewState()` and `setViewState(state)`.** The camera,
   render mode, lighting, sun, daylight, sky, ambient occlusion, section and overlays as one
   JSON value, to keep with a document, share with another window or hand to an agent;

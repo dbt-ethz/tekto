@@ -45,7 +45,7 @@ import { LayerPanel, LayerMap, LayerNode, LayerState, layerDefaults, computeEffe
 import { ParamStore } from "../doc/Params";
 import { ControlPanel, ControlItem, PanelButton, CustomRow, ExtraTab } from "../ui/ControlPanel";
 import { escapeHtml, getTheme, Theme, VIEW_BG_DARK } from "../ui/theme";
-import { ThreeRenderer } from "../viewer/three/ThreeRenderer";
+import { ThreeRenderer, type ThreeAccess } from "../viewer/three/ThreeRenderer";
 import { buildSketchLayout, fileCommands } from "./sketchLayout";
 import { menuBar, menuSlot } from "../ui/MenuBar";
 import { ParamHistory } from "../ui/ParamHistory";
@@ -1344,7 +1344,7 @@ export class SketchInstance {
   /**
    * Draw the viewport on the next frame. The loop draws only when something
    * changed; call this after changing three.js objects directly (e.g. one added
-   * with `addExternalObject`). Scene, camera and Lab calls already do.
+   * with `three.add`). Scene, camera and Lab calls already do.
    */
   requestRender() {
     this.renderer.requestRender();
@@ -1390,14 +1390,6 @@ export class SketchInstance {
     this.scene.setEnvironment(enabled);
   }
 
-  /**
-   * Set an equirectangular source texture (e.g. an HDR loaded via RGBELoader)
-   * for the environment map. Pass null for the built-in procedural gradient.
-   */
-  setEnvironmentSource(equirect: import("three").Texture | null) {
-    this.renderer.setEnvironmentSource(equirect);
-  }
-
   /** Show the environment source (e.g. the HDR) as the visible sky backdrop. */
   setFog(color: string, density = 0) { this.renderer.setFog(color, density); }
 
@@ -1413,16 +1405,12 @@ export class SketchInstance {
   }
 
   /**
-   * Add a raw THREE.Object3D (e.g. a glTF/GLB scene loaded with GLTFLoader) to
-   * the scene, kept across sketch re-runs. Re-adding the same id replaces it.
+   * The three.js objects under the sketch's view (`ThreeRenderer.three`), for what needs
+   * three.js itself: an object of your own kept across re-runs (`sketch.three.add(gltf.scene, "tree")`,
+   * `sketch.three.remove("tree")`), an .hdr as the environment (`sketch.three.setEnvironmentSource(texture)`),
+   * the scene, the camera and the WebGL renderer.
    */
-  addExternalObject(obj: import("three").Object3D, id: string) {
-    this.renderer.addExternalObject(obj, id);
-  }
-
-  removeExternalObject(id: string) {
-    this.renderer.removeExternalObject(id);
-  }
+  get three(): ThreeAccess { return this.renderer.three; }
 
   /**
    * Studio-mode default PBR material for meshes that don't set their own

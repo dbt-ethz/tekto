@@ -16,7 +16,7 @@ app.scene.addMesh(figureMesh({ sex: "female", at: [5, 2, 0] }));           // a 
 
 // A walking person keeps its solids and moves them every frame.
 const anna = new Figure({ sex: "female", color: "#1c7ed6" });
-app.renderer.addExternalObject(anna.root, "anna");
+app.renderer.three.add(anna.root, "anna");
 let x = 0;
 app.onAnimate((dt) => {
   const speed = 1.3;                       // m/s

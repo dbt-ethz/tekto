@@ -44,7 +44,7 @@ export type {
 
 // Renderers
 export { ThreeRenderer } from "./viewer/three/ThreeRenderer";
-export type { ThreeRendererConfig, PickInfo } from "./viewer/three/ThreeRenderer";
+export type { ThreeRendererConfig, ThreeAccess, PickInfo } from "./viewer/three/ThreeRenderer";
 export type { AmbientOcclusionOptions } from "./viewer/three/AmbientOcclusion";
 export type { ShadingBarCorner, ShadingBarPlacement, ViewerTools } from "./viewer/three/ShadingBar";
 export type { SunPreset } from "./viewer/three/viewRules";

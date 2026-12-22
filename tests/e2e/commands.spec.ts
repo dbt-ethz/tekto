@@ -42,7 +42,7 @@ test("keys and agents run the same commands; typing in a field is left alone", a
   await page.waitForTimeout(450);
   const dir = await page.evaluate(() => {
     const r = (window as any).__tekto.owner.renderer;
-    const c = r.activeCamera.position, t = r.controls.target;
+    const c = r.three.activeCamera.position, t = r.three.controls.target;
     return (c.z - t.z) / c.distanceTo(t);
   });
   expect(dir).toBeGreaterThan(0.99);

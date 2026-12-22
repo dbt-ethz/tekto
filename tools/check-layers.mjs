@@ -37,16 +37,13 @@ const LAYERS = {
   react:       ["kernel", "environment", "analysis", "simulation", "fabrication", "drawing", "io", "scene", "doc", "bim", "ui", "viewer", "app"], // the React layer
 };
 
-/** Packages only some files may import: `allowed(file, line)` takes the path under src/ and the line of code. */
+/** Packages only some files may import: `allowed(file)` takes the path under src/. */
 const PACKAGES = [
   {
     name: "three",
     test: /^three(\/|$)/,
     where: "src/viewer/three/",
-    // app/Sketch.ts hands two three.js types through to the renderer (`setEnvironmentSource`,
-    // `addExternalObject`): as types only, `import("three").Texture`, never as code.
-    allowed: (f, line) => f.startsWith("viewer/three/")
-      || (f === "app/Sketch.ts" && /:\s*import\("three"\)\.[A-Z]\w*/.test(line)),
+    allowed: (f) => f.startsWith("viewer/three/"),
   },
   {
     name: "react",
@@ -104,7 +101,7 @@ for (const abs of walk(src)) {
       imports++;
       if (!spec.startsWith(".")) {
         for (const pkg of PACKAGES) {
-          if (pkg.test.test(spec) && !pkg.allowed(file, text)) fail(file, i + 1, `imports "${spec}": ${pkg.name} is allowed only in ${pkg.where}`);
+          if (pkg.test.test(spec) && !pkg.allowed(file)) fail(file, i + 1, `imports "${spec}": ${pkg.name} is allowed only in ${pkg.where}`);
         }
         continue;
       }

@@ -617,7 +617,8 @@ export interface Lab {
    * Create a draggable control point. Returns a reactive `Vec3` value:
    * read `.value.x` / `.value.y` / `.value.z` to use the current position.
    * Dragging the handle in the viewport (left-click + drag, ground-plane constrained)
-   * updates the value and re-runs the sketch.
+   * updates the value and re-runs the sketch, at every move (`onHandleDrag` can
+   * make a heavy sketch wait for the release).
    *
    * Handles are persisted across re-runs by `opts.name` (default: declaration order).
    * Pass an explicit name when you want stable identity, e.g. when the call site moves.
@@ -657,6 +658,20 @@ export interface Lab {
    * Used for selecting opening positions, joint handles, etc.
    */
   onHandlePick(fn: (name: string | null) => void): void;
+
+  /**
+   * Register a callback for each move of a dragged handle, called before the re-run the move
+   * would cause. Return `true` and that move does not re-run the sketch: the handle follows
+   * the pointer by itself, and the sketch re-runs once, on release, with the handle's last
+   * position (`handles()` reports it to `onDrag` then). For a sketch too heavy to re-run at
+   * every move: show nothing in the meantime, or a quick preview of your own. Return
+   * anything else and the move re-runs as before. `position` is the handle's new position,
+   * after its constraint. Per run, like `onHandlePick`: register it in every run that
+   * should have it.
+   *
+   *   lab.onHandleDrag(() => !rebuildWhileDragging.value);
+   */
+  onHandleDrag(fn: (name: string, position: Vec3) => boolean | void): void;
 
   /** Programmatically select or deselect a drag handle. */
   setHandleSelected(name: string | null): void;

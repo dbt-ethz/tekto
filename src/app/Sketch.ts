@@ -234,6 +234,9 @@ export class SketchInstance {
   private _dragHandleSeq = 0;
   private _dragHandlesWired = false;
   private _onHandlePick: ((name: string | null) => void) | null = null;
+  private _onHandleDrag: ((name: string, position: Vec3) => boolean | void) | null = null;
+  // The handle whose moves `onHandleDrag` took over: its re-run waits for the release
+  private _dragWaiting: string | null = null;
 
   // Stored event handlers for cleanup
   private _boundKeyDown: ((e: KeyboardEvent) => void) | null = null;
@@ -524,15 +527,20 @@ export class SketchInstance {
       this.renderer.setPickEnabled(true);
       this.renderer.setDragHandleCallbacks(
         (name, x, y, z) => {
-          this._dragHandles.set(name, new Vec3(x, y, z));
+          const position = new Vec3(x, y, z);
+          this._dragHandles.set(name, position);
+          // The sketch showed this move itself (lab.onHandleDrag): it re-runs on release
+          if (this._onHandleDrag?.(name, position) === true) { this._dragWaiting = name; return; }
           this.runSketch();
         },
         undefined,
         (name) => {
           if (this._onHandlePick) this._onHandlePick(name);
           // Re-run the sketch so user code can read the new selectedHandle
-          // (click-without-drag doesn't trigger the move callback).
+          // (click-without-drag doesn't trigger the move callback), and with
+          // the last position of a drag whose moves did not re-run.
           this.runSketch();
+          this._dragWaiting = null;
         },
       );
       this._dragHandlesWired = true;
@@ -608,6 +616,7 @@ export class SketchInstance {
     this._onKeyReleased = null;
     this._onPick = null;
     this._onHandlePick = null;
+    this._onHandleDrag = null;
 
     // Display pass + view layers + tab callback are per-run (closures capture run state)
     this._onTabChange = null;
@@ -1120,7 +1129,8 @@ export class SketchInstance {
       // ── Drag handles ──
       dragHandle(x, y, z, opts) { return self.registerDragHandle(x, y, z, opts); },
       handles<T>(items: T[], opts: HandleSetOpts<T>) {
-        const active = self.renderer.getActiveDragHandle();
+        // Dragged now, or (on release) dragged without a re-run: its moved value is read below
+        const active = self.renderer.getActiveDragHandle() ?? self._dragWaiting;
         items.forEach((item, i) => {
           const name = opts.key(item, i);
           const m = opts.position(item, i);
@@ -1133,6 +1143,7 @@ export class SketchInstance {
         });
       },
       onHandlePick(fn) { self._onHandlePick = fn; },
+      onHandleDrag(fn) { self._onHandleDrag = fn; },
       setHandleSelected(name) { self.setHandleSelected(name); },
       get selectedHandle() { return self.selectedHandle; },
       get activeDragHandle() { return self.activeDragHandle; },

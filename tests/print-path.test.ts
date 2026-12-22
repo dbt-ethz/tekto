@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { Vec3 } from "../src/core/math/vectors";
-import { printSpiral, beadMesh, printStats } from "../src/core/print/PrintPath";
+import { printSpiral, beadMesh, printStats } from "../src/core/print3d/PrintPath";
 
 const circle = (r: number) => (t: number): [number, number] => [r * Math.cos(t * 2 * Math.PI), r * Math.sin(t * 2 * Math.PI)];
 

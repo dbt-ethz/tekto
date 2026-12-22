@@ -172,6 +172,7 @@ export default defineConfig({
           { text: "PDF", link: "/io/pdf" },
         ],
       },
-    ],
+      // Every group starts folded: only the one holding the page you are on opens, by itself.
+    ].map((group) => ({ ...group, collapsed: true })),
   },
 });

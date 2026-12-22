@@ -4,9 +4,13 @@ import {
   drawSheet,
   fitSheet,
   sketch2d
-} from "./chunk-SQ2TBKSS.mjs";
+} from "./chunk-BIOTIU3Z.mjs";
 import {
   Axonometric,
+  DepthOrder,
+  LSystem,
+  Perspective,
+  Photo,
   Polygon2D,
   PolygonBool,
   Sheet,
@@ -14,8 +18,8 @@ import {
   createRandom,
   noise,
   pickPrim
-} from "./chunk-PEK373XH.mjs";
-import "./chunk-N735Q5JO.mjs";
+} from "./chunk-CRTE54YD.mjs";
+import "./chunk-JZVDYZMA.mjs";
 import {
   Segment,
   Vec2,
@@ -25,9 +29,13 @@ import {
   segmentSegmentClosest,
   stampName,
   writeDxf2D
-} from "./chunk-2V422ORG.mjs";
+} from "./chunk-4DND2MYF.mjs";
 export {
   Axonometric,
+  DepthOrder,
+  LSystem,
+  Perspective,
+  Photo,
   Polygon2D,
   PolygonBool,
   Segment,

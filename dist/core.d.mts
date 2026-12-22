@@ -2,12 +2,12 @@
  * tekto — API index for agents: ../llms.txt (start here: names, "use Y, not Z", five rules),
  * ../llms-full.txt (every export with its one-line doc), ../CHANGELOG.md (what changed per release).
  */
-import { V as Vec3, d as Vec2, h as Mat4, T as Triangle, A as AABB, M as Mesh, e as MeshData, S as Scene } from './Scene-D4ExzRe1.mjs';
-export { F as ColoredMeshData, f as LegacyMeshJSON, g as LightSpec, L as LightingMode, i as MeshEdge, j as MeshFace, k as MeshJSON, l as MeshNode, m as MeshValidation, O as ObjFile, n as ObjMaterial, o as ObjMeshData, P as Projection, R as RenderMode, p as SceneEvent, q as SceneEventListener, r as SceneJSON, a as SceneObject, s as SceneObjectType, b as SectionRequest, c as StandardView, t as Vec4, u as VisualStyle } from './Scene-D4ExzRe1.mjs';
-import { G as Ring2, z as MultiPoly2, S as SeededRandom, k as Dxf2DContent, I as Segment, J as Sheet, T as SheetRasterOptions } from './download-Ps7bBorU.mjs';
-export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as DASH_PATTERNS, e as DRAWING_PALETTE, f as Dash, g as DimOptions, h as DrawOptions, i as Dxf2DArc, j as Dxf2DCircle, l as Dxf2DLine, m as Dxf2DLook, n as Dxf2DPoint, o as Dxf2DPolyline, p as Dxf2DSolid, q as Dxf2DText, r as Dxf3DArc, s as Dxf3DCircle, t as Dxf3DContent, u as Dxf3DLine, v as Dxf3DPoint, w as Dxf3DPolyline, D as DxfLayerDef, F as FilletResult, H as HMath, L as LevelOptions, x as LineStyle, M as MathUtils, y as MeshFactory, O as OBB2D, P as Poly2, B as Polygon2D, C as PolygonBool, E as Pt, R as ResolvedStyle, K as SheetOptions, N as SheetPrim, Q as SheetRaster, U as SheetView, V as TextOptions, W as TitleBlockOptions, X as ViewOptions, Y as aciFromHex, Z as closestPointOnSegment, _ as createRandom, a0 as encodePNG, a1 as noise, a2 as pickPrim, a3 as polygonIntersection, a4 as rasterizeSheet, a5 as segmentSegmentClosest, a6 as setClipSnap, a7 as sheetToPNG, a8 as stampName, a9 as writeDxf2D, aa as writeDxf3D } from './download-Ps7bBorU.mjs';
-import { f as Plane, i as DocPatch, D as Doc, R as RecordSchema, j as PatchResult, t as DocJSON } from './Doc-pOSk5xPQ.mjs';
-export { B as BoolParam, k as ButtonParam, C as CameraState, l as CollabAdapter, m as CollabEvents, n as CollabStatus, o as CollabUser, p as ColorParam, q as DocChange, r as DocChangeSource, s as DocEditOptions, u as DocOptions, v as DocSchema, F as FloatParam, I as IntParam, w as ParamDef, x as ParamFolder, a as ParamLayout, b as ParamSchema, P as ParamStore, y as PickingView, h as Presence, z as PresenceView, G as SceneBinding, H as SchemaIssue, J as SelectParam, K as Selection, L as SharedRecord, g as SharedStore, M as SharedStoreOptions, N as StringParam, Q as SunPosition, T as SunPositionInput, U as SunPositionResult, W as SupabaseLike, X as Vec3Param, V as ViewState, Y as applyPatch, Z as bindScene, _ as checkRecord, $ as collabColor, a0 as createLayout, a1 as createParams, a2 as devServerAdapter, a3 as localAdapter, a4 as memoryAdapter, a5 as selectOnClick, a6 as shareSelection, a8 as supabaseAdapter } from './Doc-pOSk5xPQ.mjs';
+import { V as Vec3, t as Vec2, g as Mat4, P as Plane, T as Triangle, A as AABB, M as Mesh, d as MeshData, S as Scene } from './Plane-BWvqz3DG.mjs';
+export { F as ColoredMeshData, e as LegacyMeshJSON, f as LightSpec, L as LightingMode, h as MeshEdge, i as MeshFace, j as MeshJSON, k as MeshNode, l as MeshValidation, O as ObjFile, m as ObjMaterial, n as ObjMeshData, o as Projection, R as RenderMode, p as SceneEvent, q as SceneEventListener, r as SceneJSON, a as SceneObject, s as SceneObjectType, b as SectionRequest, c as StandardView, u as Vec4, v as VisualStyle } from './Plane-BWvqz3DG.mjs';
+import { X as Ring2, J as MultiPoly2, Y as SeededRandom, o as Dxf2DContent, Z as Segment, _ as Sheet, a2 as SheetRasterOptions } from './download-bRJpxVYZ.mjs';
+export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as BspNode, e as BspPolygon, B as BspTree, f as DASH_PATTERNS, g as DRAWING_PALETTE, h as Dash, i as DepthOrder, j as DepthPiece, k as DimOptions, l as DrawOptions, m as Dxf2DArc, n as Dxf2DCircle, p as Dxf2DLine, q as Dxf2DLook, r as Dxf2DPoint, s as Dxf2DPolyline, t as Dxf2DSolid, u as Dxf2DText, v as Dxf3DArc, w as Dxf3DCircle, x as Dxf3DContent, y as Dxf3DLine, z as Dxf3DPoint, C as Dxf3DPolyline, D as DxfLayerDef, F as FilletResult, H as HMath, L as LSystem, E as LevelOptions, G as LineStyle, M as MathUtils, I as MeshFactory, O as OBB2D, P as Perspective, K as PerspectiveOptions, N as PerspectivePolygon, Q as Photo, R as PointClassification, S as Poly2, T as Polygon2D, U as PolygonBool, V as Pt, W as ResolvedStyle, $ as SheetOptions, a0 as SheetPrim, a1 as SheetRaster, a3 as SheetView, a4 as TextOptions, a5 as TitleBlockOptions, a6 as TurtleMark, a7 as TurtleOptions, a8 as TurtleSegment, a9 as ViewOptions, aa as aciFromHex, ab as closestPointOnSegment, ac as createRandom, ae as encodePNG, af as noise, ag as pickPrim, ah as polygonFromVertices, ai as polygonIntersection, aj as rasterizeSheet, ak as segmentSegmentClosest, al as setClipSnap, am as sheetToPNG, an as stampName, ao as writeDxf2D, ap as writeDxf3D } from './download-bRJpxVYZ.mjs';
+import { h as DocPatch, D as Doc, R as RecordSchema, i as PatchResult, s as DocJSON } from './Doc-D2r-S8ET.mjs';
+export { B as BoolParam, j as ButtonParam, C as CameraState, k as CollabAdapter, l as CollabEvents, m as CollabStatus, n as CollabUser, o as ColorParam, p as DocChange, q as DocChangeSource, r as DocEditOptions, t as DocOptions, u as DocSchema, F as FloatParam, I as IntParam, v as ParamDef, w as ParamFolder, a as ParamLayout, b as ParamSchema, P as ParamStore, x as PickingView, g as Presence, y as PresenceView, E as SceneBinding, G as SchemaIssue, H as SelectParam, J as Selection, K as SharedRecord, f as SharedStore, L as SharedStoreOptions, M as StringParam, O as SunPosition, Q as SunPositionInput, T as SunPositionResult, U as SupabaseLike, W as Vec3Param, V as ViewState, X as applyPatch, Y as bindScene, Z as checkRecord, _ as collabColor, $ as createLayout, a0 as createParams, a1 as devServerAdapter, a2 as localAdapter, a3 as memoryAdapter, a4 as selectOnClick, a5 as shareSelection, a7 as supabaseAdapter } from './Doc-D2r-S8ET.mjs';
 
 /**
  * Tekto VecMath — Static vector/geometry utility functions.
@@ -732,84 +732,6 @@ declare const StreamlineTracer: {
      */
     trace(mesh: Mesh, field: Map<number, Vec3>, options?: StreamlineOptions): Vec3[][];
 };
-
-/**
- * BSP (Binary Space Partition) Tree.
- *
- * Supports:
- *  - Autopartition BSP construction from convex polygons
- *  - CSG operations: union, subtract, intersect
- *  - Point classification: inside / outside / on
- *  - Front-to-back / back-to-front traversal for painter's algorithm
- *  - Mesh I/O: fromMesh / toMesh
- */
-
-/** A convex polygon with its supporting plane, as stored, split and clipped by `BspTree`. */
-interface BspPolygon {
-    vertices: Vec3[];
-    plane: Plane;
-    /** Optional user data carried through splits (e.g. material, layer). */
-    shared?: unknown;
-}
-/** BSP tree node. null children represent empty half-spaces. */
-interface BspNode {
-    plane: Plane;
-    front: BspNode | null;
-    back: BspNode | null;
-    coplanarFront: BspPolygon[];
-    coplanarBack: BspPolygon[];
-}
-/** Create a BspPolygon from vertices, computing the plane automatically. */
-declare function polygonFromVertices(vertices: Vec3[], shared?: unknown): BspPolygon;
-/** Where a point lies relative to a `BspTree` solid; `"on"` means on one of its boundary polygons. */
-type PointClassification = "inside" | "outside" | "on";
-type TraversalCallback = (polygons: BspPolygon[]) => void;
-/**
- * A BSP tree of convex polygons, for CSG on closed solids: build with `fromPolygons`/`fromMesh`,
- * combine with `union`/`subtract`/`intersect` (new trees, inputs unchanged), read back with `toMesh()`
- * (indexed typed arrays, not a `Mesh`; `Mesh.fromArrays(positions, indices)` makes one). Also classifies points and walks polygons in depth order.
- */
-declare class BspTree {
-    root: BspNode | null;
-    constructor(root: BspNode | null);
-    /** Build a BSP tree from polygons. */
-    static fromPolygons(polys: BspPolygon[]): BspTree;
-    /** Build a BSP tree from an indexed triangle mesh. */
-    static fromMesh(positions: Float32Array, indices: Uint32Array): BspTree;
-    /** Collect all polygons in the tree. */
-    toPolygons(): BspPolygon[];
-    /**
-     * Triangulate all polygons and return them as typed arrays (shared vertices) — not a `Mesh`.
-     * For a `Mesh`: `const { positions, indices } = tree.toMesh(); Mesh.fromArrays(positions, indices)`.
-     */
-    toMesh(): {
-        positions: Float32Array;
-        indices: Uint32Array;
-    };
-    /** Triangulate with flat (per-face) normals — ready for rendering.
-     *  No vertex deduplication; each triangle gets its own 3 vertices + normal. */
-    toFlatMesh(): {
-        positions: Float32Array;
-        normals: Float32Array;
-        indices: Uint32Array;
-    };
-    /** Deep clone. */
-    clone(): BspTree;
-    /** Flip solid inside/outside. */
-    invert(): BspTree;
-    /** Classify a point relative to the solid. */
-    classifyPoint(point: Vec3): PointClassification;
-    /** Visit polygons front-to-back from the given eye position. */
-    traverseFrontToBack(eye: Vec3, visit: TraversalCallback): void;
-    /** Visit polygons back-to-front from the given eye position (painter's order). */
-    traverseBackToFront(eye: Vec3, visit: TraversalCallback): void;
-    /** Return a new tree representing the union of a and b. */
-    static union(a: BspTree, b: BspTree): BspTree;
-    /** Return a new tree representing a with b subtracted. */
-    static subtract(a: BspTree, b: BspTree): BspTree;
-    /** Return a new tree representing the intersection of a and b. */
-    static intersect(a: BspTree, b: BspTree): BspTree;
-}
 
 /**
  * Tekto Curves — Parametric curve types.
@@ -5522,4 +5444,4 @@ declare function sliceMesh(mesh: Mesh, opts: {
  */
 declare function printSlices(layers: readonly SliceLayer[], opts?: PrintSlicesOptions): Float64Array[];
 
-export { AABB, type AddWallSystemOptions, type Adjacency, type AdjacencyOptions, ArcCurve, type Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, type BalloonFrameOptions, type BeadOptions, type BindBuildingOptions, BlobDetect, type Box, type BspNode, type BspPolygon, BspTree, Building, type BuildingBinding, type BuildingCollection, type BuildingData, type BuildingDetail, type BuildingIssue, type BuildingPlanOptions, type BuildingRecords, BuildingSession, type BuildingSessionOptions, type BuildingSlabType, type BuildingSpaceType, type BuildingSummary, type BuildingTypes, type BuildingWallType, Capsule2D, CltConstruction, type CltOptions, ColorRamp, type ConnectionType, type Contact, CubicBezierCurve, Curvature, CurveUtils, type CutListItem, Delaunay2D, DistanceTransform, Doc, DocJSON, DocPatch, type DoorOperation, Dxf2DContent, ExtrudedRibbon, type ExtrudedRibbonOptions, type FigureBody, type FigureBuild, type FigureFrame, type FigureJointName, type FigureJoints, type FigureMeshOptions, type FigureModel, type FigureModelPart, type FigureMotion, type FigurePart, type FigurePoint, type FigureSex, MeshData as FlatMeshData, FloodFill, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, type HolzrahmenBauOptions, type ICurve, type IMetricCurve, type ISdf, type IfcElementData, IfcFile, IfcModel, type IfcModelData, type IfcParseElementsOptions, type IfcParseOptions, type IfcRelations, type IfcSpatialNode, IfcWriter, type IfcWriterOptions, type Intersect2DResult, Intersections, type JointKind, type JointParticipant, type JointStyle, type JointTrim, type JoistOrientationOptions, JoistedSlab, type JoistedSlabOptions, type LatticeType, type LayerPosition, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, Mat4, type MaterialLayer, Mesh, MeshAnalysis, type MeshBuffers, MeshCleanup, MeshSubdivide, MeshTransform, type MicroPatternType, MultiPoly2, NoFitPolygon, NurbsCurve, NurbsSurface, type OpeningFillPart, type OpeningRecord, OpeningType, type OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, type PartProfile, Particles2D, type Particles2DSpring, PatchResult, type Pdf2DOptions, type PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, Plane, type PointClassification, PolylineCurve, type PrintPath, type PrintSlicesOptions, type PrintSpiralOptions, type PrintStats, type PropertyMap, type Proposal, type ProposalChange, type ProposalInfo, type RGB, Ray, type RealizedSlab, type RealizedStorey, type RealizedWall, RecordSchema, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, type RigidBodyConfig, Ring2, Roof, type RoofGable, type RoofKind, type RoofOptions, type RoofPlane, type RoofRecord, Scene, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLine as SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlane as SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, SeededRandom, Segment, Sheet, SheetRasterOptions, Slab, type SlabConstruction, type SlabContext, SlabOpening, type SlabOpeningRecord, type SlabOptions, type SlabPart, type SlabPartRole, type SlabRecord, SlabType, type SlabTypeOptions, type SliceLayer, type SliceLoop, SolidConstruction, SolidSlabConstruction, Space, type SpaceOptions, type SpaceRecord, Sphere, type Spring, Spring2D, type SpringConfig, SpringSystem3D, Stair, type StairFlight, type StairOpeningOptions, type StairOptions, type StairPart, type StairRecord, type StairShape, type StairStructure, StairType, type StairTypeOptions, type StepAnalysis, type StepEdge, type StepInput, type StepRecord, StepTrace, type StepTraceJSON, type StoreyRecord, type StreamlineOptions, StreamlineTracer, Triangle, type UpAxis, Vec2, Vec3, VecMath, type VertexCurvature, Voronoi2D, type VoronoiCell, type VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, type WallConstruction, WallJoint, type WallJointOptions, WallOpening, type WallOptions, type WallPart, type WallPartRole, type WallRecord, WallSystem, WallType, type WindowPartitioning, type XY, acceptProposal, beadMesh, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, capsuleOutline, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, figureBody, figureMesh, figureModels, figureParts, figurePose, figureStride, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, polygonFromVertices, printSlices, printSpiral, printStats, propose, readFigureModel, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverse as reverseContact, sliceMesh, validateBuilding, writeFigureModel, writePdf2D };
+export { AABB, type AddWallSystemOptions, type Adjacency, type AdjacencyOptions, ArcCurve, type Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, type BalloonFrameOptions, type BeadOptions, type BindBuildingOptions, BlobDetect, type Box, Building, type BuildingBinding, type BuildingCollection, type BuildingData, type BuildingDetail, type BuildingIssue, type BuildingPlanOptions, type BuildingRecords, BuildingSession, type BuildingSessionOptions, type BuildingSlabType, type BuildingSpaceType, type BuildingSummary, type BuildingTypes, type BuildingWallType, Capsule2D, CltConstruction, type CltOptions, ColorRamp, type ConnectionType, type Contact, CubicBezierCurve, Curvature, CurveUtils, type CutListItem, Delaunay2D, DistanceTransform, Doc, DocJSON, DocPatch, type DoorOperation, Dxf2DContent, ExtrudedRibbon, type ExtrudedRibbonOptions, type FigureBody, type FigureBuild, type FigureFrame, type FigureJointName, type FigureJoints, type FigureMeshOptions, type FigureModel, type FigureModelPart, type FigureMotion, type FigurePart, type FigurePoint, type FigureSex, MeshData as FlatMeshData, FloodFill, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, type HolzrahmenBauOptions, type ICurve, type IMetricCurve, type ISdf, type IfcElementData, IfcFile, IfcModel, type IfcModelData, type IfcParseElementsOptions, type IfcParseOptions, type IfcRelations, type IfcSpatialNode, IfcWriter, type IfcWriterOptions, type Intersect2DResult, Intersections, type JointKind, type JointParticipant, type JointStyle, type JointTrim, type JoistOrientationOptions, JoistedSlab, type JoistedSlabOptions, type LatticeType, type LayerPosition, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, Mat4, type MaterialLayer, Mesh, MeshAnalysis, type MeshBuffers, MeshCleanup, MeshSubdivide, MeshTransform, type MicroPatternType, MultiPoly2, NoFitPolygon, NurbsCurve, NurbsSurface, type OpeningFillPart, type OpeningRecord, OpeningType, type OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, type PartProfile, Particles2D, type Particles2DSpring, PatchResult, type Pdf2DOptions, type PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, Plane, PolylineCurve, type PrintPath, type PrintSlicesOptions, type PrintSpiralOptions, type PrintStats, type PropertyMap, type Proposal, type ProposalChange, type ProposalInfo, type RGB, Ray, type RealizedSlab, type RealizedStorey, type RealizedWall, RecordSchema, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, type RigidBodyConfig, Ring2, Roof, type RoofGable, type RoofKind, type RoofOptions, type RoofPlane, type RoofRecord, Scene, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLine as SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlane as SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, SeededRandom, Segment, Sheet, SheetRasterOptions, Slab, type SlabConstruction, type SlabContext, SlabOpening, type SlabOpeningRecord, type SlabOptions, type SlabPart, type SlabPartRole, type SlabRecord, SlabType, type SlabTypeOptions, type SliceLayer, type SliceLoop, SolidConstruction, SolidSlabConstruction, Space, type SpaceOptions, type SpaceRecord, Sphere, type Spring, Spring2D, type SpringConfig, SpringSystem3D, Stair, type StairFlight, type StairOpeningOptions, type StairOptions, type StairPart, type StairRecord, type StairShape, type StairStructure, StairType, type StairTypeOptions, type StepAnalysis, type StepEdge, type StepInput, type StepRecord, StepTrace, type StepTraceJSON, type StoreyRecord, type StreamlineOptions, StreamlineTracer, Triangle, type UpAxis, Vec2, Vec3, VecMath, type VertexCurvature, Voronoi2D, type VoronoiCell, type VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, type WallConstruction, WallJoint, type WallJointOptions, WallOpening, type WallOptions, type WallPart, type WallPartRole, type WallRecord, WallSystem, WallType, type WindowPartitioning, type XY, acceptProposal, beadMesh, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, capsuleOutline, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, figureBody, figureMesh, figureModels, figureParts, figurePose, figureStride, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, printSlices, printSpiral, printStats, propose, readFigureModel, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverse as reverseContact, sliceMesh, validateBuilding, writeFigureModel, writePdf2D };

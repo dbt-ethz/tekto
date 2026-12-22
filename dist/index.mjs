@@ -14,7 +14,7 @@ import {
   panelFrame,
   sketch2d,
   viewCommands
-} from "./chunk-SQ2TBKSS.mjs";
+} from "./chunk-BIOTIU3Z.mjs";
 import {
   Algo,
   ArcCurve,
@@ -22,7 +22,6 @@ import {
   BUILDING_SCHEMA,
   BalloonFrame,
   BlobDetect,
-  BspTree,
   Building,
   BuildingSession,
   Capsule2D,
@@ -158,7 +157,6 @@ import {
   openingFill,
   perpVisibility,
   perpVisibilityOfPolys,
-  polygonFromVertices,
   printSlices,
   printSpiral,
   printStats,
@@ -171,13 +169,18 @@ import {
   sliceMesh,
   validateBuilding,
   writeFigureModel
-} from "./chunk-RPHM2AS5.mjs";
+} from "./chunk-3QZ6GDRH.mjs";
 import {
   Axonometric,
+  BspTree,
   DASH_PATTERNS,
   DRAWING_PALETTE,
+  DepthOrder,
+  LSystem,
   OBB2D,
   ParamStore,
+  Perspective,
+  Photo,
   Polygon2D,
   PolygonBool,
   Sheet,
@@ -188,11 +191,12 @@ import {
   encodePNG,
   noise,
   pickPrim,
+  polygonFromVertices,
   polygonIntersection,
   rasterizeSheet,
   setClipSnap,
   sheetToPNG
-} from "./chunk-PEK373XH.mjs";
+} from "./chunk-CRTE54YD.mjs";
 import {
   MarkupOverlay,
   VIEW_MODE_ICON_CORNERS,
@@ -201,7 +205,7 @@ import {
   viewModeIconShapes,
   viewModeIconSvg,
   viewerToolbar
-} from "./chunk-EBQRSZRN.mjs";
+} from "./chunk-2CJ37SBZ.mjs";
 import {
   VIEW_BG_DARK,
   addOverlay,
@@ -215,16 +219,15 @@ import {
   plainBundle,
   sceneSummary,
   snapshotWithOverlays
-} from "./chunk-N735Q5JO.mjs";
+} from "./chunk-JZVDYZMA.mjs";
 import {
   Mesh,
   ObjFile,
-  Plane,
   Scene,
   SunPosition,
   Triangle,
   writePdf2D
-} from "./chunk-VRWHXWTU.mjs";
+} from "./chunk-76TIXRYJ.mjs";
 import {
   AABB,
   Doc,
@@ -232,6 +235,7 @@ import {
   Mat4,
   MathUtils,
   PROPOSALS,
+  Plane,
   Segment,
   Selection,
   SharedStore,
@@ -265,7 +269,7 @@ import {
   supabaseAdapter,
   writeDxf2D,
   writeDxf3D
-} from "./chunk-2V422ORG.mjs";
+} from "./chunk-4DND2MYF.mjs";
 
 // src/viewer/three/IdBufferHiddenLine.ts
 import * as THREE from "three";
@@ -10780,6 +10784,7 @@ export {
   DEFAULT_BACKGROUND,
   DRAWING_PALETTE,
   Delaunay2D,
+  DepthOrder,
   DistanceTransform,
   Doc,
   DxfExporter,
@@ -10797,6 +10802,7 @@ export {
   IfcWriter,
   Intersections,
   JoistedSlab,
+  LSystem,
   LayerPanel,
   LineCurve,
   MITER_LIMIT,
@@ -10825,6 +10831,8 @@ export {
   ParamHistory,
   ParamStore,
   Particles2D,
+  Perspective,
+  Photo,
   PixelView,
   PlanarGraph,
   PlanarGraphCleanup,

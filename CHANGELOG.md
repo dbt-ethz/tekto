@@ -6,7 +6,13 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
-From the lecture's camera app (a house, trees and people seen through a lens):
+## 0.12.1 — 2026-12-22
+
+A camera with a lens for the 2D canvas, from the lecture's camera app (a house, trees and
+people seen through a lens): `Perspective` beside `Axonometric`, `Photo` for the arithmetic of
+a photograph, `DepthOrder` for an exact painter's order, and `LSystem` for growth. Additive:
+nothing is renamed or removed, and no default changes; an existing app needs no change. In the
+docs, the sidebar's groups start folded.
 
 - **`Perspective`** (in `tekto/core` and `tekto/2d`): a camera with a lens for a 2D canvas, the counterpart of `Axonometric`. `new Perspective({ eye, target, focalLength, verticals })` projects onto a sensor (mm, y up); `verticals: "shift"` keeps the camera level and shifts the lens, so vertical edges stay parallel. `polygons(…)` returns the faces far first, culled, cut just in front of the lens; `fit(w, h)` places the sensor in the drawing area.
 - **`Photo`**: the arithmetic of a photograph: `angleOfView`, `hyperfocal`, `depthOfField`, `blur` (the circle of confusion of a point out of focus), `exposureValue`, `iso`.

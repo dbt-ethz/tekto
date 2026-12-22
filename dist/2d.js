@@ -31,6 +31,10 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var d_exports = {};
 __export(d_exports, {
   Axonometric: () => Axonometric,
+  DepthOrder: () => DepthOrder,
+  LSystem: () => LSystem,
+  Perspective: () => Perspective,
+  Photo: () => Photo,
   Polygon2D: () => Polygon2D,
   PolygonBool: () => PolygonBool,
   Segment: () => Segment,
@@ -5738,6 +5742,503 @@ function triangulateRings(rings) {
   return Polygon2D.triangulateWithHoles(rings[0], rings.slice(1)).map((t) => t.map((i) => all[i]));
 }
 
+// src/kernel/geometry/Plane.ts
+var Plane = class _Plane {
+  /** ax + by + cz + d = 0 */
+  constructor(normal, d) {
+    this.normal = normal;
+    this.d = d;
+  }
+  static fromPointNormal(point, normal) {
+    const n = normal.normalize();
+    return new _Plane(n, -n.dot(point));
+  }
+  static fromThreePoints(a, b, c) {
+    const n = b.sub(a).cross(c.sub(a)).normalize();
+    return new _Plane(n, -n.dot(a));
+  }
+  static XY() {
+    return new _Plane(Vec3.unitZ(), 0);
+  }
+  static XZ() {
+    return new _Plane(Vec3.unitY(), 0);
+  }
+  static YZ() {
+    return new _Plane(Vec3.unitX(), 0);
+  }
+  distToPoint(point) {
+    return this.normal.dot(point) + this.d;
+  }
+  projectPoint(point) {
+    return point.sub(this.normal.mul(this.distToPoint(point)));
+  }
+  side(point) {
+    const d = this.distToPoint(point);
+    if (d > HMath.EPSILON) return 1;
+    if (d < -HMath.EPSILON) return -1;
+    return 0;
+  }
+  /** Reflects a vector off the plane (like a light ray bouncing). */
+  reflectVector(direction) {
+    return direction.reflect(this.normal);
+  }
+  /** Reflects a point to the other side of the plane. */
+  reflectPoint(point) {
+    const dist = this.distToPoint(point);
+    return point.sub(this.normal.mul(2 * dist));
+  }
+  /** Returns a new plane with the normal flipped. */
+  flipped() {
+    return new _Plane(this.normal.neg(), -this.d);
+  }
+  toJSON() {
+    return { normal: this.normal.toJSON(), d: this.d };
+  }
+};
+
+// src/kernel/algo/BspTree.ts
+var EPS = 1e-5;
+function polygonFromVertices(vertices, shared) {
+  const plane = Plane.fromThreePoints(vertices[0], vertices[1], vertices[2]);
+  return { vertices, plane, shared };
+}
+function flipPolygon(p) {
+  return { vertices: [...p.vertices].reverse(), plane: p.plane.flipped(), shared: p.shared };
+}
+function splitPolygon(polygon, plane, coplanarFront, coplanarBack, front, back) {
+  const verts = polygon.vertices;
+  const n = verts.length;
+  const dists = new Array(n);
+  const sides = new Array(n);
+  let type = 0 /* COPLANAR */;
+  for (let i = 0; i < n; i++) {
+    const d = plane.distToPoint(verts[i]);
+    dists[i] = d;
+    const s = d > EPS ? 1 /* FRONT */ : d < -EPS ? 2 /* BACK */ : 0 /* COPLANAR */;
+    sides[i] = s;
+    type |= s;
+  }
+  switch (type) {
+    case 0 /* COPLANAR */:
+      if (plane.normal.dot(polygon.plane.normal) > 0) coplanarFront.push(polygon);
+      else coplanarBack.push(polygon);
+      break;
+    case 1 /* FRONT */:
+      front.push(polygon);
+      break;
+    case 2 /* BACK */:
+      back.push(polygon);
+      break;
+    case 3 /* SPANNING */: {
+      const f = [];
+      const b = [];
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const si = sides[i], sj = sides[j];
+        const vi = verts[i], vj = verts[j];
+        if (si !== 2 /* BACK */) f.push(vi);
+        if (si !== 1 /* FRONT */) b.push(vi);
+        if ((si | sj) === 3 /* SPANNING */) {
+          const t = dists[i] / (dists[i] - dists[j]);
+          const v = vi.lerp(vj, t);
+          f.push(v);
+          b.push(v);
+        }
+      }
+      if (f.length >= 3) front.push({ vertices: f, plane: polygon.plane, shared: polygon.shared });
+      if (b.length >= 3) back.push({ vertices: b, plane: polygon.plane, shared: polygon.shared });
+      break;
+    }
+  }
+}
+function buildNode(polygons) {
+  if (polygons.length === 0) return null;
+  const plane = polygons[0].plane;
+  const coF = [];
+  const coB = [];
+  const front = [];
+  const back = [];
+  for (const p of polygons) {
+    splitPolygon(p, plane, coF, coB, front, back);
+  }
+  return {
+    plane,
+    front: buildNode(front),
+    back: buildNode(back),
+    coplanarFront: coF,
+    coplanarBack: coB
+  };
+}
+function allPolygons(node) {
+  if (!node) return [];
+  return [
+    ...node.coplanarFront,
+    ...node.coplanarBack,
+    ...allPolygons(node.front),
+    ...allPolygons(node.back)
+  ];
+}
+function cloneNode(node) {
+  if (!node) return null;
+  return {
+    plane: node.plane,
+    front: cloneNode(node.front),
+    back: cloneNode(node.back),
+    coplanarFront: [...node.coplanarFront],
+    coplanarBack: [...node.coplanarBack]
+  };
+}
+function invertNode(node) {
+  if (!node) return;
+  for (let i = 0; i < node.coplanarFront.length; i++) {
+    node.coplanarFront[i] = flipPolygon(node.coplanarFront[i]);
+  }
+  for (let i = 0; i < node.coplanarBack.length; i++) {
+    node.coplanarBack[i] = flipPolygon(node.coplanarBack[i]);
+  }
+  const tmp = node.coplanarFront;
+  node.coplanarFront = node.coplanarBack;
+  node.coplanarBack = tmp;
+  node.plane = node.plane.flipped();
+  const tmpChild = node.front;
+  node.front = node.back;
+  node.back = tmpChild;
+  invertNode(node.front);
+  invertNode(node.back);
+}
+function clipPolygons(node, polygons) {
+  if (!node) return [...polygons];
+  let front = [];
+  let back = [];
+  const coF = [];
+  const coB = [];
+  for (const p of polygons) {
+    splitPolygon(p, node.plane, coF, coB, front, back);
+  }
+  front = front.concat(coF);
+  back = back.concat(coB);
+  front = clipPolygons(node.front, front);
+  back = node.back ? clipPolygons(node.back, back) : [];
+  return front.concat(back);
+}
+function clipTo(a, b) {
+  if (!a || !b) return;
+  a.coplanarFront = clipPolygons(b, a.coplanarFront);
+  a.coplanarBack = clipPolygons(b, a.coplanarBack);
+  clipTo(a.front, b);
+  clipTo(a.back, b);
+}
+function classifyPointNode(node, point) {
+  if (!node) return "outside";
+  const d = node.plane.distToPoint(point);
+  if (d > EPS) return classifyPointNode(node.front, point);
+  if (d < -EPS) {
+    return node.back ? classifyPointNode(node.back, point) : "inside";
+  }
+  for (const poly of node.coplanarFront) {
+    if (pointInConvexPolygon(point, poly)) return "on";
+  }
+  for (const poly of node.coplanarBack) {
+    if (pointInConvexPolygon(point, poly)) return "on";
+  }
+  const fc = classifyPointNode(node.front, point);
+  if (fc === "inside") return "inside";
+  return classifyPointNode(node.back, point);
+}
+function pointInConvexPolygon(point, poly) {
+  const verts = poly.vertices;
+  const n = verts.length;
+  const normal = poly.plane.normal;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const edge = verts[j].sub(verts[i]);
+    const toPoint = point.sub(verts[i]);
+    if (edge.cross(toPoint).dot(normal) < -EPS) return false;
+  }
+  return true;
+}
+function traverseFTB(node, eye, visit) {
+  if (!node) return;
+  const d = node.plane.distToPoint(eye);
+  if (d > 0) {
+    traverseFTB(node.front, eye, visit);
+    if (node.coplanarFront.length) visit(node.coplanarFront);
+    if (node.coplanarBack.length) visit(node.coplanarBack);
+    traverseFTB(node.back, eye, visit);
+  } else {
+    traverseFTB(node.back, eye, visit);
+    if (node.coplanarBack.length) visit(node.coplanarBack);
+    if (node.coplanarFront.length) visit(node.coplanarFront);
+    traverseFTB(node.front, eye, visit);
+  }
+}
+function traverseBTF(node, eye, visit) {
+  if (!node) return;
+  const d = node.plane.distToPoint(eye);
+  if (d > 0) {
+    traverseBTF(node.back, eye, visit);
+    if (node.coplanarBack.length) visit(node.coplanarBack);
+    if (node.coplanarFront.length) visit(node.coplanarFront);
+    traverseBTF(node.front, eye, visit);
+  } else {
+    traverseBTF(node.front, eye, visit);
+    if (node.coplanarFront.length) visit(node.coplanarFront);
+    if (node.coplanarBack.length) visit(node.coplanarBack);
+    traverseBTF(node.back, eye, visit);
+  }
+}
+function polygonsFromMesh(positions, indices) {
+  const nVerts = positions.length / 3;
+  let cx = 0, cy = 0, cz = 0;
+  for (let i = 0; i < positions.length; i += 3) {
+    cx += positions[i];
+    cy += positions[i + 1];
+    cz += positions[i + 2];
+  }
+  cx /= nVerts;
+  cy /= nVerts;
+  cz /= nVerts;
+  const polys = [];
+  const nTri = indices.length / 3;
+  for (let i = 0; i < nTri; i++) {
+    const i0 = indices[i * 3] * 3;
+    const i1 = indices[i * 3 + 1] * 3;
+    const i2 = indices[i * 3 + 2] * 3;
+    let a = new Vec3(positions[i0], positions[i0 + 1], positions[i0 + 2]);
+    let b = new Vec3(positions[i1], positions[i1 + 1], positions[i1 + 2]);
+    let c = new Vec3(positions[i2], positions[i2 + 1], positions[i2 + 2]);
+    const cross = b.sub(a).cross(c.sub(a));
+    if (cross.len() < EPS) continue;
+    const triCenter = new Vec3(
+      (a.x + b.x + c.x) / 3,
+      (a.y + b.y + c.y) / 3,
+      (a.z + b.z + c.z) / 3
+    );
+    const outward = new Vec3(triCenter.x - cx, triCenter.y - cy, triCenter.z - cz);
+    if (cross.dot(outward) < 0) {
+      const tmp = b;
+      b = c;
+      c = tmp;
+    }
+    polys.push(polygonFromVertices([a, b, c]));
+  }
+  return polys;
+}
+function polygonsToMesh(polys) {
+  const QUANT = 1e5;
+  const vertMap = /* @__PURE__ */ new Map();
+  const verts = [];
+  const idxs = [];
+  function addVert(v) {
+    const key = `${Math.round(v.x * QUANT)}:${Math.round(v.y * QUANT)}:${Math.round(v.z * QUANT)}`;
+    let idx = vertMap.get(key);
+    if (idx !== void 0) return idx;
+    idx = verts.length / 3;
+    vertMap.set(key, idx);
+    verts.push(v.x, v.y, v.z);
+    return idx;
+  }
+  for (const p of polys) {
+    const vs = p.vertices;
+    if (vs.length < 3) continue;
+    const i0 = addVert(vs[0]);
+    for (let j = 1; j < vs.length - 1; j++) {
+      idxs.push(i0, addVert(vs[j]), addVert(vs[j + 1]));
+    }
+  }
+  return {
+    positions: new Float32Array(verts),
+    indices: new Uint32Array(idxs)
+  };
+}
+var BspTree = class _BspTree {
+  constructor(root) {
+    this.root = root;
+  }
+  // ── Construction ──
+  /** Build a BSP tree from polygons. */
+  static fromPolygons(polys) {
+    return new _BspTree(buildNode(polys));
+  }
+  /** Build a BSP tree from an indexed triangle mesh. */
+  static fromMesh(positions, indices) {
+    return _BspTree.fromPolygons(polygonsFromMesh(positions, indices));
+  }
+  // ── Queries ──
+  /** Collect all polygons in the tree. */
+  toPolygons() {
+    return allPolygons(this.root);
+  }
+  /**
+   * Triangulate all polygons and return them as typed arrays (shared vertices) — not a `Mesh`.
+   * For a `Mesh`: `const { positions, indices } = tree.toMesh(); Mesh.fromArrays(positions, indices)`.
+   */
+  toMesh() {
+    return polygonsToMesh(this.toPolygons());
+  }
+  /** Triangulate with flat (per-face) normals — ready for rendering.
+   *  No vertex deduplication; each triangle gets its own 3 vertices + normal. */
+  toFlatMesh() {
+    const polys = this.toPolygons();
+    let nTris = 0;
+    for (const p of polys) nTris += Math.max(0, p.vertices.length - 2);
+    const positions = new Float32Array(nTris * 9);
+    const normals = new Float32Array(nTris * 9);
+    const indices = new Uint32Array(nTris * 3);
+    let vi = 0, ii = 0;
+    for (const p of polys) {
+      const vs = p.vertices;
+      if (vs.length < 3) continue;
+      const nx = p.plane.normal.x, ny = p.plane.normal.y, nz = p.plane.normal.z;
+      for (let j = 1; j < vs.length - 1; j++) {
+        const base = vi / 3;
+        positions[vi] = vs[0].x;
+        positions[vi + 1] = vs[0].y;
+        positions[vi + 2] = vs[0].z;
+        normals[vi] = nx;
+        normals[vi + 1] = ny;
+        normals[vi + 2] = nz;
+        vi += 3;
+        positions[vi] = vs[j].x;
+        positions[vi + 1] = vs[j].y;
+        positions[vi + 2] = vs[j].z;
+        normals[vi] = nx;
+        normals[vi + 1] = ny;
+        normals[vi + 2] = nz;
+        vi += 3;
+        positions[vi] = vs[j + 1].x;
+        positions[vi + 1] = vs[j + 1].y;
+        positions[vi + 2] = vs[j + 1].z;
+        normals[vi] = nx;
+        normals[vi + 1] = ny;
+        normals[vi + 2] = nz;
+        vi += 3;
+        indices[ii++] = base;
+        indices[ii++] = base + 1;
+        indices[ii++] = base + 2;
+      }
+    }
+    return { positions, normals, indices };
+  }
+  /** Deep clone. */
+  clone() {
+    return new _BspTree(cloneNode(this.root));
+  }
+  /** Flip solid inside/outside. */
+  invert() {
+    invertNode(this.root);
+    return this;
+  }
+  /** Classify a point relative to the solid. */
+  classifyPoint(point) {
+    return classifyPointNode(this.root, point);
+  }
+  // ── Traversal ──
+  /** Visit polygons front-to-back from the given eye position. */
+  traverseFrontToBack(eye, visit) {
+    traverseFTB(this.root, eye, visit);
+  }
+  /** Visit polygons back-to-front from the given eye position (painter's order). */
+  traverseBackToFront(eye, visit) {
+    traverseBTF(this.root, eye, visit);
+  }
+  // ── CSG operations (return new trees, inputs unchanged) ──
+  /** Return a new tree representing the union of a and b. */
+  static union(a, b) {
+    const ac = a.clone();
+    const bc = b.clone();
+    clipTo(ac.root, bc.root);
+    clipTo(bc.root, ac.root);
+    invertNode(bc.root);
+    clipTo(bc.root, ac.root);
+    invertNode(bc.root);
+    return _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
+  }
+  /** Return a new tree representing a with b subtracted. */
+  static subtract(a, b) {
+    const ac = a.clone();
+    const bc = b.clone();
+    invertNode(ac.root);
+    clipTo(ac.root, bc.root);
+    clipTo(bc.root, ac.root);
+    invertNode(bc.root);
+    clipTo(bc.root, ac.root);
+    invertNode(bc.root);
+    const result = _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
+    result.invert();
+    return result;
+  }
+  /** Return a new tree representing the intersection of a and b. */
+  static intersect(a, b) {
+    const ac = a.clone();
+    const bc = b.clone();
+    invertNode(ac.root);
+    clipTo(bc.root, ac.root);
+    invertNode(bc.root);
+    clipTo(ac.root, bc.root);
+    clipTo(bc.root, ac.root);
+    invertNode(ac.root);
+    invertNode(bc.root);
+    return _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
+  }
+};
+var DepthOrder = class {
+  constructor(list) {
+    const sources = [];
+    const polys = [];
+    for (const item of list) {
+      if (item.points.length < 3) continue;
+      const own = Polygon2D.normal3D(item.points);
+      sources.push({ points: item.points, normal: (item.normal ?? own).normalize(), data: item.data });
+      polys.push({ vertices: [...item.points], plane: Plane.fromPointNormal(item.points[0], own), shared: sources.length - 1 });
+    }
+    this.tree = BspTree.fromPolygons(polys);
+    let count = 0;
+    for (const pg of allPolygons(this.tree.root)) {
+      const src = sources[pg.shared];
+      const n = pg.vertices.length;
+      const edges = pg.vertices.map((a, i) => onOneEdge(src.points, a, pg.vertices[(i + 1) % n]));
+      const piece = { points: pg.vertices, normal: src.normal, data: src.data, edges, cut: edges.includes(false) };
+      pg.shared = piece;
+      count++;
+    }
+    this.count = count;
+  }
+  /** The pieces from the farthest to the nearest, as seen from a point (a perspective). */
+  from(eye) {
+    const out = [];
+    walkFarToNear(this.tree.root, (plane) => plane.distToPoint(eye), out);
+    return out;
+  }
+  /** The pieces from the farthest to the nearest for a parallel view that looks along `forward` (into the drawing). */
+  along(forward) {
+    const out = [];
+    walkFarToNear(this.tree.root, (plane) => -plane.normal.dot(forward), out);
+    return out;
+  }
+};
+function walkFarToNear(node, side, out) {
+  if (!node) return;
+  const front = side(node.plane) > 0;
+  walkFarToNear(front ? node.back : node.front, side, out);
+  for (const pg of front ? node.coplanarBack : node.coplanarFront) out.push(pg.shared);
+  for (const pg of front ? node.coplanarFront : node.coplanarBack) out.push(pg.shared);
+  walkFarToNear(front ? node.front : node.back, side, out);
+}
+function onOneEdge(poly, a, b) {
+  const TOL = 1e-4;
+  const near = (q, p0, p1) => {
+    const d = p1.sub(p0), l2 = d.lenSq() || 1;
+    const t = Math.max(0, Math.min(1, q.sub(p0).dot(d) / l2));
+    return q.distTo(p0.add(d.mul(t))) < TOL;
+  };
+  for (let i = 0; i < poly.length; i++) {
+    const p0 = poly[i], p1 = poly[(i + 1) % poly.length];
+    if (near(a, p0, p1) && near(b, p0, p1)) return true;
+  }
+  return false;
+}
+
 // src/drawing/Axonometric.ts
 var ISO_ELEVATION = Math.asin(1 / Math.sqrt(3)) * 180 / Math.PI;
 var Axonometric = class _Axonometric {
@@ -5782,11 +6283,22 @@ var Axonometric = class _Axonometric {
   /**
    * Polygons in painter's order (far first), each projected, with its depth, normal and light.
    * `cull` (default true) leaves out the faces turned away; a polygon's normal comes from its
-   * corners (counter-clockwise seen from outside), or from `normal` when given.
+   * corners (counter-clockwise seen from outside), or from `normal` when given. A `DepthOrder`
+   * in place of the list gives the exact order for faces that overlap, in pieces where it had
+   * to cut them (each piece says which of its `edges` are the face's own).
    */
   polygons(list, opts = {}) {
     const cull = opts.cull ?? true;
     const out = [];
+    if (list instanceof DepthOrder) {
+      for (const piece of list.along(this.forward)) {
+        if (cull && !this.facing(piece.normal)) continue;
+        let depth = 0;
+        for (const p of piece.points) depth += this.depth(p);
+        out.push({ points: piece.points.map((p) => this.project(p)), depth: depth / piece.points.length, normal: piece.normal, light: this.shade(piece.normal), data: piece.data, edges: piece.edges });
+      }
+      return out;
+    }
     for (const item of list) {
       const pts = item.points;
       if (pts.length < 2) continue;
@@ -5837,6 +6349,280 @@ function newellNormal(pts) {
   }
   return new Vec3(x, y, z);
 }
+
+// src/drawing/Perspective.ts
+var Perspective = class {
+  constructor(opts) {
+    this.eye = opts.eye;
+    this.focalLength = opts.focalLength ?? 35;
+    this.sensorWidth = opts.sensorWidth ?? 36;
+    this.sensorHeight = opts.sensorHeight ?? 24;
+    this.near = opts.near ?? 0.1;
+    if (!(this.focalLength > 0) || !(this.sensorWidth > 0) || !(this.sensorHeight > 0) || !(this.near > 0)) {
+      throw new Error(`Perspective: focalLength, sensorWidth, sensorHeight and near must be positive, got ${opts.focalLength}, ${opts.sensorWidth}, ${opts.sensorHeight}, ${opts.near}`);
+    }
+    const worldUp = opts.up === "y" ? new Vec3(0, 1, 0) : new Vec3(0, 0, 1);
+    const to = opts.target.sub(opts.eye);
+    const rise = to.dot(worldUp), flat = to.sub(worldUp.mul(rise));
+    if (flat.len() < 1e-9) throw new Error("Perspective: the target must not be straight above or below the eye");
+    const level = flat.normalize();
+    this.pitch = Math.atan2(rise, flat.len());
+    const shifted = opts.verticals === "shift";
+    this.forward = shifted ? level : to.normalize();
+    this.right = level.cross(worldUp).normalize();
+    this.upward = this.right.cross(this.forward).normalize();
+    this.shift = shifted ? this.focalLength * Math.tan(this.pitch) : 0;
+    this.light = worldUp.mul(1.4).sub(this.right.mul(0.7)).sub(this.forward.mul(0.5)).normalize();
+  }
+  /** The horizontal angle of view, in degrees. */
+  get angleOfView() {
+    return Photo.angleOfView(this.focalLength, this.sensorWidth);
+  }
+  /** A model point as the camera has it: x to the right, y up, z the distance along the view. */
+  toCamera(p) {
+    const v = p.sub(this.eye);
+    return new Vec3(v.dot(this.right), v.dot(this.upward), v.dot(this.forward));
+  }
+  /** A model point on the sensor, in mm (y up); null when it is not in front of the camera. */
+  project(p) {
+    const c = this.toCamera(p);
+    return c.z < this.near ? null : this.onSensor(c);
+  }
+  /** How far a point is from the camera, along its view: larger is farther. */
+  depth(p) {
+    return p.sub(this.eye).dot(this.forward);
+  }
+  /** How many mm on the sensor one unit of the model takes at this depth: the size of things there. */
+  scaleAt(depth) {
+    return this.focalLength / depth;
+  }
+  /** Whether a face with this outward normal, through this point, is turned towards the camera. */
+  facing(normal, point) {
+    return normal.dot(this.eye.sub(point)) > 0;
+  }
+  /** 0 to 1: how much a face with this normal turns to the light (0 when it turns away). */
+  shade(normal) {
+    return Math.max(0, normal.normalize().dot(this.light));
+  }
+  /**
+   * Polygons in painter's order (far first), each projected, with its depth, normal and light.
+   * A list is sorted by mean depth, which is right for separate convex faces; a `DepthOrder`
+   * gives the exact order for faces that overlap (a roof over a wall), in pieces where it had
+   * to cut them. `cull` (default true) leaves out the faces turned away; what reaches behind
+   * the camera is cut off just in front of the lens.
+   */
+  polygons(list, opts = {}) {
+    const cull = opts.cull ?? true;
+    const exact = list instanceof DepthOrder;
+    const items = exact ? list.from(this.eye) : list.filter((it) => it.points.length >= 3).map((it) => ({ points: it.points, normal: (it.normal ?? Polygon2D.normal3D(it.points)).normalize(), data: it.data }));
+    const out = [];
+    for (const it of items) {
+      if (cull && !this.facing(it.normal, it.points[0])) continue;
+      const cam = it.points.map((p) => this.toCamera(p));
+      const cut = this.clipNear(cam, it.edges ?? cam.map(() => true));
+      if (cut.points.length < 3) continue;
+      let depth = 0;
+      for (const c of cut.points) depth += c.z;
+      out.push({ points: cut.points.map((c) => this.onSensor(c)), depth: depth / cut.points.length, normal: it.normal, light: this.shade(it.normal), data: it.data, edges: cut.edges });
+    }
+    return exact ? out : out.sort((a, b) => b.depth - a.depth);
+  }
+  /**
+   * The view that fits the sensor into a `width × height` area with `margin` around it:
+   * `{ scale, x, y }`, a point (u, v) of the sensor drawn at (`x + u * scale`, `y - v * scale`).
+   * `scale` is pixels per mm of sensor.
+   */
+  fit(width, height, margin = 0) {
+    const scale = Math.max(1e-9, Math.min((width - 2 * margin) / this.sensorWidth, (height - 2 * margin) / this.sensorHeight));
+    return { scale, x: width / 2, y: height / 2 };
+  }
+  onSensor(c) {
+    return new Vec2(this.focalLength * c.x / c.z, this.focalLength * c.y / c.z - this.shift);
+  }
+  /** Cut a polygon (in camera coordinates) at the plane just in front of the lens, keeping track of which edges are its own. */
+  clipNear(cam, edges) {
+    const zn = this.near;
+    if (cam.every((c) => c.z >= zn)) return { points: cam, edges };
+    const points = [], flags = [];
+    for (let i = 0; i < cam.length; i++) {
+      const p = cam[i], q = cam[(i + 1) % cam.length];
+      const pin = p.z >= zn, qin = q.z >= zn;
+      if (pin) {
+        points.push(p);
+        flags.push(edges[i]);
+      }
+      if (pin !== qin) {
+        points.push(p.lerp(q, (zn - p.z) / (q.z - p.z)));
+        flags.push(pin ? false : edges[i]);
+      }
+    }
+    return { points, edges: flags };
+  }
+};
+var Photo = {
+  /** The angle of view across a sensor (default 36 mm wide), in degrees: 54° for 35 mm, 12° for 170 mm. */
+  angleOfView(focalLength, sensor = 36) {
+    return 2 * Math.atan(sensor / 2 / focalLength) * 180 / Math.PI;
+  },
+  /**
+   * The hyperfocal distance in metres: focused there, everything from half that distance to
+   * the horizon is sharp. `coc` is the largest blur that still counts as sharp, in mm on the
+   * sensor (default 0.03, the usual value for a 36 mm sensor).
+   */
+  hyperfocal(focalLength, aperture, coc = 0.03) {
+    return (focalLength * focalLength / (aperture * coc) + focalLength) / 1e3;
+  },
+  /** The nearest and the farthest distance that are sharp when the lens is focused at `focus` (metres); `far` is Infinity from the hyperfocal distance on. */
+  depthOfField(focalLength, aperture, focus, coc = 0.03) {
+    const H = Photo.hyperfocal(focalLength, aperture, coc) * 1e3, f = focalLength, s = focus * 1e3;
+    return { near: s * (H - f) / (H + s - 2 * f) / 1e3, far: s < H ? s * (H - f) / (H - s) / 1e3 : Infinity };
+  },
+  /** The diameter of the blur, in mm on the sensor, of a point at `distance` when the lens is focused at `focus` (metres): 0 in the plane of focus. */
+  blur(focalLength, aperture, focus, distance) {
+    const f = focalLength, s = focus * 1e3, z = Math.max(1e-6, distance) * 1e3;
+    return f * f / (aperture * (s - f)) * (Math.abs(z - s) / z);
+  },
+  /** The exposure value of an aperture and a shutter time at ISO 100: log2(N² / t). One more is half the light; 15 suits a sunny day, 8 a lit street at night. */
+  exposureValue(aperture, time) {
+    return Math.log2(aperture * aperture / time);
+  },
+  /**
+   * The sensitivity (ISO) this aperture and shutter time need for a scene of brightness
+   * `sceneEV` (the exposure value that suits it at ISO 100). Below 100 there is too much
+   * light for the setting: the difference, `log2(100 / iso)` stops, is what a grey filter
+   * has to take away.
+   */
+  iso(aperture, time, sceneEV) {
+    return 100 * Math.pow(2, Photo.exposureValue(aperture, time) - sceneEV);
+  }
+};
+
+// src/kernel/algo/LSystem.ts
+var DEG = Math.PI / 180;
+function turn(v, k, a) {
+  const c = Math.cos(a), s = Math.sin(a);
+  return v.mul(c).add(k.cross(v).mul(s)).add(k.mul(k.dot(v) * (1 - c)));
+}
+var LSystem = {
+  /**
+   * Every generation of a string, from the axiom on: `result[n]` is the string after n
+   * rewritings, each symbol replaced by its rule (or kept when it has none), all at once.
+   * `maxLength` (default 400 000 symbols) stops a system that grows out of hand: the last
+   * string returned is then cut short.
+   */
+  rewrite(axiom, rules, generations, maxLength = 4e5) {
+    const out = [axiom];
+    let s = axiom;
+    for (let i = 0; i < generations && s.length <= maxLength; i++) {
+      let next = "";
+      for (const c of s) {
+        next += rules[c] ?? c;
+        if (next.length > maxLength) break;
+      }
+      s = next;
+      out.push(s);
+    }
+    return out;
+  },
+  /** Read a string as a path: the segments drawn, and the marks left by symbols that are no commands. */
+  turtle(commands, opts = {}) {
+    const angle = (opts.angle ?? 25) * DEG, roll = (opts.roll ?? opts.angle ?? 25) * DEG;
+    const random = opts.random ?? Math.random;
+    const aj = opts.angleJitter ?? 0, lj = opts.lengthJitter ?? 0, wobble = opts.wobble ?? 0;
+    const ls = opts.lengthScale ?? 1, ws = opts.widthScale ?? 1;
+    const skip = typeof opts.skip === "function" ? opts.skip : () => opts.skip ?? 0;
+    const vary = (a) => aj ? a * (1 + (random() * 2 - 1) * aj) : a;
+    let H = (opts.heading ?? new Vec3(0, 0, 1)).normalize();
+    if (H.len() === 0) throw new Error("LSystem.turtle: heading must not be the zero vector");
+    const side = opts.left ?? (Math.abs(H.x) > 0.9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0));
+    let L = side.sub(H.mul(side.dot(H))).normalize();
+    if (L.len() === 0) throw new Error("LSystem.turtle: left must not be parallel to the heading");
+    let P2 = opts.position ?? new Vec3(0, 0, 0);
+    let len = opts.length ?? 1, width = opts.width ?? 1, depth = 0;
+    const stack = [];
+    const segments = [], marks = [];
+    for (let i = 0; i < commands.length; i++) {
+      const c = commands[i];
+      switch (c) {
+        case "F":
+        case "G":
+        case "f": {
+          let dir = H;
+          if (wobble) dir = dir.add(new Vec3((random() - 0.5) * 2 * wobble, (random() - 0.5) * 2 * wobble, (random() - 0.5) * 2 * wobble));
+          if (opts.tropism) dir = dir.add(opts.tropism);
+          dir = dir.normalize();
+          if (dir.len() > 0 && dir !== H) {
+            H = dir;
+            const l = L.sub(H.mul(L.dot(H)));
+            L = l.len() > 1e-9 ? l.normalize() : L;
+          }
+          const Q = P2.add(H.mul(len));
+          if (c !== "f") segments.push({ a: P2, b: Q, width, depth });
+          P2 = Q;
+          break;
+        }
+        case "+": {
+          const U = H.cross(L), a = vary(angle);
+          H = turn(H, U, a);
+          L = turn(L, U, a);
+          break;
+        }
+        case "-":
+        case "\u2212": {
+          const U = H.cross(L), a = -vary(angle);
+          H = turn(H, U, a);
+          L = turn(L, U, a);
+          break;
+        }
+        case "&":
+          H = turn(H, L, vary(angle));
+          break;
+        case "^":
+          H = turn(H, L, -vary(angle));
+          break;
+        case "\\":
+          L = turn(L, H, vary(roll));
+          break;
+        case "/":
+          L = turn(L, H, -vary(roll));
+          break;
+        case "|": {
+          const U = H.cross(L);
+          H = turn(H, U, Math.PI);
+          L = turn(L, U, Math.PI);
+          break;
+        }
+        case "[": {
+          const p = skip(depth);
+          if (p > 0 && random() < p) {
+            let open = 1;
+            while (open && ++i < commands.length) open += commands[i] === "[" ? 1 : commands[i] === "]" ? -1 : 0;
+            break;
+          }
+          stack.push({ P: P2, H, L, len, width });
+          len *= ls * (lj ? 1 + (random() * 2 - 1) * lj : 1);
+          width *= ws;
+          depth++;
+          break;
+        }
+        case "]": {
+          const st = stack.pop();
+          if (!st) throw new Error(`LSystem.turtle: "]" without a "[" at position ${i}`);
+          ({ P: P2, H, L, len, width } = st);
+          depth--;
+          break;
+        }
+        case " ":
+        case "\n":
+        case "	":
+          break;
+        default:
+          marks.push({ symbol: c, position: P2, heading: H, depth, length: len, width });
+      }
+    }
+    return { segments, marks };
+  }
+};
 
 // src/viewer/SheetCanvas.ts
 var FONT = "Helvetica, Arial, sans-serif";
@@ -6099,6 +6885,10 @@ var SheetCanvas = class {
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   Axonometric,
+  DepthOrder,
+  LSystem,
+  Perspective,
+  Photo,
   Polygon2D,
   PolygonBool,
   Segment,

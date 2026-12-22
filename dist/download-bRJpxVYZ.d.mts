@@ -1,4 +1,4 @@
-import { M as Mesh, V as Vec3, d as Vec2, A as AABB } from './Scene-D4ExzRe1.js';
+import { M as Mesh, V as Vec3, t as Vec2, A as AABB, P as Plane } from './Plane-BWvqz3DG.mjs';
 
 /**
  * Tekto HMath — Scalar math utilities.
@@ -959,6 +959,125 @@ declare class Sheet {
 declare function pickPrim(prims: readonly SheetPrim[], p: Pt, tolerance: number): SheetPrim | null;
 
 /**
+ * BSP (Binary Space Partition) Tree.
+ *
+ * Supports:
+ *  - Autopartition BSP construction from convex polygons
+ *  - CSG operations: union, subtract, intersect
+ *  - Point classification: inside / outside / on
+ *  - Front-to-back / back-to-front traversal for painter's algorithm
+ *  - Mesh I/O: fromMesh / toMesh
+ *  - `DepthOrder`: the polygons of a drawing in an exact far-to-near order, from any viewpoint
+ */
+
+/** A convex polygon with its supporting plane, as stored, split and clipped by `BspTree`. */
+interface BspPolygon {
+    vertices: Vec3[];
+    plane: Plane;
+    /** Optional user data carried through splits (e.g. material, layer). */
+    shared?: unknown;
+}
+/** BSP tree node. null children represent empty half-spaces. */
+interface BspNode {
+    plane: Plane;
+    front: BspNode | null;
+    back: BspNode | null;
+    coplanarFront: BspPolygon[];
+    coplanarBack: BspPolygon[];
+}
+/** Create a BspPolygon from vertices, computing the plane automatically. */
+declare function polygonFromVertices(vertices: Vec3[], shared?: unknown): BspPolygon;
+/** Where a point lies relative to a `BspTree` solid; `"on"` means on one of its boundary polygons. */
+type PointClassification = "inside" | "outside" | "on";
+type TraversalCallback = (polygons: BspPolygon[]) => void;
+/**
+ * A BSP tree of convex polygons, for CSG on closed solids: build with `fromPolygons`/`fromMesh`,
+ * combine with `union`/`subtract`/`intersect` (new trees, inputs unchanged), read back with `toMesh()`
+ * (indexed typed arrays, not a `Mesh`; `Mesh.fromArrays(positions, indices)` makes one). Also classifies points and walks polygons in depth order.
+ */
+declare class BspTree {
+    root: BspNode | null;
+    constructor(root: BspNode | null);
+    /** Build a BSP tree from polygons. */
+    static fromPolygons(polys: BspPolygon[]): BspTree;
+    /** Build a BSP tree from an indexed triangle mesh. */
+    static fromMesh(positions: Float32Array, indices: Uint32Array): BspTree;
+    /** Collect all polygons in the tree. */
+    toPolygons(): BspPolygon[];
+    /**
+     * Triangulate all polygons and return them as typed arrays (shared vertices) — not a `Mesh`.
+     * For a `Mesh`: `const { positions, indices } = tree.toMesh(); Mesh.fromArrays(positions, indices)`.
+     */
+    toMesh(): {
+        positions: Float32Array;
+        indices: Uint32Array;
+    };
+    /** Triangulate with flat (per-face) normals — ready for rendering.
+     *  No vertex deduplication; each triangle gets its own 3 vertices + normal. */
+    toFlatMesh(): {
+        positions: Float32Array;
+        normals: Float32Array;
+        indices: Uint32Array;
+    };
+    /** Deep clone. */
+    clone(): BspTree;
+    /** Flip solid inside/outside. */
+    invert(): BspTree;
+    /** Classify a point relative to the solid. */
+    classifyPoint(point: Vec3): PointClassification;
+    /** Visit polygons front-to-back from the given eye position. */
+    traverseFrontToBack(eye: Vec3, visit: TraversalCallback): void;
+    /** Visit polygons back-to-front from the given eye position (painter's order). */
+    traverseBackToFront(eye: Vec3, visit: TraversalCallback): void;
+    /** Return a new tree representing the union of a and b. */
+    static union(a: BspTree, b: BspTree): BspTree;
+    /** Return a new tree representing a with b subtracted. */
+    static subtract(a: BspTree, b: BspTree): BspTree;
+    /** Return a new tree representing the intersection of a and b. */
+    static intersect(a: BspTree, b: BspTree): BspTree;
+}
+/** A polygon, or a piece of one, as `DepthOrder` returns it: in the model, far ones first. */
+interface DepthPiece<T = undefined> {
+    /** The corners in the model. */
+    points: Vec3[];
+    /** The normal of the polygon the piece comes from (unit length): given, or from its corners. */
+    normal: Vec3;
+    data: T;
+    /** Per edge (corner i to corner i + 1): true where it is an edge of the original polygon, false along a cut. */
+    edges: boolean[];
+    /** Whether the polygon had to be cut: its pieces then share `data` and `normal`. */
+    cut: boolean;
+}
+/**
+ * The polygons of a drawing in an exact painter's order, from any viewpoint.
+ *
+ * Sorting polygons by their mean depth goes wrong where a large face and a small one overlap
+ * (a roof over a wall, a window in front of it): the roof comes and goes as the view turns. A
+ * BSP tree puts them in an order that is right from everywhere, by cutting a polygon where the
+ * plane of another passes through it. Build it once for a model, then ask for the order per
+ * view: `from(eye)` for a perspective, `along(forward)` for a parallel view. `Perspective` and
+ * `Axonometric` take a `DepthOrder` in place of a list of polygons.
+ *
+ * The polygons must be planar and convex (cut others into triangles first). A piece says which
+ * of its edges are edges of the original (`edges`), so a drawing can outline the face and not
+ * the cuts.
+ */
+declare class DepthOrder<T = undefined> {
+    private readonly tree;
+    /** How many pieces the polygons were cut into (at least as many as there are polygons). */
+    readonly count: number;
+    constructor(list: readonly {
+        points: readonly Vec3[];
+        normal?: Vec3;
+        data?: T;
+    }[]);
+    /** The pieces from the farthest to the nearest, as seen from a point (a perspective). */
+    from(eye: Vec3): DepthPiece<T>[];
+    /** The pieces from the farthest to the nearest for a parallel view that looks along `forward` (into the drawing). */
+    along(forward: Vec3): DepthPiece<T>[];
+}
+
+/**
  * Axonometric — a parallel view of 3D geometry for a 2D canvas or a Sheet.
  *
  * Drawing a model as a figure (an axonometry in a book, a mesh on paper) needs the same few
@@ -979,7 +1098,8 @@ declare function pickPrim(prims: readonly SheetPrim[], p: Pt, tolerance: number)
  *
  * Sorting whole polygons by their mean depth (the painter's algorithm) is right for the
  * convex, non-intersecting faces of most models; faces that interpenetrate or overlap
- * cyclically can come out in the wrong order.
+ * cyclically can come out in the wrong order. Where that shows (a roof over a wall), pass a
+ * `DepthOrder` of the faces to `polygons` in place of the list: the order is then exact.
  */
 
 /** Options for `new Axonometric(…)`: the direction the model is seen from, and which axis is up. */
@@ -1005,6 +1125,8 @@ interface AxoPolygon<T = undefined> {
     /** 0 to 1: how much the face turns to the light (`shade`), for a grey of its own. */
     light: number;
     data: T;
+    /** With a `DepthOrder` only. Per edge (corner i to corner i + 1): true for an edge of the face, false where it was cut by another face's plane. */
+    edges?: boolean[];
 }
 /** A parallel projection of 3D points onto a view plane, with depth, back-face culling and painter's order. */
 declare class Axonometric {
@@ -1033,13 +1155,15 @@ declare class Axonometric {
     /**
      * Polygons in painter's order (far first), each projected, with its depth, normal and light.
      * `cull` (default true) leaves out the faces turned away; a polygon's normal comes from its
-     * corners (counter-clockwise seen from outside), or from `normal` when given.
+     * corners (counter-clockwise seen from outside), or from `normal` when given. A `DepthOrder`
+     * in place of the list gives the exact order for faces that overlap, in pieces where it had
+     * to cut them (each piece says which of its `edges` are the face's own).
      */
     polygons<T = undefined>(list: readonly {
         points: readonly Vec3[];
         normal?: Vec3;
         data?: T;
-    }[], opts?: {
+    }[] | DepthOrder<T>, opts?: {
         cull?: boolean;
     }): AxoPolygon<T>[];
     /** A mesh's faces as `polygons`: projected, culled, far first; `data` is the face's id. */
@@ -1062,6 +1186,254 @@ declare class Axonometric {
         up: Vec3;
     };
 }
+
+/**
+ * Perspective — a camera's view of 3D geometry for a 2D canvas, and the arithmetic of a photograph.
+ *
+ * The counterpart of `Axonometric` with a lens: a camera stands at `eye`, looks at `target`
+ * and projects the model onto its sensor. The focal length sets the angle of view; looking up
+ * at a building either tilts the camera, so that verticals converge, or keeps it level and
+ * shifts the lens, so that they stay parallel (`verticals`). As with `Axonometric`, the app
+ * draws the polygons it gets back in any style:
+ *
+ *   const cam = new Perspective({ eye: new Vec3(12, -18, 1.6), target: new Vec3(0, 0, 4), focalLength: 28 });
+ *   const order = new DepthOrder(faces);                         // once per model
+ *   const view = cam.fit(width, height);                         // the sensor in the drawing area
+ *   for (const f of cam.polygons(order)) path(ctx, f.points.map((p) => [view.x + p.x * view.scale, view.y - p.y * view.scale]));
+ *
+ * A projected point is in millimetres on the sensor, y up, the origin at the sensor's centre
+ * (the y-up convention of `Axonometric`, `fitSheet` and a 2D sketch's drag handles). Lengths of
+ * the model are in its own unit; where a distance meets a focal length (`Photo`), the model is
+ * taken to be in metres.
+ *
+ * `Photo` holds what a photographer works out: angle of view, depth of field, the blur of
+ * what is out of focus, and exposure.
+ */
+
+/** Options for `new Perspective(…)`: where the camera stands, what it looks at, and its lens. */
+interface PerspectiveOptions {
+    /** Where the camera stands. */
+    eye: Vec3;
+    /** The point it looks at: it comes to lie in the middle of the picture. */
+    target: Vec3;
+    /** Focal length in mm (default 35). */
+    focalLength?: number;
+    /** Sensor width in mm (default 36, the "full frame"). */
+    sensorWidth?: number;
+    /** Sensor height in mm (default 24). */
+    sensorHeight?: number;
+    /**
+     * How the camera looks up or down at the target: "tilt" (default) turns the camera, and
+     * vertical edges converge; "shift" keeps the camera level and moves the lens, and they stay
+     * parallel (the view camera of architectural photography).
+     */
+    verticals?: "tilt" | "shift";
+    /** The model's up axis (default "z"). */
+    up?: "z" | "y";
+    /** What is nearer to the camera than this is cut away (default 0.1, in the model's unit). */
+    near?: number;
+}
+/** A polygon of the view, as `polygons` returns them: far ones first. */
+interface PerspectivePolygon<T = undefined> {
+    /** The corners on the sensor, in mm (y up). */
+    points: Vec2[];
+    /** The mean distance from the camera along its view: larger is farther away. */
+    depth: number;
+    /** The face's normal in the model (unit length). */
+    normal: Vec3;
+    /** 0 to 1: how much the face turns to the light (`shade`). */
+    light: number;
+    data: T;
+    /** Per edge (corner i to corner i + 1): true for an edge of the face, false where it was cut (by another face's plane, or just in front of the lens). */
+    edges: boolean[];
+}
+/** A central projection of 3D points onto a camera's sensor, with depth, back-face culling and painter's order. */
+declare class Perspective {
+    readonly eye: Vec3;
+    /** The picture's x axis in the model. */
+    readonly right: Vec3;
+    /** The picture's y axis in the model. */
+    readonly upward: Vec3;
+    /** The direction the camera looks in. */
+    readonly forward: Vec3;
+    readonly focalLength: number;
+    readonly sensorWidth: number;
+    readonly sensorHeight: number;
+    /** How far the camera looks up (positive) or down at the target, in radians. */
+    readonly pitch: number;
+    /** How far the lens is shifted on the sensor, in mm (0 when the camera tilts). */
+    readonly shift: number;
+    readonly near: number;
+    /** Where the light comes from (unit vector towards the light): above, over the viewer's left shoulder. Set it to the sun's direction for a view at a time of day. */
+    light: Vec3;
+    constructor(opts: PerspectiveOptions);
+    /** The horizontal angle of view, in degrees. */
+    get angleOfView(): number;
+    /** A model point as the camera has it: x to the right, y up, z the distance along the view. */
+    toCamera(p: Vec3): Vec3;
+    /** A model point on the sensor, in mm (y up); null when it is not in front of the camera. */
+    project(p: Vec3): Vec2 | null;
+    /** How far a point is from the camera, along its view: larger is farther. */
+    depth(p: Vec3): number;
+    /** How many mm on the sensor one unit of the model takes at this depth: the size of things there. */
+    scaleAt(depth: number): number;
+    /** Whether a face with this outward normal, through this point, is turned towards the camera. */
+    facing(normal: Vec3, point: Vec3): boolean;
+    /** 0 to 1: how much a face with this normal turns to the light (0 when it turns away). */
+    shade(normal: Vec3): number;
+    /**
+     * Polygons in painter's order (far first), each projected, with its depth, normal and light.
+     * A list is sorted by mean depth, which is right for separate convex faces; a `DepthOrder`
+     * gives the exact order for faces that overlap (a roof over a wall), in pieces where it had
+     * to cut them. `cull` (default true) leaves out the faces turned away; what reaches behind
+     * the camera is cut off just in front of the lens.
+     */
+    polygons<T = undefined>(list: readonly {
+        points: readonly Vec3[];
+        normal?: Vec3;
+        data?: T;
+    }[] | DepthOrder<T>, opts?: {
+        cull?: boolean;
+    }): PerspectivePolygon<T>[];
+    /**
+     * The view that fits the sensor into a `width × height` area with `margin` around it:
+     * `{ scale, x, y }`, a point (u, v) of the sensor drawn at (`x + u * scale`, `y - v * scale`).
+     * `scale` is pixels per mm of sensor.
+     */
+    fit(width: number, height: number, margin?: number): {
+        scale: number;
+        x: number;
+        y: number;
+    };
+    private onSensor;
+    /** Cut a polygon (in camera coordinates) at the plane just in front of the lens, keeping track of which edges are its own. */
+    private clipNear;
+}
+/**
+ * The arithmetic of a photograph. Focal lengths, sensor sizes and blur are in mm, distances
+ * in metres, angles in degrees; the aperture is the f-number (8 for f/8), time is in seconds.
+ */
+declare const Photo: {
+    /** The angle of view across a sensor (default 36 mm wide), in degrees: 54° for 35 mm, 12° for 170 mm. */
+    angleOfView(focalLength: number, sensor?: number): number;
+    /**
+     * The hyperfocal distance in metres: focused there, everything from half that distance to
+     * the horizon is sharp. `coc` is the largest blur that still counts as sharp, in mm on the
+     * sensor (default 0.03, the usual value for a 36 mm sensor).
+     */
+    hyperfocal(focalLength: number, aperture: number, coc?: number): number;
+    /** The nearest and the farthest distance that are sharp when the lens is focused at `focus` (metres); `far` is Infinity from the hyperfocal distance on. */
+    depthOfField(focalLength: number, aperture: number, focus: number, coc?: number): {
+        near: number;
+        far: number;
+    };
+    /** The diameter of the blur, in mm on the sensor, of a point at `distance` when the lens is focused at `focus` (metres): 0 in the plane of focus. */
+    blur(focalLength: number, aperture: number, focus: number, distance: number): number;
+    /** The exposure value of an aperture and a shutter time at ISO 100: log2(N² / t). One more is half the light; 15 suits a sunny day, 8 a lit street at night. */
+    exposureValue(aperture: number, time: number): number;
+    /**
+     * The sensitivity (ISO) this aperture and shutter time need for a scene of brightness
+     * `sceneEV` (the exposure value that suits it at ISO 100). Below 100 there is too much
+     * light for the setting: the difference, `log2(100 / iso)` stops, is what a grey filter
+     * has to take away.
+     */
+    iso(aperture: number, time: number, sceneEV: number): number;
+};
+
+/**
+ * LSystem — strings rewritten by rules, and a turtle that reads them in three dimensions.
+ *
+ * A Lindenmayer system replaces every symbol of a string at once, generation after generation
+ * (`rewrite`). A turtle then reads the result as a path (`turtle`): it moves, turns, and
+ * remembers and returns to places, which is what makes a string into a branching plant. The
+ * symbols are those of Prusinkiewicz and Lindenmayer, *The Algorithmic Beauty of Plants*:
+ *
+ *   F G   forward, drawing a segment          f   forward without drawing
+ *   + −   turn left / right (about up)        & ^   pitch down / up (about left)
+ *   \ /   roll left / right (about heading)   |   turn around
+ *   [ ]   remember the state / return to it
+ *
+ * Any other symbol does not move the turtle; it is reported as a mark where the turtle stands
+ * (a bud, a leaf, a flower). With `+` and `−` alone the path stays in the plane of the start
+ * heading and its left: the classic 2D figures.
+ *
+ *   const s = LSystem.rewrite("FA", { A: "F[A]/[&A]/[&A]" }, 5).pop()!;
+ *   const tree = LSystem.turtle(s, { angle: 42, roll: 137.5, lengthScale: 0.8, widthScale: 0.64 });
+ *   // tree.segments: { a, b, width, depth }, tree.marks: where each A is left
+ *
+ * The result is plain geometry (points and widths), for a 2D drawing or a 3D mesh alike.
+ */
+
+/** Options for `LSystem.turtle`. Angles are in degrees. */
+interface TurtleOptions {
+    /** The turn of `+ − & ^` (default 25). */
+    angle?: number;
+    /** The turn of `\ /` about the heading (default: `angle`). */
+    roll?: number;
+    /** The length of a step at the start (default 1). */
+    length?: number;
+    /** Every `[` multiplies the length of a step by this: a branch is shorter than its parent (default 1). */
+    lengthScale?: number;
+    /** The width of a segment at the start (default 1). */
+    width?: number;
+    /** Every `[` multiplies the width by this (default 1). */
+    widthScale?: number;
+    /** Where the turtle starts (default the origin). */
+    position?: Vec3;
+    /** The direction it starts in (default +z, a plant growing up in a Z-up model). */
+    heading?: Vec3;
+    /** Its left at the start, at a right angle to the heading (default +x, or +y for a heading along x). */
+    left?: Vec3;
+    /**
+     * A pull on every step: the heading is bent towards this vector before the turtle moves, by
+     * as much as the vector is long (0.2 is gentle). Up for branches that seek the light, down
+     * for ones that hang.
+     */
+    tropism?: Vec3;
+    /** Random numbers in [0, 1), for the three options below (default `Math.random`; pass a seeded one, `createRandom(7).random`, for a plant that stays the same). */
+    random?: () => number;
+    /** Every turn varies by up to this share of its angle, more or less (0 to 1, default 0). */
+    angleJitter?: number;
+    /** Every branch varies in length by up to this share (0 to 1, default 0). */
+    lengthJitter?: number;
+    /** Every step strays sideways by up to this share of its length (default 0). */
+    wobble?: number;
+    /** How likely a `[ … ]` is left out, by the depth it is opened at (a number for all depths; default 0): now and then a bud does not grow. */
+    skip?: number | ((depth: number) => number);
+}
+/** A piece of path the turtle drew. */
+interface TurtleSegment {
+    a: Vec3;
+    b: Vec3;
+    width: number;
+    /** How many `[` deep: 0 is the trunk. */
+    depth: number;
+}
+/** A symbol that is no command, where the turtle stood when it read it. */
+interface TurtleMark {
+    symbol: string;
+    position: Vec3;
+    heading: Vec3;
+    depth: number;
+    /** The length of a step and the width there. */
+    length: number;
+    width: number;
+}
+/** Rewriting systems and their turtle: `rewrite` grows the string, `turtle` reads it as geometry. */
+declare const LSystem: {
+    /**
+     * Every generation of a string, from the axiom on: `result[n]` is the string after n
+     * rewritings, each symbol replaced by its rule (or kept when it has none), all at once.
+     * `maxLength` (default 400 000 symbols) stops a system that grows out of hand: the last
+     * string returned is then cut short.
+     */
+    rewrite(axiom: string, rules: Readonly<Record<string, string>>, generations: number, maxLength?: number): string[];
+    /** Read a string as a path: the segments drawn, and the marks left by symbols that are no commands. */
+    turtle(commands: string, opts?: TurtleOptions): {
+        segments: TurtleSegment[];
+        marks: TurtleMark[];
+    };
+};
 
 /**
  * Pure DXF text writers — no three.js, no DOM, so they run in Node and in `tekto/core`.
@@ -1248,4 +1620,4 @@ declare function download(data: string | Blob | ArrayBuffer | Uint8Array, fileNa
     type?: string;
 }): void;
 
-export { download as $, Algo as A, Polygon2D as B, PolygonBool as C, type DxfLayerDef as D, type Pt as E, type FilletResult as F, type Ring2 as G, HMath as H, Segment as I, Sheet as J, type SheetOptions as K, type LevelOptions as L, MathUtils as M, type SheetPrim as N, OBB2D as O, type Poly2 as P, type SheetRaster as Q, type ResolvedStyle as R, type SeededRandom as S, type SheetRasterOptions as T, SheetView as U, type TextOptions as V, type TitleBlockOptions as W, type ViewOptions as X, aciFromHex as Y, closestPointOnSegment as Z, createRandom as _, type AxoPolygon as a, encodePNG as a0, noise as a1, pickPrim as a2, polygonIntersection as a3, rasterizeSheet as a4, segmentSegmentClosest as a5, setClipSnap as a6, sheetToPNG as a7, stampName as a8, writeDxf2D as a9, writeDxf3D as aa, Axonometric as b, type AxonometricOptions as c, DASH_PATTERNS as d, DRAWING_PALETTE as e, type Dash as f, type DimOptions as g, type DrawOptions as h, type Dxf2DArc as i, type Dxf2DCircle as j, type Dxf2DContent as k, type Dxf2DLine as l, type Dxf2DLook as m, type Dxf2DPoint as n, type Dxf2DPolyline as o, type Dxf2DSolid as p, type Dxf2DText as q, type Dxf3DArc as r, type Dxf3DCircle as s, type Dxf3DContent as t, type Dxf3DLine as u, type Dxf3DPoint as v, type Dxf3DPolyline as w, type LineStyle as x, MeshFactory as y, type MultiPoly2 as z };
+export { type SheetOptions as $, Algo as A, BspTree as B, type Dxf3DPolyline as C, type DxfLayerDef as D, type LevelOptions as E, type FilletResult as F, type LineStyle as G, HMath as H, MeshFactory as I, type MultiPoly2 as J, type PerspectiveOptions as K, LSystem as L, MathUtils as M, type PerspectivePolygon as N, OBB2D as O, Perspective as P, Photo as Q, type PointClassification as R, type Poly2 as S, Polygon2D as T, PolygonBool as U, type Pt as V, type ResolvedStyle as W, type Ring2 as X, type SeededRandom as Y, Segment as Z, Sheet as _, type AxoPolygon as a, type SheetPrim as a0, type SheetRaster as a1, type SheetRasterOptions as a2, SheetView as a3, type TextOptions as a4, type TitleBlockOptions as a5, type TurtleMark as a6, type TurtleOptions as a7, type TurtleSegment as a8, type ViewOptions as a9, aciFromHex as aa, closestPointOnSegment as ab, createRandom as ac, download as ad, encodePNG as ae, noise as af, pickPrim as ag, polygonFromVertices as ah, polygonIntersection as ai, rasterizeSheet as aj, segmentSegmentClosest as ak, setClipSnap as al, sheetToPNG as am, stampName as an, writeDxf2D as ao, writeDxf3D as ap, Axonometric as b, type AxonometricOptions as c, type BspNode as d, type BspPolygon as e, DASH_PATTERNS as f, DRAWING_PALETTE as g, type Dash as h, DepthOrder as i, type DepthPiece as j, type DimOptions as k, type DrawOptions as l, type Dxf2DArc as m, type Dxf2DCircle as n, type Dxf2DContent as o, type Dxf2DLine as p, type Dxf2DLook as q, type Dxf2DPoint as r, type Dxf2DPolyline as s, type Dxf2DSolid as t, type Dxf2DText as u, type Dxf3DArc as v, type Dxf3DCircle as w, type Dxf3DContent as x, type Dxf3DLine as y, type Dxf3DPoint as z };

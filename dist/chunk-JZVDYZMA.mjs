@@ -4,7 +4,7 @@ import {
   listProposals,
   patchedCollections,
   propose
-} from "./chunk-2V422ORG.mjs";
+} from "./chunk-4DND2MYF.mjs";
 
 // src/ui/theme.ts
 var DARK = {

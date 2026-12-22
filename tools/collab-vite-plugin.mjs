@@ -1,5 +1,5 @@
 /**
- * Vite dev-server plugin: the backend for devServerAdapter() (src/collab/SharedStore.ts).
+ * Vite dev-server plugin: the backend for devServerAdapter() (src/doc/SharedStore.ts).
  * Browser windows on the same dev server share a document's records, presence and broadcasts.
  *
  *   .tekto/collab/<doc>.json     ← the records ({ key: { value, by, at } }), written on every put

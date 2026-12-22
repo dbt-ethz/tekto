@@ -1,7 +1,7 @@
 /** polylinesToSVG: a default stroke that suits the drawing's size, in its units. */
 import { describe, it, expect } from "vitest";
-import { polylinesToSVG } from "../src/io/PolylineVisibility";
-import { Vec3 } from "../src/core/math/vectors";
+import { polylinesToSVG } from "../src/viewer/three/PolylineVisibility";
+import { Vec3 } from "../src/kernel/math/vectors";
 
 describe("polylinesToSVG", () => {
   it("scales its default stroke to the drawing (a site plan and a detail both read)", () => {

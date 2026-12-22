@@ -8,10 +8,10 @@
  *   - Serialization
  */
 
-import { Vec3 } from "../core/math/vectors";
-import { Mesh } from "../core/geometry/mesh/Mesh";
+import { Vec3 } from "../kernel/math/vectors";
+import { Mesh } from "../kernel/geometry/mesh/Mesh";
 import { colorMaterial, type MeshData, type ObjMaterial } from "../io";
-import type { MeshData as RenderMeshData } from "../core/geometry/mesh/Mesh";
+import type { MeshData as RenderMeshData } from "../kernel/geometry/mesh/Mesh";
 
 // ─── Scene Object ────────────────────────────
 

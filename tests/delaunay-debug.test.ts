@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { Vec2 } from "../src/core/math/vectors";
-import { Delaunay2D, PGHalfEdge } from "../src/core/geometry/planarGraph";
+import { Vec2 } from "../src/kernel/math/vectors";
+import { Delaunay2D, PGHalfEdge } from "../src/kernel/geometry/planarGraph";
 
 function inCircumcircle(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
   const ax = a.x - d.x, ay = a.y - d.y;

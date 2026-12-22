@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { mcpSession } from "./helpers/mcp-session.mjs";
-import { Doc, applyPatch } from "../src/collab/Doc";
+import { Doc, applyPatch } from "../src/doc/Doc";
 import { BUILDING_SCHEMA, type BuildingRecords } from "../src/bim/building";
 
 function storeyDoc() {

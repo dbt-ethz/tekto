@@ -2,8 +2,8 @@
  * ParamHistory: undo and redo over a ParamStore's values, a step per committed change.
  */
 import { describe, expect, it } from "vitest";
-import { ParamStore } from "../src/gui/Params";
-import { ParamHistory } from "../src/gui/ParamHistory";
+import { ParamStore } from "../src/doc/Params";
+import { ParamHistory } from "../src/ui/ParamHistory";
 
 const store = () => new ParamStore({
   width: { type: "float", min: 0, max: 20, default: 9 },

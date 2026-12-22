@@ -7,7 +7,7 @@
  * checked here rather than looked at in a browser.
  */
 import { describe, it, expect } from "vitest";
-import { calloutChanged, calloutGroups, layoutLabels, leaderPath, marginCapacity } from "../src/render/Callouts";
+import { calloutChanged, calloutGroups, layoutLabels, leaderPath, marginCapacity } from "../src/viewer/Callouts";
 
 const BOX = { width: 800, height: 600, rowHeight: 30, labelWidth: 150, inset: 8 };
 

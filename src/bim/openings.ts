@@ -24,10 +24,10 @@
 // The IFC enum *strings* live in the exporter, not here — this stays a
 // plain, schema-free description.
 
-import { Vec3 } from "../core/math/vectors";
-import type { Mesh } from "../core/geometry/mesh/Mesh";
-import { MeshFactory } from "../core/geometry/mesh/MeshFactory";
-import { MeshTransform } from "../core/geometry/mesh/MeshTransform";
+import { Vec3 } from "../kernel/math/vectors";
+import type { Mesh } from "../kernel/geometry/mesh/Mesh";
+import { MeshFactory } from "../kernel/geometry/mesh/MeshFactory";
+import { MeshTransform } from "../kernel/geometry/mesh/MeshTransform";
 import type { Wall, WallOpening } from "./walls/envelope";
 import type { PropertyMap } from "./walls/types";
 

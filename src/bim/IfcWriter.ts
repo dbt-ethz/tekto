@@ -27,10 +27,10 @@
 //     types and instances (Pset_WallCommon for a wall's standard keys, a
 //     set named after its type for the rest).
 
-import type { Vec2 } from "../core/math/vectors";
-import { Polygon2D } from "../core/geometry/Polygon2D";
-import { applyEndTrim, computeOffsetPoint, safeNormalize } from "../core/geometry/ExtrudedRibbon";
-import type { RibbonEndTrim } from "../core/geometry/ExtrudedRibbon";
+import type { Vec2 } from "../kernel/math/vectors";
+import { Polygon2D } from "../kernel/geometry/Polygon2D";
+import { applyEndTrim, computeOffsetPoint, safeNormalize } from "../kernel/geometry/ExtrudedRibbon";
+import type { RibbonEndTrim } from "../kernel/geometry/ExtrudedRibbon";
 import type { Wall, WallOpening, WallSystem } from "./walls/envelope";
 import type { PropertyMap, WallType, MaterialLayer } from "./walls/types";
 import type { WallJoint } from "./walls/joints";
@@ -407,7 +407,7 @@ export class IfcWriter {
   addMember(_parentWallRef: number, part: {
     name: string;
     role: string;
-    mesh: import("../core/geometry/mesh/Mesh").Mesh;
+    mesh: import("../kernel/geometry/mesh/Mesh").Mesh;
     material?: string;
     profile?: { w: number; h: number; name?: string };
     length?: number;
@@ -445,7 +445,7 @@ export class IfcWriter {
   }
 
   /** A mesh as an IfcTriangulatedFaceSet over an IfcCartesianPointList3D (IFC indices are 1-based). */
-  private faceSet(mesh: import("../core/geometry/mesh/Mesh").Mesh): number {
+  private faceSet(mesh: import("../kernel/geometry/mesh/Mesh").Mesh): number {
     const positions = mesh.positions;
     const indices = mesh.indices;
     const coords: string[] = [];

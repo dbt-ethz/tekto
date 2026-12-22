@@ -2,10 +2,10 @@
  * Axonometric: 3D geometry projected for a 2D drawing, culled and sorted far to near.
  */
 import { describe, it, expect } from "vitest";
-import { Axonometric } from "../src/core/drawing/Axonometric";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
-import { Sheet } from "../src/core/drawing/Sheet";
-import { Vec3 } from "../src/core/math/vectors";
+import { Axonometric } from "../src/drawing/Axonometric";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
+import { Sheet } from "../src/drawing/Sheet";
+import { Vec3 } from "../src/kernel/math/vectors";
 
 const near = (a: number, b: number, d = 1e-9) => expect(Math.abs(a - b)).toBeLessThan(d);
 

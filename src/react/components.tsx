@@ -11,7 +11,7 @@ import React, {
 
 import { createPortal } from "react-dom";
 import { Scene, SceneObject } from "../scene/Scene";
-import { ParamStore, ParamSchema, ParamDef, ParamLayout, ParamFolder } from "../gui/Params";
+import { ParamStore, ParamSchema, ParamDef, ParamLayout, ParamFolder } from "../doc/Params";
 
 // ═══════════════════════════════════════════════
 // Context

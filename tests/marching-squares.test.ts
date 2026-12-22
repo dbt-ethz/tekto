@@ -2,8 +2,8 @@
  * MarchingSquares: contours as polylines, and the grid layout they read.
  */
 import { describe, it, expect } from "vitest";
-import { MarchingSquares, VoxelGrid2D } from "../src/core/voxel";
-import { Polygon2D } from "../src/core/geometry/Polygon2D";
+import { MarchingSquares, VoxelGrid2D } from "../src/kernel/voxel";
+import { Polygon2D } from "../src/kernel/geometry/Polygon2D";
 
 /** A grid of `nx × ny` samples `cell` apart from (ox, oy), filled with `f(x, y)` at each sample's position. */
 function field(nx: number, ny: number, cell: number, ox: number, oy: number, f: (x: number, y: number) => number) {

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { Algo } from "../src/core/algo/algorithms";
-import { Vec2, Vec3 } from "../src/core/math/vectors";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
+import { Algo } from "../src/kernel/algo/algorithms";
+import { Vec2, Vec3 } from "../src/kernel/math/vectors";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 
 describe("Algo — 2D", () => {
   it("convexHull2D returns convex hull", () => {

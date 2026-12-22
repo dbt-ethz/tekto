@@ -3,8 +3,8 @@
  * points are (ArcCurve counts its angles from −X for a +Z normal; the helper must agree).
  */
 import { describe, it, expect } from "vitest";
-import { CurveUtils } from "../src/core/geometry/curves";
-import { Vec2 } from "../src/core/math/vectors";
+import { CurveUtils } from "../src/kernel/geometry/curves";
+import { Vec2 } from "../src/kernel/math/vectors";
 
 const near = (p: { x: number; y: number }, x: number, y: number) => expect(Math.hypot(p.x - x, p.y - y)).toBeLessThan(1e-9);
 

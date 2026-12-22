@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { Vec3 } from "../src/core/math/vectors";
-import { BspTree, polygonFromVertices, BspPolygon } from "../src/core/algo/BspTree";
+import { Vec3 } from "../src/kernel/math/vectors";
+import { BspTree, polygonFromVertices, BspPolygon } from "../src/kernel/algo/BspTree";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

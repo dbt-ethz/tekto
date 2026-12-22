@@ -9,10 +9,10 @@
  * flatmesh.test.ts.
  */
 import { describe, it, expect } from "vitest";
-import { Vec3 } from "../src/core/math/vectors";
-import { Mesh } from "../src/core/geometry/mesh/Mesh";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
-import { MeshTransform } from "../src/core/geometry/mesh/MeshTransform";
+import { Vec3 } from "../src/kernel/math/vectors";
+import { Mesh } from "../src/kernel/geometry/mesh/Mesh";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
+import { MeshTransform } from "../src/kernel/geometry/mesh/MeshTransform";
 
 const tri = () => {
   const m = new Mesh();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hhmm, sunFor, sunNow, sunTimeZone, SUN_PLACES } from "../src/render/sunSite";
+import { hhmm, sunFor, sunNow, sunTimeZone, SUN_PLACES } from "../src/environment/sunSite";
 
 const deg = (r: number) => (r * 180) / Math.PI;
 const zurich = { latitude: 47.37, longitude: 8.55, timeZone: 1 };

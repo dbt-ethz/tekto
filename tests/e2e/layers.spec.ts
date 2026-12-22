@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // A tekto source module's URL on the playground's dev server (/@fs + its absolute path), found
 // from this spec's own path: no Node types needed (CI's clean install has none).
-const srcUrl = (f: string) => "/@fs" + test.info().file.replace(/\\/g, "/").replace(/^(?!\/)/, "/").replace(/tests\/e2e\/[^/]+$/, `src/gui/${f}`);
+const srcUrl = (f: string) => "/@fs" + test.info().file.replace(/\\/g, "/").replace(/^(?!\/)/, "/").replace(/tests\/e2e\/[^/]+$/, `src/ui/${f}`);
 
 /** Pick at the screen point of a world position; returns the picked object's layer, or null. */
 const layerAt = (page: Page, p: [number, number, number]) => page.evaluate(([x, y, z]) => {

@@ -2,7 +2,7 @@
 
 Domain-semantics layer over the geometric wall envelope in [envelope.ts](envelope.ts). Implements three patterns borrowed from IFC, stripped of the schema bureaucracy.
 
-> See also the geometry-side [Wall](envelope.ts), the engine that underlies all wall types: [ExtrudedRibbon](../../core/geometry/ExtrudedRibbon.ts), and the junction-aware [RibbonSystem](../../core/geometry/RibbonSystem.ts).
+> See also the geometry-side [Wall](envelope.ts), the engine that underlies all wall types: [ExtrudedRibbon](../../kernel/geometry/ExtrudedRibbon.ts), and the junction-aware [RibbonSystem](../../kernel/geometry/RibbonSystem.ts).
 
 ---
 
@@ -204,4 +204,4 @@ console.table(buildCutList(r.parts));
 - [ ] **IFC writer**: `src/bim/IfcWriter.ts` consuming `RealizedWall` (see the IFC discussion in the main README).
 - [ ] **Other element types**: `Floor`, `Roof`, `Column`, `Beam` — same `Type-Instance` + `Layers/Parts` + `Psets` pattern, in `src/bim/floors/`, `src/bim/columns/`, etc.
 
-When the BIM layer outgrows the core library it can be lifted into its own package without touching `src/core/`.
+When the BIM layer outgrows the core library it can be lifted into its own package without touching `src/kernel/`.

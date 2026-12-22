@@ -11,12 +11,12 @@
 //
 // Ported from HDGEO C# (HDGEO.Core.BIM).
 
-import { Vec2 } from "../../core/math/vectors";
-import { Mesh } from "../../core/geometry/mesh/Mesh";
+import { Vec2 } from "../../kernel/math/vectors";
+import { Mesh } from "../../kernel/geometry/mesh/Mesh";
 import {
   ExtrudedRibbon, RibbonOpening, newBuffers, finishMesh,
-} from "../../core/geometry/ExtrudedRibbon";
-import { RibbonSystem } from "../../core/geometry/RibbonSystem";
+} from "../../kernel/geometry/ExtrudedRibbon";
+import { RibbonSystem } from "../../kernel/geometry/RibbonSystem";
 import type { WallType, PropertyMap, RealizedWall } from "./types";
 import { realizeSystem } from "./types";
 import { WallJoint } from "./joints";

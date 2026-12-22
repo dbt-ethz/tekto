@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SunPosition } from "../src/core/solar/SunPosition";
+import { SunPosition } from "../src/environment/SunPosition";
 
 const DEG = (r: number) => r * 180 / Math.PI;
 

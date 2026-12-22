@@ -1,14 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { Vec2, Vec3 } from "../src/core/math/vectors";
-import { Wall, WallOpening, WallSystem } from "../src/core/geometry/walls";
+import { Vec2, Vec3 } from "../src/kernel/math/vectors";
+import { Wall, WallOpening, WallSystem } from "../src/bim/walls/envelope";
 import { WallType, SolidConstruction, BalloonFrame } from "../src/bim/walls";
 import { Slab, SlabType, SolidSlabConstruction } from "../src/bim/slabs";
 import { OpeningType } from "../src/bim/openings";
 import { Space, boundingWalls } from "../src/bim/spaces";
 import { Stair, StairType } from "../src/bim/stairs";
 import { Roof } from "../src/bim/roofs";
-import { IfcWriter, standardPropertyName } from "../src/io/IfcWriter";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
+import { IfcWriter, standardPropertyName } from "../src/bim/IfcWriter";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 
 /**
  * `IfcWriter` is a STEP-21 text generator. We can't easily round-trip

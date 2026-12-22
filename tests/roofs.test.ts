@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Vec2, Vec3 } from "../src/core/math/vectors";
+import { Vec2, Vec3 } from "../src/kernel/math/vectors";
 import { Roof, type RoofOptions } from "../src/bim/roofs";
 
 const DEG = Math.PI / 180;
@@ -148,6 +148,14 @@ describe("Roof — shed and flat", () => {
     const m = r.toMesh(), v = m.validate();
     expect(v.valid && v.closed, v.issues.join("; ")).toBe(true);
     expect(m.volume()).toBeCloseTo(plane.area * 0.4, 9);
+  });
+
+  it("a flat roof over an L overhangs every side by the overhang, the inner corner too", () => {
+    const ell = [new Vec2(0, 0), new Vec2(10, 0), new Vec2(10, 4), new Vec2(4, 4), new Vec2(4, 8), new Vec2(0, 8)];
+    const [plane] = new Roof({ kind: "flat", footprint: ell, eavesElevation: 3, overhang: 0.5, thickness: 0.4 }).planes();
+    // the area grows by perimeter × overhang, and overhang² for each outer corner less each inner one
+    expect(plane.area).toBeCloseTo(56 + 36 * 0.5 + (5 - 1) * 0.25, 9);
+    expect(plane.outline.some((p) => Math.abs(p.x - 4.5) < 1e-9 && Math.abs(p.y - 4.5) < 1e-9)).toBe(true);
   });
 });
 

@@ -27,7 +27,7 @@ test("hidden line queues its creases, draws them in, and a snapshot waits for th
     const before = o.renderer.pendingEdges;
     o.renderer.snapshotPng();
     let lines = 0;
-    o.renderer.threeScene.traverse((c: any) => { if (c.isLineSegments && c.geometry.getAttribute("position")?.count) lines++; });
+    o.renderer.three.scene.traverse((c: any) => { if (c.isLineSegments && c.geometry.getAttribute("position")?.count) lines++; });
     return { before, after: o.renderer.pendingEdges, lines };
   });
   expect(afterSnapshot.before).toBeGreaterThan(0);
@@ -60,7 +60,7 @@ test("selection as outlines leaves the colour alone; outlines go with their obje
     const { doc, blocks } = (window as any).siteEditor;
     const rr = (window as any).__tekto.owner.renderer;
     const id = doc.ids("blocks")[0];
-    const group = id ? rr.getThreeObject(blocks.objectsOf(id)[0]) : null;
+    const group = id ? rr.three.object(blocks.objectsOf(id)[0]) : null;
     const surface = group?.children.find((c: any) => c.userData.surface);
     return { outlines: rr.marks.outlineGroup.children.length, emissive: surface?.material.emissive.getHex() ?? null };
   });
@@ -113,7 +113,7 @@ test("Studio: no warnings, a cut shows its poché on double-sided meshes and dro
     const id = doc.ids("blocks")[0];
     const b = doc.get("blocks", id);
     r.setSection({ axis: "z", coordinate: b.h / 2 });
-    const surface = r.getThreeObject(blocks.objectsOf(id)[0]).children.find((c: any) => c.userData.surface);
+    const surface = r.three.object(blocks.objectsOf(id)[0]).children.find((c: any) => c.userData.surface);
     // Seen from the default view, a point of the block at the cut height (off the axes at the
     // origin) is inside it: the pixel there is the poché, not the lit inside of its far walls.
     const p = r.worldToScreen({ x: b.x + b.w / 4, y: b.y + b.d / 4, z: b.h / 2 });
@@ -145,7 +145,7 @@ test("Studio: no warnings, a cut shows its poché on double-sided meshes and dro
   expect(await page.evaluate(() => {
     const { doc, blocks } = (window as any).siteEditor;
     const r = (window as any).__tekto.owner.renderer;
-    return r.getThreeObject(blocks.objectsOf(doc.ids("blocks")[0])[0]).children.find((c: any) => c.userData.surface).material.clipShadows;
+    return r.three.object(blocks.objectsOf(doc.ids("blocks")[0])[0]).children.find((c: any) => c.userData.surface).material.clipShadows;
   })).toBe(false);
 });
 
@@ -154,7 +154,7 @@ test("scene lights: a point or a spot in the model, drawn without shadows, gone 
   await page.waitForFunction(() => (window as any).siteEditor?.doc.count("blocks") >= 1, null, { timeout: 15_000 });
   const lights = () => page.evaluate(() => {
     const out: { kind: string; at: number[]; shadow: boolean; target?: number[] }[] = [];
-    (window as any).__tekto.owner.renderer.threeScene.traverse((o: any) => {
+    (window as any).__tekto.owner.renderer.three.scene.traverse((o: any) => {
       if (o.isPointLight) out.push({ kind: "point", at: o.position.toArray(), shadow: o.castShadow });
       if (o.isSpotLight) out.push({ kind: "spot", at: o.position.toArray(), shadow: o.castShadow, target: o.target.position.toArray() });
     });
@@ -176,7 +176,7 @@ test("scene lights: a point or a spot in the model, drawn without shadows, gone 
   await page.evaluate((id) => (window as any).__tekto.owner.scene.setStyle(id, { visible: false }), ids[0]);
   expect(await page.evaluate(() => {
     let on = 0;
-    (window as any).__tekto.owner.renderer.threeScene.traverse((o: any) => { if (o.isPointLight && o.parent?.visible) on++; });
+    (window as any).__tekto.owner.renderer.three.scene.traverse((o: any) => { if (o.isPointLight && o.parent?.visible) on++; });
     return on;
   })).toBe(0);
   await page.evaluate((ids) => ids.forEach((id: string) => (window as any).__tekto.owner.scene.remove(id)), ids);
@@ -191,8 +191,8 @@ test("daylight: Studio's light follows the sun's altitude, and goes back when it
     r.render();
     const sun = r.lighting.dirLight.color;
     return {
-      altitude: Math.round(r.sunAltitude), warm: sun.r > sun.b + 0.05, exposure: r.renderer.toneMappingExposure,
-      background: r.threeScene.background.getHex(),
+      altitude: Math.round(r.sunAltitude), warm: sun.r > sun.b + 0.05, exposure: r.three.renderer.toneMappingExposure,
+      background: r.three.scene.background.getHex(),
     };
   });
   const sunAt = (deg: number) => page.evaluate((deg) => {
@@ -271,7 +271,7 @@ test("setSky lights and backs the scene with an image, stood upright in Z-up; nu
     const g = c.getContext("2d")!;
     g.drawImage(img, 0, 0);
     const at = (y: number) => [...g.getImageData(6, y, 1, 1).data.slice(0, 3)];
-    return { top: at(6), bottom: at(c.height - 6), env: !!r.threeScene.environment };
+    return { top: at(6), bottom: at(c.height - 6), env: !!r.three.scene.environment };
   });
   await page.evaluate(() => {
     // A panorama: sky blue above the horizon, earth brown below.
@@ -292,6 +292,97 @@ test("setSky lights and backs the scene with an image, stood upright in Z-up; nu
   const plain = await corners();
   expect(plain.env).toBe(false);
   expect(plain.top).toEqual([0x0b, 0x0b, 0x0b]);
+});
+
+test("sample skies: setSky(name) lights and backs the scene, Clear has its glow where the sun is, the header picks one", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("/testbench.html?page=app-shell");                 // appShell: Z-up
+  await page.waitForFunction(() => (window as any).__tekto?.owner?.scene.all().length >= 12, null, { timeout: 15_000 });
+  /** The view from `eye` toward the model's axis, level: a pixel at the left edge just above the horizon, and one at the top. */
+  const look = (eye: [number, number, number]) => page.evaluate(async (eye) => {
+    const r = (window as any).__tekto.owner.renderer;
+    r.setCameraPosition(...eye);
+    r.lookAt(0, 0, eye[2]);
+    const img = new Image();
+    img.src = r.snapshotPng();
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const at = (x: number, y: number) => [...g.getImageData(x, y, 1, 1).data.slice(0, 3)];
+    return { horizon: at(6, Math.round(c.height / 2) - 24), top: at(6, 6) };
+  }, eye);
+  const state = () => page.evaluate(() => {
+    const o = (window as any).__tekto.owner;
+    return { sky: o.renderer.sky, light: o.scene.lightingMode, env: !!o.renderer.three.scene.environment, backdrop: !!o.renderer.three.scene.background?.isTexture };
+  });
+  const warmth = (c: number[]) => c[0] - c[2];
+
+  // ── a sky by name: up, lighting, behind the model, blue overhead ──
+  await page.evaluate(() => {
+    const r = (window as any).__tekto.owner.renderer;
+    r.setSunPreset("noon");
+    r.setSky("clear");
+  });
+  expect(await state()).toEqual({ sky: { name: "clear", intensity: 1, background: true }, light: "studio", env: true, backdrop: true });
+  const noon = await look([0, -30, 1.5]);
+  expect(noon.top[2]).toBeGreaterThan(noon.top[0] + 40);
+
+  // ── it follows the sun: at sunset (the sun in the west, -X) the west horizon is the warm one ──
+  await page.evaluate(() => (window as any).__tekto.owner.renderer.setSunPreset("sunset"));
+  const west = await look([30, 0, 1.5]), east = await look([-30, 0, 1.5]);
+  expect(warmth(west.horizon)).toBeGreaterThan(warmth(east.horizon) + 25);
+  // ...and a low sun in the south (-Y) glows in the south: the sky stands the right way round on both axes
+  await page.evaluate(() => (window as any).__tekto.owner.renderer.setSunDirection({ x: 0, y: -1, z: 0.07 }));
+  const south = await look([0, 30, 1.5]), north = await look([0, -30, 1.5]);
+  expect(warmth(south.horizon)).toBeGreaterThan(warmth(north.horizon) + 25);
+
+  // ── a sky says how much direct sun it leaves: all when clear, a little under cloud, none in white light ──
+  const sun = (sky: string | null) => page.evaluate((sky) => {
+    const r = (window as any).__tekto.owner.renderer;
+    r.setSunPreset("noon");
+    r.setSky(sky);
+    r.render();
+    let light: any = null;
+    r.three.scene.traverse((o: any) => { if (o.isDirectionalLight) light = o; });
+    return { intensity: light.intensity, shadow: light.castShadow };
+  }, sky);
+  const plainSun = await sun(null);
+  expect(plainSun.shadow).toBe(true);
+  expect(await sun("clear")).toEqual(plainSun);
+  const cloud = await sun("overcast");
+  expect(cloud.intensity).toBeLessThan(plainSun.intensity * 0.3);
+  expect(cloud.intensity).toBeGreaterThan(0);
+  expect(await sun("white")).toEqual({ intensity: 0, shadow: false });
+  expect(await sun(null)).toEqual(plainSun);                         // the sky gone: the sun is back
+
+  // ── only its light: the plain page stays behind the model ──
+  await page.evaluate(() => (window as any).__tekto.owner.renderer.setSky("overcast", { background: false, intensity: 0.5 }));
+  expect(await state()).toMatchObject({ sky: { name: "overcast", intensity: 0.5, background: false }, env: true, backdrop: false });
+  expect(await page.evaluate(() => { try { (window as any).__tekto.owner.renderer.setSky("stormy"); return ""; } catch (e) { return String(e); } }))
+    .toContain('unknown sky "stormy" (the sample skies are overcast, clear, dusk, studio, white)');
+  expect((await state()).sky?.name).toBe("overcast");               // a wrong name changes nothing
+
+  // ── the header: the sky button's popover has a tile per sky, how strong, and whether it shows ──
+  await page.evaluate(() => { const o = (window as any).__tekto.owner; o.renderer.setSky(null); o.scene.setLightingMode("flat"); });
+  expect(await state()).toEqual({ sky: null, light: "flat", env: false, backdrop: false });
+  const pop = page.locator("[data-tekto-sky]");
+  await page.locator('button[aria-label^="Sky:"]').click();
+  await expect(pop.locator("[data-sky]")).toHaveCount(6);            // none and the five skies
+  await expect(pop.locator("[data-sky=none]")).toHaveAttribute("aria-pressed", "true");
+  await pop.locator("[data-sky=dusk]").click();
+  expect(await state()).toEqual({ sky: { name: "dusk", intensity: 1, background: true }, light: "studio", env: true, backdrop: true });
+  await expect(pop.locator("[data-sky=dusk]")).toHaveAttribute("aria-pressed", "true");
+  await pop.locator('input[type="range"]').fill("0.6");
+  await pop.locator('input[type="checkbox"]').uncheck();
+  expect((await state()).sky).toEqual({ name: "dusk", intensity: 0.6, background: false });
+  await pop.locator("[data-sky=white]").click();                     // another sky keeps how it is shown
+  expect((await state()).sky).toEqual({ name: "white", intensity: 0.6, background: false });
+  await pop.locator("[data-sky=none]").click();
+  expect(await state()).toMatchObject({ sky: null, env: false, backdrop: false });
+  expect(errors).toEqual([]);
 });
 
 test("the shading bar: render style, lighting and the sun's presets as icons in the view, following code", async ({ page }) => {
@@ -343,7 +434,7 @@ test("the shading bar's section: axis, a slider in metres, flip and off, followi
   await expect(bar).toContainText("1.50 m");
   expect(await page.evaluate(() => {
     let frames = 0;
-    (window as any).__tekto.owner.renderer.threeScene.traverse((o: any) => { if (o.isLineLoop) frames++; });
+    (window as any).__tekto.owner.renderer.three.scene.traverse((o: any) => { if (o.isLineLoop) frames++; });
     return frames;
   })).toBe(1);
 
@@ -433,7 +524,7 @@ test("the shading bar's overlays, Frame and Snapshot", async ({ page }) => {
   const r = () => page.evaluate(() => {
     const rr = (window as any).__tekto.owner.renderer;
     let wire = 0, wireOn = 0;
-    rr.threeScene.traverse((o: any) => { if (o.userData.wireOverlay) { wire++; if (o.visible) wireOn++; } });
+    rr.three.scene.traverse((o: any) => { if (o.userData.wireOverlay) { wire++; if (o.visible) wireOn++; } });
     return { overlays: rr.overlays, grid: rr.fadingGrid?.mesh.visible, wire, wireOn };
   });
   expect(Object.keys((await r()).overlays)).toEqual(["grid", "axes", "wireframe", "labels", "notes"]);
@@ -462,7 +553,7 @@ test("the shading bar's overlays, Frame and Snapshot", async ({ page }) => {
   // Frame: the selection, or everything.
   await page.evaluate(() => { const { doc, selection } = (window as any).siteEditor; selection.select([`blocks/${doc.ids("blocks")[1]}`]); });
   await page.locator("[data-tekto-nav-column]").getByRole("button", { name: /^Zoom to bounds/ }).click();   // the header layout's Frame
-  await expect.poll(() => page.evaluate(() => Math.round((window as any).__tekto.owner.renderer.controls.target.x))).toBe(20);
+  await expect.poll(() => page.evaluate(() => Math.round((window as any).__tekto.owner.renderer.three.controls.target.x))).toBe(20);
 
   // Snapshot: a PNG download.
   const [dl] = await Promise.all([page.waitForEvent("download"), bar.getByRole("button", { name: /^Snapshot/ }).click()]);
@@ -512,7 +603,7 @@ test("a sketch that reads lab.lightingMode re-runs when the shading bar changes 
   await bar.getByRole("button", { name: /^Studio/ }).click();
   await expect(page.locator("#app")).toContainText(/Lighting\s*studio/);
   // The re-run comes after the renderer switched (which resets the exposure): its exposure holds.
-  expect(await page.evaluate(() => (window as any).__tekto.owner.renderer.renderer.toneMappingExposure)).toBeCloseTo(0.8, 5);
+  expect(await page.evaluate(() => (window as any).__tekto.owner.renderer.three.renderer.toneMappingExposure)).toBeCloseTo(0.8, 5);
   await bar.getByRole("button", { name: "Flat lighting" }).click();
   await expect(page.locator("#app")).toContainText(/Lighting\s*flat/);
 });
@@ -538,12 +629,12 @@ test("hidden line is a drawing on white paper in a dark app; inverse turns it da
   const look = () => page.evaluate(() => {
     const o = (window as any).__tekto.owner;
     let face = -1, edge = -1;
-    o.renderer.threeScene.traverse((c: any) => {
+    o.renderer.three.scene.traverse((c: any) => {
       if (!(c.isMesh && c.material?.polygonOffset && c.material.type === "MeshBasicMaterial") || face >= 0) return;
       face = c.material.color.getHex();                               // a slab's occluding face, and the creases beside it
       edge = c.parent.children.find((k: any) => k.isLineSegments).material.color.getHex();
     });
-    return { page: o.renderer.threeScene.background.getHex(), face, edge, inverse: o.renderer.hiddenLineInverse };
+    return { page: o.renderer.three.scene.background.getHex(), face, edge, inverse: o.renderer.hiddenLineInverse };
   });
   expect((await look()).page).toBe(0x0b0b0b);                        // solid: the app's dark view
 

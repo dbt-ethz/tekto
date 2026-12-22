@@ -1,8 +1,8 @@
 # BIM / Walls
 
-Domain-semantics layer over the geometric wall envelope in [src/core/geometry/walls.ts](../../core/geometry/walls.ts). Implements three patterns borrowed from IFC, stripped of the schema bureaucracy.
+Domain-semantics layer over the geometric wall envelope in [envelope.ts](envelope.ts). Implements three patterns borrowed from IFC, stripped of the schema bureaucracy.
 
-> See also the geometry-side [Wall](../../core/geometry/walls.ts), the engine that underlies all wall types: [ExtrudedRibbon](../../core/geometry/ExtrudedRibbon.ts), and the junction-aware [RibbonSystem](../../core/geometry/RibbonSystem.ts).
+> See also the geometry-side [Wall](envelope.ts), the engine that underlies all wall types: [ExtrudedRibbon](../../kernel/geometry/ExtrudedRibbon.ts), and the junction-aware [RibbonSystem](../../kernel/geometry/RibbonSystem.ts).
 
 ---
 
@@ -102,7 +102,7 @@ Walls **and** parts (`WallPart.properties`) **and** layers (`MaterialLayer.prope
 Three things from IFC that **don't** belong in this layer:
 
 - **Relationship-as-object**. IFC turns every relation (`IfcRelAggregates`, `IfcRelAssociatesMaterial`, `IfcRelDefinesByType`, …) into its own STEP entity. That's a serialisation artefact — in TypeScript we just hold references. The IFC exporter unrolls these into the schema at write-time.
-- **`IfcWallStandardCase` vs `IfcWall`**. IFC distinguishes "axis + perpendicular extrusion" from "any geometry" for old-viewer performance. Internally we have one [`Wall`](../../core/geometry/walls.ts) — the exporter writes one `IfcWallStandardCase` per straight centerline segment, each with the wall's type, layers and properties.
+- **`IfcWallStandardCase` vs `IfcWall`**. IFC distinguishes "axis + perpendicular extrusion" from "any geometry" for old-viewer performance. Internally we have one [`Wall`](envelope.ts) — the exporter writes one `IfcWallStandardCase` per straight centerline segment, each with the wall's type, layers and properties.
 - **Full material vocabulary**. `IfcMaterial`, `IfcMaterialProfile`, `IfcMaterialProfileSet`, `IfcMaterialProfileSetUsage` — five classes to say "a stud has a 2×4 cross-section." We use `{ material: "SPF", profile: { w: 0.038, h: 0.089 } }` and let the exporter expand.
 
 ---
@@ -201,7 +201,7 @@ console.table(buildCutList(r.parts));
 - [ ] **BalloonFrame openings**: skip studs that fall inside an opening; add headers + jack studs + cripples + window-sill cripples.
 - [ ] **Steel-stud variant**: `MetalStudFrame(opts)` — same architecture, C-section profile.
 - [ ] **Trusses / I-joists** for floors and roofs (same WallPart pattern, different roles).
-- [ ] **IFC writer**: `src/io/IfcWriter.ts` consuming `RealizedWall` (see the IFC discussion in the main README).
+- [ ] **IFC writer**: `src/bim/IfcWriter.ts` consuming `RealizedWall` (see the IFC discussion in the main README).
 - [ ] **Other element types**: `Floor`, `Roof`, `Column`, `Beam` — same `Type-Instance` + `Layers/Parts` + `Psets` pattern, in `src/bim/floors/`, `src/bim/columns/`, etc.
 
-When the BIM layer outgrows the core library it can be lifted into its own package without touching `src/core/`.
+When the BIM layer outgrows the core library it can be lifted into its own package without touching `src/kernel/`.

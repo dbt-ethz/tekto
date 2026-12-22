@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Scene } from "../src/scene/Scene";
-import { Vec3 } from "../src/core/math/vectors";
+import { Vec3 } from "../src/kernel/math/vectors";
 
 /** Ids must be stable across clear(): that is what lets a sketch re-run keep
  *  its selection (highlight + transform gizmo) attached to the same object. */

@@ -4,8 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { BuildingSession } from "../src/bim/buildingSession";
-import { Doc } from "../src/collab/Doc";
-import { devServerAdapter, memoryAdapter } from "../src/collab/SharedStore";
+import { Doc } from "../src/doc/Doc";
+import { devServerAdapter, memoryAdapter } from "../src/doc/SharedStore";
 import type { BuildingRecords } from "../src/bim/building";
 import { collabServer, exists, mcpFileSession, readText, tempDir, writeText } from "./helpers/mcp-file-session.mjs";
 

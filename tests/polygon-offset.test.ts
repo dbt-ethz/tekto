@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { Vec2 } from "../src/core/math/vectors";
-import { Polygon2D } from "../src/core/geometry/Polygon2D";
+import { Vec2 } from "../src/kernel/math/vectors";
+import { Polygon2D } from "../src/kernel/geometry/Polygon2D";
 
 /**
  * Regression suite for the sign-convention bug we fixed in this
@@ -35,6 +35,45 @@ describe("Polygon2D.offset — sign convention + invariants", () => {
     const out = Polygon2D.offset(cw, 1);
     const a1 = Math.abs(Polygon2D.signedArea(out));
     expect(a1).toBeCloseTo(144, 1);
+  });
+
+  it("a point the outline runs straight through moves the same way as the corners, either winding", () => {
+    // the square with a point halfway along each side, as a slice through a mesh gives them
+    const mid: Vec2[] = [
+      new Vec2(0, 0), new Vec2(5, 0), new Vec2(10, 0), new Vec2(10, 5),
+      new Vec2(10, 10), new Vec2(5, 10), new Vec2(0, 10), new Vec2(0, 5),
+    ];
+    for (const ring of [mid, [...mid].reverse()]) {
+      for (const d of [1, -1]) {
+        const out = Polygon2D.offset(ring, d);
+        expect(Math.abs(Polygon2D.signedArea(out))).toBeCloseTo((10 + 2 * d) ** 2, 9);
+        const i = ring.findIndex((p) => p.x === 5 && p.y === 0);
+        expect(out[i].y).toBeCloseTo(-d, 9);                             // down when growing, up when shrinking
+      }
+    }
+  });
+
+  it("every side moves by the distance, whatever the angle at its corners", () => {
+    // a regular hexagon (corners of 120°): its sides' distance from the centre grows by exactly d
+    const hex = Array.from({ length: 6 }, (_, i) => new Vec2(Math.cos((i * Math.PI) / 3), Math.sin((i * Math.PI) / 3)));
+    const apothem = Math.cos(Math.PI / 6);
+    for (const ring of [hex, [...hex].reverse()]) {
+      for (const d of [0.1, -0.1]) {
+        const out = Polygon2D.offset(ring, d);
+        for (const p of out) expect(Math.hypot(p.x, p.y)).toBeCloseTo((apothem + d) / apothem, 9);
+      }
+    }
+  });
+
+  it("an inner corner moves outward too when the polygon grows (an L)", () => {
+    const l = [new Vec2(0, 0), new Vec2(2, 0), new Vec2(2, 1), new Vec2(1, 1), new Vec2(1, 2), new Vec2(0, 2)];
+    for (const ring of [l, [...l].reverse()]) {
+      const out = Polygon2D.offset(ring, 0.1);
+      const inner = out[ring.findIndex((p) => p.x === 1 && p.y === 1)];
+      expect(inner.x).toBeCloseTo(1.1, 9);
+      expect(inner.y).toBeCloseTo(1.1, 9);
+      expect(Math.abs(Polygon2D.signedArea(out))).toBeCloseTo(3 + 0.1 * 8 + 0.01 * 4, 9);   // + perimeter·d + (convex − reflex corners)·d²
+    }
   });
 
   it("vertices on the offset polygon are at the right distance", () => {

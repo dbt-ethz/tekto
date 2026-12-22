@@ -9,12 +9,12 @@
  * reports what is wrong with a mesh that was built without one.
  */
 import { describe, it, expect } from "vitest";
-import { Vec2, Vec3 } from "../src/core/math/vectors";
-import { Mesh } from "../src/core/geometry/mesh/Mesh";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
-import { MeshTransform } from "../src/core/geometry/mesh/MeshTransform";
-import { Polygon2D } from "../src/core/geometry/Polygon2D";
-import { writeDxf3D } from "../src/io/DxfWriter";
+import { Vec2, Vec3 } from "../src/kernel/math/vectors";
+import { Mesh } from "../src/kernel/geometry/mesh/Mesh";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
+import { MeshTransform } from "../src/kernel/geometry/mesh/MeshTransform";
+import { Polygon2D } from "../src/kernel/geometry/Polygon2D";
+import { writeDxf3D } from "../src/drawing/DxfWriter";
 
 describe("Mesh refuses certain bugs where they happen", () => {
   it("addFace: missing nodes and faces under 3 nodes throw", () => {

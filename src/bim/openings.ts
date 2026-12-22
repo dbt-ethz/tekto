@@ -3,7 +3,7 @@
 // ====================================================================
 //
 // The geometric opening (a hole punched through a wall) is `WallOpening`
-// in `core/geometry/walls.ts`. This file adds the *domain* layer over it,
+// in `bim/walls/envelope.ts`. This file adds the *domain* layer over it,
 // mirroring `WallType`/`SlabType`:
 //
 //   ✓ TYPE-INSTANCE   — one `OpeningType` ("Ext. entrance door, 1hr") is
@@ -24,11 +24,11 @@
 // The IFC enum *strings* live in the exporter, not here — this stays a
 // plain, schema-free description.
 
-import { Vec3 } from "../core/math/vectors";
-import type { Mesh } from "../core/geometry/mesh/Mesh";
-import { MeshFactory } from "../core/geometry/mesh/MeshFactory";
-import { MeshTransform } from "../core/geometry/mesh/MeshTransform";
-import type { Wall, WallOpening } from "../core/geometry/walls";
+import { Vec3 } from "../kernel/math/vectors";
+import type { Mesh } from "../kernel/geometry/mesh/Mesh";
+import { MeshFactory } from "../kernel/geometry/mesh/MeshFactory";
+import { MeshTransform } from "../kernel/geometry/mesh/MeshTransform";
+import type { Wall, WallOpening } from "./walls/envelope";
 import type { PropertyMap } from "./walls/types";
 
 /** How a door leaf operates. Maps to `IfcDoorTypeOperationEnum`. */

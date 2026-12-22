@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Vec2, Vec3, Vec4, Mat4, MathUtils } from "../src/core/math/vectors";
+import { Vec2, Vec3, MathUtils } from "../src/kernel/math/vectors";
 
 describe("Vec3", () => {
   it("creates from components", () => {

@@ -99,6 +99,7 @@ export default defineConfig({
           { text: "MeshFactory", link: "/geometry/mesh-factory" },
           { text: "MeshTransform", link: "/geometry/mesh-transform" },
           { text: "Booleans", link: "/geometry/booleans" },
+          { text: "Print paths", link: "/geometry/print-path" },
         ],
       },
       {
@@ -143,7 +144,9 @@ export default defineConfig({
           { text: "Render modes", link: "/viewer/render-modes" },
           { text: "Lighting", link: "/viewer/lighting" },
           { text: "Sections", link: "/viewer/sections" },
+          { text: "Saved views", link: "/viewer/saved-views" },
           { text: "Callouts", link: "/viewer/callouts" },
+          { text: "Figures", link: "/viewer/figures" },
         ],
       },
       {

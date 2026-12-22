@@ -17,7 +17,7 @@
 // (KVH, 0.625 m spacing, single top plate, doubled-stud kings) see
 // the sibling `holzrahmenbau.ts`.
 
-import type { Wall, WallOpening } from "../../core/geometry/walls";
+import type { Wall, WallOpening } from "./envelope";
 import type { WallConstruction, WallPart, PartProfile, WallContext } from "./types";
 import {
   makePlate, makeStud,

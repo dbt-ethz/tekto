@@ -13,6 +13,179 @@ From the lecture's camera app (a house, trees and people seen through a lens):
 - **`DepthOrder`**: an exact painter's order for faces that overlap (a roof over a wall), where sorting by mean depth lets faces come and go as the view turns. Built once from convex polygons on a `BspTree`; `from(eye)` and `along(forward)` return the pieces far first, each marking which of its `edges` are the face's own, so the cuts are not outlined. `Perspective.polygons` and `Axonometric.polygons` take a `DepthOrder` in place of a list; an `AxoPolygon` then carries `edges`.
 - **`LSystem`**: `LSystem.rewrite(axiom, rules, generations)` and `LSystem.turtle(string, options)`, a turtle in three dimensions (`F f + − & ^ \ / | [ ]`) with lengths and widths that shrink per branch, a tropism, seeded variation and branches left out at random. It returns segments and marks (points and widths), for a drawing or a mesh.
 
+## 0.12.0 — 2026-12-22
+
+The three.js objects under a view move behind one name, and a view becomes data you can save.
+**Breaking:** what an app reached on the renderer as `threeScene`, `camera`, `renderer`,
+`controls`, `getThreeObject`, `addExternalObject`, `removeExternalObject`,
+`setEnvironmentSource` and `setSky(texture)` is now on `renderer.three` (and `sketch.three`);
+`pick` and `screenToPlane` speak tekto's `Vec3` and `Plane`. The table below gives each rename;
+an app that names none of these needs no change. Additive: `viewState()` / `setViewState()`
+keep and restore a whole view as JSON. Inside the library, `src/` is now organised by domain;
+the entries export the same names as before.
+
+- **Breaking: the three.js objects under a view are in one place, `renderer.three`.** The
+  rest of `ThreeRenderer` now takes and gives tekto's own types only, so the code that names
+  three.js in an app is the code that reads `.three`. Rename:
+
+  | Before | Now |
+  |---|---|
+  | `renderer.threeScene` | `renderer.three.scene` |
+  | `renderer.camera` / `renderer.activeCamera` | `renderer.three.camera` / `renderer.three.activeCamera` |
+  | `renderer.renderer` | `renderer.three.renderer` |
+  | `renderer.controls` | `renderer.three.controls` |
+  | `renderer.getThreeObject(id)` | `renderer.three.object(id)` |
+  | `renderer.addExternalObject(obj, id)` / `removeExternalObject(id)` | `renderer.three.add(obj, id)` / `renderer.three.remove(id)` |
+  | `renderer.setEnvironmentSource(texture)` | `renderer.three.setEnvironmentSource(texture)` |
+  | `renderer.setSky(texture)` (a three.js texture) | `renderer.three.setSky(texture)` |
+
+  `renderer.setSky` keeps a sample sky's name, an image or a canvas. On a sketch instance,
+  `addExternalObject`, `removeExternalObject` and `setEnvironmentSource` are
+  `sketch.three.add`, `sketch.three.remove` and `sketch.three.setEnvironmentSource`.
+  `renderer.pick` gives its point as a tekto `Vec3`, and `renderer.screenToPlane` takes a
+  tekto `Plane` and gives a `Vec3` (both were three.js types). The canvas is
+  `renderer.canvasEl`, as before. New type: `ThreeAccess`.
+- **A view as plain data: `renderer.viewState()` and `setViewState(state)`.** The camera,
+  render mode, lighting, sun, daylight, sky, ambient occlusion, section and overlays as one
+  JSON value, to keep with a document, share with another window or hand to an agent;
+  `setViewState` puts it back, or changes only the parts a state names. The camera alone is
+  `cameraState()` and the new `setCameraState(state, { animate })`. `cameraState()` now also
+  gives `height` (how much of the world the view shows at its target: an orthographic view's
+  zoom, so a plan comes back at the same size) and `inside` (after `walkTo`). New types
+  `ViewState` and `CameraState`, in `tekto/core`. See the docs' *Saved views*.
+- **Internal: `src/` is organised by domain, in layers, and CI checks it.** The folders are
+  now `kernel` (was `core`: math, geometry, mesh, graph, voxel, sdf), `environment` (sun,
+  skies, people), `analysis`, `simulation`, `fabrication` (3D printing), `drawing` (`Sheet`,
+  the DXF and PDF writers), `io`, `scene`, `doc` (was `collab`, with `ParamStore` and the
+  steps), `bim` (with all of IFC), `ui` (was `gui`), `viewer` (was `render`; three.js only
+  in `viewer/three/`) and `app` (was `sketch`). A folder imports only from the folders
+  below it; `tools/check-layers.mjs` reads every import and fails on one that points the
+  wrong way, and `npm run lint` runs it. Nothing an app imports has changed: the entries
+  (`tekto`, `tekto/core`, `tekto/2d`, `tekto/react`) export the same names. A branch made
+  before this needs `main` merged in; git follows the moved files.
+
+## 0.11.2 — 2026-12-22
+
+People, skies and 3D printing: a walking figure shaped as a lay figure (men and women, told
+apart by their build), its body as data you can save and exchange; sample skies that light a
+model and stand behind it; a print's extrusion path as a mesh, and a slicer from a form to that
+path. Additive: nothing is renamed or removed. What an existing app can notice: a Sky button in
+every 3D view's header (`viewerTools: { sky: false }` leaves it out); a flat roof or a joisted
+slab over a footprint that is not a rectangle now gets its full overhang and rim
+(`Polygon2D.offset` fixed); `lab.log` values and titles show HTML as text; the dev server's
+tekto endpoints refuse calls from other web pages; and the `three` range starts at 0.163.
+
+- **3D printing: a slicer.** A form given as a mesh is cut into the layers a printer lays, and
+  the layers turned into the nozzle's path. `sliceMesh(mesh, { layerHeight })` gives each
+  layer's outlines at the centre of its bead: closed (counter-clockwise round material,
+  clockwise round a hole) or open where the mesh ends. A mesh whose triangles don't share
+  their corners (an STL) slices the same. `printSlices(layers, { spiral?, inset?, start?, join? })`
+  gives the beads, ready for `beadMesh` and `printStats`. It prints one spiral where every
+  layer has one outline, else layer by layer: the nearest outline next, a seam where it
+  starts, a single wall back and forth, a new bead after a travel. `inset` puts the print's
+  outside on the form's surface, and leaves out material too thin for a bead. Both are in
+  `tekto/core`. The playground's *Slicer* page slices five forms, or an OBJ of your own. The
+  3D-printing code lives in `src/core/print3d/`.
+
+- **Fixed: `Polygon2D.offset` moves every side by the distance, at any corner.** It moved a
+  corner by `d / sin` of half its turn instead of `d / cos`, which is right only at 90°: a
+  hexagon's corners went 0.2 for 0.1. It also took the way out from each corner's turn, so an
+  inner corner went the wrong way, as did a point where the outline runs straight on in a
+  clockwise ring. Now the ring's winding says which way is out. Rectangles are unchanged.
+  Corrected with it: a flat `Roof` over an L-shaped (or any non-rectangular) footprint, whose
+  overhang was pulled in at the inner corner (an L of 56 m² with 0.5 m all round gave 70 m², not
+  75), and the rim of a non-rectangular `JoistedSlab`.
+
+- **Figure models: a body as data, on a skeleton that stays the same.** What a figure is built
+  of is now a figure model, plain JSON: its solids placed on the joints (a ball `at` a point, or
+  a capsule `from` one point `to` another; points are joints moved by offsets in the body's
+  frames). `figureModels` holds the versions the figure has had: `layFigure` (the default),
+  `layFigureHair`, `jointed` and `abstract`. `writeFigureModel(model)` gives a model as JSON, one
+  part to a line, and `readFigureModel(text)` reads one back, checking it part by part. A figure
+  takes one as `model` (`figureMesh`, `new Figure`, `figureBody(height, sex, model)`), and
+  `figure.setModel(model)` rebuilds a figure as another. `FigureBody` gains `model`;
+  `figureParts(joints, body)` builds what the body's model says. The playground's Figures page
+  chooses a model, saves it and opens one from a file.
+- **People: shaped as a Gliederpuppe, as women, and in plastic.** The figure now has the parts of
+  the wooden artist's mannequin: limbs with round ends and a narrower ball at every joint, a
+  ribcage wide at the shoulders that rounds in below like a shield, the shoulder balls beside it,
+  a round waist, a pelvis widening to the seat, an egg of a head, pointed paddle hands and wedge
+  feet. Its solids are balls and a new `"capsule"` (`FigurePart.solid`): a tapered round with domed
+  ends, its domes given by `FigurePart.ends`; `capsuleOutline(part, steps)` gives its outline, for
+  a renderer of your own (it replaces the flat-ended `"frustum"`). `figureMesh({ sex: "female" })` and
+  `new Figure({ sex: "female" })` give a woman: 1.65 m unless a `height` is given, and, as a
+  female lay figure, the same parts in another build: narrower shoulders, a ribcage narrowing
+  more, a pinched waist, a pelvis nearly as wide as her shoulders, slimmer arms and smaller hands
+  and feet, so she reads as a woman from any side and at a distance; she walks with her feet
+  nearer one line and a little more roll of the hips. The default stays `"male"`.
+  `figureBody(height, sex)` takes the sex as its second argument (type `FigureSex`);
+  `figureParts` gives 29 solids for either. `new Figure({ finish: "plastic" })` makes a figure glossy and clear-coated,
+  like a model maker's figure in a strong colour. The playground's "Figures" page shows women
+  and men.
+- **3D printing: the extrusion path, and the bead it leaves as a mesh.** A print is one long
+  bead laid layer on layer, and can now be modelled as that. `printSpiral({ outline, height,
+  layerHeight })` gives the path a nozzle travels round an outline: one spiral that climbs a
+  layer per turn (vase mode), or with `spiral: false` a closed ring per layer and the step up
+  between two, the seam. `beadMesh(path, { width, height })` turns any path into the bead as a
+  closed mesh: flat where it lies on the layer below, round at its sides, mitred at corners,
+  with a width and a colour per point (`width: (i) => …`, `color: (i, metres) => …`).
+  `printStats(path, { width, height, density, speed })` gives metres of bead, volume, kilograms
+  and print time. All three are in `tekto/core` (no three.js): they run in Node, for a check or
+  an export. Playground page "Print Path", docs page Geometry ▸ Print paths.
+- **Skies: sample skies that light a model and stand behind it.** `renderer.setSky("overcast")`
+  puts up a sky made in code, with no image file: `overcast` (the CIE overcast sky, soft light
+  without a direction), `clear` (blue, with the sun's glow where the view's sun stands: pale at
+  noon, orange at a low sun, dark at night), `dusk`, `studio` (a softbox) and `white`. They are
+  abstract and high dynamic range. A sky also says how much of the direct sun it leaves: all of
+  it when clear, a faint shadow under cloud or a softbox, none in white light. `{ intensity, background }` set how strong a sky is and whether
+  it shows behind the model; `SKIES` lists them and `renderer.sky` tells what is up. **Every 3D
+  view's header has a new Sky button** (the dome, beside the sun): a tile per sky, a strength
+  slider and "Behind the model"; picking one switches to Studio, whose materials a sky lights.
+  An app that does not want it sets `viewerTools: { sky: false }`. `setSky(texture | image |
+  canvas)` is unchanged. Playground page "Skies", docs under Viewer ▸ Lighting.
+- **People: a figure that stands and walks.** `figureMesh({ at, heading, height })` gives a
+  person as one closed mesh, standing or caught mid-stride (`speed`, `phase`), for scale in a
+  scene, a drawing or an export. `new Figure({ color, height })` is the same person for a 3D
+  view, walking: add `figure.root` to the renderer, place and turn it, and call
+  `figure.advance(distance, speed)` and `figure.update({ speed })` each frame. The stride
+  follows the distance covered, so a foot on the ground does not slide; stride length and
+  cadence come from the speed and the leg, speed 0 stands, a negative speed walks backwards,
+  `lookYaw` / `lookPitch` turn the head. One colour, abstract, jointed like a lay figure. The
+  parts underneath are in `tekto/core`, without three.js: `figureBody`, `figureStride`,
+  `figurePose` (joints) and `figureParts` (solids). Playground page "Figures", docs page
+  Viewer ▸ Figures.
+- **Fix: a step's code line is right in a checkout of any folder name.** The steps panel, and the
+  source line a mark or the scene summary gives for an object, found the line by skipping stack
+  frames from a folder called `tekto`. In a clone or fork under another name they pointed into the library
+  (`AgentBridge.ts:555`), and an app of its own in a folder `tekto/src` got no line at all.
+  tekto's files are now told by where the library itself was loaded from.
+- **Development: the test tools are current, and `npm run test:coverage` works.** vitest 2 → 5,
+  and `vite`, which the playground and the browser tests always ran on, is now named as a dev
+  dependency (8). `npm audit` goes from 8 findings (3 critical) to 3: the ones left are in the
+  Vite 5 that VitePress brings to build the docs. Working on tekto needs Node 22.12 or newer;
+  nothing changes for an app that uses tekto.
+- **Fix: the `three` peer range starts at 0.163, where tekto works, and CI runs it.** The range
+  said `>=0.159.0`, but tekto does not load on 0.159 (`GTAOPass`, which ambient occlusion
+  imports, arrived in 0.160), and on 0.160–0.162 `setSky` cannot stand a panorama upright in a
+  Z-up app (`backgroundRotation` arrived in 0.163). From 0.163 every browser test passes, and
+  CI now runs them a second time on the oldest three.js the range allows. No known app is
+  below 0.169.
+- **Fix (security): the dev server's tekto endpoints take calls only from its own pages.** The
+  routes of `tekto/markup-vite` and `tekto/collab-vite` (`/__tekto/markup`, `/__tekto/agent`,
+  `/__tekto/collab`) answered any request, so any web page open in the same browser could edit
+  the model a person had open or write records to `.tekto/`. They now refuse (403) a request
+  from another origin and a host name that is not the dev server's (Vite's own rule: localhost,
+  an IP address, or a name in `server.allowedHosts`), and stop reading a body past 64 MB.
+  Programs that are not a browser (an agent, `tools/mcp.mjs`, curl) are unaffected. A dev
+  server reached through a proxy that rewrites the `Host` header is refused: let the proxy
+  keep the host, and name it in `server.allowedHosts`. On an https dev server (HTTP/2) the
+  host is read from `:authority`.
+- **Fix (security): a log line or a title is shown as text, not run as HTML.** `lab.log(label,
+  value)` in `sketch()` and `sketch2d()`, and the `title` of all three harnesses, were written
+  into the page as markup, so a string from a shared document or an imported file (an IFC
+  element's name) that contained a tag was executed. They are escaped now; a log that relied
+  on HTML (`"12 m<sup>2</sup>"`) shows its tags: write the character (`"12 m²"`).
+
 ## 0.11.1 — 2026-11-23
 
 Colour scales for analysis values, and what the lecture apps' upgrade to 0.11.0 asked for: the

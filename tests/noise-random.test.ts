@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { noise } from "../src/core/math/noise";
-import { createRandom } from "../src/core/math/random";
+import { noise } from "../src/kernel/math/noise";
+import { createRandom } from "../src/kernel/math/random";
 
 describe("Perlin Noise", () => {
   it("returns values in [0, 1]", () => {

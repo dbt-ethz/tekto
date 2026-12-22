@@ -9,84 +9,84 @@
 // CI (tools/check-entries.mjs) fails if this entry ever reaches three or react.
 
 // Core Math
-export { Vec2, Vec3, Vec4, Mat4 } from "./core/math/vectors";
-export { HMath, MathUtils } from "./core/math/HMath";
-export { VecMath } from "./core/math/VecMath";
-export { noise } from "./core/math/noise";
-export { createRandom } from "./core/math/random";
-export type { SeededRandom } from "./core/math/random";
+export { Vec2, Vec3, Vec4, Mat4 } from "./kernel/math/vectors";
+export { HMath, MathUtils } from "./kernel/math/HMath";
+export { VecMath } from "./kernel/math/VecMath";
+export { noise } from "./kernel/math/noise";
+export { createRandom } from "./kernel/math/random";
+export type { SeededRandom } from "./kernel/math/random";
 // Colour scales for analysis values (sequential, diverging, categorical), interpolated in OKLab.
-export { ColorRamp } from "./core/math/ColorRamp";
-export type { RGB } from "./core/math/ColorRamp";
+export { ColorRamp } from "./kernel/math/ColorRamp";
+export type { RGB } from "./kernel/math/ColorRamp";
 
 // Geometry Primitives (new canonical locations)
-export { Ray } from "./core/geometry/Ray";
-export { Plane } from "./core/geometry/Plane";
-export { Triangle } from "./core/geometry/Triangle";
-export { AABB } from "./core/geometry/AABB";
-export { Sphere } from "./core/geometry/Sphere";
-export { Segment, closestPointOnSegment, segmentSegmentClosest } from "./core/geometry/Segment";
-export { OBB2D } from "./core/geometry/OBB2D";
-export { Intersections } from "./core/geometry/Intersections";
-export type { Intersect2DResult } from "./core/geometry/Intersections";
+export { Ray } from "./kernel/geometry/Ray";
+export { Plane } from "./kernel/geometry/Plane";
+export { Triangle } from "./kernel/geometry/Triangle";
+export { AABB } from "./kernel/geometry/AABB";
+export { Sphere } from "./kernel/geometry/Sphere";
+export { Segment, closestPointOnSegment, segmentSegmentClosest } from "./kernel/geometry/Segment";
+export { OBB2D } from "./kernel/geometry/OBB2D";
+export { Intersections } from "./kernel/geometry/Intersections";
+export type { Intersect2DResult } from "./kernel/geometry/Intersections";
 
 // Geometry Algorithms
-export { Polygon2D, polygonIntersection } from "./core/geometry/Polygon2D";
-export type { FilletResult } from "./core/geometry/Polygon2D";
-export { PolygonBool, setClipSnap } from "./core/geometry/PolygonBool";
-export type { Ring2, Poly2, MultiPoly2 } from "./core/geometry/PolygonBool";
-export { NoFitPolygon } from "./core/geometry/NoFitPolygon";
-export { perpVisibility, perpVisibilityOfPolys, edgeOutwardVisibility } from "./core/geometry/PerpVisibility";
-export type { PerpSegment } from "./core/geometry/PerpVisibility";
-export { MeshAnalysis } from "./core/geometry/mesh/MeshAnalysis";
+export { Polygon2D, polygonIntersection } from "./kernel/geometry/Polygon2D";
+export type { FilletResult } from "./kernel/geometry/Polygon2D";
+export { PolygonBool, setClipSnap } from "./kernel/geometry/PolygonBool";
+export type { Ring2, Poly2, MultiPoly2 } from "./kernel/geometry/PolygonBool";
+export { NoFitPolygon } from "./kernel/geometry/NoFitPolygon";
+export { perpVisibility, perpVisibilityOfPolys, edgeOutwardVisibility } from "./analysis/PerpVisibility";
+export type { PerpSegment } from "./analysis/PerpVisibility";
+export { MeshAnalysis } from "./kernel/geometry/mesh/MeshAnalysis";
 
 // Mesh — one class: id-based editing + typed-array storage + connectivity.
-export { Mesh } from "./core/geometry/mesh/Mesh";
-export type { MeshNode, MeshEdge, MeshFace, MeshJSON, LegacyMeshJSON, MeshValidation, MeshData as FlatMeshData } from "./core/geometry/mesh/Mesh";
-export { MeshFactory } from "./core/geometry/mesh/MeshFactory";
-export { MeshTransform } from "./core/geometry/mesh/MeshTransform";
-export type { Axis } from "./core/geometry/mesh/MeshTransform";
-export { MeshSubdivide } from "./core/geometry/mesh/MeshSubdivide";
-export { MeshCleanup } from "./core/geometry/mesh/MeshCleanup";
+export { Mesh } from "./kernel/geometry/mesh/Mesh";
+export type { MeshNode, MeshEdge, MeshFace, MeshJSON, LegacyMeshJSON, MeshValidation, MeshData as FlatMeshData } from "./kernel/geometry/mesh/Mesh";
+export { MeshFactory } from "./kernel/geometry/mesh/MeshFactory";
+export { MeshTransform } from "./kernel/geometry/mesh/MeshTransform";
+export type { Axis } from "./kernel/geometry/mesh/MeshTransform";
+export { MeshSubdivide } from "./kernel/geometry/mesh/MeshSubdivide";
+export { MeshCleanup } from "./kernel/geometry/mesh/MeshCleanup";
 
 // Algorithms (backward-compat)
-export { Algo } from "./core/algo/algorithms";
+export { Algo } from "./kernel/algo/algorithms";
 
 // Mesh curvature (Taubin discrete principal directions) + streamline
 // tracer over a face-based vector field.
-export { Curvature } from "./core/algo/Curvature";
-export type { VertexCurvature } from "./core/algo/Curvature";
-export { StreamlineTracer } from "./core/algo/StreamlineTracer";
-export type { StreamlineOptions } from "./core/algo/StreamlineTracer";
+export { Curvature } from "./analysis/Curvature";
+export type { VertexCurvature } from "./analysis/Curvature";
+export { StreamlineTracer } from "./analysis/StreamlineTracer";
+export type { StreamlineOptions } from "./analysis/StreamlineTracer";
 
 // BSP Tree
-export { BspTree, polygonFromVertices, DepthOrder } from "./core/algo/BspTree";
-export type { BspPolygon, BspNode, PointClassification, DepthPiece } from "./core/algo/BspTree";
+export { BspTree, polygonFromVertices, DepthOrder } from "./kernel/algo/BspTree";
+export type { BspPolygon, BspNode, PointClassification, DepthPiece } from "./kernel/algo/BspTree";
 
 // L-systems: strings rewritten by rules, read by a turtle in three dimensions.
-export { LSystem } from "./core/algo/LSystem";
-export type { TurtleOptions, TurtleSegment, TurtleMark } from "./core/algo/LSystem";
+export { LSystem } from "./kernel/algo/LSystem";
+export type { TurtleOptions, TurtleSegment, TurtleMark } from "./kernel/algo/LSystem";
 
 // Curves
-export { LineCurve, ArcCurve, HelixCurve, CubicBezierCurve, NurbsCurve, PolylineCurve, CurveUtils } from "./core/geometry/curves";
-export type { ICurve, IMetricCurve } from "./core/geometry/curves";
+export { LineCurve, ArcCurve, HelixCurve, CubicBezierCurve, NurbsCurve, PolylineCurve, CurveUtils } from "./kernel/geometry/curves";
+export type { ICurve, IMetricCurve } from "./kernel/geometry/curves";
 
 // Surfaces (NURBS tensor-product)
-export { NurbsSurface, clampedUniformKnots } from "./core/geometry/surfaces";
+export { NurbsSurface, clampedUniformKnots } from "./kernel/geometry/surfaces";
 
 // Solar
-export { SunPosition } from "./core/solar/SunPosition";
-export type { SunPositionInput, SunPositionResult } from "./core/solar/SunPosition";
+export { SunPosition } from "./environment/SunPosition";
+export type { SunPositionInput, SunPositionResult } from "./environment/SunPosition";
 
 // Graph
-export { Graph, GridGraph } from "./core/graph";
+export { Graph, GridGraph } from "./kernel/graph";
 
 // Planar Graph (DCEL)
-export { PlanarGraph, PGVertex, PGHalfEdge, PGFace, PlanarGraphRepair, PlanarGraphCleanup, Delaunay2D, Voronoi2D } from "./core/geometry/planarGraph";
-export type { VoronoiCell, VoronoiOptions } from "./core/geometry/planarGraph";
+export { PlanarGraph, PGVertex, PGHalfEdge, PGFace, PlanarGraphRepair, PlanarGraphCleanup, Delaunay2D, Voronoi2D } from "./kernel/geometry/planarGraph";
+export type { VoronoiCell, VoronoiOptions } from "./kernel/geometry/planarGraph";
 
 // Voxel
-export { VoxelGrid2D, VoxelGrid, MarchingSquares, MarchingCubes, FloodFill, DistanceTransform, BlobDetect, PixelView } from "./core/voxel";
+export { VoxelGrid2D, VoxelGrid, MarchingSquares, MarchingCubes, FloodFill, DistanceTransform, BlobDetect, PixelView } from "./kernel/voxel";
 
 // SDF
 export {
@@ -98,58 +98,58 @@ export {
   SdfMirror, SdfRadialArray, SdfTransform, SdfOffset, SdfGradient, SdfVoronoi,
   SdfLattice, SdfMicrostructure,
   SdfUtils, SdfOps,
-} from "./core/sdf";
-export type { ISdf, LatticeType, MicroPatternType } from "./core/sdf";
+} from "./kernel/sdf";
+export type { ISdf, LatticeType, MicroPatternType } from "./kernel/sdf";
 
 // Geometry (2D)
-export { Capsule2D } from "./core/geometry/Capsule2D";
+export { Capsule2D } from "./kernel/geometry/Capsule2D";
 
 // Physics
-export { SpringSystem3D } from "./core/physics";
-export type { Spring } from "./core/physics";
-export { RigidBody2D, Spring2D, repelBodies } from "./core/physics/RigidBody2D";
-export type { RigidBodyConfig, SpringConfig } from "./core/physics/RigidBody2D";
-export { Particles2D } from "./core/physics/Particles2D";
-export type { Particles2DSpring } from "./core/physics/Particles2D";
+export { SpringSystem3D } from "./simulation";
+export type { Spring } from "./simulation";
+export { RigidBody2D, Spring2D, repelBodies } from "./simulation/RigidBody2D";
+export type { RigidBodyConfig, SpringConfig } from "./simulation/RigidBody2D";
+export { Particles2D } from "./simulation/Particles2D";
+export type { Particles2DSpring } from "./simulation/Particles2D";
 
 // IO
 export { ObjFile } from "./io";
 export type { MeshData as ObjMeshData, ObjMaterial } from "./io";
-export { writeDxf3D, writeDxf2D, aciFromHex } from "./io/DxfWriter";
-export { writePdf2D } from "./io/PdfWriter";
-export type { Pdf2DOptions } from "./io/PdfWriter";
-export type { DxfLayerDef, Dxf3DContent, Dxf3DPolyline, Dxf3DLine, Dxf3DPoint, Dxf3DArc, Dxf3DCircle } from "./io/DxfWriter";
-export type { Dxf2DContent, Dxf2DPolyline, Dxf2DLine, Dxf2DCircle, Dxf2DArc, Dxf2DText, Dxf2DPoint, Dxf2DSolid, Dxf2DLook } from "./io/DxfWriter";
+export { writeDxf3D, writeDxf2D, aciFromHex } from "./drawing/DxfWriter";
+export { writePdf2D } from "./drawing/PdfWriter";
+export type { Pdf2DOptions } from "./drawing/PdfWriter";
+export type { DxfLayerDef, Dxf3DContent, Dxf3DPolyline, Dxf3DLine, Dxf3DPoint, Dxf3DArc, Dxf3DCircle } from "./drawing/DxfWriter";
+export type { Dxf2DContent, Dxf2DPolyline, Dxf2DLine, Dxf2DCircle, Dxf2DArc, Dxf2DText, Dxf2DPoint, Dxf2DSolid, Dxf2DLook } from "./drawing/DxfWriter";
 // Drawings: views, entities and dimensions on a sheet — one source for screen, SVG and DXF.
-export { Sheet, SheetView, DASH_PATTERNS, DRAWING_PALETTE, pickPrim } from "./core/drawing/Sheet";
+export { Sheet, SheetView, DASH_PATTERNS, DRAWING_PALETTE, pickPrim } from "./drawing/Sheet";
 // Axonometric views: 3D geometry projected for a 2D canvas or a Sheet, culled and depth-sorted.
-export { Axonometric } from "./core/drawing/Axonometric";
-export type { AxonometricOptions, AxoPolygon } from "./core/drawing/Axonometric";
+export { Axonometric } from "./drawing/Axonometric";
+export type { AxonometricOptions, AxoPolygon } from "./drawing/Axonometric";
 // Perspective views: a camera with a lens for a 2D canvas, and the arithmetic of a photograph.
-export { Perspective, Photo } from "./core/drawing/Perspective";
-export type { PerspectiveOptions, PerspectivePolygon } from "./core/drawing/Perspective";
-export type { Pt, Dash, LineStyle, DrawOptions, TextOptions, DimOptions, LevelOptions, ViewOptions, SheetOptions, SheetPrim, ResolvedStyle, TitleBlockOptions } from "./core/drawing/Sheet";
+export { Perspective, Photo } from "./drawing/Perspective";
+export type { PerspectiveOptions, PerspectivePolygon } from "./drawing/Perspective";
+export type { Pt, Dash, LineStyle, DrawOptions, TextOptions, DimOptions, LevelOptions, ViewOptions, SheetOptions, SheetPrim, ResolvedStyle, TitleBlockOptions } from "./drawing/Sheet";
 // A sheet as pixels (PNG), drawn without a browser: what an agent in Node looks at.
-export { rasterizeSheet, sheetToPNG, encodePNG } from "./core/drawing/sheetRaster";
-export type { SheetRasterOptions, SheetRaster } from "./core/drawing/sheetRaster";
+export { rasterizeSheet, sheetToPNG, encodePNG } from "./drawing/sheetRaster";
+export type { SheetRasterOptions, SheetRaster } from "./drawing/sheetRaster";
 export { stampName } from "./io/download";
-export { IfcFile } from "./io/IfcFile";
-export type { IfcParseOptions } from "./io/IfcFile";
-export { IfcModel } from "./io/IfcModel";
+export { IfcFile } from "./bim/IfcFile";
+export type { IfcParseOptions } from "./bim/IfcFile";
+export { IfcModel } from "./bim/IfcModel";
 export type {
   IfcParseElementsOptions, IfcElementData, IfcModelData, IfcSpatialNode, IfcRelations,
-} from "./io/IfcModel";
-export { IfcWriter } from "./io/IfcWriter";
-export type { IfcWriterOptions, AddWallSystemOptions } from "./io/IfcWriter";
+} from "./bim/IfcModel";
+export { IfcWriter } from "./bim/IfcWriter";
+export type { IfcWriterOptions, AddWallSystemOptions } from "./bim/IfcWriter";
 
 // Ribbons + Walls + Slabs (BIM-grade timber framing).
-export { ExtrudedRibbon, RibbonFrame, RibbonOpening, RibbonEndTrim, MITER_LIMIT } from "./core/geometry/ExtrudedRibbon";
-export type { ExtrudedRibbonOptions, MeshBuffers } from "./core/geometry/ExtrudedRibbon";
-export { RibbonSystem } from "./core/geometry/RibbonSystem";
-export { RibbonJoint } from "./core/geometry/RibbonJoint";
-export type { JointStyle, JointKind, JointParticipant, JointTrim } from "./core/geometry/RibbonJoint";
-export { Wall, WallOpening, WallSystem } from "./core/geometry/walls";
-export type { WallOptions } from "./core/geometry/walls";
+export { ExtrudedRibbon, RibbonFrame, RibbonOpening, RibbonEndTrim, MITER_LIMIT } from "./kernel/geometry/ExtrudedRibbon";
+export type { ExtrudedRibbonOptions, MeshBuffers } from "./kernel/geometry/ExtrudedRibbon";
+export { RibbonSystem } from "./kernel/geometry/RibbonSystem";
+export { RibbonJoint } from "./kernel/geometry/RibbonJoint";
+export type { JointStyle, JointKind, JointParticipant, JointTrim } from "./kernel/geometry/RibbonJoint";
+export { Wall, WallOpening, WallSystem } from "./bim/walls/envelope";
+export type { WallOptions } from "./bim/walls/envelope";
 
 export {
   WallType, realize, buildCutList,
@@ -207,6 +207,9 @@ export type { BuildingSessionOptions, BuildingSummary } from "./bim/buildingSess
 
 // Scene
 export { Scene } from "./scene/Scene";
+// A view as plain data (the camera; render mode, lighting, sun, sky, section): what
+// `renderer.viewState()` gives and `setViewState` takes, to keep, share or hand to an agent.
+export type { CameraState, ViewState } from "./viewer/ViewState";
 export type {
   SceneObject, SceneObjectType, LightSpec, VisualStyle, RenderMode, SectionRequest, Projection, StandardView, LightingMode,
   FlatMeshData as ColoredMeshData,
@@ -215,12 +218,12 @@ export type {
 
 // Params — the ONE parameter model. sketch(), sketch2d(), appShell(), and
 // the React ParamPanel all store their values in a ParamStore.
-export { ParamStore, createParams, createLayout } from "./gui/Params";
+export { ParamStore, createParams, createLayout } from "./doc/Params";
 export type {
   ParamDef, ParamSchema, FloatParam, IntParam, BoolParam,
   SelectParam, ColorParam, StringParam, Vec3Param, ButtonParam,
   ParamFolder, ParamLayout,
-} from "./gui/Params";
+} from "./doc/Params";
 
 // Which elements touch which, worked out from geometry. The companion to the
 // relations an IFC file states, and separate because inference is not testimony.
@@ -233,20 +236,35 @@ export type {
 
 // Shared editing: a document of keyed records several people (and agents) edit together,
 // with presence; backends are adapters (in-process, Vite dev server, Supabase).
-export { SharedStore, collabColor, memoryAdapter, devServerAdapter, supabaseAdapter } from "./collab/SharedStore";
+export { SharedStore, collabColor, memoryAdapter, devServerAdapter, supabaseAdapter } from "./doc/SharedStore";
 // The document of a retained app: typed records, stable ids, undo/redo, save/open (on SharedStore).
-export { Doc, localAdapter, bindScene, applyPatch, Selection, selectOnClick, shareSelection } from "./collab/Doc";
-export type { DocSchema, DocChange, DocChangeSource, DocEditOptions, DocOptions, DocJSON, DocPatch, PatchResult, SceneBinding, PickingView, PresenceView } from "./collab/Doc";
+export { Doc, localAdapter, bindScene, applyPatch, Selection, selectOnClick, shareSelection } from "./doc/Doc";
+export type { DocSchema, DocChange, DocChangeSource, DocEditOptions, DocOptions, DocJSON, DocPatch, PatchResult, SceneBinding, PickingView, PresenceView } from "./doc/Doc";
 // A program read as the steps it ran: inputs, outputs, times, errors and the links between
 // steps read off the values — what the steps panel draws and an agent reads.
-export { StepTrace, describeValue } from "./core/steps/StepTrace";
-export type { StepRecord, StepInput, StepEdge, StepAnalysis, StepTraceJSON } from "./core/steps/StepTrace";
+export { StepTrace, describeValue } from "./doc/StepTrace";
+export type { StepRecord, StepInput, StepEdge, StepAnalysis, StepTraceJSON } from "./doc/StepTrace";
+// A person as joints and as a body: a gait from speed and stride with the feet planted, and a
+// scale figure as one mesh. (The renderer's `Figure`, in "tekto", animates one in a view.)
+export { figureBody, figurePose, figureStride } from "./environment/figure/FigurePose";
+export type { FigureBody, FigureMotion, FigureJoints, FigureSex } from "./environment/figure/FigurePose";
+export { figureParts, figureMesh, capsuleOutline } from "./environment/figure/FigureMesh";
+export type { FigurePart, FigureMeshOptions } from "./environment/figure/FigureMesh";
+// Figure models: a body as data, its solids placed on the skeleton; saved and read as JSON.
+export { figureModels, readFigureModel, writeFigureModel } from "./environment/figure/FigureModel";
+export type { FigureModel, FigureBuild, FigureModelPart, FigurePoint, FigureFrame, FigureJointName } from "./environment/figure/FigureModel";
+
+// 3D printing by extrusion: the nozzle's path, and the bead it leaves as a mesh; a form sliced into it
+export { printSpiral, beadMesh, printStats } from "./fabrication/print3d/PrintPath";
+export type { PrintPath, PrintSpiralOptions, BeadOptions, PrintStats } from "./fabrication/print3d/PrintPath";
+export { sliceMesh, printSlices } from "./fabrication/print3d/Slicer";
+export type { SliceLayer, SliceLoop, PrintSlicesOptions } from "./fabrication/print3d/Slicer";
 // Records checked against a JSON Schema: one schema validates, defines an agent's tool input, documents.
 // Proposals: a change that waits in the document for a person to accept or reject it.
-export { PROPOSALS, propose, listProposals, acceptProposal, rejectProposal, patchedCollections, patchChanges } from "./collab/proposals";
-export type { Proposal, ProposalInfo, ProposalChange } from "./collab/proposals";
-export { checkRecord } from "./collab/recordSchema";
-export type { RecordSchema, SchemaIssue } from "./collab/recordSchema";
+export { PROPOSALS, propose, listProposals, acceptProposal, rejectProposal, patchedCollections, patchChanges } from "./doc/proposals";
+export type { Proposal, ProposalInfo, ProposalChange } from "./doc/proposals";
+export { checkRecord } from "./doc/recordSchema";
+export type { RecordSchema, SchemaIssue } from "./doc/recordSchema";
 export type {
   SharedRecord, CollabUser, Presence, CollabStatus, CollabEvents, CollabAdapter, SharedStoreOptions, SupabaseLike,
-} from "./collab/SharedStore";
+} from "./doc/SharedStore";

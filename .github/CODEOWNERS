@@ -8,9 +8,9 @@
 /src/index.ts      @modellstadt
 /src/react.ts      @modellstadt
 
-/src/core/         @modellstadt
-/src/render/       @modellstadt
-/src/sketch/       @modellstadt
+/src/kernel/       @modellstadt
+/src/viewer/       @modellstadt
+/src/app/          @modellstadt
 /src/bim/          @modellstadt
 /src/io/           @modellstadt
 

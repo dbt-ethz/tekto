@@ -2,9 +2,9 @@
  * LSystem: rewriting, and the turtle that reads the string in two and three dimensions.
  */
 import { describe, it, expect } from "vitest";
-import { LSystem } from "../src/core/algo/LSystem";
-import { createRandom } from "../src/core/math/random";
-import { Vec3 } from "../src/core/math/vectors";
+import { LSystem } from "../src/kernel/algo/LSystem";
+import { createRandom } from "../src/kernel/math/random";
+import { Vec3 } from "../src/kernel/math/vectors";
 
 const near = (a: number, b: number, d = 1e-9) => expect(Math.abs(a - b)).toBeLessThan(d);
 

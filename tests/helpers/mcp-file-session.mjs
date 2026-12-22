@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
+import http2 from "node:http2";
 import { build } from "esbuild";
 import tektoCollab from "../../tools/collab-vite-plugin.mjs";
 
@@ -32,18 +33,59 @@ export const exists = (file) => fs.existsSync(file);
 
 /**
  * The dev server's collab backend (tools/collab-vite-plugin.mjs) on a plain HTTP server,
- * its records in `dir`. Resolves with its address and `close()`.
+ * its records in `dir`. Resolves with its address and `close()`. `serverConfig` is Vite's
+ * `server` config as the plugin sees it (`allowedHosts`).
  */
-export async function collabServer(dir) {
+export async function collabServer(dir, serverConfig = {}, { h2 = false } = {}) {
   let handler;
-  tektoCollab({ dir }).configureServer({ watcher: { unwatch() {} }, middlewares: { use(_prefix, fn) { handler = fn; } } });
-  const server = http.createServer((req, res) => {
+  tektoCollab({ dir }).configureServer({ config: { server: serverConfig }, watcher: { unwatch() {} }, middlewares: { use(_prefix, fn) { handler = fn; } } });
+  const serve = (req, res) => {
     if (!req.url.startsWith("/__tekto/collab")) { res.statusCode = 404; return res.end(); }
     req.url = req.url.slice("/__tekto/collab".length) || "/";
     handler(req, res);
-  });
+  };
+  // h2: HTTP/2, as Vite's https server speaks it (here without TLS; the headers are the same)
+  const sessions = new Set();
+  const server = h2 ? http2.createServer(serve).on("session", (s) => sessions.add(s)) : http.createServer(serve);
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  return { url: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } };
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    close: () => { for (const s of sessions) s.destroy(); server.closeAllConnections?.(); server.close(); },
+  };
+}
+
+/** One HTTP/2 request with these headers; a browser sends the host as `:authority`, and no `Host`. */
+export function request2(url, { method = "GET", headers = {}, body } = {}) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const client = http2.connect(u.origin);
+    client.on("error", reject);
+    const req = client.request({ ":method": method, ":path": u.pathname + u.search, ...headers });
+    let status = 0, text = "";
+    req.setEncoding("utf8");
+    req.on("response", (h) => { status = h[":status"]; });
+    req.on("data", (c) => { text += c; });
+    req.on("end", () => { client.close(); resolve({ status, text }); });
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
+/**
+ * One HTTP request with exactly these headers (a `Host` or an `Origin` as a browser on some
+ * other page would send them). Resolves with the status and the body.
+ */
+export function request(url, { method = "GET", headers = {}, body } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(url, { method, headers }, (res) => {
+      let text = "";
+      res.setEncoding("utf8");
+      res.on("data", (c) => { text += c; });
+      res.on("end", () => resolve({ status: res.statusCode, text }));
+    });
+    req.on("error", reject);
+    req.end(body);
+  });
 }
 
 /**

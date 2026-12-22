@@ -9,7 +9,7 @@ import { test, type Locator, type Page } from "@playwright/test";
 
 export async function mountTextToolbar(page: Page): Promise<Locator> {
   // The module's URL on the playground's dev server (/@fs + its absolute path), from this file's own path.
-  const url = "/@fs" + test.info().file.replace(/\\/g, "/").replace(/^(?!\/)/, "/").replace(/tests\/e2e\/[^/]+$/, "src/sketch/ViewerToolbar.ts");
+  const url = "/@fs" + test.info().file.replace(/\\/g, "/").replace(/^(?!\/)/, "/").replace(/tests\/e2e\/[^/]+$/, "src/app/ViewerToolbar.ts");
   await page.evaluate(async (u) => {
     const { viewerToolbar } = await import(/* @vite-ignore */ u);
     const owner = (window as any).__tekto.owner;

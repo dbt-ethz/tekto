@@ -8,8 +8,8 @@
  * curves. These tests pin the exact conics down.
  */
 import { describe, it, expect } from "vitest";
-import { Vec3 } from "../src/core/math/vectors";
-import { NurbsCurve } from "../src/core/geometry/curves";
+import { Vec3 } from "../src/kernel/math/vectors";
+import { NurbsCurve } from "../src/kernel/geometry/curves";
 
 const SQ = Math.SQRT1_2;
 

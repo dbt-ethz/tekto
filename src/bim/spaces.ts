@@ -17,9 +17,9 @@
 // are a later increment — a space-as-volume already supports area
 // take-off, room schedules, and function tagging.
 
-import { Vec2 } from "../core/math/vectors";
+import { Vec2 } from "../kernel/math/vectors";
 import type { PropertyMap } from "./walls/types";
-import type { Wall } from "../core/geometry/walls";
+import type { Wall } from "./walls/envelope";
 
 /** Options for `new Space(...)`: name, XY boundary (≥ 3 points, metres), floor elevation (default 0), clear height (default 2.7 m), room function and Psets. */
 export interface SpaceOptions {

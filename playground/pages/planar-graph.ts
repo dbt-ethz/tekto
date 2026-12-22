@@ -3,7 +3,7 @@
  * Port of HDGEO PlanarGraphTestPage.
  */
 import {
-  sketch, SketchInstance, Vec2, Vec3,
+  sketch, SketchInstance, Vec2,
   PlanarGraph, PlanarGraphRepair, PlanarGraphCleanup, Delaunay2D,
 } from "../../src";
 

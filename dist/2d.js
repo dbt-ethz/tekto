@@ -54,7 +54,7 @@ __export(d_exports, {
 });
 module.exports = __toCommonJS(d_exports);
 
-// src/core/math/HMath.ts
+// src/kernel/math/HMath.ts
 var HMath = {
   DEG2RAD: Math.PI / 180,
   RAD2DEG: 180 / Math.PI,
@@ -112,7 +112,7 @@ var HMath = {
 };
 var MathUtils = HMath;
 
-// src/core/math/vectors.ts
+// src/kernel/math/vectors.ts
 var Vec2 = class _Vec2 {
   constructor(x = 0, y = 0) {
     this.x = x;
@@ -452,7 +452,7 @@ var Mat4 = class _Mat4 {
   }
 };
 
-// src/core/math/noise.ts
+// src/kernel/math/noise.ts
 var P = [
   151,
   160,
@@ -760,7 +760,7 @@ function noise(x, y = 0, z = 0) {
   return noise3D(x, y, z);
 }
 
-// src/core/math/random.ts
+// src/kernel/math/random.ts
 function mulberry32(seed) {
   let s = seed | 0;
   return () => {
@@ -785,7 +785,7 @@ function createRandom(seed) {
   };
 }
 
-// src/gui/Params.ts
+// src/doc/Params.ts
 var ParamStore = class {
   constructor(schema) {
     this.values = {};
@@ -932,7 +932,7 @@ var ParamStore = class {
   }
 };
 
-// src/gui/theme.ts
+// src/ui/theme.ts
 var DARK = {
   isDark: true,
   bg: "#0b0b0b",
@@ -982,8 +982,11 @@ var PAPER = {
 function getTheme(mode = "dark") {
   return mode === "paper" ? PAPER : mode === "light" ? LIGHT : DARK;
 }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
 
-// src/gui/ControlPanel.ts
+// src/ui/ControlPanel.ts
 var DEFAULT_GROUP = "Parameters";
 var LABEL_MIN = 56;
 var LABEL_MAX = 170;
@@ -1641,7 +1644,7 @@ var ControlPanel = class {
   }
 };
 
-// src/sketch/panelFrame.ts
+// src/app/panelFrame.ts
 var MIN_WIDTH = 180;
 var MAX_WIDTH = 800;
 var FOLDED_INSET = 32;
@@ -1803,7 +1806,7 @@ function panelFrame(o) {
   };
 }
 
-// src/gui/Commands.ts
+// src/ui/Commands.ts
 var isMacPlatform = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 function keyMatches(binding, e, mac = isMacPlatform()) {
   const parts = binding.split("+").map((s) => s.trim()).filter(Boolean);
@@ -1926,7 +1929,7 @@ var Commands = class {
   }
 };
 
-// src/gui/MenuBar.ts
+// src/ui/MenuBar.ts
 var STANDARD = ["File", "Edit", "View"];
 function menuOf(c) {
   if (c.group) return c.group;
@@ -2078,7 +2081,7 @@ function menuSlot(own) {
   return own ?? document.querySelector("[data-tekto-menu-slot]");
 }
 
-// src/gui/ParamHistory.ts
+// src/ui/ParamHistory.ts
 var same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 var ParamHistory = class {
   constructor(store, limit = 200) {
@@ -2192,7 +2195,7 @@ function download(data, fileName, opts = {}) {
   setTimeout(() => URL.revokeObjectURL(url), 6e4);
 }
 
-// src/sketch/AgentBridge.ts
+// src/app/AgentBridge.ts
 var MAX_ERRORS = 50;
 function installAgentBridge(host) {
   const errors = [];
@@ -2477,7 +2480,7 @@ function safeJson(v) {
   }
 }
 
-// src/sketch/Sketch2D.ts
+// src/app/Sketch2D.ts
 function sketch2d(fn, config) {
   return new Sketch2DInstance(fn, config ?? {});
 }
@@ -2581,7 +2584,7 @@ var Sketch2DInstance = class {
       `;
       header.innerHTML = `
         <span style="font-weight:600;font-size:14px;color:${t.accent}">
-          &#x2B21; ${this.config.title ?? "Tekto Sketch2D"}
+          &#x2B21; ${escapeHtml(this.config.title ?? "Tekto Sketch2D")}
         </span>
         <span style="font-size:9px;padding:2px 6px;border-radius:3px;
           background:${t.hoverBg};color:${t.accent}">2D</span>
@@ -3006,7 +3009,7 @@ var Sketch2DInstance = class {
   updateLog() {
     const [dim, ink] = this.logColors;
     const html = this.logs.map(
-      (l) => `<div style="display:flex;gap:8px;white-space:nowrap;"><span style="color:${dim}">${l.label}</span><span style="color:${ink}">${l.value}</span></div>`
+      (l) => `<div style="display:flex;gap:8px;white-space:nowrap;"><span style="color:${dim}">${escapeHtml(l.label)}</span><span style="color:${ink}">${escapeHtml(l.value)}</span></div>`
     ).join("");
     if (html === this._logHtml) return;
     this._logHtml = html;
@@ -3050,7 +3053,7 @@ var Sketch2DInstance = class {
   }
 };
 
-// src/core/math/VecMath.ts
+// src/kernel/math/VecMath.ts
 var EPSILON = HMath.EPSILON;
 var TWO_PI = Math.PI * 2;
 var VecMath = {
@@ -3484,7 +3487,7 @@ var VecMath = {
   }
 };
 
-// src/core/geometry/OBB2D.ts
+// src/kernel/geometry/OBB2D.ts
 var OBB2D = class {
   constructor(center, width, height, angle) {
     this.center = center;
@@ -3530,7 +3533,7 @@ var OBB2D = class {
   }
 };
 
-// src/core/geometry/Polygon2D.ts
+// src/kernel/geometry/Polygon2D.ts
 var TWO_PI2 = Math.PI * 2;
 var Polygon2D = {
   // ================================================================
@@ -3789,6 +3792,7 @@ var Polygon2D = {
     const n = polygon.length;
     if (n < 3) return [...polygon];
     const d = distance;
+    const out = Polygon2D.signedArea(polygon) < 0 ? -d : d;
     const result = [];
     for (let i = 0; i < n; i++) {
       const prev = (i - 1 + n) % n;
@@ -3800,12 +3804,11 @@ var Polygon2D = {
       const bisector = n1.add(n2);
       const bisLen = bisector.len();
       if (bisLen < HMath.EPSILON) {
-        result.push(polygon[i].add(n1.mul(d)));
+        result.push(polygon[i].add(n1.mul(out)));
       } else {
         const bisNorm = bisector.div(bisLen);
-        const sinHalfAngle = n1.x * bisNorm.y - n1.y * bisNorm.x;
-        let scale = Math.abs(sinHalfAngle) < HMath.EPSILON ? d : d / sinHalfAngle;
-        scale = HMath.clamp(scale, -Math.abs(d) * 4, Math.abs(d) * 4);
+        const cosHalfTurn = n1.x * bisNorm.x + n1.y * bisNorm.y;
+        const scale = HMath.clamp(out / cosHalfTurn, -Math.abs(d) * 4, Math.abs(d) * 4);
         result.push(polygon[i].add(bisNorm.mul(scale)));
       }
     }
@@ -4269,7 +4272,7 @@ function prevKept(keep, i, n) {
   return prev;
 }
 
-// src/core/geometry/PolygonBool.ts
+// src/kernel/geometry/PolygonBool.ts
 var import_polygon_clipping = __toESM(require("polygon-clipping"));
 var SNAP = 1e-3;
 function snap(n) {
@@ -4349,7 +4352,7 @@ var PolygonBool = {
   }
 };
 
-// src/core/geometry/AABB.ts
+// src/kernel/geometry/AABB.ts
 var AABB = class _AABB {
   constructor(min, max) {
     this.min = min;
@@ -4407,7 +4410,7 @@ var AABB = class _AABB {
   }
 };
 
-// src/core/geometry/Segment.ts
+// src/kernel/geometry/Segment.ts
 var Segment = class _Segment {
   constructor(a, b) {
     this.a = a;
@@ -4531,7 +4534,7 @@ function segmentSegmentClosest(a1, a2, b1, b2) {
   };
 }
 
-// src/io/DxfWriter.ts
+// src/drawing/DxfWriter.ts
 function _sanLayer(s) {
   return s.trim().replace(/[^A-Za-z0-9$_-]/g, "_").slice(0, 31) || "LAYER0";
 }
@@ -4775,7 +4778,7 @@ function aciFromHex(hex) {
   return best;
 }
 
-// src/core/drawing/sheetRaster.ts
+// src/drawing/sheetRaster.ts
 var NAMED = { black: "#000000", white: "#ffffff", red: "#ff0000", green: "#008000", blue: "#0000ff", grey: "#808080", gray: "#808080" };
 function parseColor(c) {
   let s = (NAMED[c.toLowerCase()] ?? c).trim();
@@ -5126,7 +5129,7 @@ async function sheetToPNG(sheet, opts = {}) {
   return encodePNG(rasterizeSheet(sheet, opts));
 }
 
-// src/core/drawing/Sheet.ts
+// src/drawing/Sheet.ts
 var DASH_PATTERNS = {
   dashed: [3, 1.5],
   hidden: [1.5, 1],
@@ -5735,7 +5738,7 @@ function triangulateRings(rings) {
   return Polygon2D.triangulateWithHoles(rings[0], rings.slice(1)).map((t) => t.map((i) => all[i]));
 }
 
-// src/core/drawing/Axonometric.ts
+// src/drawing/Axonometric.ts
 var ISO_ELEVATION = Math.asin(1 / Math.sqrt(3)) * 180 / Math.PI;
 var Axonometric = class _Axonometric {
   constructor(opts = {}) {
@@ -5835,7 +5838,7 @@ function newellNormal(pts) {
   return new Vec3(x, y, z);
 }
 
-// src/render/SheetCanvas.ts
+// src/viewer/SheetCanvas.ts
 var FONT = "Helvetica, Arial, sans-serif";
 var MIN_PEN_PX = 0.75;
 var HIGHLIGHT = "#1e88e5";

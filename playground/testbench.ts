@@ -71,6 +71,8 @@ const GROUPS: PageGroup[] = [
     { slug: "curvature",      label: "Curvature (Taubin)", docs: "curves/streamlines", load: () => import("./pages/curvature") },
     { slug: "streamlines",    label: "Streamlines",     docs: "curves/streamlines", load: () => import("./pages/streamlines") },
     { slug: "bsp-csg",        label: "BSP & CSG",       docs: "geometry/booleans", load: () => import("./pages/bsp-csg") },
+    { slug: "print-path",     label: "Print Path (3D printing)", docs: "geometry/print-path", load: () => import("./pages/print-path") },
+    { slug: "slicer",         label: "Slicer (3D printing)",     docs: "geometry/print-path#slicing-a-form", load: () => import("./pages/slicer") },
   ]},
   { name: "Fields & Graphs", pages: [
     { slug: "sdf",          label: "SDF + Marching", load: () => import("./pages/sdf") },
@@ -85,6 +87,8 @@ const GROUPS: PageGroup[] = [
     { slug: "circle-packing", label: "Circle Packing", docs: "2d/packing", load: () => import("./pages/circle-packing") },
     { slug: "camera",    label: "Camera",       docs: "interface/view", load: () => import("./pages/camera") },
     { slug: "gizmo",     label: "Pick & Gizmo", docs: "interface/editing", load: () => import("./pages/gizmo") },
+    { slug: "figures",   label: "Figures (people who walk)", docs: "viewer/figures", load: () => import("./pages/figures") },
+    { slug: "skies",     label: "Skies (light and backdrop)", docs: "viewer/lighting", load: () => import("./pages/skies") },
     { slug: "shared-editing", label: "Shared Editing", docs: "collaboration/shared-editing", load: () => import("./pages/shared-editing") },
   ]},
   { name: "App Shell", pages: [

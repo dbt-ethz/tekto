@@ -4,8 +4,8 @@
  * Mirrors HDGEO.Core.IO.ObjFile.
  */
 
-import { Vec2, Vec3 } from "../core/math/vectors";
-import { parseHex } from "./PdfWriter";
+import { Vec2, Vec3 } from "../kernel/math/vectors";
+import { parseHex } from "../drawing/PdfWriter";
 
 // ─── MeshData (interchange format) ──────────
 

@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 // A tekto source module's URL on the playground's dev server (/@fs + its absolute path), found
 // from this spec's own path: no Node types needed (CI's clean install has none).
-const srcUrl = (f: string) => "/@fs" + test.info().file.replace(/\\/g, "/").replace(/^(?!\/)/, "/").replace(/tests\/e2e\/[^/]+$/, `src/gui/${f}`);
+const srcUrl = (f: string) => "/@fs" + test.info().file.replace(/\\/g, "/").replace(/^(?!\/)/, "/").replace(/tests\/e2e\/[^/]+$/, `src/${f}`);
 
 test("an extra tab shows the controls declared in it, above its own content", async ({ page }) => {
   const errors: string[] = [];
@@ -27,7 +27,7 @@ test("an extra tab shows the controls declared in it, above its own content", as
     document.body.appendChild(panel.el);
     panel.render([{ key: "size", tab: "Design" }, { key: "wall", group: "Material", tab: "Info" }], [],
       [{ name: "Info", render: (c: HTMLElement) => { c.id = "test-log"; c.textContent = "LOG LINES"; } }]);
-  }, [src("ControlPanel.ts"), src("Params.ts")]);
+  }, [src("ui/ControlPanel.ts"), src("doc/Params.ts")]);
 
   const panel = page.locator("#test-panel");
   await expect(panel).toContainText("Size");

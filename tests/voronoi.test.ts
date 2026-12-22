@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { Vec2 } from "../src/core/math/vectors";
-import { createRandom } from "../src/core/math/random";
-import { Polygon2D } from "../src/core/geometry/Polygon2D";
-import { PolygonBool, setClipSnap } from "../src/core/geometry/PolygonBool";
-import { Voronoi2D } from "../src/core/geometry/planarGraph";
-import type { VoronoiCell } from "../src/core/geometry/planarGraph";
+import { Vec2 } from "../src/kernel/math/vectors";
+import { createRandom } from "../src/kernel/math/random";
+import { Polygon2D } from "../src/kernel/geometry/Polygon2D";
+import { PolygonBool, setClipSnap } from "../src/kernel/geometry/PolygonBool";
+import { Voronoi2D } from "../src/kernel/geometry/planarGraph";
+import type { VoronoiCell } from "../src/kernel/geometry/planarGraph";
 
 // ── Fixtures ──
 

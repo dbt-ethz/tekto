@@ -7,7 +7,7 @@
  * screen points, so they're checked here rather than by drawing in a browser.
  */
 import { describe, it, expect } from "vitest";
-import { classify, simplify, resample, gridInside } from "../src/sketch/Markup";
+import { classify, simplify, resample, gridInside } from "../src/app/Markup";
 
 type Pt = [number, number];
 const circle = (cx: number, cy: number, r: number, n = 60, wobble = 0): Pt[] =>

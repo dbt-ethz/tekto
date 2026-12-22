@@ -3,9 +3,10 @@
  * steps read off the values, and what the record says about the program.
  */
 import { describe, it, expect } from "vitest";
-import { StepTrace, describeValue } from "../src/core/steps/StepTrace";
-import { Vec2 } from "../src/core/math/vectors";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
+import { StepTrace, describeValue } from "../src/doc/StepTrace";
+import { Vec2 } from "../src/kernel/math/vectors";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
+import { libraryRoot } from "../src/app/AgentBridge";
 
 const busy = (ms: number) => { const t = performance.now(); while (performance.now() - t < ms) { /* wait */ } };
 
@@ -42,15 +43,19 @@ describe("StepTrace", () => {
   it("finds the slowest steps and chain, and outputs nobody used", () => {
     const t = new StepTrace();
     const a = t.step("site", {}, () => { busy(4); return [new Vec2(0, 0)]; });
-    const b = t.step("cells", { a }, ({ a }) => { busy(12); return a.map((p) => ({ p })); });
-    t.step("unusedGrid", {}, () => { busy(1); return MeshFactory.box(1, 1, 1); });
-    const c = t.step("mass", { b }, ({ b }) => { busy(2); return b.length; });
+    const b = t.step("cells", { a }, ({ a }) => a.map((p) => ({ p })));
+    t.step("unusedGrid", {}, () => MeshFactory.box(1, 1, 1));
+    const c = t.step("mass", { b }, ({ b }) => b.length);
     t.step("report", { c }, ({ c }) => `n=${c}`);
+    expect(t.steps[0].ms).toBeGreaterThanOrEqual(4);     // the time is measured
+    // The analysis is read from set times: measured ones depend on what else the machine is doing.
+    const ms = [4, 12, 1, 2, 0];
+    t.steps.forEach((s, i) => { s.ms = ms[i]; });
     const r = t.analyse();
-    expect(r.slowest[0].id).toBe("cells");
-    expect(r.slowestChain.ids).toEqual(["site", "cells", "mass"]);
+    expect(r.slowest.map((s) => s.id)).toEqual(["cells", "site", "mass"]);
+    expect(r.slowestChain).toEqual({ ids: ["site", "cells", "mass"], ms: 18 });
     expect(r.unused).toEqual(["unusedGrid"]);            // a Mesh nobody took; numbers can't be followed
-    expect(r.totalMs).toBeGreaterThan(18);
+    expect(r.totalMs).toBe(19);
     expect(JSON.parse(JSON.stringify(t.toJSON())).steps).toHaveLength(5);
   });
 });
@@ -64,5 +69,16 @@ describe("describeValue", () => {
     expect(describeValue(new Vec2(1.5, 2))).toBe("Vec2(1.5, 2)");
     expect(describeValue({ cells: [], sites: [], a: 1, b: 2, c: 3, d: 4 })).toBe("{ cells, sites, a, b, c, … }");
     expect(describeValue("x".repeat(60))).toHaveLength(40);
+  });
+});
+
+describe("a step's code line", () => {
+  it("tells tekto's files by where tekto was loaded from, whatever the folder is called", () => {
+    // the sources, served by a dev server: everything under src/ is tekto's
+    expect(libraryRoot("http://localhost:5199/@fs/Users/x/my-fork/src/app/AgentBridge.ts?t=17")).toBe("http://localhost:5199/@fs/Users/x/my-fork/src/");
+    // a build: the entry and its chunks sit in one folder
+    expect(libraryRoot("http://localhost:5173/@fs/Users/x/lib/dist/chunk-AB12.mjs")).toBe("http://localhost:5173/@fs/Users/x/lib/dist/");
+    // an app's own file in a folder called tekto/src is not tekto's
+    expect("http://localhost:5173/tekto/src/main.ts".startsWith(libraryRoot("http://localhost:5173/node_modules/.vite/deps/tekto.js?v=1"))).toBe(false);
   });
 });

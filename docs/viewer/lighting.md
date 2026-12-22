@@ -37,6 +37,38 @@ if (sun.isDaytime) app.renderer.setSunDirection(sun.direction);
 app.scene.addLight(new Vec3(0, 0, 3.4), { intensity: 3, range: 4 }, { color: "#ffd2a0" });
 ```
 
+## Skies
+
+<Live page="skies" label="Skies" />
+
+A sky lights the model from all round and stands behind it. tekto has five sample skies, made in code (no image files): they are abstract on purpose, gradients and soft lights without clouds or a landscape, and high dynamic range, so a polished surface mirrors a bright sun and not a grey disc.
+
+```ts
+app.renderer.setSky("overcast");                               // soft light without a direction
+app.renderer.setSky("clear");                                  // a blue sky that follows the sun
+app.renderer.setSky("dusk", { intensity: 0.6 });               // weaker: for a view inside
+app.renderer.setSky("studio", { background: false });          // a softbox's light, the plain page behind
+app.renderer.setSky(null);                                     // none
+
+import { SKIES } from "tekto";                                 // the list, for a menu of your own
+SKIES.map((s) => s.name);                                      // ["overcast", "clear", "dusk", "studio", "white"]
+```
+
+| Sky | What it is |
+|---|---|
+| `overcast` | An even grey-white sky, three times as bright overhead as at the horizon (the CIE overcast sky). Soft light; the sun leaves only a faint shadow. |
+| `clear` | A blue sky with the sun's glow where the view's sun stands. It follows the sun: pale at noon, orange on the sun's side at a low sun, dark at night. |
+| `dusk` | Deep blue above a band of orange all round the horizon; the sun almost gone. |
+| `studio` | A photo studio: a grey backdrop, a large soft light overhead, the sun a weak second light. |
+| `white` | The same white light from everywhere: no shade, no shadow. |
+
+Every 3D view has them in its header: the dome icon opens the skies, a strength slider and "Behind the model". Your own panorama goes the same way: `setSky(image)` takes an image or a canvas, and `renderer.three.setSky(texture)` an `.hdr` loaded with three's `HDRLoader`.
+
+- **A sky lights Studio's materials.** Flat lighting only shows it behind the model; picking one in the header switches to Studio.
+- **A sky decides how much sun there is.** Under `clear` the sun and its shadows are as without a sky; `overcast`, `dusk` and `studio` leave a quarter of it, a soft shadow that still shows where the model stands; `white` leaves none. The sun's direction stays yours (the sun menu). Ambient occlusion gives the form back that soft light takes away.
+- **Inside a building, lower the strength.** A sky's light is not stopped by walls and roofs (it is not traced), so a room is as bright as the garden.
+- `renderer.sky` tells what is up: `{ name, intensity, background }`, or `null`.
+
 ## What to know
 
 - `SunPosition` is accurate to about 0.01° between 1950 and 2050. Its direction is Z-up: +X east, +Y north.

@@ -6,11 +6,11 @@
  * the record has been rebuilt with new scene ids.
  */
 import { describe, it, expect } from "vitest";
-import { Doc, bindScene, Selection, selectOnClick, shareSelection, type PickingView } from "../src/collab/Doc";
-import { memoryAdapter } from "../src/collab/SharedStore";
-import type { ThreeRenderer } from "../src/render/ThreeRenderer";
+import { Doc, bindScene, Selection, selectOnClick, shareSelection, type PickingView } from "../src/doc/Doc";
+import { memoryAdapter } from "../src/doc/SharedStore";
+import type { ThreeRenderer } from "../src/viewer/three/ThreeRenderer";
 import { Scene } from "../src/scene/Scene";
-import { Vec3 } from "../src/core/math/vectors";
+import { Vec3 } from "../src/kernel/math/vectors";
 
 // The real renderer must fit the structural interface selectOnClick uses.
 const _fits: PickingView = null as unknown as ThreeRenderer;

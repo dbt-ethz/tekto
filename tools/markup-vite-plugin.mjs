@@ -1,6 +1,6 @@
 /**
  * Vite dev-server plugin: receives markup bundles from the ✎ Markup overlay
- * (src/sketch/Markup.ts) and writes them to disk for an agent to read.
+ * (src/app/Markup.ts) and writes them to disk for an agent to read.
  *
  *   .tekto/markup/<stamp>-<label>/{view.png, clean.png, markup.json}
  *   .tekto/markup/latest/          ← copy of the newest bundle
@@ -21,12 +21,16 @@
  * answers on `/__tekto/agent/result`; the newest page to connect takes the calls, unless a call names its page.
  * `tools/mcp.mjs` is an MCP server over these calls.
  *
+ * Only the pages this dev server serves, and programs that are not a browser (an agent, the
+ * MCP server, curl), may call these routes: see dev-guard.mjs.
+ *
  * Usage (vite.config.mjs):
  *   import tektoMarkup from "tekto/markup-vite";
  *   export default { plugins: [tektoMarkup()] };
  */
 import fs from "node:fs";
 import path from "node:path";
+import { refuse, readBody } from "./dev-guard.mjs";
 
 export default function tektoMarkup(opts = {}) {
   const outRoot = path.resolve(opts.dir ?? ".tekto/markup");
@@ -40,11 +44,9 @@ export default function tektoMarkup(opts = {}) {
     configureServer(server) {
       server.middlewares.use(RELAY, agentRelay(server));
       server.middlewares.use("/__tekto/markup", (req, res) => {
+        if (refuse(req, res, server)) return;
         if (req.method !== "POST") { res.statusCode = 405; return res.end(); }
-        let body = "";
-        req.setEncoding("utf8");
-        req.on("data", (c) => { body += c; });
-        req.on("end", async () => {
+        readBody(req).then(async (body) => {
           try {
             const { label = "sketch", markup, viewPng, cleanPng } = JSON.parse(body);
             await remapSources(server, markup);
@@ -62,7 +64,7 @@ export default function tektoMarkup(opts = {}) {
             res.statusCode = 500;
             res.end(String(e?.stack ?? e));
           }
-        });
+        }, (e) => { res.statusCode = e?.statusCode ?? 500; res.end(String(e?.message ?? e)); });
       });
     },
   };
@@ -78,6 +80,7 @@ function agentRelay(server) {
   const json = (res, status, body) => { res.statusCode = status; res.setHeader("content-type", "application/json"); res.end(JSON.stringify(body)); };
 
   return (req, res) => {
+    if (refuse(req, res, server)) return;
     const url = new URL(req.url ?? "/", "http://x");
     const route = url.pathname;
     if (req.method === "GET" && route === "/events") {
@@ -119,18 +122,8 @@ function agentRelay(server) {
         return;
       }
       json(res, 404, { error: `no route ${route}` });
-    }, (e) => json(res, 500, { error: String(e) }));
+    }, (e) => json(res, e?.statusCode ?? 500, { error: String(e?.message ?? e) }));
   };
-}
-
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let body = "";
-    req.setEncoding("utf8");
-    req.on("data", (c) => { body += c; });
-    req.on("end", () => resolve(body));
-    req.on("error", reject);
-  });
 }
 
 function writeBundle(dir, markup, viewPng, cleanPng) {

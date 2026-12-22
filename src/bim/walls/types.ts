@@ -3,7 +3,7 @@
 // ====================================================================
 //
 // Domain-semantics layer over the geometric wall envelope
-// (`src/core/geometry/walls.ts`). Borrowed-and-trimmed from IFC.
+// (`src/bim/walls/envelope.ts`). Borrowed-and-trimmed from IFC.
 //
 // Three patterns from IFC, three patterns left out:
 //
@@ -25,11 +25,11 @@
 //                                One flat `{ material, profile }` here; the
 //                                exporter expands as needed.
 
-import type { Mesh } from "../../core/geometry/mesh/Mesh";
-import type { Wall, WallSystem } from "../../core/geometry/walls";
-import type { RibbonEndTrim } from "../../core/geometry/ExtrudedRibbon";
-import { newBuffers, finishMesh } from "../../core/geometry/ExtrudedRibbon";
-import type { JointStyle } from "../../core/geometry/RibbonJoint";
+import type { Mesh } from "../../kernel/geometry/mesh/Mesh";
+import type { Wall, WallSystem } from "./envelope";
+import type { RibbonEndTrim } from "../../kernel/geometry/ExtrudedRibbon";
+import { newBuffers, finishMesh } from "../../kernel/geometry/ExtrudedRibbon";
+import type { JointStyle } from "../../kernel/geometry/RibbonJoint";
 
 // ─── Property map ────────────────────────────────────────────────────
 
@@ -143,7 +143,7 @@ export interface WallPart {
   name: string;
   /** Role tag — drives the IFC mapping; see {@link WallPartRole}. */
   role: WallPartRole;
-  /** Triangle mesh for this part (use the flat `Mesh` from `core/geometry/mesh`). */
+  /** Triangle mesh for this part (use the flat `Mesh` from `kernel/geometry/mesh`). */
   mesh: Mesh;
   /** Material name (free-form; the exporter resolves to `IfcMaterial`). */
   material?: string;

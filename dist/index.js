@@ -38229,6 +38229,9 @@ var SketchInstance = class {
     this._dragHandleSeq = 0;
     this._dragHandlesWired = false;
     this._onHandlePick = null;
+    this._onHandleDrag = null;
+    // The handle whose moves `onHandleDrag` took over: its re-run waits for the release
+    this._dragWaiting = null;
     // Stored event handlers for cleanup
     this._boundKeyDown = null;
     this._boundKeyUp = null;
@@ -38478,13 +38481,19 @@ var SketchInstance = class {
       this.renderer.setPickEnabled(true);
       this.renderer.setDragHandleCallbacks(
         (name2, x, y, z) => {
-          this._dragHandles.set(name2, new Vec3(x, y, z));
+          const position = new Vec3(x, y, z);
+          this._dragHandles.set(name2, position);
+          if (this._onHandleDrag?.(name2, position) === true) {
+            this._dragWaiting = name2;
+            return;
+          }
           this.runSketch();
         },
         void 0,
         (name2) => {
           if (this._onHandlePick) this._onHandlePick(name2);
           this.runSketch();
+          this._dragWaiting = null;
         }
       );
       this._dragHandlesWired = true;
@@ -38549,6 +38558,7 @@ var SketchInstance = class {
     this._onKeyReleased = null;
     this._onPick = null;
     this._onHandlePick = null;
+    this._onHandleDrag = null;
     this._onTabChange = null;
     this._onDisplayFns = [];
     this._displayKeys.clear();
@@ -39078,7 +39088,7 @@ var SketchInstance = class {
         return self.registerDragHandle(x, y, z, opts);
       },
       handles(items, opts) {
-        const active = self.renderer.getActiveDragHandle();
+        const active = self.renderer.getActiveDragHandle() ?? self._dragWaiting;
         items.forEach((item, i) => {
           const name = opts.key(item, i);
           const m = opts.position(item, i);
@@ -39090,6 +39100,9 @@ var SketchInstance = class {
       },
       onHandlePick(fn) {
         self._onHandlePick = fn;
+      },
+      onHandleDrag(fn) {
+        self._onHandleDrag = fn;
       },
       setHandleSelected(name) {
         self.setHandleSelected(name);

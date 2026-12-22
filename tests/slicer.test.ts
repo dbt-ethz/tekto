@@ -3,9 +3,9 @@
  * the nozzle's path, as beads.
  */
 import { describe, it, expect } from "vitest";
-import { Mesh } from "../src/core/geometry/mesh/Mesh";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
-import { MeshTransform } from "../src/core/geometry/mesh/MeshTransform";
+import { Mesh } from "../src/kernel/geometry/mesh/Mesh";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
+import { MeshTransform } from "../src/kernel/geometry/mesh/MeshTransform";
 import { sliceMesh, printSlices, printStats, type SliceLayer } from "../src/core";
 
 /** A Y-up `MeshFactory` solid stood up Z-up, its foot at z = 0, moved by `dx`. */

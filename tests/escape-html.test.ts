@@ -1,6 +1,6 @@
 /** Log lines and titles reach the page as text: `escapeHtml` is what the harnesses pass them through. */
 import { describe, it, expect } from "vitest";
-import { escapeHtml } from "../src/gui/theme";
+import { escapeHtml } from "../src/ui/theme";
 
 describe("escapeHtml", () => {
   it("turns markup into text", () => {

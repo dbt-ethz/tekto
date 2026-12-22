@@ -3,11 +3,11 @@
  * cut out, the openings' frame, and the IFC export voiding the slab.
  */
 import { describe, it, expect } from "vitest";
-import { Vec2 } from "../src/core/math/vectors";
-import { Polygon2D } from "../src/core/geometry/Polygon2D";
+import { Vec2 } from "../src/kernel/math/vectors";
+import { Polygon2D } from "../src/kernel/geometry/Polygon2D";
 import { Slab, SlabOpening } from "../src/bim/slabs";
 import { IfcWriter } from "../src/bim/IfcWriter";
-import type { Mesh } from "../src/core/geometry/mesh/Mesh";
+import type { Mesh } from "../src/kernel/geometry/mesh/Mesh";
 
 const RECT_5x4 = [new Vec2(0, 0), new Vec2(5, 0), new Vec2(5, 4), new Vec2(0, 4), new Vec2(0, 0)];
 

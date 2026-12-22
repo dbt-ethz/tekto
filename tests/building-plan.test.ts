@@ -4,8 +4,8 @@
 import { describe, it, expect } from "vitest";
 import { realizeBuilding, type BuildingData } from "../src/bim/building";
 import { buildingPlan } from "../src/bim/buildingPlan";
-import { pickPrim, type SheetPrim } from "../src/core/drawing/Sheet";
-import { rasterizeSheet } from "../src/core/drawing/sheetRaster";
+import { pickPrim, type SheetPrim } from "../src/drawing/Sheet";
+import { rasterizeSheet } from "../src/drawing/sheetRaster";
 
 const rect = (x0: number, y0: number, x1: number, y1: number): [number, number][] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 

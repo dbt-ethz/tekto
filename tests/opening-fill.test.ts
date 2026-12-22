@@ -3,9 +3,9 @@
  * parts, and the IFC door / window written with them as its body.
  */
 import { describe, it, expect } from "vitest";
-import { Vec2 } from "../src/core/math/vectors";
+import { Vec2 } from "../src/kernel/math/vectors";
 import { Wall, WallOpening, WallSystem } from "../src/bim/walls/envelope";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 import { OpeningType, openingFill } from "../src/bim/openings";
 import { IfcWriter } from "../src/bim/IfcWriter";
 

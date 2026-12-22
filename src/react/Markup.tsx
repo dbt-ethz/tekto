@@ -2,8 +2,8 @@
 // for as long as the component is mounted. It renders nothing itself.
 import { useEffect, useRef } from "react";
 import type { Scene } from "../scene/Scene";
-import { markup, type MarkupRenderer } from "../sketch/Markup";
-import type { NotesLayer } from "../sketch/Notes";
+import { markup, type MarkupRenderer } from "../app/Markup";
+import type { NotesLayer } from "../app/Notes";
 
 /** ✎ Markup over a renderer's view while mounted (`markup()`): `<Markup scene={scene} renderer={renderer} title="7DHouse" />`; pass `notes` (a `notesLayer`) to offer "Pin notes to the model". */
 export function Markup({ scene, renderer, title, context, notes, author }: {

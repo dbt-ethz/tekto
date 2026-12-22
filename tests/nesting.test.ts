@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { Vec2 } from "../src/core/math/vectors";
-import { PolygonBool, type Ring2 } from "../src/core/geometry/PolygonBool";
-import { NoFitPolygon } from "../src/core/geometry/NoFitPolygon";
-import { Polygon2D } from "../src/core/geometry/Polygon2D";
+import { Vec2 } from "../src/kernel/math/vectors";
+import { PolygonBool, type Ring2 } from "../src/kernel/geometry/PolygonBool";
+import { NoFitPolygon } from "../src/kernel/geometry/NoFitPolygon";
+import { Polygon2D } from "../src/kernel/geometry/Polygon2D";
 
 const rect = (x0: number, y0: number, x1: number, y1: number): Ring2 => [
   new Vec2(x0, y0), new Vec2(x1, y0), new Vec2(x1, y1), new Vec2(x0, y1),

@@ -7,8 +7,8 @@
  * "remote"; Save/Open as plain JSON; and a local adapter that survives a reload.
  */
 import { describe, it, expect } from "vitest";
-import { Doc, localAdapter, type DocChange, type DocChangeSource } from "../src/collab/Doc";
-import { memoryAdapter } from "../src/collab/SharedStore";
+import { Doc, localAdapter, type DocChange, type DocChangeSource } from "../src/doc/Doc";
+import { memoryAdapter } from "../src/doc/SharedStore";
 
 type Block = { x: number; y: number; w: number; h: number };
 type Site = { blocks: Block; notes: { text: string } };

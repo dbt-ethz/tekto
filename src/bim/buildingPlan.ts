@@ -14,9 +14,9 @@
  * A plan drawn from the records alone: a door has no leaf or swing (a record does not say
  * which way it opens), and openings are shown whatever their sill height.
  */
-import { Vec2 } from "../core/math/vectors";
-import { Polygon2D } from "../core/geometry/Polygon2D";
-import { Sheet, DRAWING_PALETTE } from "../core/drawing/Sheet";
+import { Vec2 } from "../kernel/math/vectors";
+import { Polygon2D } from "../kernel/geometry/Polygon2D";
+import { Sheet, DRAWING_PALETTE } from "../drawing/Sheet";
 import type { Building, RealizedStorey } from "./building";
 
 /** Options for `buildingPlan`: which storeys, at what scale, and what is written on them. */

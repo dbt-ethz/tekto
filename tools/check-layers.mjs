@@ -11,7 +11,7 @@
  * runs it, and so does CI).
  *
  * When it fails: the code is usually in the wrong folder, so move it (a wall that knows
- * BIM types belongs in bim/, not in core/). If the dependency is meant, add it to LAYERS
+ * BIM types belongs in bim/, not in kernel/). If the dependency is meant, add it to LAYERS
  * in the same PR and say why there; the graph must stay free of cycles, which this checks.
  */
 import fs from "node:fs";
@@ -20,16 +20,21 @@ import { fileURLToPath } from "node:url";
 
 /** folder → the folders it may import from (besides itself). Lowest first. */
 const LAYERS = {
-  core:   [],                                  // geometry and data: knows nothing above it
-  types:  [],                                  // ambient declarations
-  io:     ["core"],                            // file formats that know only the geometry
-  scene:  ["core", "io"],                      // what is in the model: objects, looks, selection
-  collab: ["core", "scene"],                   // the shared document: records, undo, proposals
-  bim:    ["core", "scene", "collab"],         // building elements, a building as records, IFC out
-  gui:    ["core", "scene", "collab"],         // panels, menus and bars (DOM, no three.js)
-  render: ["core", "io", "scene", "gui"],      // the 3D view and the 2D views
-  sketch: ["core", "io", "scene", "collab", "gui", "render"],                 // sketch(), appShell(), markup, the agent bridge
-  react:  ["core", "io", "scene", "collab", "bim", "gui", "render", "sketch"], // the React layer
+  kernel:      [],                               // math, geometry, mesh, graph, voxel, sdf: knows nothing above it
+  types:       [],                               // ambient declarations
+  environment: ["kernel"],                       // what is around a model: sun, skies, people
+  analysis:    ["kernel", "environment"],        // what a form is measured by: curvature, streamlines, visibility
+  simulation:  ["kernel"],                       // springs, rigid bodies, particles
+  fabrication: ["kernel"],                       // 3D printing: the nozzle's path, the slicer
+  drawing:     ["kernel"],                       // Sheet, axonometric views, the DXF and PDF writers
+  io:          ["kernel", "drawing"],            // file formats that know only the geometry: OBJ, download (a colour helper comes from drawing/PdfWriter)
+  scene:       ["kernel", "io"],                 // what is in the model: objects, looks, selection
+  doc:         ["kernel", "scene"],              // an app's state as data: Doc and SharedStore, proposals, params, steps
+  bim:         ["kernel", "drawing", "scene", "doc"],   // building elements, a building as records, IFC in and out
+  ui:          ["kernel", "scene", "doc"],       // panels, menus and bars (DOM, no three.js)
+  viewer:      ["kernel", "environment", "drawing", "io", "scene", "ui"],          // the views; three.js only in viewer/three/
+  app:         ["kernel", "environment", "io", "scene", "doc", "ui", "viewer"],     // sketch(), sketch2d(), appShell(), markup, notes, the agent bridge
+  react:       ["kernel", "environment", "analysis", "simulation", "fabrication", "drawing", "io", "scene", "doc", "bim", "ui", "viewer", "app"], // the React layer
 };
 
 /** Packages only some files may import: `allowed(file, line)` takes the path under src/ and the line of code. */
@@ -37,11 +42,11 @@ const PACKAGES = [
   {
     name: "three",
     test: /^three(\/|$)/,
-    where: "src/render/ and the two GPU-assisted exporters in src/io/",
-    // sketch/Sketch.ts hands two three.js types through to the renderer (`setEnvironmentSource`,
+    where: "src/viewer/three/",
+    // app/Sketch.ts hands two three.js types through to the renderer (`setEnvironmentSource`,
     // `addExternalObject`): as types only, `import("three").Texture`, never as code.
-    allowed: (f, line) => f.startsWith("render/") || f === "io/IdBufferHiddenLine.ts" || f === "io/PolylineVisibility.ts"
-      || (f === "sketch/Sketch.ts" && /:\s*import\("three"\)\.[A-Z]\w*/.test(line)),
+    allowed: (f, line) => f.startsWith("viewer/three/")
+      || (f === "app/Sketch.ts" && /:\s*import\("three"\)\.[A-Z]\w*/.test(line)),
   },
   {
     name: "react",

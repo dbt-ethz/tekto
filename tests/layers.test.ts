@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   computeEffectiveVisibility, computeEffectiveLock, layerDefaults, activateLayer, keepActiveOn,
   type LayerNode,
-} from "../src/gui/LayerPanel";
+} from "../src/ui/LayerPanel";
 
 const NODES: LayerNode[] = [
   { id: "structure", label: "Structure", children: [

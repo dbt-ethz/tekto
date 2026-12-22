@@ -2,9 +2,9 @@
  * Proposals: a change that waits in the document for a person to accept or reject it.
  */
 import { describe, it, expect } from "vitest";
-import { Doc } from "../src/collab/Doc";
-import { memoryAdapter } from "../src/collab/SharedStore";
-import { acceptProposal, listProposals, patchedCollections, propose, rejectProposal } from "../src/collab/proposals";
+import { Doc } from "../src/doc/Doc";
+import { memoryAdapter } from "../src/doc/SharedStore";
+import { acceptProposal, listProposals, patchedCollections, propose, rejectProposal } from "../src/doc/proposals";
 import { BUILDING_SCHEMA, type BuildingRecords } from "../src/bim/building";
 import { BuildingSession } from "../src/bim/buildingSession";
 import { mcpFileSession, readText, tempDir, writeText } from "./helpers/mcp-file-session.mjs";

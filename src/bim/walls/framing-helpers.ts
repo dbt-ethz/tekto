@@ -12,11 +12,11 @@
 //   • `profile.h` runs across the wall  (the cavity depth)
 // See `types.ts → PartProfile` for the canonical definition.
 
-import { Vec2 } from "../../core/math/vectors";
-import { Polygon2D } from "../../core/geometry/Polygon2D";
+import { Vec2 } from "../../kernel/math/vectors";
+import { Polygon2D } from "../../kernel/geometry/Polygon2D";
 import {
   ExtrudedRibbon, RibbonEndTrim, newBuffers, finishMesh, intersectLines, safeNormalize,
-} from "../../core/geometry/ExtrudedRibbon";
+} from "../../kernel/geometry/ExtrudedRibbon";
 import type { Wall, WallOpening } from "./envelope";
 import type { PartProfile, WallPart, WallPartRole, WallTJunction } from "./types";
 

@@ -19,16 +19,16 @@
  *   const { plans } = await session.snapshot(); // [{ storey: "eg", png: Uint8Array }]
  *   writeFileSync("house.json", JSON.stringify(session.toJSON(), null, 2));
  */
-import { Doc, applyPatch, type DocJSON, type DocPatch, type PatchResult } from "../collab/Doc";
-import type { RecordSchema } from "../collab/recordSchema";
-import type { Sheet } from "../core/drawing/Sheet";
-import type { SheetRasterOptions } from "../core/drawing/sheetRaster";
+import { Doc, applyPatch, type DocJSON, type DocPatch, type PatchResult } from "../doc/Doc";
+import type { RecordSchema } from "../doc/recordSchema";
+import type { Sheet } from "../drawing/Sheet";
+import type { SheetRasterOptions } from "../drawing/sheetRaster";
 import {
   BUILDING_COLLECTIONS, buildingSchema, defaultBuildingTypes, realizeBuilding,
   type Building, type BuildingCollection, type BuildingData, type BuildingIssue, type BuildingRecords, type BuildingTypes,
 } from "./building";
 import { buildingPlan, type BuildingPlanOptions } from "./buildingPlan";
-import { acceptProposal, listProposals, patchedCollections, propose, rejectProposal, PROPOSALS, type Proposal, type ProposalInfo } from "../collab/proposals";
+import { acceptProposal, listProposals, patchedCollections, propose, rejectProposal, PROPOSALS, type Proposal, type ProposalInfo } from "../doc/proposals";
 
 /** Options for `new BuildingSession(…)`: the document's name and the types its records name. */
 export interface BuildingSessionOptions {

@@ -6,13 +6,16 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
-- **Internal: the folders of `src/` are layers, and CI checks it.** A folder imports only from
-  the folders below it (`core` → `io` → `scene` → `collab` → `bim`, `gui` → `render` →
-  `sketch` → `react`), and three.js only in `src/render/` and the two GPU-assisted exporters.
-  `tools/check-layers.mjs` reads every import and fails on one that points the wrong way;
-  `npm run lint` runs it. Five files moved to the layer they belong to: `Wall` to
-  `src/bim/walls/envelope.ts`, `IfcWriter` to `src/bim/`, `DxfWriter` to `src/core/drawing/`,
-  `PresenceBar` and `ProposalBar` to `src/gui/`. Nothing an app imports has changed.
+- **Internal: `src/` is organised by domain, in layers, and CI checks it.** The folders are
+  now `kernel` (was `core`: math, geometry, mesh, graph, voxel, sdf), `environment` (sun,
+  skies, people), `analysis`, `simulation`, `fabrication` (3D printing), `drawing` (`Sheet`,
+  the DXF and PDF writers), `io`, `scene`, `doc` (was `collab`, with `ParamStore` and the
+  steps), `bim` (with all of IFC), `ui` (was `gui`), `viewer` (was `render`; three.js only
+  in `viewer/three/`) and `app` (was `sketch`). A folder imports only from the folders
+  below it; `tools/check-layers.mjs` reads every import and fails on one that points the
+  wrong way, and `npm run lint` runs it. Nothing an app imports has changed: the entries
+  (`tekto`, `tekto/core`, `tekto/2d`, `tekto/react`) export the same names. A branch made
+  before this needs `main` merged in; git follows the moved files.
 
 ## 0.11.2 — 2026-12-22
 

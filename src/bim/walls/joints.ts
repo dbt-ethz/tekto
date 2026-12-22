@@ -13,7 +13,7 @@
 // `Pset_ElementConnectionCommon` Pset.
 
 import type { Wall } from "./envelope";
-import type { RibbonJoint, JointStyle } from "../../core/geometry/RibbonJoint";
+import type { RibbonJoint, JointStyle } from "../../kernel/geometry/RibbonJoint";
 import type { PropertyMap } from "./types";
 
 /** Mechanical connection class. Influences fastener listing / structural calc. */

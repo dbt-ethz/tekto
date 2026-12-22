@@ -2,9 +2,9 @@
 // into a div, so a React app has lighting, AO, render mode, camera, cut and sun without copying it.
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { Scene } from "../scene/Scene";
-import type { ThreeRenderer } from "../render/ThreeRenderer";
-import type { Theme } from "../gui/theme";
-import { viewerToolbar, type TopBarOptions } from "../sketch/ViewerToolbar";
+import type { ThreeRenderer } from "../viewer/three/ThreeRenderer";
+import type { Theme } from "../ui/theme";
+import { viewerToolbar, type TopBarOptions } from "../app/ViewerToolbar";
 
 /** The viewer toolbar (`viewerToolbar`) as a component: `<ViewerToolbar scene={scene} renderer={renderer} options={{ cut: false }} />`. */
 export function ViewerToolbar({ scene, renderer, options, theme, className, style }: {

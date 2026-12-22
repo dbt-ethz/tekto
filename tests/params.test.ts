@@ -7,7 +7,7 @@
  * labels and reports what it could not apply; these tests hold it to that.
  */
 import { describe, it, expect, expectTypeOf } from "vitest";
-import { ParamStore, type ParamSchema } from "../src/gui/Params";
+import { ParamStore, type ParamSchema } from "../src/doc/Params";
 
 /** The keys sketch() declares: `type:group:label`. */
 function sketchStore() {

@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { Vec3 } from "../src/core/math/vectors";
-import { BspTree } from "../src/core/algo/BspTree";
-import { DxfExporter } from "../src/io/DxfExporter";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
+import { Vec3 } from "../src/kernel/math/vectors";
+import { BspTree } from "../src/kernel/algo/BspTree";
+import { DxfExporter } from "../src/viewer/three/DxfExporter";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 
 /** Helper: convert Mesh → flat arrays */
 function meshToFlat(mesh: ReturnType<typeof MeshFactory.box>) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Vec2 } from "../src/core/math/vectors";
+import { Vec2 } from "../src/kernel/math/vectors";
 import { Slab, SlabType, SlabOpening, JoistedSlab, chooseJoistDirection } from "../src/bim/slabs";
 import { buildCutList } from "../src/bim/walls";
 

@@ -13,7 +13,7 @@ import {
   modeBackground, groundAppearance, sectionAppearance, DEFAULT_BACKGROUND,
   orbitFor, shortestTurn, nearestAxis, easeInOut, sectionPlane, viewDirection, calloutSamples, occludes, rayTargets, cameraKey,
   groundGrid, gridLineColour, daylight, sunDirection, SUN_PRESETS, flatLights, studioLights, hiddenLinePage, inkOn,
-} from "../src/render/viewRules";
+} from "../src/viewer/three/viewRules";
 
 /** Rough perceptual brightness of a packed hex colour, 0 to 255. */
 function luminance(hex: number): number {

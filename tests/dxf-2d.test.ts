@@ -6,7 +6,7 @@
  * model metres into drawing millimetres and says so in the header.
  */
 import { describe, it, expect } from "vitest";
-import { writeDxf2D } from "../src/core/drawing/DxfWriter";
+import { writeDxf2D } from "../src/drawing/DxfWriter";
 import { stampName } from "../src/io/download";
 
 function pairs(dxf: string): [string, string][] {

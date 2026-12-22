@@ -2,7 +2,7 @@
  * writePdf2D — the same 2D content as writeDxf2D, as a vector PDF at a true scale.
  */
 import { describe, it, expect } from "vitest";
-import { writePdf2D } from "../src/io/PdfWriter";
+import { writePdf2D } from "../src/drawing/PdfWriter";
 
 const text = (b: Uint8Array) => String.fromCharCode(...b);
 const MM = 72 / 25.4;

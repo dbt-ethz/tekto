@@ -6,11 +6,11 @@ import {
   realizeBuilding, validateBuilding, bindBuilding, buildingSchema, defaultBuildingTypes, BUILDING_SCHEMA,
   type Building, type BuildingData, type BuildingRecords, type BuildingTypes,
 } from "../src/bim/building";
-import { checkRecord } from "../src/collab/recordSchema";
-import { PolygonBool } from "../src/core/geometry/PolygonBool";
-import { Polygon2D } from "../src/core/geometry/Polygon2D";
-import type { Vec2 } from "../src/core/math/vectors";
-import { Doc } from "../src/collab/Doc";
+import { checkRecord } from "../src/doc/recordSchema";
+import { PolygonBool } from "../src/kernel/geometry/PolygonBool";
+import { Polygon2D } from "../src/kernel/geometry/Polygon2D";
+import type { Vec2 } from "../src/kernel/math/vectors";
+import { Doc } from "../src/doc/Doc";
 import { Scene } from "../src/scene/Scene";
 
 const rect = (x0: number, y0: number, x1: number, y1: number): [number, number][] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];

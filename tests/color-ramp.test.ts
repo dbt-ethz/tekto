@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ColorRamp } from "../src/core/math/ColorRamp";
+import { ColorRamp } from "../src/kernel/math/ColorRamp";
 
 const toLinear = (c: number) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 const hexRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);

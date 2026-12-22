@@ -1,7 +1,7 @@
 /** Signed distance fields: the radial array places rotated copies, not mirrored ones. */
 import { describe, it, expect } from "vitest";
-import { SdfSphere, SdfRadialArray } from "../src/core/sdf";
-import { Vec3 } from "../src/core/math/vectors";
+import { SdfSphere, SdfRadialArray } from "../src/kernel/sdf";
+import { Vec3 } from "../src/kernel/math/vectors";
 
 describe("SdfRadialArray", () => {
   it("copies an off-axis shape by rotation, keeping its own position", () => {

@@ -18,13 +18,19 @@
  *
  * The proportions are the usual ones of a standing adult as fractions of the height
  * (Drillis & Contini 1966, as in Winter, "Biomechanics and Motor Control of Human Movement").
+ * A woman's body differs where it shows at a glance: narrower shoulders, hips set wider, and a
+ * walk with the feet nearer one line and a little more roll of the pelvis.
  */
 
 /** A point or a direction as three numbers. */
 export type P3 = [number, number, number];
 
-/** The measures of a body, metres: joint heights when standing, bone lengths, half-widths. From `figureBody(height)`. */
+/** Whose body a figure has: a woman's or a man's proportions. */
+export type FigureSex = "female" | "male";
+
+/** The measures of a body, metres: joint heights when standing, bone lengths, half-widths. From `figureBody(height, sex)`. */
 export interface FigureBody {
+  sex: FigureSex;
   height: number;
   ankle: number;        // ankle joint above the ground
   thigh: number;
@@ -42,21 +48,25 @@ export interface FigureBody {
 }
 
 /**
- * The body of a person of this height (m, default 1.75): the usual proportions of a standing
- * adult (hips at 53 % of the height, shoulders at 82 %, eyes at 94 % …).
+ * The body of a person of this height (m; default 1.75 for a man, 1.65 for a woman): the usual
+ * proportions of a standing adult (hips at 53 % of the height, shoulders at 82 %, eyes at 94 % …),
+ * a woman's with narrower shoulders and hips set wider.
  */
-export function figureBody(height = 1.75): FigureBody {
-  if (!(height > 0)) throw new Error(`figureBody: height must be more than 0, got ${height}`);
-  const h = height;
+export function figureBody(height?: number, sex: FigureSex = "male"): FigureBody {
+  if (sex !== "female" && sex !== "male") throw new Error(`figureBody: sex must be "female" or "male", got ${JSON.stringify(sex)}`);
+  const h = height ?? (sex === "female" ? 1.65 : 1.75);
+  if (!(h > 0)) throw new Error(`figureBody: height must be more than 0, got ${height}`);
+  const female = sex === "female";
   return {
+    sex,
     height: h,
     ankle: 0.039 * h,
     thigh: 0.245 * h,
     shin: 0.246 * h,
     hip: 0.530 * h,
-    hipHalf: 0.052 * h,
+    hipHalf: (female ? 0.056 : 0.052) * h,
     shoulder: 0.818 * h,
-    shoulderHalf: 0.118 * h,
+    shoulderHalf: (female ? 0.101 : 0.118) * h,
     upperArm: 0.172 * h,
     forearm: 0.205 * h,
     neck: 0.845 * h,
@@ -231,7 +241,9 @@ export function figurePose(motion: FigureMotion, body: FigureBody = figureBody()
 
   // ── The feet on the ground ──
   const feet = [footAt(phase, L, beta, body, w), footAt((phase + 0.5) % 1, L, beta, body, w)];
-  const track = lerp(body.hipHalf * 1.25, body.hipHalf * 0.75, w);       // standing: feet under the hips; walking: nearer one line
+  const female = body.sex === "female";
+  // standing: feet under the hips; walking: nearer one line (a woman's nearer still)
+  const track = lerp(body.hipHalf * (female ? 1.05 : 1.25), body.hipHalf * (female ? 0.55 : 0.75), w);
   const stand: P3 = [0.01, 0, body.ankle];
   const ankles = feet.map((f, i): P3 => {
     const side = i === 0 ? 1 : -1;
@@ -247,7 +259,7 @@ export function figurePose(motion: FigureMotion, body: FigureBody = figureBody()
   const hipZ = lerp(standHip, walkHip, w);
   const sway = 0.012 * body.height * w * Math.cos(TAU * (phase - 0.28));          // over the left foot while it stands
   const pelvisYaw = -5 * DEG * w * pace * Math.cos(TAU * phase);                  // the leading leg's hip goes forward
-  const pelvisRoll = 3 * DEG * w * Math.sin(TAU * (phase - 0.05));                // the swinging side hangs lower
+  const pelvisRoll = (female ? 4.5 : 3) * DEG * w * Math.sin(TAU * (phase - 0.05));   // the swinging side hangs lower
   const pelvisAxes = axes(pelvisYaw, 3 * DEG * w, pelvisRoll);
   const hipMid: P3 = [0, sway, hipZ];
   const hips: [P3, P3] = [add(hipMid, mul(pelvisAxes.left, body.hipHalf)), add(hipMid, mul(pelvisAxes.left, -body.hipHalf))];

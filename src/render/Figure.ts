@@ -5,25 +5,36 @@
  * many figures can walk without a mesh being rebuilt.
  */
 import * as THREE from "three";
-import { figureBody, figurePose, figureStride, type FigureBody, type FigureJoints, type FigureMotion } from "../core/figure/FigurePose";
-import { figureParts } from "../core/figure/FigureMesh";
+import { figureBody, figurePose, figureStride, type FigureBody, type FigureJoints, type FigureMotion, type FigureSex } from "../core/figure/FigurePose";
+import { capsuleOutline, figureParts, type FigurePart } from "../core/figure/FigureMesh";
 
 /** Options for `new Figure(...)`. */
 export interface FigureOptions {
-  /** Body height, m. Default 1.75. */
+  /** Body height, m. Default 1.75 for a man, 1.65 for a woman. */
   height?: number;
+  /** A woman's or a man's body (`figureBody`). Default "male". */
+  sex?: FigureSex;
   /** The figure's one colour. Default a light grey. */
   color?: string | number;
+  /**
+   * "matte" (default): flat, glowing a little in its colour so it keeps it in shade. "plastic":
+   * glossy and clear-coated, like a model maker's figure, catching the sky and the room.
+   */
+  finish?: "matte" | "plastic";
 }
 
-// Solids of size 1, shared by every figure: a part scales and turns the one it uses.
+// Solids of size 1, shared by every figure: a part scales and turns the one it uses. A capsule's
+// shape does not depend on the figure's height, so a few serve every figure.
 let sphere: THREE.SphereGeometry | null = null;
-const frusta = new Map<number, THREE.CylinderGeometry>();
-function solidFor(kind: "sphere" | "frustum", ratio: number): THREE.BufferGeometry {
-  if (kind === "sphere") return (sphere ??= new THREE.SphereGeometry(1, 20, 14));
-  const key = Math.round(ratio * 100) / 100;
-  let g = frusta.get(key);
-  if (!g) { g = new THREE.CylinderGeometry(key, 1, 1, 18, 1, false); frusta.set(key, g); }
+const capsules = new Map<string, THREE.LatheGeometry>();
+function solidFor(part: FigurePart): THREE.BufferGeometry {
+  if (part.solid === "sphere") return (sphere ??= new THREE.SphereGeometry(1, 20, 14));
+  const key = [part.ratio, ...part.ends].map((v) => v.toFixed(2)).join(" ");
+  let g = capsules.get(key);
+  if (!g) {
+    g = new THREE.LatheGeometry(capsuleOutline(part, 6).map(([r, y]) => new THREE.Vector2(r, y)), 18);
+    capsules.set(key, g);
+  }
   return g;
 }
 
@@ -33,7 +44,7 @@ function solidFor(kind: "sphere" | "frustum", ratio: number): THREE.BufferGeomet
  * turn it, and once per frame tell it how far it came: the stride follows the distance, so a
  * foot on the ground does not slide.
  *
- *   const figure = new Figure({ color: "#e8590c" });
+ *   const figure = new Figure({ sex: "female", color: "#e8590c" });
  *   renderer.addExternalObject(figure.root, "anna");
  *   // each frame, having moved `step` metres at `speed` m/s towards `heading`:
  *   figure.root.position.set(x, y, floor);          // Z up; the root is on the ground
@@ -51,14 +62,16 @@ export class Figure {
   readonly body: FigureBody;
   /** Where in the stride the figure is, 0–1. `advance` moves it on. */
   phase = 0;
-  private material: THREE.MeshLambertMaterial;
+  private material: THREE.MeshLambertMaterial | THREE.MeshPhysicalMaterial;
   private solids: THREE.Mesh[] = [];
 
   constructor(opts: FigureOptions = {}) {
-    this.body = figureBody(opts.height ?? 1.75);
+    this.body = figureBody(opts.height, opts.sex);
     const color = opts.color ?? 0xc9c9c9;
     // lit, so the body has form, and glowing a little in its own colour, so it stays that colour in shade
-    this.material = new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
+    this.material = opts.finish === "plastic"
+      ? new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 })
+      : new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
     this.root.name = "figure";
     this.update({ speed: 0 });
   }
@@ -87,7 +100,7 @@ export class Figure {
       const p = parts[i];
       let mesh = this.solids[i];
       if (!mesh) {
-        mesh = new THREE.Mesh(solidFor(p.solid, p.ratio), this.material);
+        mesh = new THREE.Mesh(solidFor(p), this.material);
         mesh.name = p.name;
         mesh.matrixAutoUpdate = false;
         mesh.castShadow = true;

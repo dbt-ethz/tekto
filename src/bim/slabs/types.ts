@@ -17,9 +17,9 @@
 // `IfcMember` (beams/joists) or `IfcPlate` (sheathing) or `IfcCovering`
 // (decking/ceiling), aggregated under the slab via `IfcRelAggregates`.
 
-import { Vec2 } from "../../core/math/vectors";
-import { Polygon2D } from "../../core/geometry/Polygon2D";
-import { Mesh } from "../../core/geometry/mesh/Mesh";
+import { Vec2 } from "../../kernel/math/vectors";
+import { Polygon2D } from "../../kernel/geometry/Polygon2D";
+import { Mesh } from "../../kernel/geometry/mesh/Mesh";
 import { joistDirectionFromBounds } from "./orientation";
 import type {
   PropertyMap, MaterialLayer, PartProfile,
@@ -105,7 +105,7 @@ export interface SlabContext {
   /** Resolved joist direction (unit vector in the XY plane). */
   joistDirection: Vec2;
   /** Walls that support this slab (used by joisted constructions). */
-  supports?: import("../../core/geometry/walls").Wall[];
+  supports?: import("../walls/envelope").Wall[];
 }
 
 // ─── Construction function ──────────────────────────────────────────

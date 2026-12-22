@@ -84,7 +84,7 @@ test("in a strict-2D view the column has the hand: on, a left drag moves the vie
   const canvas = page.locator("canvas").first();
   const state = () => page.evaluate(() => {
     const r = (window as any).__tekto.owner.renderer, { position: p, target: t } = r.cameraState();
-    return { t, d: Math.hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2]), cursor: r.renderer.domElement.style.cursor };
+    return { t, d: Math.hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2]), cursor: r.canvasEl.style.cursor };
   });
   const drag = async () => {
     const b = (await canvas.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height / 2;

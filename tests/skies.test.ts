@@ -1,9 +1,9 @@
 /**
- * The sample skies (src/render/skies.ts): what light each sends from where. Plain numbers;
+ * The sample skies (src/environment/skies.ts): what light each sends from where. Plain numbers;
  * that a sky is up in a view, and upright, is tests/e2e/render-quality.spec.ts.
  */
 import { describe, expect, it } from "vitest";
-import { SKIES, skyPixels, skyRadiance, skySwatch, type SkyName } from "../src/render/skies";
+import { SKIES, skyPixels, skyRadiance, skySwatch, type SkyName } from "../src/environment/skies";
 
 const UP = [0, 1, 0] as const, DOWN = [0, -1, 0] as const, EAST = [1, 0.02, 0] as const, WEST = [-1, 0.02, 0] as const;
 const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

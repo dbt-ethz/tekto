@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { Vec2 } from "../src/core/math/vectors";
-import { Wall, WallOpening, WallSystem } from "../src/core/geometry/walls";
+import { Vec2 } from "../src/kernel/math/vectors";
+import { Wall, WallOpening, WallSystem } from "../src/bim/walls/envelope";
 import { WallType, HolzrahmenBau, BalloonFrame } from "../src/bim/walls";
 
 // A 4 m wall, 2.6 m high, one window; the plates are 60 mm high (plateProfile.w).

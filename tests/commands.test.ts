@@ -3,7 +3,7 @@
  * while typing, run by id for agents, listed with whether each can run now.
  */
 import { describe, it, expect } from "vitest";
-import { Commands, keyMatches, formatKeys } from "../src/gui/Commands";
+import { Commands, keyMatches, formatKeys } from "../src/ui/Commands";
 
 const key = (k: string, mods: Partial<{ meta: boolean; ctrl: boolean; alt: boolean; shift: boolean }> = {}) =>
   ({ key: k, metaKey: !!mods.meta, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, shiftKey: !!mods.shift });

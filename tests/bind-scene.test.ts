@@ -7,10 +7,10 @@
  * render doesn't take the others with it; and dispose leaves the scene as it found it.
  */
 import { describe, it, expect, vi } from "vitest";
-import { Doc, bindScene } from "../src/collab/Doc";
+import { Doc, bindScene } from "../src/doc/Doc";
 import { Scene } from "../src/scene/Scene";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
-import { Vec3 } from "../src/core/math/vectors";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
+import { Vec3 } from "../src/kernel/math/vectors";
 
 type Block = { x: number; h: number };
 async function setup() {

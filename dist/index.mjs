@@ -14,7 +14,7 @@ import {
   panelFrame,
   sketch2d,
   viewCommands
-} from "./chunk-HC74KIE6.mjs";
+} from "./chunk-SQ2TBKSS.mjs";
 import {
   Algo,
   ArcCurve,
@@ -127,12 +127,14 @@ import {
   WallOpening,
   WallSystem,
   WallType,
+  beadMesh,
   bindBuilding,
   boundingWalls,
   boxOf,
   buildCutList,
   buildingPlan,
   buildingSchema,
+  capsuleOutline,
   chooseJoistDirection,
   clampedUniformKnots,
   cltLayers,
@@ -140,6 +142,12 @@ import {
   defaultBuildingTypes,
   describeValue,
   edgeOutwardVisibility,
+  figureBody,
+  figureMesh,
+  figureModels,
+  figureParts,
+  figurePose,
+  figureStride,
   findAdjacent,
   holzrahmenbauLayers,
   joistDirectionFromBounds,
@@ -151,13 +159,19 @@ import {
   perpVisibility,
   perpVisibilityOfPolys,
   polygonFromVertices,
+  printSlices,
+  printSpiral,
+  printStats,
+  readFigureModel,
   realize,
   realizeBuilding,
   realizeSlab,
   repelBodies,
   reverse,
-  validateBuilding
-} from "./chunk-2M2SXGQW.mjs";
+  sliceMesh,
+  validateBuilding,
+  writeFigureModel
+} from "./chunk-RPHM2AS5.mjs";
 import {
   Axonometric,
   DASH_PATTERNS,
@@ -178,7 +192,7 @@ import {
   rasterizeSheet,
   setClipSnap,
   sheetToPNG
-} from "./chunk-MPAWQFRS.mjs";
+} from "./chunk-PEK373XH.mjs";
 import {
   MarkupOverlay,
   VIEW_MODE_ICON_CORNERS,
@@ -187,7 +201,7 @@ import {
   viewModeIconShapes,
   viewModeIconSvg,
   viewerToolbar
-} from "./chunk-BDOEIXHP.mjs";
+} from "./chunk-EBQRSZRN.mjs";
 import {
   VIEW_BG_DARK,
   addOverlay,
@@ -195,12 +209,13 @@ import {
   callSite,
   describeSceneObject,
   downloadSnapshot,
+  escapeHtml,
   getTheme,
   installAgentBridge,
   plainBundle,
   sceneSummary,
   snapshotWithOverlays
-} from "./chunk-BXIU5T7I.mjs";
+} from "./chunk-N735Q5JO.mjs";
 import {
   Mesh,
   ObjFile,
@@ -209,7 +224,7 @@ import {
   SunPosition,
   Triangle,
   writePdf2D
-} from "./chunk-PPIR23JZ.mjs";
+} from "./chunk-VRWHXWTU.mjs";
 import {
   AABB,
   Doc,
@@ -250,9 +265,9 @@ import {
   supabaseAdapter,
   writeDxf2D,
   writeDxf3D
-} from "./chunk-K6X6LVYU.mjs";
+} from "./chunk-2V422ORG.mjs";
 
-// src/io/IdBufferHiddenLine.ts
+// src/viewer/three/IdBufferHiddenLine.ts
 import * as THREE from "three";
 var ID_VERTEX_SHADER = (
   /* glsl */
@@ -491,7 +506,7 @@ function hiddenLineIdBuffer(positions, indices, edges, _triNormals, view, option
   return result;
 }
 
-// src/io/DxfExporter.ts
+// src/viewer/three/DxfExporter.ts
 var DxfExporter = class {
   constructor() {
     this._tris = [];
@@ -824,8 +839,8 @@ var DxfExporter = class {
   }
   /** Project edges and write DXF. Runs hidden-line removal unless hiddenLine=false. */
   toDxf(view, options) {
-    const scale = options?.scale ?? 1e3;
-    const prec = options?.precision ?? _defaultPrecision(scale);
+    const scale2 = options?.scale ?? 1e3;
+    const prec = options?.precision ?? _defaultPrecision(scale2);
     const doHL = options?.hiddenLine !== false;
     const bias = options?.depthBias ?? 0.01;
     if (options?.debugLayers) {
@@ -844,12 +859,12 @@ var DxfExporter = class {
         { name: "silhouette", color: 4 }
         // cyan
       ];
-      return _writeDxf(debugSegs, debugLayerDefs, scale, prec);
+      return _writeDxf(debugSegs, debugLayerDefs, scale2, prec);
     }
     if (doHL) {
       const allEdges2 = _withSilhouettes(this._edges, this._silhouetteEdges, view.viewDir);
       const segs2 = _hiddenLine(this._tris, allEdges2, view, void 0, this._triNormals, bias);
-      return _writeDxf(segs2, [...this._layers.values()], scale, prec);
+      return _writeDxf(segs2, [...this._layers.values()], scale2, prec);
     }
     const upDir = view.upDir ?? new Vec3(0, 0, 1);
     const b = _basis(view.viewDir, upDir);
@@ -864,7 +879,7 @@ var DxfExporter = class {
       if (du * du + dv * dv < 1e-12) continue;
       segs.push({ u0, v0, u1, v1, layer: e.layer });
     }
-    return _writeDxf(segs, [...this._layers.values()], scale, prec);
+    return _writeDxf(segs, [...this._layers.values()], scale2, prec);
   }
   /**
    * GPU-accelerated hidden-line removal using ID buffer rendering.
@@ -901,8 +916,8 @@ var DxfExporter = class {
    * Requires Three.js.
    */
   toDxfGpu(view, options) {
-    const scale = options?.scale ?? 1e3;
-    const prec = options?.precision ?? _defaultPrecision(scale);
+    const scale2 = options?.scale ?? 1e3;
+    const prec = options?.precision ?? _defaultPrecision(scale2);
     const segs = this.toSegmentsGpu(view, {
       resolution: options?.resolution ?? 4096,
       debugLayers: options?.debugLayers,
@@ -918,7 +933,7 @@ var DxfExporter = class {
         { name: "silhouette", color: 4 }
       );
     }
-    return _writeDxf(segs, layers, scale, prec);
+    return _writeDxf(segs, layers, scale2, prec);
   }
   /** Write DXF from pre-computed segments (e.g. merged from multiple sources). */
   toDxfFromSegments(segs, options) {
@@ -939,8 +954,8 @@ var DxfExporter = class {
     return this;
   }
 };
-function _defaultPrecision(scale) {
-  return scale >= 100 ? 3 : 6;
+function _defaultPrecision(scale2) {
+  return scale2 >= 100 ? 3 : 6;
 }
 function _withSilhouettes(edges, silhouettes, viewDir) {
   if (silhouettes.length === 0) return edges;
@@ -1508,13 +1523,13 @@ function _hiddenLineDebug(tris, edges, view, triNormals, _depthBias) {
   }
   return result;
 }
-function _writeDxf(segs, layers, scale, prec) {
-  const f = (n) => Number.isFinite(n) ? (n * scale).toFixed(prec) : "0";
+function _writeDxf(segs, layers, scale2, prec) {
+  const f = (n) => Number.isFinite(n) ? (n * scale2).toFixed(prec) : "0";
   const lines = [];
   const used = /* @__PURE__ */ new Set();
   for (const s of segs) used.add(s.layer);
   const { names, colorOf } = _resolveLayers(layers, used);
-  _writeR12Prologue(lines, names, colorOf, scale);
+  _writeR12Prologue(lines, names, colorOf, scale2);
   lines.push("0", "SECTION", "2", "ENTITIES");
   for (const s of segs) {
     lines.push(
@@ -1540,7 +1555,7 @@ function _writeDxf(segs, layers, scale, prec) {
   return lines.join("\r\n") + "\r\n";
 }
 
-// src/io/PolylineVisibility.ts
+// src/viewer/three/PolylineVisibility.ts
 import * as THREE2 from "three";
 var DEPTH_PACK = (
   /* glsl */
@@ -1762,7 +1777,7 @@ function polylinesToSVG(segments, bounds, options) {
   return parts.join("\n");
 }
 
-// src/gui/ColorLegend.ts
+// src/ui/ColorLegend.ts
 var PAD = 8;
 var FONT_PX = 11;
 var TITLE_GAP = 6;
@@ -1912,14 +1927,14 @@ function withAlpha(color, a) {
   return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : color;
 }
 
-// src/render/ThreeRenderer.ts
+// src/viewer/three/ThreeRenderer.ts
 import * as THREE12 from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-// src/render/ObjectBuilder.ts
+// src/viewer/three/ObjectBuilder.ts
 import * as THREE4 from "three";
 
-// src/render/viewRules.ts
+// src/viewer/three/viewRules.ts
 import * as THREE3 from "three";
 var DEFAULT_BACKGROUND = 16119802;
 var PAPER = 16777215;
@@ -2098,17 +2113,17 @@ function daylight(altitudeDeg) {
     const [hi, from] = DAYLIGHT[i - 1], [lo, to] = DAYLIGHT[i];
     if (a < lo) continue;
     const t = (hi - a) / (hi - lo);
-    const mix = (x, y) => new THREE3.Color(x).lerp(new THREE3.Color(y), t).getHex();
+    const mix2 = (x, y) => new THREE3.Color(x).lerp(new THREE3.Color(y), t).getHex();
     const num = (x, y) => x + (y - x) * t;
     return {
-      sun: mix(from.sun, to.sun),
+      sun: mix2(from.sun, to.sun),
       sunIntensity: num(from.sunIntensity, to.sunIntensity),
-      sky: mix(from.sky, to.sky),
-      ground: mix(from.ground, to.ground),
+      sky: mix2(from.sky, to.sky),
+      ground: mix2(from.ground, to.ground),
       skyIntensity: num(from.skyIntensity, to.skyIntensity),
       ambient: num(from.ambient, to.ambient),
       exposure: num(from.exposure, to.exposure),
-      background: mix(from.background, to.background),
+      background: mix2(from.background, to.background),
       backgroundAmount: num(from.backgroundAmount, to.backgroundAmount)
     };
   }
@@ -2181,7 +2196,7 @@ function orthoFrustum(distance, fovDeg, aspect) {
   return { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 };
 }
 
-// src/render/ObjectBuilder.ts
+// src/viewer/three/ObjectBuilder.ts
 var ObjectBuilder = class {
   constructor(core, lighting) {
     this.core = core;
@@ -2605,8 +2620,8 @@ var ObjectBuilder = class {
     tex.minFilter = THREE4.LinearFilter;
     const mat = new THREE4.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
     const sprite = new THREE4.Sprite(mat);
-    const scale = 5e-3 * labelScale;
-    sprite.scale.set(w * scale, h * scale, 1);
+    const scale2 = 5e-3 * labelScale;
+    sprite.scale.set(w * scale2, h * scale2, 1);
     return sprite;
   }
   // ── Edges, a frame at a time ──
@@ -2638,10 +2653,10 @@ var ObjectBuilder = class {
   }
 };
 
-// src/render/Lighting.ts
+// src/viewer/three/Lighting.ts
 import * as THREE5 from "three";
 
-// src/render/sunSite.ts
+// src/environment/sunSite.ts
 var SUN_PLACES = [
   { name: "Zurich", latitude: 47.37, longitude: 8.55, timeZone: 1 },
   { name: "Berlin", latitude: 52.52, longitude: 13.4, timeZone: 1 },
@@ -2690,7 +2705,103 @@ function sunNow(site, now = /* @__PURE__ */ new Date()) {
   return { date: local.toISOString().slice(0, 10), hour: local.getUTCHours() + local.getUTCMinutes() / 60 };
 }
 
-// src/render/Lighting.ts
+// src/environment/skies.ts
+var SKIES = [
+  { name: "overcast", label: "Overcast", hint: "An even grey-white sky, brightest overhead: soft light, the sun only a faint shadow", followsSun: false, sun: 0.22, light: 0.72 },
+  { name: "clear", label: "Clear", hint: "A blue sky that follows the sun: pale at noon, warm at a low sun, dark at night", followsSun: true, sun: 1, light: 0.32 },
+  { name: "dusk", label: "Dusk", hint: "Deep blue above a band of orange all round the horizon, the sun almost gone", followsSun: false, sun: 0.3, light: 0.7 },
+  { name: "studio", label: "Softbox", hint: "A photo studio: a grey backdrop, a large soft light overhead, the sun a weak second light", followsSun: false, sun: 0.25, light: 0.62 },
+  { name: "white", label: "White", hint: "The same white light from everywhere: a white model without shade or shadow", followsSun: false, sun: 0, light: 0.85 }
+];
+var clamp01 = (t) => Math.max(0, Math.min(1, t));
+var smooth = (a, b, x) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+var mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+var scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+var NOON = [0.33, 0.82, 0.47];
+function skyRadiance(name, d, sun = null) {
+  const h = d[1];
+  switch (name) {
+    case "overcast": {
+      const sky = scale([0.9, 0.94, 1], 1.7 * (1 + 2 * Math.max(h, 0)) / 3);
+      return mix([0.16, 0.155, 0.15], sky, smooth(-0.08, 0.02, h));
+    }
+    case "white":
+      return mix([0.8, 0.8, 0.8], [1.1, 1.1, 1.1], smooth(-0.3, 0.1, h));
+    case "dusk": {
+      const low = mix([1.35, 0.52, 0.2], [0.42, 0.2, 0.42], smooth(0, 0.22, h));
+      const sky = mix(low, [0.035, 0.05, 0.2], smooth(0.12, 0.75, h));
+      return mix([0.035, 0.03, 0.04], sky, smooth(-0.06, 0, h));
+    }
+    case "studio": {
+      const wall = 0.34 - 0.24 * smooth(0, 0.55, h);
+      let v = h > 0 ? wall : 0.34 + 0.08 * smooth(0, 0.5, -h);
+      if (h > 0.45) {
+        const u = Math.abs(d[0] / h), w = Math.abs(d[2] / h);
+        v += 5 * (1 - smooth(0.55, 0.95, u)) * (1 - smooth(0.9, 1.5, w));
+      }
+      const strip = smooth(0.5, 0.75, Math.abs(d[0])) * smooth(0.42, 0.5, h) * (1 - smooth(0.6, 0.7, h));
+      v += 1.6 * strip;
+      return [v, v, v * 1.02];
+    }
+    case "clear": {
+      const s = sun ?? NOON, up = s[1];
+      const day = smooth(-0.12, 0.3, up);
+      const lit = smooth(-0.14, 0.02, up);
+      const low = lit * (1 - smooth(0.05, 0.4, up));
+      const cos = d[0] * s[0] + d[1] * s[1] + d[2] * s[2];
+      const angle = Math.acos(Math.max(-1, Math.min(1, cos)));
+      const flat = Math.hypot(s[0], s[2]) || 1, dflat = Math.hypot(d[0], d[2]) || 1;
+      const side = 0.5 + 0.5 * (d[0] * s[0] + d[2] * s[2]) / (flat * dflat);
+      const zenith = mix([6e-3, 0.01, 0.03], [0.14, 0.32, 0.8], day);
+      let horizon = mix([0.02, 0.03, 0.07], [0.62, 0.78, 1.1], day);
+      horizon = mix(horizon, [1.5, 0.62, 0.22], low * (0.25 + 0.75 * side * side));
+      const sky = mix(zenith, horizon, Math.pow(1 - Math.max(h, 0), 3.2));
+      const sunColour = mix([1, 0.48, 0.18], [1, 0.95, 0.86], smooth(0.05, 0.45, up));
+      const glow = lit * (0.7 * Math.exp(-((angle / 0.42) ** 2)) + 9 * Math.exp(-((angle / 0.06) ** 2)));
+      sky[0] += sunColour[0] * glow;
+      sky[1] += sunColour[1] * glow;
+      sky[2] += sunColour[2] * glow;
+      const ground = scale(mix([0.012, 0.012, 0.016], [0.2, 0.19, 0.18], day), 1);
+      return mix(ground, sky, smooth(-0.05, 0, h));
+    }
+    default:
+      throw new Error(`skyRadiance: unknown sky "${name}" (${SKIES.map((k) => k.name).join(", ")})`);
+  }
+}
+function skyPixels(name, width = 512, height = 256, sun = null) {
+  const out = new Float32Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const lat = ((y + 0.5) / height - 0.5) * Math.PI, cl = Math.cos(lat), sl = Math.sin(lat);
+    for (let x = 0; x < width; x++) {
+      const lon = ((x + 0.5) / width - 0.5) * 2 * Math.PI;
+      const c = skyRadiance(name, [cl * Math.cos(lon), sl, cl * Math.sin(lon)], sun);
+      const i = (y * width + x) * 4;
+      out[i] = c[0];
+      out[i + 1] = c[1];
+      out[i + 2] = c[2];
+      out[i + 3] = 1;
+    }
+  }
+  return out;
+}
+function skySwatch(name) {
+  const lon = 0.9 + Math.atan2(NOON[2], NOON[0]);
+  const stops = [85, 60, 35, 15, 3, -12].map((deg, i, all) => {
+    const lat = deg * Math.PI / 180;
+    const c = skyRadiance(name, [Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)]);
+    const byte = (v) => Math.round(255 * Math.pow(v / (1 + 0.45 * v), 1 / 2.2));
+    return `rgb(${byte(c[0])},${byte(c[1])},${byte(c[2])}) ${Math.round(i / (all.length - 1) * 100)}%`;
+  });
+  return `linear-gradient(180deg, ${stops.join(", ")})`;
+}
+
+// src/viewer/three/Lighting.ts
+var SKY_FILL = 0.2;
+var GROUND_SHADOW = 0.35;
+var SKY_SUN_STEP = Math.PI / 180;
 var Lighting = class {
   constructor(core) {
     this.core = core;
@@ -2717,6 +2828,12 @@ var Lighting = class {
     this.envSourceTex = null;
     // A sky texture setSky made from an image or a canvas (the app's own textures stay the app's).
     this.ownSky = null;
+    /** The sky that is up: a sample sky's name, "custom" for the app's own image, null for none. */
+    this.skyName = null;
+    /** How strongly the sky lights the scene and shows behind it (`setSky`'s `intensity`). */
+    this.skyIntensity = 1;
+    // where the sun stood when a sky that follows it was last drawn
+    this.skySun = new THREE5.Vector3();
     this.envEnabled = false;
     this.envBackground = false;
     // show the equirect source as the scene backdrop
@@ -2727,7 +2844,6 @@ var Lighting = class {
     this.sunDirty = true;
     /** Studio's light follows the sun's altitude (setDaylight). */
     this.daylightOn = false;
-    /** The last preset `sunPreset` set, until the sun is moved another way. */
     this.currentSunPreset = null;
     /** The date and place `sunAt` last set, until the sun is moved another way. */
     this.currentSunSite = null;
@@ -2801,16 +2917,17 @@ var Lighting = class {
     this.sunDirty = false;
     const box = this.core.contentBox();
     for (const o of this.core.externalObjects.values()) if (o.visible) box.expandByObject(o);
-    const sphere = box.isEmpty() ? new THREE5.Sphere(new THREE5.Vector3(), 10) : box.getBoundingSphere(new THREE5.Sphere());
-    const r = Math.max(sphere.radius, 0.5);
+    const sphere2 = box.isEmpty() ? new THREE5.Sphere(new THREE5.Vector3(), 10) : box.getBoundingSphere(new THREE5.Sphere());
+    const r = Math.max(sphere2.radius, 0.5);
     const d = Math.max(this.sunMinDistance, r * 3);
-    this.dirLight.position.copy(sphere.center).addScaledVector(this.sunDir, d);
-    this.dirLight.target.position.copy(sphere.center);
+    this.dirLight.position.copy(sphere2.center).addScaledVector(this.sunDir, d);
+    this.dirLight.target.position.copy(sphere2.center);
     this.dirLight.target.updateMatrixWorld();
     const lift = Math.max(this.sunAltitude(), 0) * Math.PI / 180;
     this.dirLight.shadow.normalBias = r * 2e-3 * (Math.sin(lift) >= 0.5 ? 1 : 0.5 / Math.max(Math.sin(lift), 0.1));
     this.dirLight.shadow.radius = Math.sin(lift) >= 0.5 ? 1 : 1 + 3 * (1 - Math.sin(lift) / 0.5);
     this._applyDaylight();
+    if (this.skyName && this.skyName !== "custom" && SKIES.find((k) => k.name === this.skyName)?.followsSun && this.skySun.angleTo(this.sunDir) > SKY_SUN_STEP) this._drawSampleSky(this.skyName);
     const sc = this.dirLight.shadow.camera;
     sc.left = -r * 1.2;
     sc.right = r * 1.2;
@@ -2824,6 +2941,11 @@ var Lighting = class {
   sunAltitude() {
     const up = this.core.isZUp ? this.sunDir.z : this.sunDir.y;
     return Math.asin(Math.max(-1, Math.min(1, up))) * 180 / Math.PI;
+  }
+  /** The last preset `sunPreset` set, until the sun is moved another way. */
+  /** The direction towards the sun, [x, y, z], unit length. */
+  get sunDirection() {
+    return [this.sunDir.x, this.sunDir.y, this.sunDir.z];
   }
   /** A named sun: Studio, the light following the sun, the sun where the preset puts it. */
   sunPreset(name) {
@@ -2860,7 +2982,29 @@ var Lighting = class {
     this.hemiLight.intensity = d.skyIntensity;
     this.ambientLight.intensity = d.ambient;
     this.core.renderer.toneMappingExposure = d.exposure;
+    this._applySkyFill();
     this.applyPage();
+  }
+  /** The sample sky that is up (its share of sun and of its own light), or null. */
+  _sampleSky() {
+    return this.skyName && this.skyName !== "custom" ? SKIES.find((k) => k.name === this.skyName) ?? null : null;
+  }
+  /**
+   * Studio's lights for the mode and the sun, under a sample sky: the sky lights the shade
+   * itself, so little of the hemisphere and ambient light stays, and it says how much of the
+   * direct sun and its shadows it leaves (all under a clear sky, none in even white light).
+   */
+  _applySkyFill() {
+    if (this.currentLighting !== "studio") return;
+    const balance = studioLights(this.core.config.studioLighting);
+    const d = this.daylightOn ? daylight(this.sunAltitude()) : null;
+    const sky = this._sampleSky();
+    const k = sky ? SKY_FILL : 1, sun = sky ? sky.sun : 1;
+    this.ambientLight.intensity = (d ? d.ambient : balance.ambient) * k;
+    this.hemiLight.intensity = (d ? d.skyIntensity : balance.sky) * k;
+    this.dirLight.intensity = (d ? d.sunIntensity : balance.sun) * sun;
+    this.dirLight.castShadow = sun > 0;
+    if (this.shadowGround) this.shadowGround.material.opacity = GROUND_SHADOW * Math.min(1, sun * 2);
   }
   /**
    * The colour behind the model: the page, tinted by the sky while Studio's light follows
@@ -2903,6 +3047,7 @@ var Lighting = class {
       this.dirLight.castShadow = true;
       this.dirLight.shadow.mapSize.set(2048, 2048);
       this.dirLight.shadow.bias = -5e-4;
+      this._applySkyFill();
       this.sunDirty = true;
     } else {
       const flat = flatLights(this.core.config.flatLighting);
@@ -2926,7 +3071,7 @@ var Lighting = class {
     });
     if (studio && !this.shadowGround) {
       const geo = new THREE5.PlaneGeometry(400, 400);
-      const mat = new THREE5.ShadowMaterial({ opacity: 0.35 });
+      const mat = new THREE5.ShadowMaterial({ opacity: GROUND_SHADOW * Math.min(1, (this._sampleSky()?.sun ?? 1) * 2) });
       this.shadowGround = new THREE5.Mesh(geo, mat);
       this.shadowGround.receiveShadow = true;
       if (!this.core.isZUp) this.shadowGround.rotation.x = -Math.PI / 2;
@@ -2989,27 +3134,61 @@ var Lighting = class {
       this.applyPage();
     }
   }
-  /** A sky: an equirectangular image lighting the scene and, by default, behind it. */
+  /** A sky: a sample sky by name, or an equirectangular image, lighting the scene and, by default, behind it. */
   setSky(source, opts = {}) {
     const s = this.core.threeScene;
+    const intensity = opts.intensity ?? 1;
+    if (!(intensity >= 0)) throw new Error(`setSky: intensity must be 0 or more, got ${opts.intensity}`);
+    if (typeof source === "string" && !SKIES.some((k) => k.name === source)) {
+      throw new Error(`setSky: unknown sky "${source}" (the sample skies are ${SKIES.map((k) => k.name).join(", ")})`);
+    }
     this.ownSky?.dispose();
     this.ownSky = null;
     let texture = null;
-    if (source && source.isTexture) texture = source;
+    if (typeof source === "string") texture = this.ownSky = this._sampleSkyTexture(source);
+    else if (source && source.isTexture) texture = source;
     else if (source) {
       texture = this.ownSky = new THREE5.Texture(source);
       texture.colorSpace = THREE5.SRGBColorSpace;
       texture.needsUpdate = true;
     }
-    const intensity = opts.intensity ?? 1;
-    if (!(intensity >= 0)) throw new Error(`setSky: intensity must be 0 or more, got ${opts.intensity}`);
-    s.environmentIntensity = texture ? intensity : 1;
+    this.skyName = typeof source === "string" ? source : texture ? "custom" : null;
+    this.skyIntensity = texture ? intensity : 1;
+    s.environmentIntensity = texture ? intensity * (typeof source === "string" ? SKIES.find((k) => k.name === source).light : 1) : 1;
     s.backgroundIntensity = texture ? intensity : 1;
     this.envBackground = !!texture && (opts.background ?? true);
     this.setEnvironmentSource(texture);
     if (texture && this.core.isZUp) this.setEnvironmentRotation(Math.PI / 2, 0, 0);
     this.core.gScene.setEnvironment(!!texture);
+    this._applySkyFill();
     this.core.requestRender();
+  }
+  /** Whether the sky shows behind the model (`setSky`'s `background`). */
+  get skyBackground() {
+    return this.envBackground;
+  }
+  /** A sample sky as a texture: high dynamic range, for the sun where it stands now. */
+  _sampleSkyTexture(name) {
+    const d = this.sunDir;
+    const sun = this.core.isZUp ? [d.x, d.z, -d.y] : [d.x, d.y, d.z];
+    this.skySun.copy(d);
+    const W2 = 512, H2 = 256;
+    const pixels = skyPixels(name, W2, H2, sun);
+    const half = new Uint16Array(pixels.length);
+    for (let i = 0; i < pixels.length; i++) half[i] = THREE5.DataUtils.toHalfFloat(Math.min(pixels[i], 6e4));
+    const tex = new THREE5.DataTexture(half, W2, H2, THREE5.RGBAFormat, THREE5.HalfFloatType);
+    tex.mapping = THREE5.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE5.LinearSRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE5.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }
+  /** Draw the sample sky that is up again (the sun moved), keeping how it is shown. */
+  _drawSampleSky(name) {
+    const old = this.ownSky;
+    const texture = this.ownSky = this._sampleSkyTexture(name);
+    this.setEnvironmentSource(texture);
+    old?.dispose();
   }
   /**
    * Build a prefiltered (PMREM) environment from a procedural vertical
@@ -3072,10 +3251,10 @@ var Lighting = class {
   }
 };
 
-// src/render/CameraRig.ts
+// src/viewer/three/CameraRig.ts
 import * as THREE7 from "three";
 
-// src/render/NavGizmo.ts
+// src/viewer/three/NavGizmo.ts
 import * as THREE6 from "three";
 var AXES = [
   { axis: "x", dir: new THREE6.Vector3(1, 0, 0), colour: "#e0566a" },
@@ -3283,7 +3462,7 @@ var NavGizmo = class {
   }
 };
 
-// src/render/CameraRig.ts
+// src/viewer/three/CameraRig.ts
 var NO_TURN = new THREE7.Quaternion();
 var CameraRig = class {
   constructor(core, camera, _orthoCam, gizmo, gizmoTop = 0) {
@@ -3409,13 +3588,60 @@ var CameraRig = class {
   cameraState() {
     const c = this.activeCamera;
     const t = this.core.controls?.target ?? new THREE7.Vector3();
+    const o = this._orthoCam;
     return {
       projection: this._isOrtho ? "orthographic" : "perspective",
       position: [c.position.x, c.position.y, c.position.z],
       target: [t.x, t.y, t.z],
       up: [c.up.x, c.up.y, c.up.z],
-      fov: this.camera.fov
+      fov: this.camera.fov,
+      height: this._isOrtho ? (o.top - o.bottom) / o.zoom : 2 * Math.tan(this.camera.fov * Math.PI / 360) * c.position.distanceTo(t),
+      inside: this.inside
     };
+  }
+  /** Put the camera where a `cameraState()` had it; what `state` leaves out stays as it is. */
+  setCameraState(state, opts = {}) {
+    const now = this.cameraState();
+    const s = { ...now, ...state };
+    for (const k of ["position", "target", "up"]) {
+      if (!Array.isArray(s[k]) || s[k].length !== 3 || !s[k].every(Number.isFinite)) throw new Error(`setCameraState: ${k} must be [x, y, z] (got ${JSON.stringify(s[k])})`);
+    }
+    if (!(s.fov > 0 && s.fov < 180)) throw new Error(`setCameraState: fov must be between 0 and 180 degrees (got ${s.fov})`);
+    if (state.height !== void 0 && !(state.height > 0)) throw new Error(`setCameraState: height must be > 0 (got ${state.height})`);
+    if (s.projection !== "perspective" && s.projection !== "orthographic") throw new Error(`setCameraState: projection must be "perspective" or "orthographic" (got ${JSON.stringify(s.projection)})`);
+    const target = new THREE7.Vector3(s.target[0], s.target[1], s.target[2]);
+    const position = new THREE7.Vector3(s.position[0], s.position[1], s.position[2]);
+    const offset = position.clone().sub(target);
+    if (offset.lengthSq() === 0) throw new Error("setCameraState: position and target are the same point");
+    const ortho = s.projection === "orthographic";
+    const moved = state.position !== void 0 || state.target !== void 0 || ortho !== this._isOrtho;
+    const height = state.height ?? (moved ? void 0 : now.height);
+    const sameUp = s.up.every((v, i) => Math.abs(v - now.up[i]) < 1e-9);
+    if (state.inside !== void 0) this.outsideFov = state.inside ? this.outsideFov ?? this.camera.fov : null;
+    if (opts.animate && ortho === this._isOrtho && sameUp) {
+      const o = this._orthoCam;
+      this._moveCamera(offset.clone().normalize(), target, offset.length(), ortho && height ? (o.top - o.bottom) / height : o.zoom, s.fov);
+      return;
+    }
+    this.cameraMove = null;
+    this.camera.up.set(s.up[0], s.up[1], s.up[2]);
+    this._orthoCam.up.copy(this.camera.up);
+    if (s.fov !== this.camera.fov) this._setFov(s.fov);
+    if (this.core.controls) this.core.controls.target.copy(target);
+    for (const cam of [this.camera, this._orthoCam]) {
+      cam.position.copy(position);
+      cam.lookAt(target);
+    }
+    this._orthoCam.zoom = 1;
+    if (ortho !== this._isOrtho) this.setProjection(s.projection);
+    else if (ortho) this.syncOrthoFrustum();
+    if (ortho && height) {
+      this._orthoCam.zoom = (this._orthoCam.top - this._orthoCam.bottom) / height;
+      this._orthoCam.updateProjectionMatrix();
+    }
+    this.core.controls?.update();
+    this.navGizmo?.update(this.activeCamera, NO_TURN);
+    this.core.requestRender();
   }
   /**
    * OrbitControls only reports moves above its EPS (~1e-3 rad), but damping keeps
@@ -3550,8 +3776,8 @@ var CameraRig = class {
     const fov = this.outsideFov;
     this.outsideFov = null;
     const box = this.core.contentBox();
-    const sphere = box.isEmpty() ? new THREE7.Sphere(new THREE7.Vector3(), 5) : box.getBoundingSphere(new THREE7.Sphere());
-    return { fov, target: sphere.center, dist: fitRadius(Math.max(sphere.radius, 0.5), fov, this.camera.aspect, 1.3) };
+    const sphere2 = box.isEmpty() ? new THREE7.Sphere(new THREE7.Vector3(), 5) : box.getBoundingSphere(new THREE7.Sphere());
+    return { fov, target: sphere2.center, dist: fitRadius(Math.max(sphere2.radius, 0.5), fov, this.camera.aspect, 1.3) };
   }
   _setFov(fov) {
     this.camera.fov = fov;
@@ -3681,13 +3907,13 @@ var CameraRig = class {
     }
     if (box.isEmpty()) return;
     const center = box.getCenter(new THREE7.Vector3());
-    const sphere = box.getBoundingSphere(new THREE7.Sphere());
+    const sphere2 = box.getBoundingSphere(new THREE7.Sphere());
     const target = this.core.controls?.target.clone() ?? center;
     let dir = new THREE7.Vector3().subVectors(this.camera.position, target);
     if (dir.length() < 1e-6) dir.set(1, 1, 1);
     dir.normalize();
     const fovRad = this.camera.fov * Math.PI / 180;
-    const dist = sphere.radius / Math.tan(fovRad / 2) * 1.3;
+    const dist = sphere2.radius / Math.tan(fovRad / 2) * 1.3;
     this.camera.position.copy(center).addScaledVector(dir, dist);
     if (this.core.controls) {
       this.core.controls.target.copy(center);
@@ -3705,7 +3931,7 @@ var CameraRig = class {
   }
 };
 
-// src/render/Pointer.ts
+// src/viewer/three/Pointer.ts
 import * as THREE8 from "three";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 var Pointer = class {
@@ -4103,14 +4329,14 @@ var Pointer = class {
       let obj = hit.object;
       while (obj && !obj.userData.geomId) obj = obj.parent;
       if (obj?.userData.geomId) {
-        return { id: obj.userData.geomId, point: hit.point };
+        return { id: obj.userData.geomId, point: new Vec3(hit.point.x, hit.point.y, hit.point.z) };
       }
     }
     return null;
   }
   screenToPlane(screenX, screenY, plane) {
     const defaultNormal = this.core.isZUp ? new THREE8.Vector3(0, 0, 1) : new THREE8.Vector3(0, 1, 0);
-    const p = plane ?? new THREE8.Plane(defaultNormal, 0);
+    const p = plane ? new THREE8.Plane(new THREE8.Vector3(plane.normal.x, plane.normal.y, plane.normal.z), plane.d) : new THREE8.Plane(defaultNormal, 0);
     const rect = this.core.renderer.domElement.getBoundingClientRect();
     const mouse = new THREE8.Vector2(
       (screenX - rect.left) / rect.width * 2 - 1,
@@ -4119,7 +4345,7 @@ var Pointer = class {
     const raycaster = new THREE8.Raycaster();
     raycaster.setFromCamera(mouse, this.core.camera);
     const target = new THREE8.Vector3();
-    return raycaster.ray.intersectPlane(p, target) ? target : null;
+    return raycaster.ray.intersectPlane(p, target) ? new Vec3(target.x, target.y, target.z) : null;
   }
   dispose() {
     this.core.renderer.domElement.removeEventListener("pointermove", this.onHoverMove);
@@ -4127,10 +4353,10 @@ var Pointer = class {
   }
 };
 
-// src/render/Marks.ts
+// src/viewer/three/Marks.ts
 import * as THREE9 from "three";
 
-// src/render/Callouts.ts
+// src/viewer/Callouts.ts
 var SVG2 = "http://www.w3.org/2000/svg";
 var LIST_TITLE_HEIGHT = 24;
 function calloutGroups(item) {
@@ -4408,7 +4634,7 @@ var Callouts = class {
   }
 };
 
-// src/render/Marks.ts
+// src/viewer/three/Marks.ts
 var CALLOUT_SETTLE_MS = 120;
 var CALLOUT_BUDGET_MS = 6;
 function seeThrough(m) {
@@ -4940,7 +5166,7 @@ var Marks = class {
   }
 };
 
-// src/render/FadingGrid.ts
+// src/viewer/three/FadingGrid.ts
 import * as THREE10 from "three";
 var srgb = (hex) => new THREE10.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
 var FadingGrid = class {
@@ -5006,9 +5232,9 @@ var FadingGrid = class {
     this.zUp = zUp;
   }
   /** Space and centre the grid for content of this bounding sphere (world coordinates). */
-  fit(sphere) {
-    const grid = groundGrid(sphere.radius);
-    const c = sphere.center;
+  fit(sphere2) {
+    const grid = groundGrid(sphere2.radius);
+    const c = sphere2.center;
     const [u, v] = this.zUp ? [c.x, c.y] : [c.x, c.z];
     const uni = this.mesh.material.uniforms;
     uni.uCentre.value.set(u, v);
@@ -5025,7 +5251,7 @@ var FadingGrid = class {
   }
 };
 
-// src/render/ShadingBar.ts
+// src/viewer/three/ShadingBar.ts
 var svg = (body) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 var RAYS = "M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4";
 var HORIZON = (arrow) => svg(
@@ -5039,6 +5265,8 @@ var SHADING_ICONS = {
   sunset: HORIZON("M9 6.5l3 3 3-3"),
   // The sun for a date: a calendar sheet.
   date: svg(`<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>`),
+  // The sky: a dome over a horizon.
+  sky: svg(`<path d="M3 17.5h18M5 17.5a7 7 0 0 1 14 0"/><path d="M8.2 17.5a3.8 3.8 0 0 1 7.6 0" fill="currentColor" fill-opacity="0.4" stroke="none"/>`),
   // Ambient occlusion: two faces meeting, darkened into the corner.
   ao: svg(`<path d="M5 4v15h15"/><path d="M5 9.5v9.5h9.5A9.5 9.5 0 0 0 5 9.5z" fill="currentColor" fill-opacity="0.5" stroke="none"/>`),
   // Overlays: two overlapping rings, as Blender draws it.
@@ -5165,7 +5393,7 @@ var ShadingBar = class {
       for (const [mode, label] of LIGHTS) this.button(SHADING_ICONS[mode], label, () => scene.lightingMode === mode, () => scene.setLightingMode(mode));
       this.button(SHADING_ICONS.ao, "Ambient occlusion: darker where surfaces meet (Solid, perspective)", () => this.ao.enabled, () => this.ao.set(!this.ao.enabled));
     });
-    const sunAndSection = tools.sun !== false || tools.section !== false;
+    const sunAndSection = tools.sun !== false || tools.sky !== false || tools.section !== false;
     group(sunAndSection, () => {
       if (tools.sun !== false) {
         const sunPop = this.popover(v, h);
@@ -5206,6 +5434,13 @@ var ShadingBar = class {
         ));
         this.sunControls(sunPop);
       }
+      if (tools.sky !== false) {
+        const skyPop = this.popover(v, h);
+        skyPop.style.flexDirection = "column";
+        skyPop.dataset.tektoSky = "";
+        this.openers.set(skyPop, this.button(SHADING_ICONS.sky, "Sky: light the model with a sky, and show it behind", () => this.openPop === skyPop || !!this.lighting.skyName, () => this.toggle(skyPop)));
+        this.skyControls(skyPop);
+      }
       if (tools.section !== false) {
         const cutPop = this.popover(v, h);
         cutPop.style.flexDirection = "column";
@@ -5230,7 +5465,7 @@ var ShadingBar = class {
           for (const name of names) {
             const label = OVERLAY_LABELS[name] ?? name[0].toUpperCase() + name.slice(1);
             const b = this.button(
-              `<span style="width:14px;font:600 11px/1 system-ui,sans-serif">${"\u2713"}</span><span style="font:500 11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">${escapeHtml(label)}</span>`,
+              `<span style="width:14px;font:600 11px/1 system-ui,sans-serif">${"\u2713"}</span><span style="font:500 11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">${escapeHtml2(label)}</span>`,
               `${label}: show or hide`,
               () => false,
               // a checklist: a tick, not a filled button
@@ -5330,6 +5565,87 @@ var ShadingBar = class {
   placePop(pop) {
     const opener = this.header ? this.openers.get(pop) : void 0;
     if (opener) pop.style.left = `${Math.max(0, Math.min(opener.offsetLeft, this.root.clientWidth - pop.offsetWidth - 4))}px`;
+  }
+  // ── The sky ─────────────────────────────────────────────────────────────────────────────
+  /** The sky popover: a tile per sample sky (and none), how strong, and whether it shows behind the model. */
+  skyControls(pop) {
+    ensureSliderStyle(document);
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:2px;";
+    pop.appendChild(row);
+    const caption = (label2) => `<span style="font:500 9.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">${label2}</span>`;
+    const swatch = (css) => `<span style="width:34px;height:18px;border-radius:3px;border:1px solid rgba(255,255,255,.18);background:${css}"></span>`;
+    const tile = (b) => {
+      b.style.width = "54px";
+      b.style.height = "44px";
+      b.style.flexDirection = "column";
+      b.style.gap = "5px";
+    };
+    const shown2 = () => ({ intensity: this.lighting.skyName ? this.lighting.skyIntensity : 1, background: this.lighting.skyName ? this.lighting.skyBackground : true });
+    const pick = (name) => {
+      if (!name) {
+        this.lighting.setSky(null);
+        this.paint();
+        return;
+      }
+      this.core.gScene.setLightingMode("studio");
+      this.lighting.setSky(name, shown2());
+      this.paint();
+    };
+    const none = this.button(`${swatch("transparent")}${caption("None")}`, "No sky: the plain page behind the model", () => !this.lighting.skyName, () => pick(null), row);
+    tile(none);
+    none.dataset.sky = "none";
+    for (const sky of SKIES) {
+      const b = this.button(`${swatch(skySwatch(sky.name))}${caption(sky.label)}`, `${sky.label}: ${sky.hint}`, () => this.lighting.skyName === sky.name, () => pick(sky.name), row);
+      tile(b);
+      b.dataset.sky = sky.name;
+    }
+    const form = document.createElement("div");
+    form.style.cssText = "display:flex;align-items:center;gap:8px;padding:7px 4px 4px;margin-top:2px;border-top:1px solid rgba(255,255,255,.1);color:rgba(232,235,240,.72);font:11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;";
+    const label = document.createElement("span");
+    label.textContent = "Strength";
+    const strength = document.createElement("input");
+    strength.type = "range";
+    [strength.min, strength.max, strength.step] = ["0", "2", "0.05"];
+    strength.className = "tekto-slider";
+    strength.title = "How strongly the sky lights the model (lower it inside a building: this light passes through walls)";
+    strength.setAttribute("aria-label", "Sky strength");
+    strength.style.cssText = "flex:1;width:0;min-width:60px;--tekto-track:rgba(255,255,255,.18);--tekto-thumb:#e8ebf0;";
+    const value = document.createElement("span");
+    value.style.cssText = "flex:0 0 28px;text-align:right;color:#e8ebf0;font:11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;";
+    const behind = document.createElement("label");
+    behind.title = "Show the sky behind the model, or keep the plain page and only its light";
+    behind.style.cssText = "display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.style.cssText = "margin:0;accent-color:#e8ebf0;";
+    behind.append(box, "Behind the model");
+    form.append(label, strength, value, behind);
+    pop.appendChild(form);
+    const again = (change) => {
+      const name = this.lighting.skyName;
+      if (!name) return;
+      if (name === "custom") {
+        const s = this.core.threeScene;
+        if (change.intensity !== void 0) {
+          this.lighting.skyIntensity = s.environmentIntensity = s.backgroundIntensity = change.intensity;
+          this.core.requestRender();
+        }
+        if (change.background !== void 0) this.lighting.setEnvironmentBackground(change.background);
+      } else this.lighting.setSky(name, { ...shown2(), ...change });
+      this.paint();
+    };
+    strength.addEventListener("input", () => again({ intensity: Number(strength.value) }));
+    box.addEventListener("change", () => again({ background: box.checked }));
+    this.paints.push(() => {
+      const on = !!this.lighting.skyName;
+      form.style.opacity = on ? "1" : "0.4";
+      strength.disabled = box.disabled = !on;
+      const s = shown2();
+      if (document.activeElement !== strength) strength.value = String(s.intensity);
+      value.textContent = s.intensity.toFixed(2);
+      box.checked = on && s.background;
+    });
   }
   /** The sun button's icon: the named sun, or for a date the one nearest its hour. */
   sunIcon() {
@@ -5603,7 +5919,7 @@ var ShadingBar = class {
     for (const l of this.levels) {
       const at = l.elevation + cutHeight;
       const b = this.button(
-        `<span style="font:600 10px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">${escapeHtml(l.name)}</span>`,
+        `<span style="font:600 10px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">${escapeHtml2(l.name)}</span>`,
         `Plan of ${l.name}: cut ${cutHeight} m above ${l.elevation} m`,
         () => this.marks.section?.axis === planAxis && Math.abs((this.marks.sectionCoordinate() ?? NaN) - at) < 1e-6,
         () => this.setCut?.(planAxis, at),
@@ -5652,11 +5968,11 @@ var ShadingBar = class {
     this.nav?.remove();
   }
 };
-function escapeHtml(s) {
+function escapeHtml2(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-// src/render/AmbientOcclusion.ts
+// src/viewer/three/AmbientOcclusion.ts
 import * as THREE11 from "three";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
@@ -5732,7 +6048,7 @@ var AmbientOcclusion = class {
   }
 };
 
-// src/render/ThreeRenderer.ts
+// src/viewer/three/ThreeRenderer.ts
 var INERT_STYLE_KEYS = /* @__PURE__ */ new Set(["layer", "lineWidth", "noExport"]);
 var DEFAULTS = {
   antialias: true,
@@ -5859,8 +6175,24 @@ var ThreeRenderer = class {
     this.resizeObserver.observe(container);
     this.unsub = gScene.on((e) => this.handleEvent(e));
     for (const obj of gScene.all()) this.addToThree(obj);
+    this.three = {
+      scene: this.threeScene,
+      camera: this.camera,
+      renderer: this.renderer,
+      controls: this.controls,
+      get activeCamera() {
+        return self.rig.activeCamera;
+      },
+      object: (id) => this.objectMap.get(id),
+      add: (obj, id) => this.addExternalObject(obj, id),
+      remove: (id) => this.removeExternalObject(id),
+      setEnvironmentSource: (equirect) => this.lighting.setEnvironmentSource(equirect),
+      setSky: (texture, opts = {}) => {
+        this.lighting.setSky(texture, opts);
+        this.shadingBar?.paint();
+      }
+    };
   }
-  /** The currently active camera — perspective or orthographic. */
   get activeCamera() {
     return this.rig.activeCamera;
   }
@@ -6065,11 +6397,6 @@ var ThreeRenderer = class {
   _isHelper(type) {
     return type === "segment" || type === "polyline" || type === "point" || type === "circle";
   }
-  /**
-   * Add a raw THREE.Object3D (e.g. a loaded glTF/GLB scene) to the renderer,
-   * persisting across sketch re-runs. Re-adding the same id replaces it.
-   * Meshes are flagged to cast + receive shadows (visible in Studio lighting).
-   */
   addExternalObject(obj, id) {
     const prev = this.externalObjects.get(id);
     if (prev) this.threeScene.remove(prev);
@@ -6180,10 +6507,6 @@ var ThreeRenderer = class {
    *  `fileName` with a date-time stamp. */
   saveSnapshot(fileName = "view.png") {
     downloadSnapshot(this, this.container.parentElement ?? this.container, fileName);
-  }
-  // ── Get Three.js object for a scene ID ──
-  getThreeObject(id) {
-    return this.objectMap.get(id);
   }
   /** World-space bounds of a scene object as currently rendered, or null if empty/unknown. */
   objectBounds(id) {
@@ -6449,16 +6772,8 @@ var ThreeRenderer = class {
     return this.ao.enabled;
   }
   /**
-   * Set an equirectangular source texture for the environment (e.g. a loaded
-   * HDR via RGBELoader). Pass null to use the built-in procedural gradient.
-   * The texture is PMREM-prefiltered here; the caller keeps ownership of it.
-   */
-  setEnvironmentSource(equirect) {
-    this.lighting.setEnvironmentSource(equirect);
-  }
-  /**
    * Show the equirectangular environment source as the scene backdrop (sky).
-   * No-op until a source is set via setEnvironmentSource. When off, the
+   * No-op until a source is set via `three.setEnvironmentSource`. When off, the
    * background is left to setBackground().
    */
   setEnvironmentBackground(visible) {
@@ -6472,17 +6787,27 @@ var ThreeRenderer = class {
     this.lighting.setEnvironmentRotation(x, y, z);
   }
   /**
-   * A sky in one call: an equirectangular image (an .hdr from three's `HDRLoader`, or
-   * `RGBELoader` before r180, or a plain panorama as an image or a canvas) lights the scene
-   * (Studio's PBR materials) and, unless
-   * `background: false`, shows behind it. In a Z-up scene it is stood upright (an equirect's
+   * A sky in one call. A sample sky by name (`SKIES`: "overcast", "clear", "dusk", "studio",
+   * "white"; made in code, high dynamic range, "clear" follows the sun), or your own
+   * panorama as an image or a canvas (an .hdr loaded as a three.js texture goes to
+   * `three.setSky`). It lights the scene (Studio's PBR materials:
+   * Flat lighting only shows it behind the model) and, unless `background: false`, shows
+   * behind it. In a Z-up scene it is stood upright (an equirect's
    * up is +Y). `intensity` (default 1) scales both: turn it down for an interior view, since
    * image-based light ignores walls. `null` takes it away and brings the plain background back.
    *
-   *   renderer.setSky(await new HDRLoader().loadAsync("sky.hdr"));
+   *   renderer.setSky("overcast");                                  // soft light, no direction
+   *   renderer.setSky("clear", { background: false });              // lit by a blue sky, on the plain page
+   *   renderer.setSky(panoramaImage);                               // your own
    */
   setSky(sky, opts = {}) {
     this.lighting.setSky(sky, opts);
+    this.shadingBar?.paint();
+  }
+  /** The sky that is up: a sample sky's name or "custom" (your own image), how strong, and whether it shows behind the model. `null` without one. */
+  get sky() {
+    const name = this.lighting.skyName;
+    return name ? { name, intensity: this.lighting.skyIntensity, background: this.lighting.skyBackground } : null;
   }
   // ── Camera ──
   /**
@@ -6541,6 +6866,63 @@ var ThreeRenderer = class {
   /** The camera as plain numbers, enough to reproduce the view. */
   cameraState() {
     return this.rig.cameraState();
+  }
+  /**
+   * Put the camera where a `cameraState()` had it: the eye, the target, the up direction, the
+   * lens, the projection and, in an orthographic view, how much it shows (`height`), so a plan
+   * comes back at the same size. What `state` leaves out stays as it is. It jumps; with
+   * `animate: true` it moves there (unless the projection or the up direction changes).
+   *
+   *   const saved = renderer.cameraState();            // plain data: keep it, send it
+   *   renderer.setCameraState(saved, { animate: true });
+   */
+  setCameraState(state, opts = {}) {
+    this.rig.setCameraState(state, opts);
+  }
+  /**
+   * The whole view as plain data: the camera, render mode, lighting, sun, sky, ambient
+   * occlusion, section and overlays. JSON through and through, so it can be stored in a
+   * document, shared with another window or read by an agent; `setViewState` puts it back.
+   */
+  viewState() {
+    const l = this.lighting, section = this.marks.section;
+    return {
+      camera: this.rig.cameraState(),
+      renderMode: this.gScene.renderMode,
+      lighting: this.gScene.lightingMode,
+      sun: l.currentSunSite ? { site: { ...l.currentSunSite } } : l.currentSunPreset ? { preset: l.currentSunPreset } : { direction: l.sunDirection },
+      daylight: l.daylightOn,
+      sky: this.sky,
+      ambientOcclusion: this.ao.enabled,
+      section: section ? { ...section } : null,
+      overlays: this.overlays
+    };
+  }
+  /**
+   * Put a view back from `viewState()`, or change the parts `state` names: what it leaves out
+   * stays as it is. A sky of your own (`sky.name` "custom") cannot come back from data and is
+   * left alone. `animate` moves the camera there (see `setCameraState`); the rest changes at once.
+   *
+   *   doc.add("views", renderer.viewState(), { id: "entrance" });
+   *   renderer.setViewState(doc.get("views", "entrance")!, { animate: true });
+   */
+  setViewState(state, opts = {}) {
+    const sun = state.sun, before = { lighting: this.gScene.lightingMode, daylight: this.lighting.daylightOn };
+    if (sun) {
+      if ("site" in sun) this.setSunAt(sun.site);
+      else if ("preset" in sun) this.setSunPreset(sun.preset);
+      else this.setSunDirection(new Vec3(sun.direction[0], sun.direction[1], sun.direction[2]));
+    }
+    if (sun || state.lighting !== void 0) this.gScene.setLightingMode(state.lighting ?? before.lighting);
+    if (sun || state.daylight !== void 0) this.setDaylight(state.daylight ?? before.daylight);
+    if (state.renderMode !== void 0) this.gScene.setRenderMode(state.renderMode);
+    if (state.sky === null) this.setSky(null);
+    else if (state.sky && state.sky.name !== "custom") this.setSky(state.sky.name, { intensity: state.sky.intensity, background: state.sky.background });
+    if (state.ambientOcclusion !== void 0) this.setAmbientOcclusion(state.ambientOcclusion);
+    if (state.section !== void 0) this.setSection(state.section);
+    if (state.overlays) this.setOverlays(state.overlays);
+    if (state.camera) this.rig.setCameraState(state.camera, opts);
+    this.requestRender();
   }
   /**
    * Switch between perspective and orthographic projection.
@@ -6648,7 +7030,7 @@ var ThreeRenderer = class {
   pick(screenX, screenY) {
     return this.pointer.pick(screenX, screenY);
   }
-  /** Project a screen position onto a plane */
+  /** Project a screen position onto a plane (the ground plane without one) */
   screenToPlane(screenX, screenY, plane) {
     return this.pointer.screenToPlane(screenX, screenY, plane);
   }
@@ -6785,7 +7167,112 @@ var ThreeRenderer = class {
   }
 };
 
-// src/render/SVGRenderer.ts
+// src/viewer/three/Figure.ts
+import * as THREE13 from "three";
+var sphere = null;
+var capsules = /* @__PURE__ */ new Map();
+function solidFor(part) {
+  if (part.solid === "sphere") return sphere ?? (sphere = new THREE13.SphereGeometry(1, 20, 14));
+  const key = [part.ratio, ...part.ends].map((v) => v.toFixed(2)).join(" ");
+  let g = capsules.get(key);
+  if (!g) {
+    g = new THREE13.LatheGeometry(capsuleOutline(part, 6).map(([r, y]) => new THREE13.Vector2(r, y)), 18);
+    capsules.set(key, g);
+  }
+  return g;
+}
+var Figure = class {
+  constructor(opts = {}) {
+    /** On the ground under the body, Z up, +X the way the figure faces. Place and turn this. */
+    this.root = new THREE13.Group();
+    /** Where in the stride the figure is, 0–1. `advance` moves it on. */
+    this.phase = 0;
+    this.solids = [];
+    this.last = { speed: 0 };
+    this._body = figureBody(opts.height, opts.sex, opts.model);
+    const color = opts.color ?? 13224393;
+    this.material = opts.finish === "plastic" ? new THREE13.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE13.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
+    this.root.name = "figure";
+    this.update({ speed: 0 });
+  }
+  /** The body's measures (`figureBody`), and its model (`body.model`). */
+  get body() {
+    return this._body;
+  }
+  /** The figure's colour. */
+  set color(c) {
+    this.material.color.set(c);
+    this.material.emissive.set(c);
+  }
+  /**
+   * Build the body as another model (one of `figureModels`, or one read with `readFigureModel`):
+   * the same person, height and sex, in the same pose, with the model's solids.
+   */
+  setModel(model) {
+    if (model === this._body.model) return;
+    this._body = figureBody(this._body.height, this._body.sex, model);
+    for (const mesh of this.solids) mesh.removeFromParent();
+    this.solids = [];
+    this.update(this.last);
+  }
+  /**
+   * Walked this far (m) at this speed (m/s): the stride moves on by as much, which keeps a
+   * foot on the ground where it is. Call it with the distance actually covered each frame.
+   */
+  advance(distance, speed) {
+    if (!(distance > 0)) return;
+    this.phase = (this.phase + distance / figureStride(speed, this.body)) % 1;
+  }
+  /**
+   * Take the pose of this moment: `speed` 0 stands, more walks (negative: backwards);
+   * `lookYaw` / `lookPitch` turn the head; `phase` defaults to the figure's own (see
+   * `advance`). Returns the joints, for something that follows a hand or the head.
+   */
+  update(motion) {
+    this.last = { speed: motion.speed, time: motion.time, lookYaw: motion.lookYaw, lookPitch: motion.lookPitch };
+    const joints = figurePose({ ...motion, phase: motion.phase ?? this.phase }, this.body);
+    const parts = figureParts(joints, this.body);
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      let mesh = this.solids[i];
+      if (!mesh) {
+        mesh = new THREE13.Mesh(solidFor(p), this.material);
+        mesh.name = p.name;
+        mesh.matrixAutoUpdate = false;
+        mesh.castShadow = true;
+        this.root.add(mesh);
+        this.solids[i] = mesh;
+      }
+      mesh.matrix.set(
+        p.x[0],
+        p.y[0],
+        p.z[0],
+        p.at[0],
+        p.x[1],
+        p.y[1],
+        p.z[1],
+        p.at[1],
+        p.x[2],
+        p.y[2],
+        p.z[2],
+        p.at[2],
+        0,
+        0,
+        0,
+        1
+      );
+      mesh.matrixWorldNeedsUpdate = true;
+    }
+    return joints;
+  }
+  /** Take the figure out of the view and free its material (the solids are shared and stay). */
+  dispose() {
+    this.root.removeFromParent();
+    this.material.dispose();
+  }
+};
+
+// src/viewer/SVGRenderer.ts
 var DEFAULTS2 = {
   width: 800,
   height: 600,
@@ -6996,7 +7483,7 @@ var SVGRenderer = class {
   }
 };
 
-// src/gui/LayerPanel.ts
+// src/ui/LayerPanel.ts
 var DEFAULT_COLOR = "#888888";
 var defaultState = (node) => ({
   visible: node.defaultVisible ?? true,
@@ -7284,7 +7771,7 @@ var LayerPanel = class {
   }
 };
 
-// src/sketch/sketchLayout.ts
+// src/app/sketchLayout.ts
 function buildSketchLayout(container, config, t) {
   const inShell = container instanceof HTMLElement && container.dataset.shell != null;
   const showHeader = config.showHeader ?? !inShell;
@@ -7307,7 +7794,7 @@ function buildSketchLayout(container, config, t) {
     `;
     header.innerHTML = `
       <span style="font-weight:600;font-size:14px;color:${t.accent}">
-        &#x2B21; ${config.title ?? "Tekto Sketch"}
+        &#x2B21; ${escapeHtml(config.title ?? "Tekto Sketch")}
       </span>
       <span style="font-size:9px;padding:2px 6px;border-radius:3px;
         background:${t.hoverBg};color:${t.accent}">LIVE</span>
@@ -7378,7 +7865,7 @@ function fileCommands(exports, imports) {
   ];
 }
 
-// src/sketch/handles.ts
+// src/app/handles.ts
 function meshHandle(scene, mesh, style) {
   const obj = scene.addMesh(mesh, style);
   const handle = {
@@ -7747,7 +8234,7 @@ function shapeHandle(scene, obj) {
   return handle;
 }
 
-// src/sketch/StepsPanel.ts
+// src/app/StepsPanel.ts
 var W = 172;
 var H = 60;
 var GAP_X = 60;
@@ -7755,7 +8242,6 @@ var GAP_Y = 14;
 var PAD2 = 16;
 var StepsPanel = class {
   constructor(host, opts) {
-    this.host = host;
     this.opts = opts;
     this.el = document.createElement("div");
     this.pill = document.createElement("button");
@@ -8044,7 +8530,7 @@ function shortSrc(src) {
   return m ? `${m[1]}:${m[2]}` : src;
 }
 
-// src/sketch/Sketch.ts
+// src/app/Sketch.ts
 function spaceToConstrain(space) {
   switch (space.kind) {
     case "free":
@@ -8101,7 +8587,7 @@ var SketchInstance = class {
     this._runCommands = [];
     this._unbindCommandKeys = null;
     // Param model: values live in the shared ParamStore, panel placement in
-    // `items`, and the DOM is rendered by the shared ControlPanel (src/gui/).
+    // `items`, and the DOM is rendered by the shared ControlPanel (src/ui/).
     this.store = new ParamStore({});
     this.panelFrame = null;
     this.items = /* @__PURE__ */ new Map();
@@ -9138,7 +9624,7 @@ var SketchInstance = class {
   // ── Log Display ──
   updateLog() {
     if (this.logs.length > 0) {
-      this.logEl.innerHTML = this.logs.map((l) => `<span style="color:#5a5e7a">${l.label}</span>${l.value ? ` <span style="color:#fff">${l.value}</span>` : ""}`).join("<br>");
+      this.logEl.innerHTML = this.logs.map((l) => `<span style="color:#5a5e7a">${escapeHtml(l.label)}</span>${l.value ? ` <span style="color:#fff">${escapeHtml(l.value)}</span>` : ""}`).join("<br>");
       this.logEl.style.display = "block";
     } else {
       this.logEl.style.display = "none";
@@ -9147,7 +9633,7 @@ var SketchInstance = class {
       this._panelInfoEl.textContent = this.infoText;
       this._panelInfoEl.style.display = this.infoText ? "block" : "none";
     }
-    const logHtml = this.logs.map((l) => `<div style="font-size:10px;line-height:1.7;"><span style="color:${this.theme.textDim}">${l.label}</span>${l.value ? ` <span style="color:${this.theme.accent}">${l.value}</span>` : ""}</div>`).join("");
+    const logHtml = this.logs.map((l) => `<div style="font-size:10px;line-height:1.7;"><span style="color:${this.theme.textDim}">${escapeHtml(l.label)}</span>${l.value ? ` <span style="color:${this.theme.accent}">${escapeHtml(l.value)}</span>` : ""}</div>`).join("");
     if (this._hasTabs) {
       if (this._panelFooterLogEl) this._panelFooterLogEl.style.display = "none";
       if (this._panelLogEl) this._panelLogEl.innerHTML = logHtml;
@@ -9222,7 +9708,7 @@ var SketchInstance = class {
   /**
    * Draw the viewport on the next frame. The loop draws only when something
    * changed; call this after changing three.js objects directly (e.g. one added
-   * with `addExternalObject`). Scene, camera and Lab calls already do.
+   * with `three.add`). Scene, camera and Lab calls already do.
    */
   requestRender() {
     this.renderer.requestRender();
@@ -9265,13 +9751,6 @@ var SketchInstance = class {
   setEnvironment(enabled) {
     this.scene.setEnvironment(enabled);
   }
-  /**
-   * Set an equirectangular source texture (e.g. an HDR loaded via RGBELoader)
-   * for the environment map. Pass null for the built-in procedural gradient.
-   */
-  setEnvironmentSource(equirect) {
-    this.renderer.setEnvironmentSource(equirect);
-  }
   /** Show the environment source (e.g. the HDR) as the visible sky backdrop. */
   setFog(color, density = 0) {
     this.renderer.setFog(color, density);
@@ -9287,14 +9766,13 @@ var SketchInstance = class {
     this.renderer.setEnvironmentRotation(x, y, z);
   }
   /**
-   * Add a raw THREE.Object3D (e.g. a glTF/GLB scene loaded with GLTFLoader) to
-   * the scene, kept across sketch re-runs. Re-adding the same id replaces it.
+   * The three.js objects under the sketch's view (`ThreeRenderer.three`), for what needs
+   * three.js itself: an object of your own kept across re-runs (`sketch.three.add(gltf.scene, "tree")`,
+   * `sketch.three.remove("tree")`), an .hdr as the environment (`sketch.three.setEnvironmentSource(texture)`),
+   * the scene, the camera and the WebGL renderer.
    */
-  addExternalObject(obj, id) {
-    this.renderer.addExternalObject(obj, id);
-  }
-  removeExternalObject(id) {
-    this.renderer.removeExternalObject(id);
+  get three() {
+    return this.renderer.three;
   }
   /**
    * Studio-mode default PBR material for meshes that don't set their own
@@ -9470,7 +9948,7 @@ var SketchInstance = class {
   }
 };
 
-// src/sketch/Notes.ts
+// src/app/Notes.ts
 var INK = "#ffb020";
 var DONE = "#9aa0aa";
 var NotesLayer = class {
@@ -9744,7 +10222,7 @@ function notesLayer(renderer, doc, opts = {}) {
   return new NotesLayer(renderer, doc, opts);
 }
 
-// src/sketch/AppShell.ts
+// src/app/AppShell.ts
 function appShell(config) {
   const t = getTheme(config.theme);
   const showHeader = config.showHeader ?? (config.container.dataset.shell == null || !!config.topBar);
@@ -9764,7 +10242,7 @@ function appShell(config) {
   `;
   header.innerHTML = `
     <span style="font-weight:600;font-size:14px;color:${t.accent}">
-      &#x2B21; ${config.title ?? "Tekto App"}
+      &#x2B21; ${escapeHtml(config.title ?? "Tekto App")}
     </span>
     <span style="font-size:9px;padding:2px 6px;border-radius:3px;
       background:${t.hoverBg};color:${t.accent}">LIVE</span>
@@ -10059,7 +10537,7 @@ function appShell(config) {
   }
 }
 
-// src/collab/PresenceBar.ts
+// src/ui/PresenceBar.ts
 function headerSlot(host) {
   for (let el = host, up = 0; el && up < 4; el = el.parentElement, up++) {
     const slot = el.querySelector(":scope > [data-tekto-viewer-header] > [data-tekto-header-slot=right]");
@@ -10138,7 +10616,7 @@ var PresenceBar = class {
   }
 };
 
-// src/collab/ProposalBar.ts
+// src/ui/ProposalBar.ts
 var show = (v) => {
   if (v === void 0) return "\u2014";
   if (typeof v === "number") return String(Math.round(v * 1e3) / 1e3);
@@ -10306,6 +10784,7 @@ export {
   Doc,
   DxfExporter,
   ExtrudedRibbon,
+  Figure,
   FloodFill,
   Graph,
   GridGraph,
@@ -10364,6 +10843,7 @@ export {
   RibbonSystem,
   RigidBody2D,
   Roof,
+  SKIES,
   SUN_PLACES,
   SVGRenderer,
   Scene,
@@ -10443,6 +10923,7 @@ export {
   agentDoc,
   appShell,
   applyPatch,
+  beadMesh,
   bindBuilding,
   bindScene,
   boundingWalls,
@@ -10450,6 +10931,7 @@ export {
   buildCutList,
   buildingPlan,
   buildingSchema,
+  capsuleOutline,
   checkRecord,
   chooseJoistDirection,
   clampedUniformKnots,
@@ -10473,6 +10955,12 @@ export {
   edgeStyle,
   encodePNG,
   extractVisiblePolylines,
+  figureBody,
+  figureMesh,
+  figureModels,
+  figureParts,
+  figurePose,
+  figureStride,
   findAdjacent,
   fitRadius,
   fitSheet,
@@ -10515,9 +11003,13 @@ export {
   polygonFromVertices,
   polygonIntersection,
   polylinesToSVG,
+  printSlices,
+  printSpiral,
+  printStats,
   processWorkerRequest,
   propose,
   rasterizeSheet,
+  readFigureModel,
   realize,
   realizeBuilding,
   realizeSlab,
@@ -10534,6 +11026,7 @@ export {
   shortestTurn,
   sketch,
   sketch2d,
+  sliceMesh,
   stampName,
   standardOrbit,
   studioLights,
@@ -10547,5 +11040,6 @@ export {
   viewerToolbar,
   writeDxf2D,
   writeDxf3D,
+  writeFigureModel,
   writePdf2D
 };

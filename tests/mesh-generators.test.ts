@@ -10,9 +10,9 @@
  * look away from the axis.
  */
 import { describe, it, expect } from "vitest";
-import { Vec2, Vec3 } from "../src/core/math/vectors";
-import { Mesh } from "../src/core/geometry/mesh/Mesh";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
+import { Vec2, Vec3 } from "../src/kernel/math/vectors";
+import { Mesh } from "../src/kernel/geometry/mesh/Mesh";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 
 /** Signed volume: positive when the faces of a closed mesh point outward. */
 function signedVolume(m: Mesh): number {

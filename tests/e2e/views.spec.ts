@@ -10,7 +10,7 @@ import { mountTextToolbar } from "./textToolbar";
 /** The camera's direction from its target, rounded. */
 const viewDir = (page: Page) => page.evaluate(() => {
   const r = (window as any).__tekto.owner.renderer;
-  const c = r.activeCamera.position, t = r.controls.target;
+  const c = r.three.activeCamera.position, t = r.three.controls.target;
   const d = [c.x - t.x, c.y - t.y, c.z - t.z];
   const n = Math.hypot(...d);
   return d.map(v => Math.round((v / n) * 100) / 100 + 0);     // + 0: no -0
@@ -81,7 +81,7 @@ test("walkTo stands inside with a wide lens; a view gives the lens back and stan
   await page.waitForFunction(() => (window as any).siteEditor?.doc.count("blocks") >= 1, null, { timeout: 15_000 });
   const cam = () => page.evaluate(() => {
     const r = (window as any).__tekto.owner.renderer;
-    const c = r.activeCamera, t = r.controls.target;
+    const c = r.three.activeCamera, t = r.three.controls.target;
     return { fov: c.fov, dist: c.position.distanceTo(t), inside: r.inside, z: c.position.z };
   });
   const outside = await cam();

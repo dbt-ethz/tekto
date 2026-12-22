@@ -21,8 +21,8 @@
 // stringers, a folded steel plate on flat stringers (`structure`).
 // Not yet: winders, spirals, railings.
 
-import { Vec2, Vec3 } from "../core/math/vectors";
-import { Polygon2D } from "../core/geometry/Polygon2D";
+import { Vec2, Vec3 } from "../kernel/math/vectors";
+import { Polygon2D } from "../kernel/geometry/Polygon2D";
 import { Slab, SlabOpening } from "./slabs/types";
 import { joistDirectionFromBounds } from "./slabs/orientation";
 import type { PropertyMap } from "./walls/types";

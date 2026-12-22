@@ -1,7 +1,7 @@
 /** Spring-mass physics: the default floor lies under the default gravity. */
 import { describe, it, expect } from "vitest";
-import { SpringSystem3D } from "../src/core/physics";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
+import { SpringSystem3D } from "../src/simulation";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 
 describe("SpringSystem3D defaults", () => {
   it("a mesh at the origin falls a little, and is not thrown to a floor on another axis", () => {

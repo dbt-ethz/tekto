@@ -3,10 +3,10 @@
  * steps read off the values, and what the record says about the program.
  */
 import { describe, it, expect } from "vitest";
-import { StepTrace, describeValue } from "../src/core/steps/StepTrace";
-import { Vec2 } from "../src/core/math/vectors";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
-import { libraryRoot } from "../src/sketch/AgentBridge";
+import { StepTrace, describeValue } from "../src/doc/StepTrace";
+import { Vec2 } from "../src/kernel/math/vectors";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
+import { libraryRoot } from "../src/app/AgentBridge";
 
 const busy = (ms: number) => { const t = performance.now(); while (performance.now() - t < ms) { /* wait */ } };
 
@@ -75,7 +75,7 @@ describe("describeValue", () => {
 describe("a step's code line", () => {
   it("tells tekto's files by where tekto was loaded from, whatever the folder is called", () => {
     // the sources, served by a dev server: everything under src/ is tekto's
-    expect(libraryRoot("http://localhost:5199/@fs/Users/x/my-fork/src/sketch/AgentBridge.ts?t=17")).toBe("http://localhost:5199/@fs/Users/x/my-fork/src/");
+    expect(libraryRoot("http://localhost:5199/@fs/Users/x/my-fork/src/app/AgentBridge.ts?t=17")).toBe("http://localhost:5199/@fs/Users/x/my-fork/src/");
     // a build: the entry and its chunks sit in one folder
     expect(libraryRoot("http://localhost:5173/@fs/Users/x/lib/dist/chunk-AB12.mjs")).toBe("http://localhost:5173/@fs/Users/x/lib/dist/");
     // an app's own file in a folder called tekto/src is not tekto's

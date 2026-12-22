@@ -31,7 +31,7 @@ async function handleAt(page: Page, key: string) {
     const h = r.pointer.dragHandles.get(key);
     const w = h.getWorldPosition(h.position.clone());
     const s = r.worldToScreen({ x: w.x, y: w.y, z: w.z });
-    const rect = r.renderer.domElement.getBoundingClientRect();
+    const rect = r.canvasEl.getBoundingClientRect();
     return { x: s.x + rect.left, y: s.y + rect.top };
   }, key);
 }

@@ -28,11 +28,11 @@
 // blocking) or `IfcPlate` / `IfcCovering` (sheathing, ceiling),
 // aggregated under the parent `IfcSlab` via `IfcRelAggregates`.
 
-import { Vec2 } from "../../core/math/vectors";
+import { Vec2 } from "../../kernel/math/vectors";
 import {
   ExtrudedRibbon,
-} from "../../core/geometry/ExtrudedRibbon";
-import { Polygon2D } from "../../core/geometry/Polygon2D";
+} from "../../kernel/geometry/ExtrudedRibbon";
+import { Polygon2D } from "../../kernel/geometry/Polygon2D";
 import { Slab } from "./types";
 import type {
   SlabConstruction, SlabPart, SlabContext, PartProfile,
@@ -279,7 +279,7 @@ function ringPerimeter(closedRing: Vec2[]): number {
 
 // ─── Helper: thin extruded plate from a 2D polygon ──────────────────
 
-import { Mesh } from "../../core/geometry/mesh/Mesh";
+import { Mesh } from "../../kernel/geometry/mesh/Mesh";
 
 /**
  * A thin flat plate over the slab's footprint, `thickness` up from `baseZ`, with the slab's

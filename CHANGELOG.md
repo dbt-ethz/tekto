@@ -6,6 +6,68 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+## 0.12.0 — 2026-12-22
+
+The three.js objects under a view move behind one name, and a view becomes data you can save.
+**Breaking:** what an app reached on the renderer as `threeScene`, `camera`, `renderer`,
+`controls`, `getThreeObject`, `addExternalObject`, `removeExternalObject`,
+`setEnvironmentSource` and `setSky(texture)` is now on `renderer.three` (and `sketch.three`);
+`pick` and `screenToPlane` speak tekto's `Vec3` and `Plane`. The table below gives each rename;
+an app that names none of these needs no change. Additive: `viewState()` / `setViewState()`
+keep and restore a whole view as JSON. Inside the library, `src/` is now organised by domain;
+the entries export the same names as before.
+
+- **Breaking: the three.js objects under a view are in one place, `renderer.three`.** The
+  rest of `ThreeRenderer` now takes and gives tekto's own types only, so the code that names
+  three.js in an app is the code that reads `.three`. Rename:
+
+  | Before | Now |
+  |---|---|
+  | `renderer.threeScene` | `renderer.three.scene` |
+  | `renderer.camera` / `renderer.activeCamera` | `renderer.three.camera` / `renderer.three.activeCamera` |
+  | `renderer.renderer` | `renderer.three.renderer` |
+  | `renderer.controls` | `renderer.three.controls` |
+  | `renderer.getThreeObject(id)` | `renderer.three.object(id)` |
+  | `renderer.addExternalObject(obj, id)` / `removeExternalObject(id)` | `renderer.three.add(obj, id)` / `renderer.three.remove(id)` |
+  | `renderer.setEnvironmentSource(texture)` | `renderer.three.setEnvironmentSource(texture)` |
+  | `renderer.setSky(texture)` (a three.js texture) | `renderer.three.setSky(texture)` |
+
+  `renderer.setSky` keeps a sample sky's name, an image or a canvas. On a sketch instance,
+  `addExternalObject`, `removeExternalObject` and `setEnvironmentSource` are
+  `sketch.three.add`, `sketch.three.remove` and `sketch.three.setEnvironmentSource`.
+  `renderer.pick` gives its point as a tekto `Vec3`, and `renderer.screenToPlane` takes a
+  tekto `Plane` and gives a `Vec3` (both were three.js types). The canvas is
+  `renderer.canvasEl`, as before. New type: `ThreeAccess`.
+- **A view as plain data: `renderer.viewState()` and `setViewState(state)`.** The camera,
+  render mode, lighting, sun, daylight, sky, ambient occlusion, section and overlays as one
+  JSON value, to keep with a document, share with another window or hand to an agent;
+  `setViewState` puts it back, or changes only the parts a state names. The camera alone is
+  `cameraState()` and the new `setCameraState(state, { animate })`. `cameraState()` now also
+  gives `height` (how much of the world the view shows at its target: an orthographic view's
+  zoom, so a plan comes back at the same size) and `inside` (after `walkTo`). New types
+  `ViewState` and `CameraState`, in `tekto/core`. See the docs' *Saved views*.
+- **Internal: `src/` is organised by domain, in layers, and CI checks it.** The folders are
+  now `kernel` (was `core`: math, geometry, mesh, graph, voxel, sdf), `environment` (sun,
+  skies, people), `analysis`, `simulation`, `fabrication` (3D printing), `drawing` (`Sheet`,
+  the DXF and PDF writers), `io`, `scene`, `doc` (was `collab`, with `ParamStore` and the
+  steps), `bim` (with all of IFC), `ui` (was `gui`), `viewer` (was `render`; three.js only
+  in `viewer/three/`) and `app` (was `sketch`). A folder imports only from the folders
+  below it; `tools/check-layers.mjs` reads every import and fails on one that points the
+  wrong way, and `npm run lint` runs it. Nothing an app imports has changed: the entries
+  (`tekto`, `tekto/core`, `tekto/2d`, `tekto/react`) export the same names. A branch made
+  before this needs `main` merged in; git follows the moved files.
+
+## 0.11.2 — 2026-12-22
+
+People, skies and 3D printing: a walking figure shaped as a lay figure (men and women, told
+apart by their build), its body as data you can save and exchange; sample skies that light a
+model and stand behind it; a print's extrusion path as a mesh, and a slicer from a form to that
+path. Additive: nothing is renamed or removed. What an existing app can notice: a Sky button in
+every 3D view's header (`viewerTools: { sky: false }` leaves it out); a flat roof or a joisted
+slab over a footprint that is not a rectangle now gets its full overhang and rim
+(`Polygon2D.offset` fixed); `lab.log` values and titles show HTML as text; the dev server's
+tekto endpoints refuse calls from other web pages; and the `three` range starts at 0.163.
+
 - **3D printing: a slicer.** A form given as a mesh is cut into the layers a printer lays, and
   the layers turned into the nozzle's path. `sliceMesh(mesh, { layerHeight })` gives each
   layer's outlines at the centre of its bead: closed (counter-clockwise round material,

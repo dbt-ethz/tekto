@@ -27,7 +27,7 @@ test("hidden line queues its creases, draws them in, and a snapshot waits for th
     const before = o.renderer.pendingEdges;
     o.renderer.snapshotPng();
     let lines = 0;
-    o.renderer.threeScene.traverse((c: any) => { if (c.isLineSegments && c.geometry.getAttribute("position")?.count) lines++; });
+    o.renderer.three.scene.traverse((c: any) => { if (c.isLineSegments && c.geometry.getAttribute("position")?.count) lines++; });
     return { before, after: o.renderer.pendingEdges, lines };
   });
   expect(afterSnapshot.before).toBeGreaterThan(0);
@@ -60,7 +60,7 @@ test("selection as outlines leaves the colour alone; outlines go with their obje
     const { doc, blocks } = (window as any).siteEditor;
     const rr = (window as any).__tekto.owner.renderer;
     const id = doc.ids("blocks")[0];
-    const group = id ? rr.getThreeObject(blocks.objectsOf(id)[0]) : null;
+    const group = id ? rr.three.object(blocks.objectsOf(id)[0]) : null;
     const surface = group?.children.find((c: any) => c.userData.surface);
     return { outlines: rr.marks.outlineGroup.children.length, emissive: surface?.material.emissive.getHex() ?? null };
   });
@@ -113,7 +113,7 @@ test("Studio: no warnings, a cut shows its poché on double-sided meshes and dro
     const id = doc.ids("blocks")[0];
     const b = doc.get("blocks", id);
     r.setSection({ axis: "z", coordinate: b.h / 2 });
-    const surface = r.getThreeObject(blocks.objectsOf(id)[0]).children.find((c: any) => c.userData.surface);
+    const surface = r.three.object(blocks.objectsOf(id)[0]).children.find((c: any) => c.userData.surface);
     // Seen from the default view, a point of the block at the cut height (off the axes at the
     // origin) is inside it: the pixel there is the poché, not the lit inside of its far walls.
     const p = r.worldToScreen({ x: b.x + b.w / 4, y: b.y + b.d / 4, z: b.h / 2 });
@@ -145,7 +145,7 @@ test("Studio: no warnings, a cut shows its poché on double-sided meshes and dro
   expect(await page.evaluate(() => {
     const { doc, blocks } = (window as any).siteEditor;
     const r = (window as any).__tekto.owner.renderer;
-    return r.getThreeObject(blocks.objectsOf(doc.ids("blocks")[0])[0]).children.find((c: any) => c.userData.surface).material.clipShadows;
+    return r.three.object(blocks.objectsOf(doc.ids("blocks")[0])[0]).children.find((c: any) => c.userData.surface).material.clipShadows;
   })).toBe(false);
 });
 
@@ -154,7 +154,7 @@ test("scene lights: a point or a spot in the model, drawn without shadows, gone 
   await page.waitForFunction(() => (window as any).siteEditor?.doc.count("blocks") >= 1, null, { timeout: 15_000 });
   const lights = () => page.evaluate(() => {
     const out: { kind: string; at: number[]; shadow: boolean; target?: number[] }[] = [];
-    (window as any).__tekto.owner.renderer.threeScene.traverse((o: any) => {
+    (window as any).__tekto.owner.renderer.three.scene.traverse((o: any) => {
       if (o.isPointLight) out.push({ kind: "point", at: o.position.toArray(), shadow: o.castShadow });
       if (o.isSpotLight) out.push({ kind: "spot", at: o.position.toArray(), shadow: o.castShadow, target: o.target.position.toArray() });
     });
@@ -176,7 +176,7 @@ test("scene lights: a point or a spot in the model, drawn without shadows, gone 
   await page.evaluate((id) => (window as any).__tekto.owner.scene.setStyle(id, { visible: false }), ids[0]);
   expect(await page.evaluate(() => {
     let on = 0;
-    (window as any).__tekto.owner.renderer.threeScene.traverse((o: any) => { if (o.isPointLight && o.parent?.visible) on++; });
+    (window as any).__tekto.owner.renderer.three.scene.traverse((o: any) => { if (o.isPointLight && o.parent?.visible) on++; });
     return on;
   })).toBe(0);
   await page.evaluate((ids) => ids.forEach((id: string) => (window as any).__tekto.owner.scene.remove(id)), ids);
@@ -191,8 +191,8 @@ test("daylight: Studio's light follows the sun's altitude, and goes back when it
     r.render();
     const sun = r.lighting.dirLight.color;
     return {
-      altitude: Math.round(r.sunAltitude), warm: sun.r > sun.b + 0.05, exposure: r.renderer.toneMappingExposure,
-      background: r.threeScene.background.getHex(),
+      altitude: Math.round(r.sunAltitude), warm: sun.r > sun.b + 0.05, exposure: r.three.renderer.toneMappingExposure,
+      background: r.three.scene.background.getHex(),
     };
   });
   const sunAt = (deg: number) => page.evaluate((deg) => {
@@ -271,7 +271,7 @@ test("setSky lights and backs the scene with an image, stood upright in Z-up; nu
     const g = c.getContext("2d")!;
     g.drawImage(img, 0, 0);
     const at = (y: number) => [...g.getImageData(6, y, 1, 1).data.slice(0, 3)];
-    return { top: at(6), bottom: at(c.height - 6), env: !!r.threeScene.environment };
+    return { top: at(6), bottom: at(c.height - 6), env: !!r.three.scene.environment };
   });
   await page.evaluate(() => {
     // A panorama: sky blue above the horizon, earth brown below.
@@ -316,7 +316,7 @@ test("sample skies: setSky(name) lights and backs the scene, Clear has its glow 
   }, eye);
   const state = () => page.evaluate(() => {
     const o = (window as any).__tekto.owner;
-    return { sky: o.renderer.sky, light: o.scene.lightingMode, env: !!o.renderer.threeScene.environment, backdrop: !!o.renderer.threeScene.background?.isTexture };
+    return { sky: o.renderer.sky, light: o.scene.lightingMode, env: !!o.renderer.three.scene.environment, backdrop: !!o.renderer.three.scene.background?.isTexture };
   });
   const warmth = (c: number[]) => c[0] - c[2];
 
@@ -346,7 +346,7 @@ test("sample skies: setSky(name) lights and backs the scene, Clear has its glow 
     r.setSky(sky);
     r.render();
     let light: any = null;
-    r.threeScene.traverse((o: any) => { if (o.isDirectionalLight) light = o; });
+    r.three.scene.traverse((o: any) => { if (o.isDirectionalLight) light = o; });
     return { intensity: light.intensity, shadow: light.castShadow };
   }, sky);
   const plainSun = await sun(null);
@@ -434,7 +434,7 @@ test("the shading bar's section: axis, a slider in metres, flip and off, followi
   await expect(bar).toContainText("1.50 m");
   expect(await page.evaluate(() => {
     let frames = 0;
-    (window as any).__tekto.owner.renderer.threeScene.traverse((o: any) => { if (o.isLineLoop) frames++; });
+    (window as any).__tekto.owner.renderer.three.scene.traverse((o: any) => { if (o.isLineLoop) frames++; });
     return frames;
   })).toBe(1);
 
@@ -524,7 +524,7 @@ test("the shading bar's overlays, Frame and Snapshot", async ({ page }) => {
   const r = () => page.evaluate(() => {
     const rr = (window as any).__tekto.owner.renderer;
     let wire = 0, wireOn = 0;
-    rr.threeScene.traverse((o: any) => { if (o.userData.wireOverlay) { wire++; if (o.visible) wireOn++; } });
+    rr.three.scene.traverse((o: any) => { if (o.userData.wireOverlay) { wire++; if (o.visible) wireOn++; } });
     return { overlays: rr.overlays, grid: rr.fadingGrid?.mesh.visible, wire, wireOn };
   });
   expect(Object.keys((await r()).overlays)).toEqual(["grid", "axes", "wireframe", "labels", "notes"]);
@@ -553,7 +553,7 @@ test("the shading bar's overlays, Frame and Snapshot", async ({ page }) => {
   // Frame: the selection, or everything.
   await page.evaluate(() => { const { doc, selection } = (window as any).siteEditor; selection.select([`blocks/${doc.ids("blocks")[1]}`]); });
   await page.locator("[data-tekto-nav-column]").getByRole("button", { name: /^Zoom to bounds/ }).click();   // the header layout's Frame
-  await expect.poll(() => page.evaluate(() => Math.round((window as any).__tekto.owner.renderer.controls.target.x))).toBe(20);
+  await expect.poll(() => page.evaluate(() => Math.round((window as any).__tekto.owner.renderer.three.controls.target.x))).toBe(20);
 
   // Snapshot: a PNG download.
   const [dl] = await Promise.all([page.waitForEvent("download"), bar.getByRole("button", { name: /^Snapshot/ }).click()]);
@@ -603,7 +603,7 @@ test("a sketch that reads lab.lightingMode re-runs when the shading bar changes 
   await bar.getByRole("button", { name: /^Studio/ }).click();
   await expect(page.locator("#app")).toContainText(/Lighting\s*studio/);
   // The re-run comes after the renderer switched (which resets the exposure): its exposure holds.
-  expect(await page.evaluate(() => (window as any).__tekto.owner.renderer.renderer.toneMappingExposure)).toBeCloseTo(0.8, 5);
+  expect(await page.evaluate(() => (window as any).__tekto.owner.renderer.three.renderer.toneMappingExposure)).toBeCloseTo(0.8, 5);
   await bar.getByRole("button", { name: "Flat lighting" }).click();
   await expect(page.locator("#app")).toContainText(/Lighting\s*flat/);
 });
@@ -629,12 +629,12 @@ test("hidden line is a drawing on white paper in a dark app; inverse turns it da
   const look = () => page.evaluate(() => {
     const o = (window as any).__tekto.owner;
     let face = -1, edge = -1;
-    o.renderer.threeScene.traverse((c: any) => {
+    o.renderer.three.scene.traverse((c: any) => {
       if (!(c.isMesh && c.material?.polygonOffset && c.material.type === "MeshBasicMaterial") || face >= 0) return;
       face = c.material.color.getHex();                               // a slab's occluding face, and the creases beside it
       edge = c.parent.children.find((k: any) => k.isLineSegments).material.color.getHex();
     });
-    return { page: o.renderer.threeScene.background.getHex(), face, edge, inverse: o.renderer.hiddenLineInverse };
+    return { page: o.renderer.three.scene.background.getHex(), face, edge, inverse: o.renderer.hiddenLineInverse };
   });
   expect((await look()).page).toBe(0x0b0b0b);                        // solid: the app's dark view
 

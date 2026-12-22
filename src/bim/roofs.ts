@@ -22,11 +22,11 @@
 // plumb (vertically) at the eaves, the verges, the ridge and the hips, so
 // neighbouring planes meet face to face.
 
-import { Vec2, Vec3 } from "../core/math/vectors";
-import { Polygon2D } from "../core/geometry/Polygon2D";
-import { Segment } from "../core/geometry/Segment";
-import { Mesh } from "../core/geometry/mesh/Mesh";
-import { MeshFactory } from "../core/geometry/mesh/MeshFactory";
+import { Vec2, Vec3 } from "../kernel/math/vectors";
+import { Polygon2D } from "../kernel/geometry/Polygon2D";
+import { Segment } from "../kernel/geometry/Segment";
+import { Mesh } from "../kernel/geometry/mesh/Mesh";
+import { MeshFactory } from "../kernel/geometry/mesh/MeshFactory";
 import type { PropertyMap } from "./walls/types";
 
 /** The roof forms `Roof` builds: flat (any footprint), shed (mono-pitch), gable and hip (rectangular footprints). */

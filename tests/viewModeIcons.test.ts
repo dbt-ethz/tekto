@@ -6,7 +6,7 @@
 import { describe, it, expect } from "vitest";
 import {
   viewModeIconShapes, viewModeIconSvg, VIEW_MODE_ICON_CORNERS, type IconShape,
-} from "../src/gui/viewModeIcons";
+} from "../src/ui/viewModeIcons";
 
 const filled = (s: IconShape[]) => s.filter((x) => x.kind === "polygon" && x.fill !== undefined);
 const faint = (s: IconShape[]) => s.filter((x) => x.kind === "line" && x.opacity !== undefined);

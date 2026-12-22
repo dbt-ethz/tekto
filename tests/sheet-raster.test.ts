@@ -2,8 +2,8 @@
  * A Sheet as pixels: `rasterizeSheet` and the PNG file (`sheet.toPNG`), with no browser.
  */
 import { describe, it, expect } from "vitest";
-import { Sheet } from "../src/core/drawing/Sheet";
-import { rasterizeSheet, encodePNG, type SheetRaster } from "../src/core/drawing/sheetRaster";
+import { Sheet } from "../src/drawing/Sheet";
+import { rasterizeSheet, encodePNG, type SheetRaster } from "../src/drawing/sheetRaster";
 
 const at = (img: SheetRaster, x: number, y: number) => {
   const p = img.toPixel({ x, y });

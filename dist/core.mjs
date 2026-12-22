@@ -110,12 +110,14 @@ import {
   WallOpening,
   WallSystem,
   WallType,
+  beadMesh,
   bindBuilding,
   boundingWalls,
   boxOf,
   buildCutList,
   buildingPlan,
   buildingSchema,
+  capsuleOutline,
   chooseJoistDirection,
   clampedUniformKnots,
   cltLayers,
@@ -123,6 +125,12 @@ import {
   defaultBuildingTypes,
   describeValue,
   edgeOutwardVisibility,
+  figureBody,
+  figureMesh,
+  figureModels,
+  figureParts,
+  figurePose,
+  figureStride,
   findAdjacent,
   holzrahmenbauLayers,
   joistDirectionFromBounds,
@@ -134,13 +142,19 @@ import {
   perpVisibility,
   perpVisibilityOfPolys,
   polygonFromVertices,
+  printSlices,
+  printSpiral,
+  printStats,
+  readFigureModel,
   realize,
   realizeBuilding,
   realizeSlab,
   repelBodies,
   reverse,
-  validateBuilding
-} from "./chunk-2M2SXGQW.mjs";
+  sliceMesh,
+  validateBuilding,
+  writeFigureModel
+} from "./chunk-RPHM2AS5.mjs";
 import {
   Axonometric,
   DASH_PATTERNS,
@@ -161,7 +175,7 @@ import {
   rasterizeSheet,
   setClipSnap,
   sheetToPNG
-} from "./chunk-MPAWQFRS.mjs";
+} from "./chunk-PEK373XH.mjs";
 import {
   Mesh,
   ObjFile,
@@ -170,7 +184,7 @@ import {
   SunPosition,
   Triangle,
   writePdf2D
-} from "./chunk-PPIR23JZ.mjs";
+} from "./chunk-VRWHXWTU.mjs";
 import {
   AABB,
   Doc,
@@ -207,7 +221,7 @@ import {
   supabaseAdapter,
   writeDxf2D,
   writeDxf3D
-} from "./chunk-K6X6LVYU.mjs";
+} from "./chunk-2V422ORG.mjs";
 export {
   AABB,
   Algo,
@@ -351,6 +365,7 @@ export {
   acceptProposal,
   aciFromHex,
   applyPatch,
+  beadMesh,
   bindBuilding,
   bindScene,
   boundingWalls,
@@ -358,6 +373,7 @@ export {
   buildCutList,
   buildingPlan,
   buildingSchema,
+  capsuleOutline,
   checkRecord,
   chooseJoistDirection,
   clampedUniformKnots,
@@ -373,6 +389,12 @@ export {
   devServerAdapter,
   edgeOutwardVisibility,
   encodePNG,
+  figureBody,
+  figureMesh,
+  figureModels,
+  figureParts,
+  figurePose,
+  figureStride,
   findAdjacent,
   holzrahmenbauLayers,
   joistDirectionFromBounds,
@@ -392,8 +414,12 @@ export {
   pickPrim,
   polygonFromVertices,
   polygonIntersection,
+  printSlices,
+  printSpiral,
+  printStats,
   propose,
   rasterizeSheet,
+  readFigureModel,
   realize,
   realizeBuilding,
   realizeSlab,
@@ -405,10 +431,12 @@ export {
   setClipSnap,
   shareSelection,
   sheetToPNG,
+  sliceMesh,
   stampName,
   supabaseAdapter,
   validateBuilding,
   writeDxf2D,
   writeDxf3D,
+  writeFigureModel,
   writePdf2D
 };

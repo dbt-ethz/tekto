@@ -50,7 +50,7 @@ module.exports = __toCommonJS(react_exports);
 var import_react = __toESM(require("react"));
 var import_react_dom = require("react-dom");
 
-// src/core/math/HMath.ts
+// src/kernel/math/HMath.ts
 var HMath = {
   DEG2RAD: Math.PI / 180,
   RAD2DEG: 180 / Math.PI,
@@ -107,7 +107,7 @@ var HMath = {
   }
 };
 
-// src/core/math/vectors.ts
+// src/kernel/math/vectors.ts
 var Vec2 = class _Vec2 {
   constructor(x = 0, y = 0) {
     this.x = x;
@@ -311,7 +311,7 @@ var Vec3 = class _Vec3 {
   }
 };
 
-// src/core/geometry/AABB.ts
+// src/kernel/geometry/AABB.ts
 var AABB = class _AABB {
   constructor(min, max) {
     this.min = min;
@@ -369,7 +369,7 @@ var AABB = class _AABB {
   }
 };
 
-// src/core/geometry/Plane.ts
+// src/kernel/geometry/Plane.ts
 var Plane = class _Plane {
   /** ax + by + cz + d = 0 */
   constructor(normal, d) {
@@ -423,7 +423,7 @@ var Plane = class _Plane {
   }
 };
 
-// src/core/geometry/Segment.ts
+// src/kernel/geometry/Segment.ts
 function closestPointOnSegment(p, a, b) {
   const ab = b.sub(a);
   const lenSq = ab.lenSq();
@@ -432,7 +432,7 @@ function closestPointOnSegment(p, a, b) {
   return a.add(ab.mul(t));
 }
 
-// src/core/geometry/Triangle.ts
+// src/kernel/geometry/Triangle.ts
 var Triangle = class {
   constructor(a, b, c) {
     this.a = a;
@@ -490,7 +490,7 @@ var Triangle = class {
   }
 };
 
-// src/core/geometry/mesh/Mesh.ts
+// src/kernel/geometry/mesh/Mesh.ts
 var NodeView = class {
   constructor(m, id) {
     this.m = m;
@@ -1726,7 +1726,7 @@ var Mesh = class _Mesh {
   }
 };
 
-// src/io/PdfWriter.ts
+// src/drawing/PdfWriter.ts
 var MM = 72 / 25.4;
 var parseHex = (hex) => {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
@@ -2884,7 +2884,7 @@ function AccordionHandle({ onStart, onDrag, className }) {
   );
 }
 
-// src/gui/viewModeIcons.ts
+// src/ui/viewModeIcons.ts
 var A = [3, 7.5];
 var B = [13, 4];
 var C = [21, 8];
@@ -2957,7 +2957,7 @@ function ViewModeIcon({ mode, ...props }) {
 // src/react/ViewerToolbar.tsx
 var import_react2 = require("react");
 
-// src/gui/theme.ts
+// src/ui/theme.ts
 var DARK = {
   isDark: true,
   bg: "#0b0b0b",
@@ -3008,7 +3008,7 @@ function getTheme(mode = "dark") {
   return mode === "paper" ? PAPER : mode === "light" ? LIGHT : DARK;
 }
 
-// src/core/solar/SunPosition.ts
+// src/environment/SunPosition.ts
 var SunPosition = {
   /**
    * Compute the sun's position in the sky for a given UTC instant and
@@ -3093,7 +3093,7 @@ function julianDay(year, month, day) {
   return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + b - 1524.5;
 }
 
-// src/sketch/ViewerToolbar.ts
+// src/app/ViewerToolbar.ts
 function viewerToolbar(scene, renderer, opts = {}) {
   const t = opts.theme ?? getTheme();
   const show = opts;
@@ -3368,7 +3368,7 @@ function ViewerToolbar({ scene, renderer, options, theme, className, style }) {
 // src/react/Markup.tsx
 var import_react3 = require("react");
 
-// src/render/snapshot.ts
+// src/viewer/snapshot.ts
 function snapshotWithOverlays(renderer, wrap) {
   const base = renderer.snapshotPng();
   const shown = [...wrap.querySelectorAll("canvas[data-tekto-overlay]")].filter((c) => c.getClientRects().length > 0);
@@ -3386,7 +3386,7 @@ function snapshotWithOverlays(renderer, wrap) {
   return out.toDataURL("image/png");
 }
 
-// src/sketch/AgentBridge.ts
+// src/app/AgentBridge.ts
 function describeSceneObject(scene, id, src) {
   const o = scene.get(id);
   if (!o) return null;
@@ -3474,7 +3474,7 @@ async function saveBundle(b, label) {
   return void 0;
 }
 
-// src/sketch/Markup.ts
+// src/app/Markup.ts
 var INK = "#ff00d4";
 var TOGGLE_TITLE = "Draw on the view what should change. Each mark is saved with the parts it touches, for Claude (or a colleague) to read.";
 var MarkupOverlay = class {

@@ -27,17 +27,19 @@ Asked for something with selection, an outliner, undo or save/load? That is the 
 
 The public surface is three entry files — **read them first**; they are the authoritative export map: [src/core.ts](src/core.ts) (`tekto/core`: geometry and data, no three.js, no DOM — runs in Node), [src/index.ts](src/index.ts) (`tekto`: re-exports core plus the browser layer — renderers, panels, `sketch()`, `appShell()`), and [src/2d.ts](src/2d.ts) (`tekto/2d`: `sketch2d` and 2D geometry). A new export that doesn't need three.js or the DOM goes in `core.ts`; `tools/check-entries.mjs` (CI) fails if `tekto/core` or `tekto/2d` ever reaches three or React. The [README Architecture tree](README.md#architecture) matches the folders today; if they ever diverge, the folders win and the tree gets fixed. Layout:
 
-- math → `src/core/math/`
-- geometry primitives (Ray, Plane, Triangle, AABB, Sphere), 2D polygon ops, curves, surfaces → `src/core/geometry/` (**not** `core/primitives/` — that dir was removed)
-- the mesh → `src/core/geometry/mesh/Mesh.ts` (one class: id-based editing + typed arrays + connectivity), its generators in `MeshFactory.ts` next to it, and the operations (`MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`, `MeshOffset`) in the same folder. (`ConnectedMesh.ts` and `src/core/mesh/` are gone.)
-- BIM → `src/bim/`, IO → `src/io/`, renderers → `src/render/`
+- math → `src/kernel/math/`
+- geometry primitives (Ray, Plane, Triangle, AABB, Sphere), 2D polygon ops, curves, surfaces → `src/kernel/geometry/` (**not** `core/primitives/` — that dir was removed, and `src/core/` is now `src/kernel/`)
+- the mesh → `src/kernel/geometry/mesh/Mesh.ts` (one class: id-based editing + typed arrays + connectivity), its generators in `MeshFactory.ts` next to it, and the operations (`MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`, `MeshOffset`) in the same folder. (`ConnectedMesh.ts` and `src/core/mesh/` are gone.)
+- BIM → `src/bim/` (the wall envelope `Wall` in `walls/envelope.ts`, the IFC writer in `IfcWriter.ts`), IO → `src/io/` (OBJ, download), drawings → `src/drawing/` (`Sheet`, the DXF and PDF writers), the views → `src/viewer/` (the three.js renderer and its parts in `src/viewer/three/`), panels → `src/ui/`, `sketch()` / `appShell()` → `src/app/`
+- what is around a model (sun, skies, people) → `src/environment/`; curvature, streamlines, visibility → `src/analysis/`; springs and particles → `src/simulation/`; 3D printing → `src/fabrication/print3d/`; `Doc`, `SharedStore`, proposals, `ParamStore`, steps → `src/doc/`
+- **The folders are layers**: `kernel` → `environment`, `analysis`, `simulation`, `fabrication`, `drawing` → `io` → `scene` → `doc` → `bim`, `ui` → `viewer` → `app` → `react`. A folder imports only from ones before it (the exact table is `LAYERS` in [tools/check-layers.mjs](tools/check-layers.mjs)); `npm run lint` fails on an import that points the wrong way. When it does, the code is usually in the wrong folder: move it instead of adding the dependency. A writer that knows a domain lives with that domain (`IfcWriter` in `bim/`, the sheet's DXF in `drawing/`), not in `io/`. `src/core.ts` is the `tekto/core` entry file, not a folder: three-free code from any folder is exported there.
 
 ## What catches agents out most
 
-1. **There is one `Mesh`.** It is edited by id (`addNode`/`addFace`/`node(id)`/`splitEdge` …) *and* read as arrays (`positions`/`indices`/`normals`, `toMeshData()`); ids are indices, removal leaves a tombstone until `compact()`. `face.nodes` is a snapshot — reversing it does nothing; use `mesh.reverseFace(id)`. `node.position = p` writes through. `ConnectedMesh`, `FlatMesh`, `MeshGen`, `FlatMeshGen`, `RenderMesh` no longer exist — write `Mesh` and `MeshFactory`. There is no conversion step: `fromConnectedMesh`/`toConnectedMesh`/`toIndexedTriangles` are gone; `toMeshData()` gives the Float32 arrays for GPU/IO. **Also removed — don't reference them:** `src/core/primitives/primitives.ts` (primitives live directly in `src/core/geometry/` — `Ray.ts`, `Triangle.ts`, `AABB.ts`, `Sphere.ts`, etc.) and the `src/core/geometry/mesh/MeshData.ts` stub. (`Wall`, `Slab`, `ExtrudedRibbon`, `NurbsSurface` still legitimately have their own `toMesh()` that builds a `Mesh`; `BspTree.toMesh()` returns indexed typed arrays.)
+1. **There is one `Mesh`.** It is edited by id (`addNode`/`addFace`/`node(id)`/`splitEdge` …) *and* read as arrays (`positions`/`indices`/`normals`, `toMeshData()`); ids are indices, removal leaves a tombstone until `compact()`. `face.nodes` is a snapshot — reversing it does nothing; use `mesh.reverseFace(id)`. `node.position = p` writes through. `ConnectedMesh`, `FlatMesh`, `MeshGen`, `FlatMeshGen`, `RenderMesh` no longer exist — write `Mesh` and `MeshFactory`. There is no conversion step: `fromConnectedMesh`/`toConnectedMesh`/`toIndexedTriangles` are gone; `toMeshData()` gives the Float32 arrays for GPU/IO. **Also removed — don't reference them:** `src/core/primitives/primitives.ts` (primitives live directly in `src/kernel/geometry/` — `Ray.ts`, `Triangle.ts`, `AABB.ts`, `Sphere.ts`, etc.) and the `src/core/geometry/mesh/MeshData.ts` stub. (`Wall`, `Slab`, `ExtrudedRibbon`, `NurbsSurface` still legitimately have their own `toMesh()` that builds a `Mesh`; `BspTree.toMesh()` returns indexed typed arrays.)
 2. **The Sketch function re-runs end-to-end on every parameter change.** No memoisation, no diffing. If you put expensive work inside the function body, every slider drag re-runs it. One-shot work goes in button callbacks; cached state goes into module-scope variables.
 3. **Lint = `tsconfig.lint.json`, not the default tsconfig.json.** The default config scopes to `src/` (for clean tsup declarations); the lint config widens the scope to `src + playground + tests`. Type errors in demos surface at `npm run lint`, *not* only at runtime in the browser. Always re-run `npm run lint` after touching anything under `playground/`.
-4. **A couple of recent additions/omissions.** `Polygon2D` gained `openRing` / `closeRing` / `polylineLength` ([src/core/geometry/Polygon2D.ts](src/core/geometry/Polygon2D.ts):83,95,67) — also reachable via `Algo.*`, since `Algo` spreads `Polygon2D`; don't re-implement them. `MeshOffset` ([src/core/geometry/mesh/MeshOffset.ts](src/core/geometry/mesh/MeshOffset.ts)) exists but is intentionally **not** re-exported from `src/index.ts` — leave it internal unless the maintainer asks.
+4. **A couple of recent additions/omissions.** `Polygon2D` gained `openRing` / `closeRing` / `polylineLength` ([src/kernel/geometry/Polygon2D.ts](src/kernel/geometry/Polygon2D.ts):83,95,67) — also reachable via `Algo.*`, since `Algo` spreads `Polygon2D`; don't re-implement them. `MeshOffset` ([src/kernel/geometry/mesh/MeshOffset.ts](src/kernel/geometry/mesh/MeshOffset.ts)) exists but is intentionally **not** re-exported from `src/index.ts` — leave it internal unless the maintainer asks.
 
 ## Vec immutability
 
@@ -55,7 +57,7 @@ Mixing them is the classic mistake: a Y-up primitive in a Z-up app lies on its s
 - **Use `MeshFactory`** for procedural meshes; `Mesh` carries connectivity at every size, so there is no separate "big mesh" path. For data that arrives as arrays (a scan, an IFC), `new Mesh(positions, indices)` — 1M triangles load in under 100 ms.
 - **Hot loops read arrays, not views.** `mesh.faceVerts(id)`, `mesh.positions`, `mesh.indices` cost nothing; `mesh.node(id).position` allocates a view and a `Vec3`. Fine for a pass over a few thousand nodes, not for an inner loop over a million.
 - **Use `sketch(...)`** to build a runnable demo. Don't reach for the React app shell unless you specifically need persistent state, multiple panels, or routing.
-- **`three` is allowed only in `src/render/`** (`ThreeRenderer` and its parts, `viewRules`, `Callouts`, `NavGizmo`) **and the two GPU-assisted exporters in `src/io/`** (`IdBufferHiddenLine`, `PolylineVisibility`). Never in `core/`, `scene/`, `sketch/`, `gui/` or `bim/` — those must run without WebGL (tests, workers, the 2D sketch). It's an externalised peer dep; a sketch reaches the renderer through the `Lab` / `SketchInstance` API, not by importing three itself.
+- **`three` is allowed only in `src/viewer/three/`** (`ThreeRenderer` and its parts, `viewRules`, `NavGizmo`, the GPU-assisted exporters `DxfExporter`, `IdBufferHiddenLine`, `PolylineVisibility`); `tools/check-layers.mjs` checks it. Never in `kernel/`, `scene/`, `app/`, `ui/`, `bim/` or the files directly in `viewer/` — those must run without WebGL (tests, workers, the 2D sketch). It's an externalised peer dep; a sketch reaches the renderer through the `Lab` / `SketchInstance` API, not by importing three itself. The three.js objects under a view are reached in one place, `renderer.three` (`sketch.three`): a new `ThreeRenderer` method takes and gives tekto's types (`Vec3`, `Plane`, plain data), and anything that must name a three.js type goes on `ThreeAccess`.
 - **`@experimental` exports** (47 of them: much of the SDF family, most of the React components, `SVGRenderer`, a few helpers) have no known app using them yet — prefer the others when both would do. They are kept, not deprecated; when an app starts using one, drop its tag. `llms-full.txt` shows the tag.
 - **Avoid** adding new files when an existing file is a good home. The library prefers a handful of larger, well-organised modules over many tiny ones.
 
@@ -109,7 +111,7 @@ A sketch participates in the shell by:
 - Calling `lab.registerExport({name, fileName, handler})` / `lab.registerImport({name, accept, handler})`: they become File menu items.
 - The sun is the viewer's: sketches don't need their own sun controls. They CAN call `lab.setSunDirection(dir)` inside the sketch fn to override per-frame (animated daily cycles); `renderer.setSunAt({ latitude, longitude, date, hour })` sets it by date and place.
 
-When you build a new custom app outside the testbench: use `appShell()` from [src/sketch/AppShell.ts](src/sketch/AppShell.ts) — it provides the panel (via the shared `ControlPanel`), the Scene + ThreeRenderer harness, and the top bar (`viewerToolbar` in [src/sketch/ViewerToolbar.ts](src/sketch/ViewerToolbar.ts): lighting and AO / render mode / camera / Cut / Sun; a React app mounts the same bar as `tekto/react`'s `ViewerToolbar`). Do NOT copy panel/top-bar code into an app; if the shell lacks something, extend `AppShell.ts` or `ViewerToolbar.ts` in the library.
+When you build a new custom app outside the testbench: use `appShell()` from [src/app/AppShell.ts](src/app/AppShell.ts) — it provides the panel (via the shared `ControlPanel`), the Scene + ThreeRenderer harness, and the top bar (`viewerToolbar` in [src/app/ViewerToolbar.ts](src/app/ViewerToolbar.ts): lighting and AO / render mode / camera / Cut / Sun; a React app mounts the same bar as `tekto/react`'s `ViewerToolbar`). Do NOT copy panel/top-bar code into an app; if the shell lacks something, extend `AppShell.ts` or `ViewerToolbar.ts` in the library.
 
 ### Lighting + shadows
 
@@ -152,8 +154,8 @@ default for every tekto app; if you build a new control type for the lab
 panel, style it white-on-dark to match. (The `colorPicker` DEFAULT COLOR VALUE
 is content, not chrome — it may stay whatever the sketch wants.)
 
-Since the GUI unification, panel colors come from [src/gui/theme.ts](src/gui/theme.ts)
-and ALL controls are rendered by [src/gui/ControlPanel.ts](src/gui/ControlPanel.ts)
+Since the GUI unification, panel colors come from [src/ui/theme.ts](src/ui/theme.ts)
+and ALL controls are rendered by [src/ui/ControlPanel.ts](src/ui/ControlPanel.ts)
 (shared by `sketch`, `sketch2d`, and `appShell`; values live in `ParamStore`).
 Add or restyle a control type THERE, never inline in Sketch.ts / Sketch2D.ts /
 AppShell.ts — those files only declare params and mount the panel.
@@ -161,7 +163,7 @@ AppShell.ts — those files only declare params and mount the panel.
 Labels are shown as written (no `text-transform`): write "Width m", not "width_m". The
 panel's frame (its top row with the panel's name and the fold chevron, level with the viewer
 header; resize by its edge; `panelWidth: "auto"`; no panel at all while it is empty) is
-[src/sketch/panelFrame.ts](src/sketch/panelFrame.ts), shared by all three harnesses: never
+[src/app/panelFrame.ts](src/app/panelFrame.ts), shared by all three harnesses: never
 give one harness its own collapse button or width logic, and never put an app's control in
 the top row. A second look,
 `style: "paper"` (white, one ink, no title bar; `getTheme("paper")`, `theme.plain`), is for 2D

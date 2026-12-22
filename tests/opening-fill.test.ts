@@ -3,11 +3,11 @@
  * parts, and the IFC door / window written with them as its body.
  */
 import { describe, it, expect } from "vitest";
-import { Vec2 } from "../src/core/math/vectors";
-import { Wall, WallOpening, WallSystem } from "../src/core/geometry/walls";
-import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
+import { Vec2 } from "../src/kernel/math/vectors";
+import { Wall, WallOpening, WallSystem } from "../src/bim/walls/envelope";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 import { OpeningType, openingFill } from "../src/bim/openings";
-import { IfcWriter } from "../src/io/IfcWriter";
+import { IfcWriter } from "../src/bim/IfcWriter";
 
 /** A 0.3 m wall from (0, 0) to (6, 0), 2.6 m high, standing at z = 3. */
 const wall = () => new Wall({ centerline: [new Vec2(0, 0), new Vec2(6, 0)], thickness: 0.3, height: 2.6, baseElevation: 3 });

@@ -1,6 +1,6 @@
 /**
  * Vite dev-server plugin: receives markup bundles from the ✎ Markup overlay
- * (src/sketch/Markup.ts) and writes them to disk for an agent to read.
+ * (src/app/Markup.ts) and writes them to disk for an agent to read.
  *
  *   .tekto/markup/<stamp>-<label>/{view.png, clean.png, markup.json}
  *   .tekto/markup/latest/          ← copy of the newest bundle

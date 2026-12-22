@@ -18,11 +18,11 @@
  * `BUILDING_SCHEMA` is the JSON Schema of each collection: what `validateBuilding` checks,
  * and what an agent's tool takes as its input.
  */
-import { Vec2, Vec3 } from "../core/math/vectors";
-import { Polygon2D } from "../core/geometry/Polygon2D";
-import { PolygonBool } from "../core/geometry/PolygonBool";
-import { Wall, WallOpening, WallSystem } from "../core/geometry/walls";
-import { Mesh } from "../core/geometry/mesh/Mesh";
+import { Vec2, Vec3 } from "../kernel/math/vectors";
+import { Polygon2D } from "../kernel/geometry/Polygon2D";
+import { PolygonBool } from "../kernel/geometry/PolygonBool";
+import { Wall, WallOpening, WallSystem } from "./walls/envelope";
+import { Mesh } from "../kernel/geometry/mesh/Mesh";
 import { WallType, type RealizedWall } from "./walls/types";
 import { HolzrahmenBau, HolzrahmenBauJointStyle, holzrahmenbauLayers } from "./walls/holzrahmenbau";
 import { SolidConstruction } from "./walls/solid";
@@ -34,9 +34,9 @@ import { Space, boundingWalls } from "./spaces";
 import { OpeningType, openingFill } from "./openings";
 import { Roof } from "./roofs";
 import { Stair, StairType, type StairStructure } from "./stairs";
-import { IfcWriter } from "../io/IfcWriter";
-import { checkRecord, type RecordSchema } from "../collab/recordSchema";
-import type { Doc } from "../collab/Doc";
+import { IfcWriter } from "./IfcWriter";
+import { checkRecord, type RecordSchema } from "../doc/recordSchema";
+import type { Doc } from "../doc/Doc";
 import type { Scene } from "../scene/Scene";
 
 // ── Records ────────────────────────────────────────────────────────────────────

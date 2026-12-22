@@ -15,8 +15,8 @@
 // method 2 when `supports` is available, falls back to method 1
 // otherwise.
 
-import { Vec2 } from "../../core/math/vectors";
-import type { Wall } from "../../core/geometry/walls";
+import { Vec2 } from "../../kernel/math/vectors";
+import type { Wall } from "../walls/envelope";
 import type { Slab } from "./types";
 
 /** Strategy options for `chooseJoistDirection`. */

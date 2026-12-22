@@ -3,9 +3,9 @@
  * and as one mesh, built as a figure model that saves and reads back as JSON.
  */
 import { describe, it, expect } from "vitest";
-import { figureBody, figurePose, figureStride, type FigureJoints } from "../src/core/figure/FigurePose";
-import { capsuleOutline, figureMesh, figureParts, type FigurePart } from "../src/core/figure/FigureMesh";
-import { figureModels, readFigureModel, writeFigureModel, type FigureModel } from "../src/core/figure/FigureModel";
+import { figureBody, figurePose, figureStride, type FigureJoints } from "../src/environment/figure/FigurePose";
+import { capsuleOutline, figureMesh, figureParts, type FigurePart } from "../src/environment/figure/FigureMesh";
+import { figureModels, readFigureModel, writeFigureModel, type FigureModel } from "../src/environment/figure/FigureModel";
 
 const d = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 

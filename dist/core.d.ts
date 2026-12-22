@@ -4,10 +4,10 @@
  */
 import { V as Vec3, d as Vec2, h as Mat4, T as Triangle, A as AABB, M as Mesh, e as MeshData, S as Scene } from './Scene-D4ExzRe1.js';
 export { F as ColoredMeshData, f as LegacyMeshJSON, g as LightSpec, L as LightingMode, i as MeshEdge, j as MeshFace, k as MeshJSON, l as MeshNode, m as MeshValidation, O as ObjFile, n as ObjMaterial, o as ObjMeshData, P as Projection, R as RenderMode, p as SceneEvent, q as SceneEventListener, r as SceneJSON, a as SceneObject, s as SceneObjectType, b as SectionRequest, c as StandardView, t as Vec4, u as VisualStyle } from './Scene-D4ExzRe1.js';
-import { G as Ring2, z as MultiPoly2, S as SeededRandom, k as Dxf2DContent, I as Segment, J as Sheet, T as SheetRasterOptions } from './download-qR7cCR-E.js';
-export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as DASH_PATTERNS, e as DRAWING_PALETTE, f as Dash, g as DimOptions, h as DrawOptions, i as Dxf2DArc, j as Dxf2DCircle, l as Dxf2DLine, m as Dxf2DLook, n as Dxf2DPoint, o as Dxf2DPolyline, p as Dxf2DSolid, q as Dxf2DText, r as Dxf3DArc, s as Dxf3DCircle, t as Dxf3DContent, u as Dxf3DLine, v as Dxf3DPoint, w as Dxf3DPolyline, D as DxfLayerDef, F as FilletResult, H as HMath, L as LevelOptions, x as LineStyle, M as MathUtils, y as MeshFactory, O as OBB2D, P as Poly2, B as Polygon2D, C as PolygonBool, E as Pt, R as ResolvedStyle, K as SheetOptions, N as SheetPrim, Q as SheetRaster, U as SheetView, V as TextOptions, W as TitleBlockOptions, X as ViewOptions, Y as aciFromHex, Z as closestPointOnSegment, _ as createRandom, a0 as encodePNG, a1 as noise, a2 as pickPrim, a3 as polygonIntersection, a4 as rasterizeSheet, a5 as segmentSegmentClosest, a6 as setClipSnap, a7 as sheetToPNG, a8 as stampName, a9 as writeDxf2D, aa as writeDxf3D } from './download-qR7cCR-E.js';
-import { f as DocPatch, D as Doc, R as RecordSchema, g as PatchResult, p as DocJSON } from './Doc-Da9Dok4-.js';
-export { B as BoolParam, h as ButtonParam, C as CollabAdapter, i as CollabEvents, j as CollabStatus, k as CollabUser, l as ColorParam, m as DocChange, n as DocChangeSource, o as DocEditOptions, q as DocOptions, r as DocSchema, F as FloatParam, I as IntParam, s as ParamDef, t as ParamFolder, a as ParamLayout, b as ParamSchema, P as ParamStore, u as PickingView, e as Presence, v as PresenceView, w as SceneBinding, x as SchemaIssue, y as SelectParam, z as Selection, A as SharedRecord, d as SharedStore, E as SharedStoreOptions, G as StringParam, H as SunPosition, J as SunPositionInput, S as SunPositionResult, K as SupabaseLike, V as Vec3Param, L as applyPatch, M as bindScene, N as checkRecord, O as collabColor, Q as createLayout, T as createParams, U as devServerAdapter, W as localAdapter, X as memoryAdapter, Y as selectOnClick, Z as shareSelection, _ as supabaseAdapter } from './Doc-Da9Dok4-.js';
+import { G as Ring2, z as MultiPoly2, S as SeededRandom, k as Dxf2DContent, I as Segment, J as Sheet, T as SheetRasterOptions } from './download-Cn312-Uf.js';
+export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as DASH_PATTERNS, e as DRAWING_PALETTE, f as Dash, g as DimOptions, h as DrawOptions, i as Dxf2DArc, j as Dxf2DCircle, l as Dxf2DLine, m as Dxf2DLook, n as Dxf2DPoint, o as Dxf2DPolyline, p as Dxf2DSolid, q as Dxf2DText, r as Dxf3DArc, s as Dxf3DCircle, t as Dxf3DContent, u as Dxf3DLine, v as Dxf3DPoint, w as Dxf3DPolyline, D as DxfLayerDef, F as FilletResult, H as HMath, L as LevelOptions, x as LineStyle, M as MathUtils, y as MeshFactory, O as OBB2D, P as Poly2, B as Polygon2D, C as PolygonBool, E as Pt, R as ResolvedStyle, K as SheetOptions, N as SheetPrim, Q as SheetRaster, U as SheetView, V as TextOptions, W as TitleBlockOptions, X as ViewOptions, Y as aciFromHex, Z as closestPointOnSegment, _ as createRandom, a0 as encodePNG, a1 as noise, a2 as pickPrim, a3 as polygonIntersection, a4 as rasterizeSheet, a5 as segmentSegmentClosest, a6 as setClipSnap, a7 as sheetToPNG, a8 as stampName, a9 as writeDxf2D, aa as writeDxf3D } from './download-Cn312-Uf.js';
+import { f as Plane, i as DocPatch, D as Doc, R as RecordSchema, j as PatchResult, t as DocJSON } from './Doc-BNoLVnMh.js';
+export { B as BoolParam, k as ButtonParam, C as CameraState, l as CollabAdapter, m as CollabEvents, n as CollabStatus, o as CollabUser, p as ColorParam, q as DocChange, r as DocChangeSource, s as DocEditOptions, u as DocOptions, v as DocSchema, F as FloatParam, I as IntParam, w as ParamDef, x as ParamFolder, a as ParamLayout, b as ParamSchema, P as ParamStore, y as PickingView, h as Presence, z as PresenceView, G as SceneBinding, H as SchemaIssue, J as SelectParam, K as Selection, L as SharedRecord, g as SharedStore, M as SharedStoreOptions, N as StringParam, Q as SunPosition, T as SunPositionInput, U as SunPositionResult, W as SupabaseLike, X as Vec3Param, V as ViewState, Y as applyPatch, Z as bindScene, _ as checkRecord, $ as collabColor, a0 as createLayout, a1 as createParams, a2 as devServerAdapter, a3 as localAdapter, a4 as memoryAdapter, a5 as selectOnClick, a6 as shareSelection, a8 as supabaseAdapter } from './Doc-BNoLVnMh.js';
 
 /**
  * Tekto VecMath — Static vector/geometry utility functions.
@@ -234,45 +234,6 @@ declare class ColorRamp {
     private locate;
     /** Linear RGB a share `f` of the way from stop i to stop i + 1, mixed in OKLab. */
     private mix;
-}
-
-/**
- * Tekto Plane — Infinite plane (ax + by + cz + d = 0).
- *
- * Mirrors HDGEO.Core.Plane.
- */
-
-/**
- * Infinite plane `normal·p + d = 0` with a unit `normal`; `distToPoint` is signed (positive on the normal's side). Immutable.
- * Build it with `fromPointNormal` / `fromThreePoints` (they normalise) or `XY()`/`XZ()`/`YZ()`.
- */
-declare class Plane {
-    readonly normal: Vec3;
-    readonly d: number;
-    /** ax + by + cz + d = 0 */
-    constructor(normal: Vec3, d: number);
-    static fromPointNormal(point: Vec3, normal: Vec3): Plane;
-    static fromThreePoints(a: Vec3, b: Vec3, c: Vec3): Plane;
-    static XY(): Plane;
-    static XZ(): Plane;
-    static YZ(): Plane;
-    distToPoint(point: Vec3): number;
-    projectPoint(point: Vec3): Vec3;
-    side(point: Vec3): -1 | 0 | 1;
-    /** Reflects a vector off the plane (like a light ray bouncing). */
-    reflectVector(direction: Vec3): Vec3;
-    /** Reflects a point to the other side of the plane. */
-    reflectPoint(point: Vec3): Vec3;
-    /** Returns a new plane with the normal flipped. */
-    flipped(): Plane;
-    toJSON(): {
-        normal: {
-            x: number;
-            y: number;
-            z: number;
-        };
-        d: number;
-    };
 }
 
 /**
@@ -2675,7 +2636,7 @@ interface WallPart {
     name: string;
     /** Role tag — drives the IFC mapping; see {@link WallPartRole}. */
     role: WallPartRole;
-    /** Triangle mesh for this part (use the flat `Mesh` from `core/geometry/mesh`). */
+    /** Triangle mesh for this part (use the flat `Mesh` from `kernel/geometry/mesh`). */
     mesh: Mesh;
     /** Material name (free-form; the exporter resolves to `IfcMaterial`). */
     material?: string;
@@ -2841,6 +2802,224 @@ declare function realize(wall: Wall, ctx?: WallContext): RealizedWall;
  * bucket is exact-millimetre — pass `roundMm` to coarsen.
  */
 declare function buildCutList(parts: readonly Pick<WallPart, "material" | "profile" | "length" | "role">[], roundMm?: number): CutListItem[];
+
+/**
+ * A figure model: how a figure's body is built, as plain data. The skeleton and its walk are
+ * code (`figurePose`); the solids on it are a model, a list of parts placed on the joints, so
+ * a body can be saved, sent, edited and loaded again without code (`writeFigureModel`,
+ * `readFigureModel`). `figureModels` are the ones tekto ships.
+ *
+ * Sizes and offsets are metres for a body 1.75 m tall; they scale with a figure's height.
+ */
+
+/** A joint of the skeleton (`FigureJoints`). hip, knee, ankle, shoulder, elbow and wrist are one each side; wrist is at the knuckles. */
+type FigureJointName = "pelvis" | "chest" | "neck" | "head" | "hip" | "knee" | "ankle" | "shoulder" | "elbow" | "wrist";
+/**
+ * Three directions on the body that offsets and sizes are measured along, each `forward`,
+ * `left` and `up`: the pelvis's, the chest's and the head's; a foot's (forward along the foot,
+ * up from its sole); a hand's (up along the forearm towards the elbow, left across the palm).
+ */
+type FigureFrame = "pelvis" | "chest" | "head" | "foot" | "hand";
+/**
+ * A point on the skeleton: a joint, or `by` of the way from it `toward` another, moved by
+ * `offset` ([forward, left, up], m) in `frame`: by default the joint's own (hip in the
+ * pelvis's, shoulder and neck in the chest's, knee and ankle in the foot's, elbow and wrist in
+ * the hand's). On the right side an offset to the left goes to the right.
+ */
+interface FigurePoint {
+    joint: FigureJointName;
+    toward?: FigureJointName;
+    by?: number;
+    offset?: [number, number, number];
+    frame?: FigureFrame;
+}
+/**
+ * One solid of a model, placed on the skeleton: a ball `at` a point, or a solid `from` one
+ * point `to` another (a capsule's length along the way between them, its section across it; a
+ * ball centred between them, upright in its frame, as tall as they are apart).
+ *
+ * - Round section: `radius`, a ball's, or a limb's at `from` and at `to`. Turned with the limb.
+ * - Or half-sizes along the `frame`'s directions in `size`: all three for a ball at a point,
+ *   the two across for a solid from point to point (its size at `from`; `ratio` its size at
+ *   `to` as a share of that).
+ * - A capsule's `ends`: how far each end's dome reaches, as shares of its length (0 a flat end;
+ *   see `FigurePart.ends`), or "round" (the default with a `radius`): each end half a ball.
+ * - `extend` lengthens a from-to solid at both ends, m.
+ * - `side`: one each side, named `${name}L` and `${name}R`, on that side's joints.
+ */
+interface FigureModelPart {
+    name: string;
+    solid: "sphere" | "capsule";
+    side?: boolean;
+    frame?: FigureFrame;
+    at?: FigurePoint;
+    from?: FigurePoint;
+    to?: FigurePoint;
+    extend?: number;
+    radius?: number | [number, number];
+    size?: {
+        forward?: number;
+        left?: number;
+        up?: number;
+    };
+    ratio?: number;
+    ends?: [number, number] | "round";
+}
+/** A body of a model: its parts, and where its shoulder and hip joints are (from the middle, as shares of the height; default `figureBody`'s). */
+interface FigureBuild {
+    shoulderHalf?: number;
+    hipHalf?: number;
+    parts: FigureModelPart[];
+}
+/** A figure model: a man's body and a woman's (if left out, a woman is built as a man, at her height). */
+interface FigureModel {
+    name: string;
+    about?: string;
+    male: FigureBuild;
+    female?: FigureBuild;
+}
+/**
+ * The figure models tekto ships, each a version the figure has had: `layFigure` (the default),
+ * `layFigureHair`, `jointed` and `abstract`. Frozen: to change one, copy it
+ * (`readFigureModel(writeFigureModel(m))`) and change the copy.
+ */
+declare const figureModels: {
+    layFigure: FigureModel;
+    layFigureHair: FigureModel;
+    jointed: FigureModel;
+    abstract: FigureModel;
+};
+/**
+ * A model as JSON text to save or send: one part to a line, so it reads and edits by hand.
+ * `readFigureModel` reads it back.
+ */
+declare function writeFigureModel(model: FigureModel): string;
+/**
+ * A model from JSON text (as `writeFigureModel` writes it) or from a parsed object, checked
+ * part by part: an error names the part and what is wrong with it. The model returned is a
+ * copy, with no keys but the known ones.
+ */
+declare function readFigureModel(source: string | unknown): FigureModel;
+
+/**
+ * A walking person as joints: where the pelvis, the knees, the feet and the hands are for a
+ * speed and a moment of the stride. Plain numbers, no three.js, no DOM: FigureMesh.ts gives
+ * the joints a body, and the renderer's `Figure` animates one.
+ *
+ * The figure's own frame: Z up, +X the way it walks, +Y its left; the origin is on the ground
+ * under the body, moving with it. Metres and radians.
+ *
+ * The walk is built from the ground up, as a person's is. A foot on the ground does not slide:
+ * while it carries the body it moves back at exactly the walking speed, heel first, then flat,
+ * then the heel lifts and it rolls over the toes. It swings forward clear of the ground and
+ * meets the next step. The legs follow by two-bone IK from the hips; the pelvis drops at each
+ * step, rises over the standing leg, shifts to its side and turns with the stride; the chest
+ * turns against it, and the arms swing against the legs. Stride length and cadence come from
+ * the speed and the leg length (people take longer and quicker steps the faster they walk),
+ * so the same code walks slowly and briskly, for a tall or a short person. Standing is the
+ * same figure at speed 0, blended in; walking backwards is the same stride run the other way.
+ *
+ * The proportions are the usual ones of a standing adult as fractions of the height
+ * (Drillis & Contini 1966, as in Winter, "Biomechanics and Motor Control of Human Movement").
+ * A woman's body differs where it shows at a glance: narrower shoulders, hips set wider, and a
+ * walk with the feet nearer one line and a little more roll of the pelvis.
+ */
+
+/** A point or a direction as three numbers. */
+type P3 = [number, number, number];
+/** Whose body a figure has: a woman's or a man's proportions. */
+type FigureSex = "female" | "male";
+/** The measures of a body, metres: joint heights when standing, bone lengths, half-widths. From `figureBody(height, sex, model)`. */
+interface FigureBody {
+    sex: FigureSex;
+    height: number;
+    model: FigureModel;
+    ankle: number;
+    thigh: number;
+    shin: number;
+    hip: number;
+    hipHalf: number;
+    shoulder: number;
+    shoulderHalf: number;
+    upperArm: number;
+    forearm: number;
+    neck: number;
+    head: number;
+    eye: number;
+    foot: number;
+}
+/**
+ * The body of a person of this height (m; default 1.75 for a man, 1.65 for a woman): the usual
+ * proportions of a standing adult (hips at 53 % of the height, shoulders at 82 %, eyes at 94 % …),
+ * a woman's with narrower shoulders and hips set wider. Built as `model` (a figure model,
+ * default `figureModels.layFigure`), which can set where the shoulders and hips are.
+ */
+declare function figureBody(height?: number, sex?: FigureSex, model?: FigureModel): FigureBody;
+/** What a figure does at one moment: where in its stride it is, how fast it walks, where it looks. */
+interface FigureMotion {
+    /** Where in the stride, 0–1: 0 is the left heel touching down, 0.5 the right. */
+    phase: number;
+    /** Walking speed, m/s (0 = standing). Negative walks backwards. */
+    speed: number;
+    /** Seconds, for breathing while standing. */
+    time?: number;
+    /** Where the head looks, relative to the body: turned left (+) and up (+), radians. */
+    lookYaw?: number;
+    lookPitch?: number;
+}
+/**
+ * A figure's joints at one moment, in its own frame: Z up, +X the way it walks, +Y its left,
+ * the origin on the ground under the body. Pairs are `[left, right]`. From `figurePose`.
+ */
+interface FigureJoints {
+    pelvis: P3;
+    /** The middle of the chest, between the shoulders. */
+    chest: P3;
+    neck: P3;
+    head: P3;
+    hip: [P3, P3];
+    knee: [P3, P3];
+    ankle: [P3, P3];
+    /** Each foot's direction, heel to toe, and its up. */
+    footAlong: [P3, P3];
+    footUp: [P3, P3];
+    shoulder: [P3, P3];
+    elbow: [P3, P3];
+    wrist: [P3, P3];
+    /** The trunk's own axes, for drawing a chest and a pelvis that are wider than deep. */
+    pelvisAxes: {
+        forward: P3;
+        left: P3;
+        up: P3;
+    };
+    chestAxes: {
+        forward: P3;
+        left: P3;
+        up: P3;
+    };
+    headAxes: {
+        forward: P3;
+        left: P3;
+        up: P3;
+    };
+}
+/**
+ * How long a stride (two steps) is at this walking speed, for this body: 1.38 m at 1.3 m/s for
+ * 1.75 m, shorter when slower. A walker advances its stride by `distance / figureStride(speed)`,
+ * which is what keeps a foot on the ground from sliding.
+ */
+declare function figureStride(speed: number, body: FigureBody): number;
+/**
+ * The joints of a person standing or walking: `motion.speed` 0 stands (breathing with
+ * `motion.time`), more walks, with `motion.phase` (0–1) the moment of the stride; negative
+ * walks backwards. The frame is the figure's own: Z up, +X forward, the origin on the ground
+ * under the body.
+ *
+ *   const joints = figurePose({ phase: 0.3, speed: 1.3 });
+ *   joints.head;            // [x, y, z]
+ *   joints.ankle[0];        // the left ankle
+ */
+declare function figurePose(motion: FigureMotion, body?: FigureBody): FigureJoints;
 
 /**
  * Proposals — a change to a document that waits for a person to accept or reject it.
@@ -5117,4 +5296,230 @@ declare function neighboursOf(id: number, all: Adjacency[]): {
     tolerance: number;
 }[];
 
-export { AABB, type AddWallSystemOptions, type Adjacency, type AdjacencyOptions, ArcCurve, type Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, type BalloonFrameOptions, type BindBuildingOptions, BlobDetect, type Box, type BspNode, type BspPolygon, BspTree, Building, type BuildingBinding, type BuildingCollection, type BuildingData, type BuildingDetail, type BuildingIssue, type BuildingPlanOptions, type BuildingRecords, BuildingSession, type BuildingSessionOptions, type BuildingSlabType, type BuildingSpaceType, type BuildingSummary, type BuildingTypes, type BuildingWallType, Capsule2D, CltConstruction, type CltOptions, ColorRamp, type ConnectionType, type Contact, CubicBezierCurve, Curvature, CurveUtils, type CutListItem, Delaunay2D, DistanceTransform, Doc, DocJSON, DocPatch, type DoorOperation, Dxf2DContent, ExtrudedRibbon, type ExtrudedRibbonOptions, MeshData as FlatMeshData, FloodFill, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, type HolzrahmenBauOptions, type ICurve, type IMetricCurve, type ISdf, type IfcElementData, IfcFile, IfcModel, type IfcModelData, type IfcParseElementsOptions, type IfcParseOptions, type IfcRelations, type IfcSpatialNode, IfcWriter, type IfcWriterOptions, type Intersect2DResult, Intersections, type JointKind, type JointParticipant, type JointStyle, type JointTrim, type JoistOrientationOptions, JoistedSlab, type JoistedSlabOptions, type LatticeType, type LayerPosition, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, Mat4, type MaterialLayer, Mesh, MeshAnalysis, type MeshBuffers, MeshCleanup, MeshSubdivide, MeshTransform, type MicroPatternType, MultiPoly2, NoFitPolygon, NurbsCurve, NurbsSurface, type OpeningFillPart, type OpeningRecord, OpeningType, type OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, type PartProfile, Particles2D, type Particles2DSpring, PatchResult, type Pdf2DOptions, type PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, Plane, type PointClassification, PolylineCurve, type PropertyMap, type Proposal, type ProposalChange, type ProposalInfo, type RGB, Ray, type RealizedSlab, type RealizedStorey, type RealizedWall, RecordSchema, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, type RigidBodyConfig, Ring2, Roof, type RoofGable, type RoofKind, type RoofOptions, type RoofPlane, type RoofRecord, Scene, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLine as SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlane as SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, SeededRandom, Segment, Sheet, SheetRasterOptions, Slab, type SlabConstruction, type SlabContext, SlabOpening, type SlabOpeningRecord, type SlabOptions, type SlabPart, type SlabPartRole, type SlabRecord, SlabType, type SlabTypeOptions, SolidConstruction, SolidSlabConstruction, Space, type SpaceOptions, type SpaceRecord, Sphere, type Spring, Spring2D, type SpringConfig, SpringSystem3D, Stair, type StairFlight, type StairOpeningOptions, type StairOptions, type StairPart, type StairRecord, type StairShape, type StairStructure, StairType, type StairTypeOptions, type StepAnalysis, type StepEdge, type StepInput, type StepRecord, StepTrace, type StepTraceJSON, type StoreyRecord, type StreamlineOptions, StreamlineTracer, Triangle, type UpAxis, Vec2, Vec3, VecMath, type VertexCurvature, Voronoi2D, type VoronoiCell, type VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, type WallConstruction, WallJoint, type WallJointOptions, WallOpening, type WallOptions, type WallPart, type WallPartRole, type WallRecord, WallSystem, WallType, type WindowPartitioning, type XY, acceptProposal, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, polygonFromVertices, propose, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverse as reverseContact, validateBuilding, writePdf2D };
+/**
+ * A figure's body: the solids that stand for its bones, placed on the joints as its figure model
+ * says (by default a lay figure's, a Gliederpuppe), and the whole as one `Mesh`.
+ *
+ * `figureParts` says which simple solid sits where for a set of joints (balls, and capsules:
+ * tapered rounds with domed or flat ends); `figureMesh` welds them into a `Mesh` for a scene, a
+ * drawing or an export. The renderer's `Figure` draws the same parts and moves them every frame.
+ */
+
+/**
+ * One solid of a figure's body. A `"sphere"` has radius 1 before `x`, `y`, `z` scale and turn
+ * it. A `"capsule"` runs along its own Y from −0.5 to 0.5, tip to tip: its radius tapers from 1
+ * at the low end to `ratio` at the high end, and its ends are domed, rounding off to a point over
+ * `ends[0]` of its length at the low end and `ends[1]` at the high end (together at most 1;
+ * `capsuleOutline` gives the shape). `x`, `y`, `z` are the solid's axes with their sizes in them,
+ * `at` its centre, all in the figure's frame. A part's `solid`, `ratio` and `ends` are the same
+ * in every pose, so a view can make its solids once and only move them.
+ */
+interface FigurePart {
+    name: string;
+    solid: "sphere" | "capsule";
+    ratio: number;
+    ends: [number, number];
+    x: P3;
+    y: P3;
+    z: P3;
+    at: P3;
+}
+/**
+ * The outline of a `"capsule"` part, tip to tip: `[radius, y]` pairs from y = −0.5 to 0.5, the
+ * radius 0 at both tips, `steps` of them round each end. Turned about Y it is the solid
+ * (`figureMesh` does so, and the renderer's `Figure`). The domes are a quarter ellipse times the
+ * taper, so the outline has no kink where a dome meets the side.
+ */
+declare function capsuleOutline(part: Pick<FigurePart, "ratio" | "ends">, steps: number): [number, number][];
+/**
+ * The solids of a figure for these joints, as the body's model (`body.model`, by default the
+ * lay figure of `figureModels`) places them: always the same ones in the same order, each the
+ * same shape in every pose, so a view can make them once and only move them.
+ */
+declare function figureParts(joints: FigureJoints, body?: FigureBody): FigurePart[];
+/** Where a figure stands and what it does, for `figureMesh`. */
+interface FigureMeshOptions extends Partial<FigureMotion> {
+    /** Body height, m. Default 1.75 for a man, 1.65 for a woman. */
+    height?: number;
+    /** A woman's or a man's body. Default "male". */
+    sex?: FigureSex;
+    /** What the body is built as: one of `figureModels` (default `layFigure`) or a model of your own (`readFigureModel`). */
+    model?: FigureModel;
+    /** Where the figure stands: the point on the ground under it. Default the origin. */
+    at?: P3;
+    /** The way it faces, radians from +X, anticlockwise seen from above. Default 0. */
+    heading?: number;
+    /** Faces round a limb and a ball. Default 12: enough at the size of a person in a building. */
+    segments?: number;
+}
+/**
+ * A person as one mesh, standing (the default) or caught mid-stride: a scale figure for a
+ * scene, a drawing or an export. Z up, metres; `at` and `heading` place it.
+ *
+ *   scene.addMesh(figureMesh({ at: [4, 2, 0], heading: Math.PI / 2 }), { color: "#e8590c" });
+ *   scene.addMesh(figureMesh({ speed: 1.3, phase: 0.3 }));        // walking, a third into the stride
+ *   scene.addMesh(figureMesh({ sex: "female", at: [5, 2, 0] }));  // a woman, 1.65 m
+ *   scene.addMesh(figureMesh({ model: figureModels.abstract }));   // the first, abstract figure
+ *
+ * In a Y-up `sketch()` turn it with `MeshTransform.swapAxes`, or pass `up: "z"` to the sketch.
+ * To animate people frame by frame use the renderer's `Figure`, which moves its parts instead
+ * of building a mesh each time.
+ */
+declare function figureMesh(opts?: FigureMeshOptions): Mesh;
+
+/**
+ * 3D printing by extrusion: the path the nozzle travels, and the bead it leaves behind, as a mesh.
+ *
+ * A print is not a surface with a stripe pattern on it: it is one long bead of material, laid
+ * layer on layer. Modelling it that way gives what a texture cannot: the scalloped outline, the
+ * seam where a layer starts, a path that wanders, and the numbers a print is judged by (metres
+ * of bead, kilograms, hours).
+ *
+ *   const path = printSpiral({ outline: (t) => [Math.cos(t * 2 * Math.PI), Math.sin(t * 2 * Math.PI)], height: 1, layerHeight: 0.02 });
+ *   const mesh = beadMesh(path, { width: 0.03, height: 0.02 });
+ *   const { length, mass } = printStats(path, { width: 0.03, height: 0.02, density: 1270 });
+ *
+ * A path is the bead's centreline, in the order it is printed: half a layer above what the bead
+ * lies on. Metres; the nozzle points down the `up` axis (Z by default, as in CAD and on a printer).
+ */
+
+/** A print path: the bead's centreline as x, y, z per point (a flat array), or as points. */
+type PrintPath = ArrayLike<number> | readonly Vec3[];
+/** What `printSpiral` needs: the outline to go round, the height, the layer height, and spiral or layer by layer. */
+interface PrintSpiralOptions {
+    /**
+     * The object's outline: where the bead's centre is at `t` (0 to 1, once round) and height `z`,
+     * as [x, y]. Must close on itself: the same point at t = 0 and t = 1.
+     */
+    outline: (t: number, z: number) => [number, number];
+    /** The object's height, metres. It is printed in whole layers: `height` rounds to them. */
+    height: number;
+    /** The height of one layer, metres. */
+    layerHeight: number;
+    /** Points per turn. Default 96. */
+    segments?: number;
+    /**
+     * true (default): one bead that climbs a layer per turn, with a level first and last turn
+     * ("vase mode"): no seam. false: one closed ring per layer and a step up between two, all at
+     * t = 0: the seam.
+     */
+    spiral?: boolean;
+}
+/** How `beadMesh` draws a bead: its width and height, the points round its section, ends, up axis and colour. */
+interface BeadOptions {
+    /** The bead's width, metres: one number, or a width for each point of the path. */
+    width: number | ((index: number) => number);
+    /** The bead's height: the layer height, metres. */
+    height: number;
+    /**
+     * Points round the bead's section: 6, 10, 14 … (default 10). The section is flat where the
+     * bead lies on the layer below and under the one above, and round at its sides: two flat
+     * edges, and the same number of edges in each quarter round (1, 2, 3 …), so the section has
+     * a point at its top, its bottom and its widest.
+     */
+    sides?: number;
+    /** The path is a loop: its last point joins its first. Default false. */
+    closed?: boolean;
+    /** Close the bead's two ends (an open path). Default true. */
+    caps?: boolean;
+    /** The axis the nozzle points down, and layers are stacked along. Default [0, 0, 1]. */
+    up?: [number, number, number];
+    /**
+     * A colour for each point of the path, as [r, g, b] in 0..1: by its index and by the metres
+     * of bead printed before it (a colour that changes along the print, as the material does).
+     */
+    color?: (index: number, length: number) => [number, number, number];
+}
+/** What `printStats` reports of a path: metres of bead and volume, and with a density and a speed, mass and time. */
+interface PrintStats {
+    /** Metres of bead. */
+    length: number;
+    /** Cubic metres of material. */
+    volume: number;
+    /** Kilograms, with a `density`. */
+    mass?: number;
+    /** Seconds of printing, with a `speed`. */
+    time?: number;
+}
+/**
+ * The path of an object printed as one wall: round its outline, a layer higher each turn.
+ * Returns the bead's centreline as a flat array (x, y, z per point), for `beadMesh`.
+ */
+declare function printSpiral(opts: PrintSpiralOptions): Float64Array;
+/**
+ * The bead a nozzle leaves along a path, as a mesh: flat where layers touch, round at the
+ * sides, mitred at corners. Vertices are ring by ring along the path (`sides` to a ring), so
+ * vertex `i * sides + k` belongs to path point `i`.
+ */
+declare function beadMesh(path: PrintPath, opts: BeadOptions): Mesh;
+/**
+ * What a print path costs: metres of bead and cubic metres of material, and with a `density`
+ * (kg/m³; PETG is about 1270) its mass, with a `speed` (metres of bead a second) its time.
+ */
+declare function printStats(path: PrintPath, opts: {
+    width: number;
+    height: number;
+    closed?: boolean;
+    density?: number;
+    speed?: number;
+}): PrintStats;
+
+/** One outline a layer cuts through a form: its points at the layer's height, x, y, z each. */
+interface SliceLoop {
+    /** The points as a flat array, x, y, z each. A closed outline does not repeat its first point. */
+    points: Float64Array;
+    /**
+     * true: the outline closes on itself, as every outline of a closed form does. Round material it
+     * runs counter-clockwise seen from above, round a hole clockwise, when the mesh's faces face out.
+     * false: it ends where the mesh ends (an open surface, such as a single wall).
+     */
+    closed: boolean;
+}
+/** A layer of a sliced form: the height of its bead's centre and the outlines cut there. */
+interface SliceLayer {
+    /** The height the layer is cut at: its bead's centre. */
+    z: number;
+    /** The outlines, closed or open, in no particular order. */
+    loops: SliceLoop[];
+}
+/** How `printSlices` turns layers into a path: spiral or layer by layer, the bead inside the form, where it starts. */
+interface PrintSlicesOptions {
+    /**
+     * One bead that climbs a layer each turn ("vase mode"), as `printSpiral` makes. It needs one
+     * closed outline in every layer. Default: a spiral where that holds, else layer by layer;
+     * true insists on it (and throws where it can't), false prints layer by layer.
+     */
+    spiral?: boolean;
+    /**
+     * How far the bead's centre lies inside a closed outline, metres: half the bead's width puts
+     * the outside of the print on the form's surface. Default 0: the bead's centre on the surface,
+     * as for a form drawn as the wall's middle. Open outlines are not moved. Where the material is
+     * thinner than twice the inset no bead fits, and it is left out, as slicers do.
+     */
+    inset?: number;
+    /** Where in plan the nozzle comes from, [x, y]: the print starts at the nearest point. Default: behind the form (largest y). */
+    start?: [number, number];
+    /**
+     * The longest step in plan the bead runs on over, from one outline to the next, metres: a longer
+     * move is a travel, and starts a new bead. Default: twice the layer height.
+     */
+    join?: number;
+}
+/**
+ * Cuts a mesh into layers: the outlines at the centre of each bead, a layer height apart, from
+ * the bottom of the form up. Vertices at the same place are taken as one, so a mesh whose
+ * triangles don't share their corners (a box from `MeshFactory`, an STL) slices whole.
+ */
+declare function sliceMesh(mesh: Mesh, opts: {
+    layerHeight: number;
+}): SliceLayer[];
+/**
+ * The nozzle's path through a sliced form, as beads: each a path it prints without stopping
+ * (x, y, z per point), for `beadMesh` and `printStats`; between two it travels without printing.
+ * Layer by layer, from the bottom up, it prints the nearest outline next, starting at its point
+ * nearest the nozzle: a closed outline all the way round and back to that point (the seam), an
+ * open one end to end, so a single wall is printed back and forth.
+ */
+declare function printSlices(layers: readonly SliceLayer[], opts?: PrintSlicesOptions): Float64Array[];
+
+export { AABB, type AddWallSystemOptions, type Adjacency, type AdjacencyOptions, ArcCurve, type Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, type BalloonFrameOptions, type BeadOptions, type BindBuildingOptions, BlobDetect, type Box, type BspNode, type BspPolygon, BspTree, Building, type BuildingBinding, type BuildingCollection, type BuildingData, type BuildingDetail, type BuildingIssue, type BuildingPlanOptions, type BuildingRecords, BuildingSession, type BuildingSessionOptions, type BuildingSlabType, type BuildingSpaceType, type BuildingSummary, type BuildingTypes, type BuildingWallType, Capsule2D, CltConstruction, type CltOptions, ColorRamp, type ConnectionType, type Contact, CubicBezierCurve, Curvature, CurveUtils, type CutListItem, Delaunay2D, DistanceTransform, Doc, DocJSON, DocPatch, type DoorOperation, Dxf2DContent, ExtrudedRibbon, type ExtrudedRibbonOptions, type FigureBody, type FigureBuild, type FigureFrame, type FigureJointName, type FigureJoints, type FigureMeshOptions, type FigureModel, type FigureModelPart, type FigureMotion, type FigurePart, type FigurePoint, type FigureSex, MeshData as FlatMeshData, FloodFill, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, type HolzrahmenBauOptions, type ICurve, type IMetricCurve, type ISdf, type IfcElementData, IfcFile, IfcModel, type IfcModelData, type IfcParseElementsOptions, type IfcParseOptions, type IfcRelations, type IfcSpatialNode, IfcWriter, type IfcWriterOptions, type Intersect2DResult, Intersections, type JointKind, type JointParticipant, type JointStyle, type JointTrim, type JoistOrientationOptions, JoistedSlab, type JoistedSlabOptions, type LatticeType, type LayerPosition, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, Mat4, type MaterialLayer, Mesh, MeshAnalysis, type MeshBuffers, MeshCleanup, MeshSubdivide, MeshTransform, type MicroPatternType, MultiPoly2, NoFitPolygon, NurbsCurve, NurbsSurface, type OpeningFillPart, type OpeningRecord, OpeningType, type OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, type PartProfile, Particles2D, type Particles2DSpring, PatchResult, type Pdf2DOptions, type PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, Plane, type PointClassification, PolylineCurve, type PrintPath, type PrintSlicesOptions, type PrintSpiralOptions, type PrintStats, type PropertyMap, type Proposal, type ProposalChange, type ProposalInfo, type RGB, Ray, type RealizedSlab, type RealizedStorey, type RealizedWall, RecordSchema, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, type RigidBodyConfig, Ring2, Roof, type RoofGable, type RoofKind, type RoofOptions, type RoofPlane, type RoofRecord, Scene, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLine as SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlane as SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, SeededRandom, Segment, Sheet, SheetRasterOptions, Slab, type SlabConstruction, type SlabContext, SlabOpening, type SlabOpeningRecord, type SlabOptions, type SlabPart, type SlabPartRole, type SlabRecord, SlabType, type SlabTypeOptions, type SliceLayer, type SliceLoop, SolidConstruction, SolidSlabConstruction, Space, type SpaceOptions, type SpaceRecord, Sphere, type Spring, Spring2D, type SpringConfig, SpringSystem3D, Stair, type StairFlight, type StairOpeningOptions, type StairOptions, type StairPart, type StairRecord, type StairShape, type StairStructure, StairType, type StairTypeOptions, type StepAnalysis, type StepEdge, type StepInput, type StepRecord, StepTrace, type StepTraceJSON, type StoreyRecord, type StreamlineOptions, StreamlineTracer, Triangle, type UpAxis, Vec2, Vec3, VecMath, type VertexCurvature, Voronoi2D, type VoronoiCell, type VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, type WallConstruction, WallJoint, type WallJointOptions, WallOpening, type WallOptions, type WallPart, type WallPartRole, type WallRecord, WallSystem, WallType, type WindowPartitioning, type XY, acceptProposal, beadMesh, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, capsuleOutline, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, figureBody, figureMesh, figureModels, figureParts, figurePose, figureStride, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, polygonFromVertices, printSlices, printSpiral, printStats, propose, readFigureModel, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverse as reverseContact, sliceMesh, validateBuilding, writeFigureModel, writePdf2D };

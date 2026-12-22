@@ -62,7 +62,7 @@ SKIES.map((s) => s.name);                                      // ["overcast", "
 | `studio` | A photo studio: a grey backdrop, a large soft light overhead, the sun a weak second light. |
 | `white` | The same white light from everywhere: no shade, no shadow. |
 
-Every 3D view has them in its header: the dome icon opens the skies, a strength slider and "Behind the model". Your own panorama goes the same way: `setSky(texture)` takes an `.hdr` loaded with three's `HDRLoader`, an image or a canvas.
+Every 3D view has them in its header: the dome icon opens the skies, a strength slider and "Behind the model". Your own panorama goes the same way: `setSky(image)` takes an image or a canvas, and `renderer.three.setSky(texture)` an `.hdr` loaded with three's `HDRLoader`.
 
 - **A sky lights Studio's materials.** Flat lighting only shows it behind the model; picking one in the header switches to Studio.
 - **A sky decides how much sun there is.** Under `clear` the sun and its shadows are as without a sky; `overcast`, `dusk` and `studio` leave a quarter of it, a soft shadow that still shows where the model stands; `white` leaves none. The sun's direction stays yours (the sun menu). Ambient occlusion gives the form back that soft light takes away.

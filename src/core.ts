@@ -60,8 +60,12 @@ export { StreamlineTracer } from "./analysis/StreamlineTracer";
 export type { StreamlineOptions } from "./analysis/StreamlineTracer";
 
 // BSP Tree
-export { BspTree, polygonFromVertices } from "./kernel/algo/BspTree";
-export type { BspPolygon, BspNode, PointClassification } from "./kernel/algo/BspTree";
+export { BspTree, polygonFromVertices, DepthOrder } from "./kernel/algo/BspTree";
+export type { BspPolygon, BspNode, PointClassification, DepthPiece } from "./kernel/algo/BspTree";
+
+// L-systems: strings rewritten by rules, read by a turtle in three dimensions.
+export { LSystem } from "./kernel/algo/LSystem";
+export type { TurtleOptions, TurtleSegment, TurtleMark } from "./kernel/algo/LSystem";
 
 // Curves
 export { LineCurve, ArcCurve, HelixCurve, CubicBezierCurve, NurbsCurve, PolylineCurve, CurveUtils } from "./kernel/geometry/curves";
@@ -121,6 +125,9 @@ export { Sheet, SheetView, DASH_PATTERNS, DRAWING_PALETTE, pickPrim } from "./dr
 // Axonometric views: 3D geometry projected for a 2D canvas or a Sheet, culled and depth-sorted.
 export { Axonometric } from "./drawing/Axonometric";
 export type { AxonometricOptions, AxoPolygon } from "./drawing/Axonometric";
+// Perspective views: a camera with a lens for a 2D canvas, and the arithmetic of a photograph.
+export { Perspective, Photo } from "./drawing/Perspective";
+export type { PerspectiveOptions, PerspectivePolygon } from "./drawing/Perspective";
 export type { Pt, Dash, LineStyle, DrawOptions, TextOptions, DimOptions, LevelOptions, ViewOptions, SheetOptions, SheetPrim, ResolvedStyle, TitleBlockOptions } from "./drawing/Sheet";
 // A sheet as pixels (PNG), drawn without a browser: what an agent in Node looks at.
 export { rasterizeSheet, sheetToPNG, encodePNG } from "./drawing/sheetRaster";

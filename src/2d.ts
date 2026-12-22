@@ -29,6 +29,14 @@ export { Sheet, SheetView, pickPrim } from "./drawing/Sheet";
 // Axonometric views: 3D geometry projected for a 2D canvas or a Sheet, culled and depth-sorted.
 export { Axonometric } from "./drawing/Axonometric";
 export type { AxonometricOptions, AxoPolygon } from "./drawing/Axonometric";
+// Perspective views, the arithmetic of a photograph, and the exact depth order both views can use.
+export { Perspective, Photo } from "./drawing/Perspective";
+export type { PerspectiveOptions, PerspectivePolygon } from "./drawing/Perspective";
+export { DepthOrder } from "./kernel/algo/BspTree";
+export type { DepthPiece } from "./kernel/algo/BspTree";
+// L-systems: strings rewritten by rules, read by a turtle.
+export { LSystem } from "./kernel/algo/LSystem";
+export type { TurtleOptions, TurtleSegment, TurtleMark } from "./kernel/algo/LSystem";
 export type { SheetPrim, ViewOptions, DrawOptions, TextOptions, DimOptions, LevelOptions, SheetOptions } from "./drawing/Sheet";
 export { SheetCanvas, drawSheet, fitSheet } from "./viewer/SheetCanvas";
 export type { SheetCanvasOptions, SheetTransform, DrawSheetOptions } from "./viewer/SheetCanvas";

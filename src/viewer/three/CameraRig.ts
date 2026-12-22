@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { Vec3 } from "../../kernel/math/vectors";
+import type { CameraState } from "../ViewState";
 import type { StandardView } from "../../scene/Scene";
 import { viewDirection, nearestAxis, easeInOut, fitRadius } from "./viewRules";
 import { NavGizmo } from "./NavGizmo";
@@ -136,16 +137,65 @@ export class CameraRig {
     this._moveCamera(offset.normalize(), target, dist, zoom);
   }
 
-  cameraState(): { projection: "perspective" | "orthographic"; position: number[]; target: number[]; up: number[]; fov: number } {
+  cameraState(): CameraState {
     const c = this.activeCamera;
     const t = this.core.controls?.target ?? new THREE.Vector3();
+    const o = this._orthoCam;
     return {
       projection: this._isOrtho ? "orthographic" : "perspective",
       position: [c.position.x, c.position.y, c.position.z],
       target: [t.x, t.y, t.z],
       up: [c.up.x, c.up.y, c.up.z],
       fov: this.camera.fov,
+      height: this._isOrtho ? (o.top - o.bottom) / o.zoom : 2 * Math.tan((this.camera.fov * Math.PI) / 360) * c.position.distanceTo(t),
+      inside: this.inside,
     };
+  }
+
+  /** Put the camera where a `cameraState()` had it; what `state` leaves out stays as it is. */
+  setCameraState(state: Partial<CameraState>, opts: { animate?: boolean } = {}): void {
+    const now = this.cameraState();
+    const s = { ...now, ...state };
+    for (const k of ["position", "target", "up"] as const) {
+      if (!Array.isArray(s[k]) || s[k].length !== 3 || !s[k].every(Number.isFinite)) throw new Error(`setCameraState: ${k} must be [x, y, z] (got ${JSON.stringify(s[k])})`);
+    }
+    if (!(s.fov > 0 && s.fov < 180)) throw new Error(`setCameraState: fov must be between 0 and 180 degrees (got ${s.fov})`);
+    if (state.height !== undefined && !(state.height > 0)) throw new Error(`setCameraState: height must be > 0 (got ${state.height})`);
+    if (s.projection !== "perspective" && s.projection !== "orthographic") throw new Error(`setCameraState: projection must be "perspective" or "orthographic" (got ${JSON.stringify(s.projection)})`);
+    const target = new THREE.Vector3(s.target[0], s.target[1], s.target[2]);
+    const position = new THREE.Vector3(s.position[0], s.position[1], s.position[2]);
+    const offset = position.clone().sub(target);
+    if (offset.lengthSq() === 0) throw new Error("setCameraState: position and target are the same point");
+    const ortho = s.projection === "orthographic";
+    // A height that is not given: kept where only the lens or the up direction changes, and
+    // the pose's own frame (zoom 1) where the camera moves or the projection changes.
+    const moved = state.position !== undefined || state.target !== undefined || ortho !== this._isOrtho;
+    const height = state.height ?? (moved ? undefined : now.height);
+    const sameUp = s.up.every((v, i) => Math.abs(v - now.up[i]) < 1e-9);
+    if (state.inside !== undefined) this.outsideFov = state.inside ? (this.outsideFov ?? this.camera.fov) : null;
+
+    if (opts.animate && ortho === this._isOrtho && sameUp) {
+      const o = this._orthoCam;
+      this._moveCamera(offset.clone().normalize(), target, offset.length(), ortho && height ? (o.top - o.bottom) / height : o.zoom, s.fov);
+      return;
+    }
+    this.cameraMove = null;
+    this.camera.up.set(s.up[0], s.up[1], s.up[2]);
+    this._orthoCam.up.copy(this.camera.up);
+    if (s.fov !== this.camera.fov) this._setFov(s.fov);
+    if (this.core.controls) this.core.controls.target.copy(target);
+    // Both cameras take the pose: the orthographic frame is measured from the perspective one.
+    for (const cam of [this.camera, this._orthoCam]) { cam.position.copy(position); cam.lookAt(target); }
+    this._orthoCam.zoom = 1;                // the pose is given: nothing to fold into a distance
+    if (ortho !== this._isOrtho) this.setProjection(s.projection);
+    else if (ortho) this.syncOrthoFrustum();
+    if (ortho && height) {
+      this._orthoCam.zoom = (this._orthoCam.top - this._orthoCam.bottom) / height;
+      this._orthoCam.updateProjectionMatrix();
+    }
+    this.core.controls?.update();
+    this.navGizmo?.update(this.activeCamera, NO_TURN);
+    this.core.requestRender();
   }
 
 

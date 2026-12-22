@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import type { SectionRequest, StandardView } from "../../scene/Scene";
+import type { SunPreset } from "../../environment/sunSite";
 
 /**
  * How the content is drawn. Not decoration: each answers a different question.
@@ -395,7 +396,7 @@ export function daylight(altitudeDeg: number): Daylight {
 
 /** A named sun for the shading bar: where it stands, as azimuth (degrees clockwise from
  *  north) and altitude (degrees above the horizon). */
-export type SunPreset = "morning" | "noon" | "sunset";
+export type { SunPreset };
 export const SUN_PRESETS: Record<SunPreset, { azimuth: number; altitude: number }> = {
   morning: { azimuth: 100, altitude: 15 },     // low in the east-south-east
   noon: { azimuth: 180, altitude: 55 },        // high in the south

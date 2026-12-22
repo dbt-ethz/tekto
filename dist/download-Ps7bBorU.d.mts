@@ -1,4 +1,4 @@
-import { M as Mesh, V as Vec3, d as Vec2, A as AABB } from './Scene-D4ExzRe1.js';
+import { M as Mesh, V as Vec3, d as Vec2, A as AABB } from './Scene-D4ExzRe1.mjs';
 
 /**
  * Tekto HMath — Scalar math utilities.
@@ -313,8 +313,8 @@ declare function polygonIntersection(subjPoly: Vec2[], clipPoly: Vec2[]): Vec2[]
 
 /**
  * Re-export shim — algorithms have moved to:
- *   - src/core/geometry/Polygon2D.ts  (2D polygon operations)
- *   - src/core/geometry/mesh/MeshAnalysis.ts  (mesh operations)
+ *   - src/kernel/geometry/Polygon2D.ts  (2D polygon operations)
+ *   - src/kernel/geometry/mesh/MeshAnalysis.ts  (mesh operations)
  *
  * Import from the new locations for new code.
  */

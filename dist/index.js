@@ -319,7 +319,7 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 
-// src/core/math/HMath.ts
+// src/kernel/math/HMath.ts
 var HMath = {
   DEG2RAD: Math.PI / 180,
   RAD2DEG: 180 / Math.PI,
@@ -377,7 +377,7 @@ var HMath = {
 };
 var MathUtils = HMath;
 
-// src/core/math/vectors.ts
+// src/kernel/math/vectors.ts
 var Vec2 = class _Vec2 {
   constructor(x = 0, y = 0) {
     this.x = x;
@@ -734,7 +734,7 @@ var Mat4 = class _Mat4 {
   }
 };
 
-// src/core/math/VecMath.ts
+// src/kernel/math/VecMath.ts
 var EPSILON = HMath.EPSILON;
 var TWO_PI = Math.PI * 2;
 var VecMath = {
@@ -1168,7 +1168,7 @@ var VecMath = {
   }
 };
 
-// src/core/math/noise.ts
+// src/kernel/math/noise.ts
 var P = [
   151,
   160,
@@ -1476,7 +1476,7 @@ function noise(x, y = 0, z = 0) {
   return noise3D(x, y, z);
 }
 
-// src/core/math/random.ts
+// src/kernel/math/random.ts
 function mulberry32(seed) {
   let s = seed | 0;
   return () => {
@@ -1501,7 +1501,7 @@ function createRandom(seed) {
   };
 }
 
-// src/core/math/ColorRamp.ts
+// src/kernel/math/ColorRamp.ts
 var BLUE = [
   "#cde2fb",
   "#b7d3f6",
@@ -1706,7 +1706,7 @@ var ColorRamp = class _ColorRamp {
   }
 };
 
-// src/core/geometry/Ray.ts
+// src/kernel/geometry/Ray.ts
 var Ray = class {
   constructor(origin, direction) {
     this.origin = origin;
@@ -1782,7 +1782,7 @@ var Ray = class {
   }
 };
 
-// src/core/geometry/Plane.ts
+// src/kernel/geometry/Plane.ts
 var Plane = class _Plane {
   /** ax + by + cz + d = 0 */
   constructor(normal, d) {
@@ -1836,7 +1836,7 @@ var Plane = class _Plane {
   }
 };
 
-// src/core/geometry/AABB.ts
+// src/kernel/geometry/AABB.ts
 var AABB = class _AABB {
   constructor(min, max) {
     this.min = min;
@@ -1894,7 +1894,7 @@ var AABB = class _AABB {
   }
 };
 
-// src/core/geometry/Segment.ts
+// src/kernel/geometry/Segment.ts
 var Segment = class _Segment {
   constructor(a, b) {
     this.a = a;
@@ -2018,7 +2018,7 @@ function segmentSegmentClosest(a1, a2, b1, b2) {
   };
 }
 
-// src/core/geometry/Triangle.ts
+// src/kernel/geometry/Triangle.ts
 var Triangle = class {
   constructor(a, b, c) {
     this.a = a;
@@ -2076,7 +2076,7 @@ var Triangle = class {
   }
 };
 
-// src/core/geometry/Sphere.ts
+// src/kernel/geometry/Sphere.ts
 var Sphere = class {
   constructor(center, radius) {
     this.center = center;
@@ -2094,7 +2094,7 @@ var Sphere = class {
   }
 };
 
-// src/core/geometry/OBB2D.ts
+// src/kernel/geometry/OBB2D.ts
 var OBB2D = class {
   constructor(center, width, height, angle) {
     this.center = center;
@@ -2140,7 +2140,7 @@ var OBB2D = class {
   }
 };
 
-// src/core/geometry/Intersections.ts
+// src/kernel/geometry/Intersections.ts
 var EPS = 1e-8;
 var EPS2D = 1e-10;
 var Intersections = {
@@ -2490,7 +2490,7 @@ function solvePlanePair(_zeroCoord, coordA, coordB, p1, p2) {
   return result;
 }
 
-// src/core/geometry/Polygon2D.ts
+// src/kernel/geometry/Polygon2D.ts
 var TWO_PI2 = Math.PI * 2;
 var Polygon2D = {
   // ================================================================
@@ -3367,7 +3367,7 @@ function polygonIntersection(subjPoly, clipPoly) {
   return results;
 }
 
-// src/core/geometry/PolygonBool.ts
+// src/kernel/geometry/PolygonBool.ts
 var import_polygon_clipping = __toESM(require("polygon-clipping"));
 var SNAP = 1e-3;
 function setClipSnap(grid) {
@@ -3450,7 +3450,7 @@ var PolygonBool = {
   }
 };
 
-// src/core/geometry/NoFitPolygon.ts
+// src/kernel/geometry/NoFitPolygon.ts
 var import_poly_decomp = require("poly-decomp");
 var NoFitPolygon = {
   /** Reflect a ring through the origin (negate every vertex) — forms −B. */
@@ -3526,7 +3526,7 @@ var NoFitPolygon = {
   }
 };
 
-// src/core/geometry/PerpVisibility.ts
+// src/analysis/PerpVisibility.ts
 function clipSlabY(px, py, qx, qy, top) {
   let t0 = 0;
   let t1 = 1;
@@ -3616,7 +3616,7 @@ function edgeOutwardVisibility(ring2, i, obstacles, maxDist) {
   return perpVisibilityOfPolys(a, b, obstacles, maxDist, [p, q]);
 }
 
-// src/core/geometry/mesh/Mesh.ts
+// src/kernel/geometry/mesh/Mesh.ts
 var NodeView = class {
   constructor(m, id) {
     this.m = m;
@@ -4852,7 +4852,7 @@ var Mesh = class _Mesh {
   }
 };
 
-// src/core/geometry/mesh/MeshAnalysis.ts
+// src/kernel/geometry/mesh/MeshAnalysis.ts
 var MeshAnalysis = {
   /** Mesh volume (closed, consistently wound; polygons are fan-triangulated). */
   meshVolume(mesh) {
@@ -4957,7 +4957,7 @@ var MeshAnalysis = {
   }
 };
 
-// src/core/geometry/curves/index.ts
+// src/kernel/geometry/curves/index.ts
 var ArcLengthCache = class {
   constructor(precisionSteps = 50) {
     this.table = [];
@@ -5445,7 +5445,7 @@ var CurveUtils = {
   }
 };
 
-// src/core/geometry/mesh/MeshFactory.ts
+// src/kernel/geometry/mesh/MeshFactory.ts
 function need(ok, msg) {
   if (!ok) throw new Error(`MeshFactory.${msg}`);
 }
@@ -5915,7 +5915,7 @@ var MeshFactory = {
   }
 };
 
-// src/core/geometry/mesh/MeshTransform.ts
+// src/kernel/geometry/mesh/MeshTransform.ts
 var MeshTransform = {
   // ================================================================
   // AFFINE TRANSFORMS
@@ -6157,7 +6157,7 @@ function hasSameOrientation(mesh, fId1, fId2) {
   return true;
 }
 
-// src/core/geometry/mesh/MeshSubdivide.ts
+// src/kernel/geometry/mesh/MeshSubdivide.ts
 var MeshSubdivide = {
   /** Splits all edges longer than maxLength in a single pass. */
   splitLongEdges(mesh, maxLength) {
@@ -6344,7 +6344,7 @@ function findSharedEdge(mesh, nodeA, nodeB) {
   return null;
 }
 
-// src/core/geometry/mesh/MeshCleanup.ts
+// src/kernel/geometry/mesh/MeshCleanup.ts
 var MeshCleanup = {
   /** Merges vertices that have the exact same position (binary equality). */
   mergeIdenticalVertices(mesh) {
@@ -6436,10 +6436,10 @@ function applyRemap(mesh, positions, faces) {
   mesh.computeVertexNormals();
 }
 
-// src/core/algo/algorithms.ts
+// src/kernel/algo/algorithms.ts
 var Algo = { ...Polygon2D, ...MeshAnalysis };
 
-// src/core/algo/Curvature.ts
+// src/analysis/Curvature.ts
 function tangentBasis(n) {
   if (n.lenSq() < 1e-12) return { u: Vec3.unitX(), v: Vec3.unitZ() };
   const axis = Math.abs(n.z) < 0.9 ? Vec3.unitZ() : Vec3.unitX();
@@ -6646,7 +6646,7 @@ var Curvature = {
   }
 };
 
-// src/core/algo/StreamlineTracer.ts
+// src/analysis/StreamlineTracer.ts
 var StreamlineTracer = {
   /**
    * Laplacian smoothing of a single polyline. Each interior point is moved
@@ -6862,7 +6862,7 @@ function traceEuler(mesh, cache, startFaceId, startDir, field, maxSteps, dt, lif
   return points;
 }
 
-// src/core/algo/BspTree.ts
+// src/kernel/algo/BspTree.ts
 var EPS2 = 1e-5;
 function polygonFromVertices(vertices, shared) {
   const plane = Plane.fromThreePoints(vertices[0], vertices[1], vertices[2]);
@@ -7249,7 +7249,7 @@ var BspTree = class _BspTree {
   }
 };
 
-// src/core/geometry/surfaces/index.ts
+// src/kernel/geometry/surfaces/index.ts
 function findKnotSpan(u, degree, knots, numCtrl) {
   const n = numCtrl - 1;
   if (u >= knots[n + 1]) return n;
@@ -7482,7 +7482,7 @@ var NurbsSurface = class _NurbsSurface {
   }
 };
 
-// src/core/solar/SunPosition.ts
+// src/environment/SunPosition.ts
 var SunPosition = {
   /**
    * Compute the sun's position in the sky for a given UTC instant and
@@ -7567,7 +7567,7 @@ function julianDay(year, month, day) {
   return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + b - 1524.5;
 }
 
-// src/core/graph/index.ts
+// src/kernel/graph/index.ts
 var MinHeap = class {
   constructor() {
     this.data = [];
@@ -7870,7 +7870,7 @@ var GridGraph = {
   }
 };
 
-// src/core/geometry/planarGraph/index.ts
+// src/kernel/geometry/planarGraph/index.ts
 var PGVertex = class {
   constructor(position) {
     this.edge = null;
@@ -9327,7 +9327,7 @@ function voronoiArea(p) {
   return Math.abs(a) / 2;
 }
 
-// src/core/voxel/index.ts
+// src/kernel/voxel/index.ts
 function gaussianKernel(radius) {
   const size = radius * 2 + 1;
   const kernel = new Float32Array(size);
@@ -14311,7 +14311,7 @@ function stepView(obstacles, result, x, y, stepX, stepY) {
   }
 }
 
-// src/core/sdf/index.ts
+// src/kernel/sdf/index.ts
 var EPSILON2 = HMath.EPSILON;
 var TWO_PI3 = Math.PI * 2;
 var SdfSphere = class {
@@ -14897,7 +14897,7 @@ var SdfOps = {
   }
 };
 
-// src/core/geometry/Capsule2D.ts
+// src/kernel/geometry/Capsule2D.ts
 var Capsule2D = class _Capsule2D {
   constructor(center, halfLength, radius, angle = 0) {
     this.center = center;
@@ -14963,7 +14963,7 @@ var Capsule2D = class _Capsule2D {
   }
 };
 
-// src/core/physics/index.ts
+// src/simulation/index.ts
 var SpringSystem3D = class {
   constructor() {
     this.pos = [];
@@ -15147,7 +15147,7 @@ var SpringSystem3D = class {
   }
 };
 
-// src/core/physics/RigidBody2D.ts
+// src/simulation/RigidBody2D.ts
 var DEFAULTS = {
   damping: 0.984,
   angularDamping: 0.975,
@@ -15347,7 +15347,7 @@ function clamp012(v) {
   return Math.max(0, Math.min(1, v));
 }
 
-// src/core/physics/Particles2D.ts
+// src/simulation/Particles2D.ts
 var HEX_AREA = 2 * Math.sqrt(3);
 var PACK_STEPS = 200;
 var PACK_SEED = 1;
@@ -15726,7 +15726,7 @@ function bandCorrection(edges, px, py, r) {
   return hits > 0 ? [sx / hits, sy / hits] : [0, 0];
 }
 
-// src/io/DxfWriter.ts
+// src/drawing/DxfWriter.ts
 function _sanLayer(s) {
   return s.trim().replace(/[^A-Za-z0-9$_-]/g, "_").slice(0, 31) || "LAYER0";
 }
@@ -16074,7 +16074,7 @@ function aciFromHex(hex) {
   return best;
 }
 
-// src/io/PdfWriter.ts
+// src/drawing/PdfWriter.ts
 var HELV = [
   278,
   278,
@@ -16629,7 +16629,7 @@ function parseObjIndex(block, pCount, tCount, nCount) {
   return { p, t, n };
 }
 
-// src/core/drawing/sheetRaster.ts
+// src/drawing/sheetRaster.ts
 var NAMED = { black: "#000000", white: "#ffffff", red: "#ff0000", green: "#008000", blue: "#0000ff", grey: "#808080", gray: "#808080" };
 function parseColor(c) {
   let s = (NAMED[c.toLowerCase()] ?? c).trim();
@@ -16980,7 +16980,7 @@ async function sheetToPNG(sheet, opts = {}) {
   return encodePNG(rasterizeSheet(sheet, opts));
 }
 
-// src/core/drawing/Sheet.ts
+// src/drawing/Sheet.ts
 var DASH_PATTERNS = {
   dashed: [3, 1.5],
   hidden: [1.5, 1],
@@ -17589,7 +17589,7 @@ function triangulateRings(rings) {
   return Polygon2D.triangulateWithHoles(rings[0], rings.slice(1)).map((t) => t.map((i) => all[i]));
 }
 
-// src/core/drawing/Axonometric.ts
+// src/drawing/Axonometric.ts
 var ISO_ELEVATION = Math.asin(1 / Math.sqrt(3)) * 180 / Math.PI;
 var Axonometric = class _Axonometric {
   constructor(opts = {}) {
@@ -17724,7 +17724,7 @@ function download(data, fileName, opts = {}) {
   setTimeout(() => URL.revokeObjectURL(url), 6e4);
 }
 
-// src/io/IfcFile.ts
+// src/bim/IfcFile.ts
 var IfcFile = {
   /**
    * Parse an IFC file (as ArrayBuffer) into a single fused FlatMeshData.
@@ -17823,7 +17823,7 @@ var IfcFile = {
   }
 };
 
-// src/io/IfcModel.ts
+// src/bim/IfcModel.ts
 var WEBIFC_IFCPROJECT = 103090709;
 var REL_TYPES = {
   voids: 1401173127,
@@ -18122,7 +18122,7 @@ var IfcModel = {
   }
 };
 
-// src/core/geometry/ExtrudedRibbon.ts
+// src/kernel/geometry/ExtrudedRibbon.ts
 var RibbonFrame = class {
   constructor(segStart, segEnd, halfWidth, baseZ, height, uOffset = 0) {
     this.origin = segStart;
@@ -18679,7 +18679,7 @@ function alongCentreline(wall, m) {
   return { x: cl[0]?.x ?? 0, y: cl[0]?.y ?? 0, angle: 0 };
 }
 
-// src/io/IfcWriter.ts
+// src/bim/IfcWriter.ts
 var IfcWriter = class {
   constructor(opts = {}) {
     this.entities = [];
@@ -19994,7 +19994,7 @@ function connectionTypeFromEnd(end) {
   return ".ATPATH.";
 }
 
-// src/core/geometry/RibbonJoint.ts
+// src/kernel/geometry/RibbonJoint.ts
 var RibbonJoint = class {
   constructor(participants, point, kind2) {
     this.style = "mitered";
@@ -20127,7 +20127,7 @@ function setEndTrim(out, p, trim) {
   out.set(p.ribbon, cur);
 }
 
-// src/core/geometry/RibbonSystem.ts
+// src/kernel/geometry/RibbonSystem.ts
 var RibbonSystem = class {
   constructor(ribbons) {
     this.ribbons = [];
@@ -20395,7 +20395,7 @@ var WallJoint = class {
   }
 };
 
-// src/core/geometry/walls.ts
+// src/bim/walls/envelope.ts
 var WallOpening = class _WallOpening {
   constructor(centerlinePosition, width = 0.9, sillHeight = 0, headHeight = 2.1, name) {
     this.centerlinePosition = centerlinePosition;
@@ -22441,7 +22441,7 @@ function area3D(pts2) {
   return Math.hypot(x, y, z) / 2;
 }
 
-// src/collab/recordSchema.ts
+// src/doc/recordSchema.ts
 var show = (v) => {
   if (typeof v === "string") return JSON.stringify(v);
   if (v === void 0) return "nothing";
@@ -23526,7 +23526,7 @@ function buildingPlan(building, opts = {}) {
   return sheet;
 }
 
-// src/collab/SharedStore.ts
+// src/doc/SharedStore.ts
 var PALETTE = ["#e8590c", "#1c7ed6", "#2f9e44", "#ae3ec9", "#f08c00", "#0ca678", "#d6336c", "#4263eb"];
 function collabColor(id) {
   let h = 0;
@@ -24003,7 +24003,7 @@ function supabaseAdapter(client, opts = {}) {
   };
 }
 
-// src/collab/Doc.ts
+// src/doc/Doc.ts
 var SEP = "/";
 function newId() {
   return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -24549,7 +24549,7 @@ function shareSelection(selection, store, view, scene) {
   };
 }
 
-// src/collab/proposals.ts
+// src/doc/proposals.ts
 var PROPOSALS = "proposals";
 var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 var split = (key) => {
@@ -25273,7 +25273,7 @@ var Scene = class _Scene {
   }
 };
 
-// src/gui/Params.ts
+// src/doc/Params.ts
 var ParamStore = class {
   constructor(schema) {
     this.values = {};
@@ -25499,7 +25499,7 @@ function neighboursOf(id, all) {
   return out;
 }
 
-// src/core/steps/StepTrace.ts
+// src/doc/StepTrace.ts
 var ELEMENT_LIMIT = 2e4;
 var StepTrace = class {
   constructor() {
@@ -25673,7 +25673,7 @@ function kindOf(v) {
   return typeof v;
 }
 
-// src/core/figure/FigureModel.ts
+// src/environment/figure/FigureModel.ts
 var SIDED = ["hip", "knee", "ankle", "shoulder", "elbow", "wrist"];
 var JOINTS = ["pelvis", "chest", "neck", "head", ...SIDED];
 var FRAMES = ["pelvis", "chest", "head", "foot", "hand"];
@@ -26020,7 +26020,7 @@ function readFigureModel(source) {
   return model;
 }
 
-// src/core/figure/FigurePose.ts
+// src/environment/figure/FigurePose.ts
 function figureBody(height, sex = "male", model = figureModels.layFigure) {
   if (sex !== "female" && sex !== "male") throw new Error(`figureBody: sex must be "female" or "male", got ${JSON.stringify(sex)}`);
   const h = height ?? (sex === "female" ? 1.65 : 1.75);
@@ -26206,7 +26206,7 @@ function figurePose(motion, body = figureBody()) {
   };
 }
 
-// src/core/figure/FigureMesh.ts
+// src/environment/figure/FigureMesh.ts
 var add2 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 var sub2 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 var mul2 = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
@@ -26408,7 +26408,7 @@ function figureMesh(opts = {}) {
 }
 var det = (x, y, z) => x[0] * (y[1] * z[2] - y[2] * z[1]) - x[1] * (y[0] * z[2] - y[2] * z[0]) + x[2] * (y[0] * z[1] - y[1] * z[0]);
 
-// src/core/print3d/PrintPath.ts
+// src/fabrication/print3d/PrintPath.ts
 var MITER_MAX = 2.5;
 function flat(path, fn) {
   if (path.length === 0 || typeof path[0] === "number") {
@@ -26606,7 +26606,7 @@ function printStats(path, opts) {
   return stats;
 }
 
-// src/core/print3d/Slicer.ts
+// src/fabrication/print3d/Slicer.ts
 var SAME = 1e-9;
 function sliceMesh(mesh, opts) {
   const h = opts.layerHeight;
@@ -26898,7 +26898,7 @@ function spiralPath(rings, seams, zs) {
   return Float64Array.from(out);
 }
 
-// src/io/IdBufferHiddenLine.ts
+// src/viewer/three/IdBufferHiddenLine.ts
 var THREE = __toESM(require("three"));
 var ID_VERTEX_SHADER = (
   /* glsl */
@@ -27137,7 +27137,7 @@ function hiddenLineIdBuffer(positions, indices, edges, _triNormals, view, option
   return result;
 }
 
-// src/io/DxfExporter.ts
+// src/viewer/three/DxfExporter.ts
 var DxfExporter = class {
   constructor() {
     this._tris = [];
@@ -28186,7 +28186,7 @@ function _writeDxf(segs, layers, scale2, prec) {
   return lines.join("\r\n") + "\r\n";
 }
 
-// src/io/PolylineVisibility.ts
+// src/viewer/three/PolylineVisibility.ts
 var THREE2 = __toESM(require("three"));
 var DEPTH_PACK = (
   /* glsl */
@@ -28408,7 +28408,7 @@ function polylinesToSVG(segments, bounds2, options) {
   return parts.join("\n");
 }
 
-// src/gui/theme.ts
+// src/ui/theme.ts
 var DARK = {
   isDark: true,
   bg: "#0b0b0b",
@@ -28463,7 +28463,7 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-// src/gui/Commands.ts
+// src/ui/Commands.ts
 var isMacPlatform = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 function keyMatches(binding, e, mac = isMacPlatform()) {
   const parts = binding.split("+").map((s) => s.trim()).filter(Boolean);
@@ -28610,7 +28610,7 @@ var Commands = class {
   }
 };
 
-// src/gui/MenuBar.ts
+// src/ui/MenuBar.ts
 var STANDARD = ["File", "Edit", "View"];
 function menuOf(c) {
   if (c.group) return c.group;
@@ -28762,7 +28762,7 @@ function menuSlot(own) {
   return own ?? document.querySelector("[data-tekto-menu-slot]");
 }
 
-// src/gui/ParamHistory.ts
+// src/ui/ParamHistory.ts
 var same2 = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 var ParamHistory = class {
   constructor(store, limit = 200) {
@@ -28841,7 +28841,7 @@ var ParamHistory = class {
   }
 };
 
-// src/gui/viewModeIcons.ts
+// src/ui/viewModeIcons.ts
 var A = [3, 7.5];
 var B = [13, 4];
 var C = [21, 8];
@@ -28897,7 +28897,7 @@ function viewModeIconSvg(mode, size = 16) {
   return `<svg xmlns="${a.xmlns}" viewBox="${a.viewBox}" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${a.strokeWidth}" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
 }
 
-// src/gui/ColorLegend.ts
+// src/ui/ColorLegend.ts
 var PAD = 8;
 var FONT_PX = 11;
 var TITLE_GAP = 6;
@@ -29047,7 +29047,7 @@ function withAlpha(color, a) {
   return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : color;
 }
 
-// src/gui/ControlPanel.ts
+// src/ui/ControlPanel.ts
 var DEFAULT_GROUP = "Parameters";
 var LABEL_MIN = 56;
 var LABEL_MAX = 170;
@@ -29705,14 +29705,14 @@ var ControlPanel = class {
   }
 };
 
-// src/render/ThreeRenderer.ts
+// src/viewer/three/ThreeRenderer.ts
 var THREE12 = __toESM(require("three"));
 var import_OrbitControls = require("three/examples/jsm/controls/OrbitControls.js");
 
-// src/render/ObjectBuilder.ts
+// src/viewer/three/ObjectBuilder.ts
 var THREE4 = __toESM(require("three"));
 
-// src/render/viewRules.ts
+// src/viewer/three/viewRules.ts
 var THREE3 = __toESM(require("three"));
 var DEFAULT_BACKGROUND = 16119802;
 var PAPER2 = 16777215;
@@ -29974,7 +29974,7 @@ function orthoFrustum(distance, fovDeg, aspect) {
   return { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 };
 }
 
-// src/render/ObjectBuilder.ts
+// src/viewer/three/ObjectBuilder.ts
 var ObjectBuilder = class {
   constructor(core, lighting) {
     this.core = core;
@@ -30431,10 +30431,10 @@ var ObjectBuilder = class {
   }
 };
 
-// src/render/Lighting.ts
+// src/viewer/three/Lighting.ts
 var THREE5 = __toESM(require("three"));
 
-// src/render/sunSite.ts
+// src/environment/sunSite.ts
 var SUN_PLACES = [
   { name: "Zurich", latitude: 47.37, longitude: 8.55, timeZone: 1 },
   { name: "Berlin", latitude: 52.52, longitude: 13.4, timeZone: 1 },
@@ -30483,7 +30483,7 @@ function sunNow(site, now3 = /* @__PURE__ */ new Date()) {
   return { date: local.toISOString().slice(0, 10), hour: local.getUTCHours() + local.getUTCMinutes() / 60 };
 }
 
-// src/render/skies.ts
+// src/environment/skies.ts
 var SKIES = [
   { name: "overcast", label: "Overcast", hint: "An even grey-white sky, brightest overhead: soft light, the sun only a faint shadow", followsSun: false, sun: 0.22, light: 0.72 },
   { name: "clear", label: "Clear", hint: "A blue sky that follows the sun: pale at noon, warm at a low sun, dark at night", followsSun: true, sun: 1, light: 0.32 },
@@ -30576,7 +30576,7 @@ function skySwatch(name) {
   return `linear-gradient(180deg, ${stops.join(", ")})`;
 }
 
-// src/render/Lighting.ts
+// src/viewer/three/Lighting.ts
 var SKY_FILL = 0.2;
 var GROUND_SHADOW = 0.35;
 var SKY_SUN_STEP = Math.PI / 180;
@@ -30622,7 +30622,6 @@ var Lighting = class {
     this.sunDirty = true;
     /** Studio's light follows the sun's altitude (setDaylight). */
     this.daylightOn = false;
-    /** The last preset `sunPreset` set, until the sun is moved another way. */
     this.currentSunPreset = null;
     /** The date and place `sunAt` last set, until the sun is moved another way. */
     this.currentSunSite = null;
@@ -30720,6 +30719,11 @@ var Lighting = class {
   sunAltitude() {
     const up = this.core.isZUp ? this.sunDir.z : this.sunDir.y;
     return Math.asin(Math.max(-1, Math.min(1, up))) * 180 / Math.PI;
+  }
+  /** The last preset `sunPreset` set, until the sun is moved another way. */
+  /** The direction towards the sun, [x, y, z], unit length. */
+  get sunDirection() {
+    return [this.sunDir.x, this.sunDir.y, this.sunDir.z];
   }
   /** A named sun: Studio, the light following the sun, the sun where the preset puts it. */
   sunPreset(name) {
@@ -31025,10 +31029,10 @@ var Lighting = class {
   }
 };
 
-// src/render/CameraRig.ts
+// src/viewer/three/CameraRig.ts
 var THREE7 = __toESM(require("three"));
 
-// src/render/NavGizmo.ts
+// src/viewer/three/NavGizmo.ts
 var THREE6 = __toESM(require("three"));
 var AXES2 = [
   { axis: "x", dir: new THREE6.Vector3(1, 0, 0), colour: "#e0566a" },
@@ -31236,7 +31240,7 @@ var NavGizmo = class {
   }
 };
 
-// src/render/CameraRig.ts
+// src/viewer/three/CameraRig.ts
 var NO_TURN = new THREE7.Quaternion();
 var CameraRig = class {
   constructor(core, camera, _orthoCam, gizmo, gizmoTop = 0) {
@@ -31362,13 +31366,60 @@ var CameraRig = class {
   cameraState() {
     const c = this.activeCamera;
     const t = this.core.controls?.target ?? new THREE7.Vector3();
+    const o = this._orthoCam;
     return {
       projection: this._isOrtho ? "orthographic" : "perspective",
       position: [c.position.x, c.position.y, c.position.z],
       target: [t.x, t.y, t.z],
       up: [c.up.x, c.up.y, c.up.z],
-      fov: this.camera.fov
+      fov: this.camera.fov,
+      height: this._isOrtho ? (o.top - o.bottom) / o.zoom : 2 * Math.tan(this.camera.fov * Math.PI / 360) * c.position.distanceTo(t),
+      inside: this.inside
     };
+  }
+  /** Put the camera where a `cameraState()` had it; what `state` leaves out stays as it is. */
+  setCameraState(state, opts = {}) {
+    const now3 = this.cameraState();
+    const s = { ...now3, ...state };
+    for (const k of ["position", "target", "up"]) {
+      if (!Array.isArray(s[k]) || s[k].length !== 3 || !s[k].every(Number.isFinite)) throw new Error(`setCameraState: ${k} must be [x, y, z] (got ${JSON.stringify(s[k])})`);
+    }
+    if (!(s.fov > 0 && s.fov < 180)) throw new Error(`setCameraState: fov must be between 0 and 180 degrees (got ${s.fov})`);
+    if (state.height !== void 0 && !(state.height > 0)) throw new Error(`setCameraState: height must be > 0 (got ${state.height})`);
+    if (s.projection !== "perspective" && s.projection !== "orthographic") throw new Error(`setCameraState: projection must be "perspective" or "orthographic" (got ${JSON.stringify(s.projection)})`);
+    const target = new THREE7.Vector3(s.target[0], s.target[1], s.target[2]);
+    const position = new THREE7.Vector3(s.position[0], s.position[1], s.position[2]);
+    const offset = position.clone().sub(target);
+    if (offset.lengthSq() === 0) throw new Error("setCameraState: position and target are the same point");
+    const ortho = s.projection === "orthographic";
+    const moved = state.position !== void 0 || state.target !== void 0 || ortho !== this._isOrtho;
+    const height = state.height ?? (moved ? void 0 : now3.height);
+    const sameUp = s.up.every((v, i) => Math.abs(v - now3.up[i]) < 1e-9);
+    if (state.inside !== void 0) this.outsideFov = state.inside ? this.outsideFov ?? this.camera.fov : null;
+    if (opts.animate && ortho === this._isOrtho && sameUp) {
+      const o = this._orthoCam;
+      this._moveCamera(offset.clone().normalize(), target, offset.length(), ortho && height ? (o.top - o.bottom) / height : o.zoom, s.fov);
+      return;
+    }
+    this.cameraMove = null;
+    this.camera.up.set(s.up[0], s.up[1], s.up[2]);
+    this._orthoCam.up.copy(this.camera.up);
+    if (s.fov !== this.camera.fov) this._setFov(s.fov);
+    if (this.core.controls) this.core.controls.target.copy(target);
+    for (const cam of [this.camera, this._orthoCam]) {
+      cam.position.copy(position);
+      cam.lookAt(target);
+    }
+    this._orthoCam.zoom = 1;
+    if (ortho !== this._isOrtho) this.setProjection(s.projection);
+    else if (ortho) this.syncOrthoFrustum();
+    if (ortho && height) {
+      this._orthoCam.zoom = (this._orthoCam.top - this._orthoCam.bottom) / height;
+      this._orthoCam.updateProjectionMatrix();
+    }
+    this.core.controls?.update();
+    this.navGizmo?.update(this.activeCamera, NO_TURN);
+    this.core.requestRender();
   }
   /**
    * OrbitControls only reports moves above its EPS (~1e-3 rad), but damping keeps
@@ -31658,7 +31709,7 @@ var CameraRig = class {
   }
 };
 
-// src/render/Pointer.ts
+// src/viewer/three/Pointer.ts
 var THREE8 = __toESM(require("three"));
 var import_TransformControls = require("three/examples/jsm/controls/TransformControls.js");
 var Pointer = class {
@@ -32056,14 +32107,14 @@ var Pointer = class {
       let obj = hit.object;
       while (obj && !obj.userData.geomId) obj = obj.parent;
       if (obj?.userData.geomId) {
-        return { id: obj.userData.geomId, point: hit.point };
+        return { id: obj.userData.geomId, point: new Vec3(hit.point.x, hit.point.y, hit.point.z) };
       }
     }
     return null;
   }
   screenToPlane(screenX, screenY, plane) {
     const defaultNormal = this.core.isZUp ? new THREE8.Vector3(0, 0, 1) : new THREE8.Vector3(0, 1, 0);
-    const p = plane ?? new THREE8.Plane(defaultNormal, 0);
+    const p = plane ? new THREE8.Plane(new THREE8.Vector3(plane.normal.x, plane.normal.y, plane.normal.z), plane.d) : new THREE8.Plane(defaultNormal, 0);
     const rect = this.core.renderer.domElement.getBoundingClientRect();
     const mouse = new THREE8.Vector2(
       (screenX - rect.left) / rect.width * 2 - 1,
@@ -32072,7 +32123,7 @@ var Pointer = class {
     const raycaster = new THREE8.Raycaster();
     raycaster.setFromCamera(mouse, this.core.camera);
     const target = new THREE8.Vector3();
-    return raycaster.ray.intersectPlane(p, target) ? target : null;
+    return raycaster.ray.intersectPlane(p, target) ? new Vec3(target.x, target.y, target.z) : null;
   }
   dispose() {
     this.core.renderer.domElement.removeEventListener("pointermove", this.onHoverMove);
@@ -32080,10 +32131,10 @@ var Pointer = class {
   }
 };
 
-// src/render/Marks.ts
+// src/viewer/three/Marks.ts
 var THREE9 = __toESM(require("three"));
 
-// src/render/Callouts.ts
+// src/viewer/Callouts.ts
 var SVG2 = "http://www.w3.org/2000/svg";
 var LIST_TITLE_HEIGHT = 24;
 function calloutGroups(item) {
@@ -32361,7 +32412,7 @@ var Callouts = class {
   }
 };
 
-// src/render/Marks.ts
+// src/viewer/three/Marks.ts
 var CALLOUT_SETTLE_MS = 120;
 var CALLOUT_BUDGET_MS = 6;
 function seeThrough(m) {
@@ -32893,7 +32944,7 @@ var Marks = class {
   }
 };
 
-// src/render/FadingGrid.ts
+// src/viewer/three/FadingGrid.ts
 var THREE10 = __toESM(require("three"));
 var srgb = (hex) => new THREE10.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
 var FadingGrid = class {
@@ -32978,7 +33029,7 @@ var FadingGrid = class {
   }
 };
 
-// src/render/ShadingBar.ts
+// src/viewer/three/ShadingBar.ts
 var svg = (body) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 var RAYS = "M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4";
 var HORIZON = (arrow2) => svg(
@@ -33699,7 +33750,7 @@ function escapeHtml2(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-// src/render/snapshot.ts
+// src/viewer/snapshot.ts
 function snapshotWithOverlays(renderer, wrap) {
   const base = renderer.snapshotPng();
   const shown2 = [...wrap.querySelectorAll("canvas[data-tekto-overlay]")].filter((c) => c.getClientRects().length > 0);
@@ -33722,7 +33773,7 @@ function downloadSnapshot(renderer, wrap, fileName = "view.png") {
   download(bytes, fileName, { stamp: true, type: "image/png" });
 }
 
-// src/render/AmbientOcclusion.ts
+// src/viewer/three/AmbientOcclusion.ts
 var THREE11 = __toESM(require("three"));
 var import_GTAOPass = require("three/examples/jsm/postprocessing/GTAOPass.js");
 var import_Pass = require("three/examples/jsm/postprocessing/Pass.js");
@@ -33798,7 +33849,7 @@ var AmbientOcclusion = class {
   }
 };
 
-// src/render/ThreeRenderer.ts
+// src/viewer/three/ThreeRenderer.ts
 var INERT_STYLE_KEYS = /* @__PURE__ */ new Set(["layer", "lineWidth", "noExport"]);
 var DEFAULTS5 = {
   antialias: true,
@@ -33925,8 +33976,24 @@ var ThreeRenderer = class {
     this.resizeObserver.observe(container);
     this.unsub = gScene.on((e) => this.handleEvent(e));
     for (const obj of gScene.all()) this.addToThree(obj);
+    this.three = {
+      scene: this.threeScene,
+      camera: this.camera,
+      renderer: this.renderer,
+      controls: this.controls,
+      get activeCamera() {
+        return self.rig.activeCamera;
+      },
+      object: (id) => this.objectMap.get(id),
+      add: (obj, id) => this.addExternalObject(obj, id),
+      remove: (id) => this.removeExternalObject(id),
+      setEnvironmentSource: (equirect) => this.lighting.setEnvironmentSource(equirect),
+      setSky: (texture, opts = {}) => {
+        this.lighting.setSky(texture, opts);
+        this.shadingBar?.paint();
+      }
+    };
   }
-  /** The currently active camera — perspective or orthographic. */
   get activeCamera() {
     return this.rig.activeCamera;
   }
@@ -34131,11 +34198,6 @@ var ThreeRenderer = class {
   _isHelper(type) {
     return type === "segment" || type === "polyline" || type === "point" || type === "circle";
   }
-  /**
-   * Add a raw THREE.Object3D (e.g. a loaded glTF/GLB scene) to the renderer,
-   * persisting across sketch re-runs. Re-adding the same id replaces it.
-   * Meshes are flagged to cast + receive shadows (visible in Studio lighting).
-   */
   addExternalObject(obj, id) {
     const prev = this.externalObjects.get(id);
     if (prev) this.threeScene.remove(prev);
@@ -34246,10 +34308,6 @@ var ThreeRenderer = class {
    *  `fileName` with a date-time stamp. */
   saveSnapshot(fileName = "view.png") {
     downloadSnapshot(this, this.container.parentElement ?? this.container, fileName);
-  }
-  // ── Get Three.js object for a scene ID ──
-  getThreeObject(id) {
-    return this.objectMap.get(id);
   }
   /** World-space bounds of a scene object as currently rendered, or null if empty/unknown. */
   objectBounds(id) {
@@ -34515,16 +34573,8 @@ var ThreeRenderer = class {
     return this.ao.enabled;
   }
   /**
-   * Set an equirectangular source texture for the environment (e.g. a loaded
-   * HDR via RGBELoader). Pass null to use the built-in procedural gradient.
-   * The texture is PMREM-prefiltered here; the caller keeps ownership of it.
-   */
-  setEnvironmentSource(equirect) {
-    this.lighting.setEnvironmentSource(equirect);
-  }
-  /**
    * Show the equirectangular environment source as the scene backdrop (sky).
-   * No-op until a source is set via setEnvironmentSource. When off, the
+   * No-op until a source is set via `three.setEnvironmentSource`. When off, the
    * background is left to setBackground().
    */
   setEnvironmentBackground(visible) {
@@ -34540,8 +34590,8 @@ var ThreeRenderer = class {
   /**
    * A sky in one call. A sample sky by name (`SKIES`: "overcast", "clear", "dusk", "studio",
    * "white"; made in code, high dynamic range, "clear" follows the sun), or your own
-   * equirectangular image (an .hdr from three's `HDRLoader`, or `RGBELoader` before r180, or
-   * a plain panorama as an image or a canvas). It lights the scene (Studio's PBR materials:
+   * panorama as an image or a canvas (an .hdr loaded as a three.js texture goes to
+   * `three.setSky`). It lights the scene (Studio's PBR materials:
    * Flat lighting only shows it behind the model) and, unless `background: false`, shows
    * behind it. In a Z-up scene it is stood upright (an equirect's
    * up is +Y). `intensity` (default 1) scales both: turn it down for an interior view, since
@@ -34549,7 +34599,7 @@ var ThreeRenderer = class {
    *
    *   renderer.setSky("overcast");                                  // soft light, no direction
    *   renderer.setSky("clear", { background: false });              // lit by a blue sky, on the plain page
-   *   renderer.setSky(await new HDRLoader().loadAsync("sky.hdr"));  // your own
+   *   renderer.setSky(panoramaImage);                               // your own
    */
   setSky(sky, opts = {}) {
     this.lighting.setSky(sky, opts);
@@ -34617,6 +34667,63 @@ var ThreeRenderer = class {
   /** The camera as plain numbers, enough to reproduce the view. */
   cameraState() {
     return this.rig.cameraState();
+  }
+  /**
+   * Put the camera where a `cameraState()` had it: the eye, the target, the up direction, the
+   * lens, the projection and, in an orthographic view, how much it shows (`height`), so a plan
+   * comes back at the same size. What `state` leaves out stays as it is. It jumps; with
+   * `animate: true` it moves there (unless the projection or the up direction changes).
+   *
+   *   const saved = renderer.cameraState();            // plain data: keep it, send it
+   *   renderer.setCameraState(saved, { animate: true });
+   */
+  setCameraState(state, opts = {}) {
+    this.rig.setCameraState(state, opts);
+  }
+  /**
+   * The whole view as plain data: the camera, render mode, lighting, sun, sky, ambient
+   * occlusion, section and overlays. JSON through and through, so it can be stored in a
+   * document, shared with another window or read by an agent; `setViewState` puts it back.
+   */
+  viewState() {
+    const l = this.lighting, section = this.marks.section;
+    return {
+      camera: this.rig.cameraState(),
+      renderMode: this.gScene.renderMode,
+      lighting: this.gScene.lightingMode,
+      sun: l.currentSunSite ? { site: { ...l.currentSunSite } } : l.currentSunPreset ? { preset: l.currentSunPreset } : { direction: l.sunDirection },
+      daylight: l.daylightOn,
+      sky: this.sky,
+      ambientOcclusion: this.ao.enabled,
+      section: section ? { ...section } : null,
+      overlays: this.overlays
+    };
+  }
+  /**
+   * Put a view back from `viewState()`, or change the parts `state` names: what it leaves out
+   * stays as it is. A sky of your own (`sky.name` "custom") cannot come back from data and is
+   * left alone. `animate` moves the camera there (see `setCameraState`); the rest changes at once.
+   *
+   *   doc.add("views", renderer.viewState(), { id: "entrance" });
+   *   renderer.setViewState(doc.get("views", "entrance")!, { animate: true });
+   */
+  setViewState(state, opts = {}) {
+    const sun = state.sun, before = { lighting: this.gScene.lightingMode, daylight: this.lighting.daylightOn };
+    if (sun) {
+      if ("site" in sun) this.setSunAt(sun.site);
+      else if ("preset" in sun) this.setSunPreset(sun.preset);
+      else this.setSunDirection(new Vec3(sun.direction[0], sun.direction[1], sun.direction[2]));
+    }
+    if (sun || state.lighting !== void 0) this.gScene.setLightingMode(state.lighting ?? before.lighting);
+    if (sun || state.daylight !== void 0) this.setDaylight(state.daylight ?? before.daylight);
+    if (state.renderMode !== void 0) this.gScene.setRenderMode(state.renderMode);
+    if (state.sky === null) this.setSky(null);
+    else if (state.sky && state.sky.name !== "custom") this.setSky(state.sky.name, { intensity: state.sky.intensity, background: state.sky.background });
+    if (state.ambientOcclusion !== void 0) this.setAmbientOcclusion(state.ambientOcclusion);
+    if (state.section !== void 0) this.setSection(state.section);
+    if (state.overlays) this.setOverlays(state.overlays);
+    if (state.camera) this.rig.setCameraState(state.camera, opts);
+    this.requestRender();
   }
   /**
    * Switch between perspective and orthographic projection.
@@ -34724,7 +34831,7 @@ var ThreeRenderer = class {
   pick(screenX, screenY) {
     return this.pointer.pick(screenX, screenY);
   }
-  /** Project a screen position onto a plane */
+  /** Project a screen position onto a plane (the ground plane without one) */
   screenToPlane(screenX, screenY, plane) {
     return this.pointer.screenToPlane(screenX, screenY, plane);
   }
@@ -34861,7 +34968,7 @@ var ThreeRenderer = class {
   }
 };
 
-// src/render/Figure.ts
+// src/viewer/three/Figure.ts
 var THREE13 = __toESM(require("three"));
 var sphere = null;
 var capsules = /* @__PURE__ */ new Map();
@@ -34966,7 +35073,7 @@ var Figure = class {
   }
 };
 
-// src/render/SVGRenderer.ts
+// src/viewer/SVGRenderer.ts
 var DEFAULTS6 = {
   width: 800,
   height: 600,
@@ -35177,7 +35284,7 @@ var SVGRenderer = class {
   }
 };
 
-// src/render/SheetCanvas.ts
+// src/viewer/SheetCanvas.ts
 var FONT = "Helvetica, Arial, sans-serif";
 var MIN_PEN_PX = 0.75;
 var HIGHLIGHT = "#1e88e5";
@@ -35436,7 +35543,7 @@ var SheetCanvas = class {
   }
 };
 
-// src/gui/LayerPanel.ts
+// src/ui/LayerPanel.ts
 var DEFAULT_COLOR = "#888888";
 var defaultState = (node) => ({
   visible: node.defaultVisible ?? true,
@@ -35724,7 +35831,7 @@ var LayerPanel = class {
   }
 };
 
-// src/sketch/sketchLayout.ts
+// src/app/sketchLayout.ts
 function buildSketchLayout(container, config, t) {
   const inShell = container instanceof HTMLElement && container.dataset.shell != null;
   const showHeader = config.showHeader ?? !inShell;
@@ -35818,7 +35925,7 @@ function fileCommands(exports2, imports) {
   ];
 }
 
-// src/sketch/panelFrame.ts
+// src/app/panelFrame.ts
 var MIN_WIDTH = 180;
 var MAX_WIDTH = 800;
 var FOLDED_INSET = 32;
@@ -35980,7 +36087,7 @@ function panelFrame(o) {
   };
 }
 
-// src/sketch/handles.ts
+// src/app/handles.ts
 function meshHandle(scene, mesh, style) {
   const obj = scene.addMesh(mesh, style);
   const handle = {
@@ -36349,7 +36456,7 @@ function shapeHandle(scene, obj) {
   return handle;
 }
 
-// src/sketch/AgentBridge.ts
+// src/app/AgentBridge.ts
 var MAX_ERRORS = 50;
 function installAgentBridge(host) {
   const errors = [];
@@ -36761,11 +36868,11 @@ function callSite() {
 }
 function libraryRoot(url) {
   const path = url.replace(/[?#].*$/, "");
-  const src = path.match(/^(.*\/)sketch\/AgentBridge\.[a-z]+$/);
+  const src = path.match(/^(.*\/)app\/AgentBridge\.[a-z]+$/);
   return src ? src[1] : path.slice(0, path.lastIndexOf("/") + 1);
 }
 
-// src/sketch/Markup.ts
+// src/app/Markup.ts
 var INK = "#ff00d4";
 var TOGGLE_TITLE = "Draw on the view what should change. Each mark is saved with the parts it touches, for Claude (or a colleague) to read.";
 var MarkupOverlay = class {
@@ -37370,7 +37477,7 @@ function markup(renderer, scene, opts = {}) {
   return { capture: (o) => overlay.capture(o), dispose: () => overlay.dispose() };
 }
 
-// src/sketch/StepsPanel.ts
+// src/app/StepsPanel.ts
 var W = 172;
 var H = 60;
 var GAP_X = 60;
@@ -37666,7 +37773,7 @@ function shortSrc(src) {
   return m ? `${m[1]}:${m[2]}` : src;
 }
 
-// src/sketch/Sketch.ts
+// src/app/Sketch.ts
 function spaceToConstrain(space) {
   switch (space.kind) {
     case "free":
@@ -37723,7 +37830,7 @@ var SketchInstance = class {
     this._runCommands = [];
     this._unbindCommandKeys = null;
     // Param model: values live in the shared ParamStore, panel placement in
-    // `items`, and the DOM is rendered by the shared ControlPanel (src/gui/).
+    // `items`, and the DOM is rendered by the shared ControlPanel (src/ui/).
     this.store = new ParamStore({});
     this.panelFrame = null;
     this.items = /* @__PURE__ */ new Map();
@@ -38844,7 +38951,7 @@ var SketchInstance = class {
   /**
    * Draw the viewport on the next frame. The loop draws only when something
    * changed; call this after changing three.js objects directly (e.g. one added
-   * with `addExternalObject`). Scene, camera and Lab calls already do.
+   * with `three.add`). Scene, camera and Lab calls already do.
    */
   requestRender() {
     this.renderer.requestRender();
@@ -38887,13 +38994,6 @@ var SketchInstance = class {
   setEnvironment(enabled) {
     this.scene.setEnvironment(enabled);
   }
-  /**
-   * Set an equirectangular source texture (e.g. an HDR loaded via RGBELoader)
-   * for the environment map. Pass null for the built-in procedural gradient.
-   */
-  setEnvironmentSource(equirect) {
-    this.renderer.setEnvironmentSource(equirect);
-  }
   /** Show the environment source (e.g. the HDR) as the visible sky backdrop. */
   setFog(color, density = 0) {
     this.renderer.setFog(color, density);
@@ -38909,14 +39009,13 @@ var SketchInstance = class {
     this.renderer.setEnvironmentRotation(x, y, z);
   }
   /**
-   * Add a raw THREE.Object3D (e.g. a glTF/GLB scene loaded with GLTFLoader) to
-   * the scene, kept across sketch re-runs. Re-adding the same id replaces it.
+   * The three.js objects under the sketch's view (`ThreeRenderer.three`), for what needs
+   * three.js itself: an object of your own kept across re-runs (`sketch.three.add(gltf.scene, "tree")`,
+   * `sketch.three.remove("tree")`), an .hdr as the environment (`sketch.three.setEnvironmentSource(texture)`),
+   * the scene, the camera and the WebGL renderer.
    */
-  addExternalObject(obj, id) {
-    this.renderer.addExternalObject(obj, id);
-  }
-  removeExternalObject(id) {
-    this.renderer.removeExternalObject(id);
+  get three() {
+    return this.renderer.three;
   }
   /**
    * Studio-mode default PBR material for meshes that don't set their own
@@ -39092,7 +39191,7 @@ var SketchInstance = class {
   }
 };
 
-// src/sketch/ViewerToolbar.ts
+// src/app/ViewerToolbar.ts
 function viewerToolbar(scene, renderer, opts = {}) {
   const t = opts.theme ?? getTheme();
   const show3 = opts;
@@ -39351,7 +39450,7 @@ function buildSun(renderer, t) {
   return wrap;
 }
 
-// src/sketch/Notes.ts
+// src/app/Notes.ts
 var INK2 = "#ffb020";
 var DONE = "#9aa0aa";
 var NotesLayer = class {
@@ -39625,7 +39724,7 @@ function notesLayer(renderer, doc, opts = {}) {
   return new NotesLayer(renderer, doc, opts);
 }
 
-// src/sketch/AppShell.ts
+// src/app/AppShell.ts
 function appShell(config) {
   const t = getTheme(config.theme);
   const showHeader = config.showHeader ?? (config.container.dataset.shell == null || !!config.topBar);
@@ -39940,7 +40039,7 @@ function appShell(config) {
   }
 }
 
-// src/collab/PresenceBar.ts
+// src/ui/PresenceBar.ts
 function headerSlot(host) {
   for (let el = host, up = 0; el && up < 4; el = el.parentElement, up++) {
     const slot = el.querySelector(":scope > [data-tekto-viewer-header] > [data-tekto-header-slot=right]");
@@ -40019,7 +40118,7 @@ var PresenceBar = class {
   }
 };
 
-// src/collab/ProposalBar.ts
+// src/ui/ProposalBar.ts
 var show2 = (v) => {
   if (v === void 0) return "\u2014";
   if (typeof v === "number") return String(Math.round(v * 1e3) / 1e3);
@@ -40159,7 +40258,7 @@ ${r.rejected.map((x) => `${x.key}: ${x.message}`).join("\n")}`;
   }
 };
 
-// src/sketch/Sketch2D.ts
+// src/app/Sketch2D.ts
 function sketch2d(fn, config) {
   return new Sketch2DInstance(fn, config ?? {});
 }

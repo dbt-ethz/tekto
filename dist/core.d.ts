@@ -4,10 +4,10 @@
  */
 import { V as Vec3, d as Vec2, h as Mat4, T as Triangle, A as AABB, M as Mesh, e as MeshData, S as Scene } from './Scene-D4ExzRe1.js';
 export { F as ColoredMeshData, f as LegacyMeshJSON, g as LightSpec, L as LightingMode, i as MeshEdge, j as MeshFace, k as MeshJSON, l as MeshNode, m as MeshValidation, O as ObjFile, n as ObjMaterial, o as ObjMeshData, P as Projection, R as RenderMode, p as SceneEvent, q as SceneEventListener, r as SceneJSON, a as SceneObject, s as SceneObjectType, b as SectionRequest, c as StandardView, t as Vec4, u as VisualStyle } from './Scene-D4ExzRe1.js';
-import { G as Ring2, z as MultiPoly2, S as SeededRandom, k as Dxf2DContent, I as Segment, J as Sheet, T as SheetRasterOptions } from './download-qR7cCR-E.js';
-export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as DASH_PATTERNS, e as DRAWING_PALETTE, f as Dash, g as DimOptions, h as DrawOptions, i as Dxf2DArc, j as Dxf2DCircle, l as Dxf2DLine, m as Dxf2DLook, n as Dxf2DPoint, o as Dxf2DPolyline, p as Dxf2DSolid, q as Dxf2DText, r as Dxf3DArc, s as Dxf3DCircle, t as Dxf3DContent, u as Dxf3DLine, v as Dxf3DPoint, w as Dxf3DPolyline, D as DxfLayerDef, F as FilletResult, H as HMath, L as LevelOptions, x as LineStyle, M as MathUtils, y as MeshFactory, O as OBB2D, P as Poly2, B as Polygon2D, C as PolygonBool, E as Pt, R as ResolvedStyle, K as SheetOptions, N as SheetPrim, Q as SheetRaster, U as SheetView, V as TextOptions, W as TitleBlockOptions, X as ViewOptions, Y as aciFromHex, Z as closestPointOnSegment, _ as createRandom, a0 as encodePNG, a1 as noise, a2 as pickPrim, a3 as polygonIntersection, a4 as rasterizeSheet, a5 as segmentSegmentClosest, a6 as setClipSnap, a7 as sheetToPNG, a8 as stampName, a9 as writeDxf2D, aa as writeDxf3D } from './download-qR7cCR-E.js';
-import { f as DocPatch, D as Doc, R as RecordSchema, g as PatchResult, p as DocJSON } from './Doc-Da9Dok4-.js';
-export { B as BoolParam, h as ButtonParam, C as CollabAdapter, i as CollabEvents, j as CollabStatus, k as CollabUser, l as ColorParam, m as DocChange, n as DocChangeSource, o as DocEditOptions, q as DocOptions, r as DocSchema, F as FloatParam, I as IntParam, s as ParamDef, t as ParamFolder, a as ParamLayout, b as ParamSchema, P as ParamStore, u as PickingView, e as Presence, v as PresenceView, w as SceneBinding, x as SchemaIssue, y as SelectParam, z as Selection, A as SharedRecord, d as SharedStore, E as SharedStoreOptions, G as StringParam, H as SunPosition, J as SunPositionInput, S as SunPositionResult, K as SupabaseLike, V as Vec3Param, L as applyPatch, M as bindScene, N as checkRecord, O as collabColor, Q as createLayout, T as createParams, U as devServerAdapter, W as localAdapter, X as memoryAdapter, Y as selectOnClick, Z as shareSelection, _ as supabaseAdapter } from './Doc-Da9Dok4-.js';
+import { G as Ring2, z as MultiPoly2, S as SeededRandom, k as Dxf2DContent, I as Segment, J as Sheet, T as SheetRasterOptions } from './download-Cn312-Uf.js';
+export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as DASH_PATTERNS, e as DRAWING_PALETTE, f as Dash, g as DimOptions, h as DrawOptions, i as Dxf2DArc, j as Dxf2DCircle, l as Dxf2DLine, m as Dxf2DLook, n as Dxf2DPoint, o as Dxf2DPolyline, p as Dxf2DSolid, q as Dxf2DText, r as Dxf3DArc, s as Dxf3DCircle, t as Dxf3DContent, u as Dxf3DLine, v as Dxf3DPoint, w as Dxf3DPolyline, D as DxfLayerDef, F as FilletResult, H as HMath, L as LevelOptions, x as LineStyle, M as MathUtils, y as MeshFactory, O as OBB2D, P as Poly2, B as Polygon2D, C as PolygonBool, E as Pt, R as ResolvedStyle, K as SheetOptions, N as SheetPrim, Q as SheetRaster, U as SheetView, V as TextOptions, W as TitleBlockOptions, X as ViewOptions, Y as aciFromHex, Z as closestPointOnSegment, _ as createRandom, a0 as encodePNG, a1 as noise, a2 as pickPrim, a3 as polygonIntersection, a4 as rasterizeSheet, a5 as segmentSegmentClosest, a6 as setClipSnap, a7 as sheetToPNG, a8 as stampName, a9 as writeDxf2D, aa as writeDxf3D } from './download-Cn312-Uf.js';
+import { f as Plane, i as DocPatch, D as Doc, R as RecordSchema, j as PatchResult, t as DocJSON } from './Doc-BNoLVnMh.js';
+export { B as BoolParam, k as ButtonParam, C as CameraState, l as CollabAdapter, m as CollabEvents, n as CollabStatus, o as CollabUser, p as ColorParam, q as DocChange, r as DocChangeSource, s as DocEditOptions, u as DocOptions, v as DocSchema, F as FloatParam, I as IntParam, w as ParamDef, x as ParamFolder, a as ParamLayout, b as ParamSchema, P as ParamStore, y as PickingView, h as Presence, z as PresenceView, G as SceneBinding, H as SchemaIssue, J as SelectParam, K as Selection, L as SharedRecord, g as SharedStore, M as SharedStoreOptions, N as StringParam, Q as SunPosition, T as SunPositionInput, U as SunPositionResult, W as SupabaseLike, X as Vec3Param, V as ViewState, Y as applyPatch, Z as bindScene, _ as checkRecord, $ as collabColor, a0 as createLayout, a1 as createParams, a2 as devServerAdapter, a3 as localAdapter, a4 as memoryAdapter, a5 as selectOnClick, a6 as shareSelection, a8 as supabaseAdapter } from './Doc-BNoLVnMh.js';
 
 /**
  * Tekto VecMath — Static vector/geometry utility functions.
@@ -234,45 +234,6 @@ declare class ColorRamp {
     private locate;
     /** Linear RGB a share `f` of the way from stop i to stop i + 1, mixed in OKLab. */
     private mix;
-}
-
-/**
- * Tekto Plane — Infinite plane (ax + by + cz + d = 0).
- *
- * Mirrors HDGEO.Core.Plane.
- */
-
-/**
- * Infinite plane `normal·p + d = 0` with a unit `normal`; `distToPoint` is signed (positive on the normal's side). Immutable.
- * Build it with `fromPointNormal` / `fromThreePoints` (they normalise) or `XY()`/`XZ()`/`YZ()`.
- */
-declare class Plane {
-    readonly normal: Vec3;
-    readonly d: number;
-    /** ax + by + cz + d = 0 */
-    constructor(normal: Vec3, d: number);
-    static fromPointNormal(point: Vec3, normal: Vec3): Plane;
-    static fromThreePoints(a: Vec3, b: Vec3, c: Vec3): Plane;
-    static XY(): Plane;
-    static XZ(): Plane;
-    static YZ(): Plane;
-    distToPoint(point: Vec3): number;
-    projectPoint(point: Vec3): Vec3;
-    side(point: Vec3): -1 | 0 | 1;
-    /** Reflects a vector off the plane (like a light ray bouncing). */
-    reflectVector(direction: Vec3): Vec3;
-    /** Reflects a point to the other side of the plane. */
-    reflectPoint(point: Vec3): Vec3;
-    /** Returns a new plane with the normal flipped. */
-    flipped(): Plane;
-    toJSON(): {
-        normal: {
-            x: number;
-            y: number;
-            z: number;
-        };
-        d: number;
-    };
 }
 
 /**
@@ -2675,7 +2636,7 @@ interface WallPart {
     name: string;
     /** Role tag — drives the IFC mapping; see {@link WallPartRole}. */
     role: WallPartRole;
-    /** Triangle mesh for this part (use the flat `Mesh` from `core/geometry/mesh`). */
+    /** Triangle mesh for this part (use the flat `Mesh` from `kernel/geometry/mesh`). */
     mesh: Mesh;
     /** Material name (free-form; the exporter resolves to `IfcMaterial`). */
     material?: string;

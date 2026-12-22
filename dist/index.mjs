@@ -14,7 +14,7 @@ import {
   panelFrame,
   sketch2d,
   viewCommands
-} from "./chunk-4MQJWZKH.mjs";
+} from "./chunk-SQ2TBKSS.mjs";
 import {
   Algo,
   ArcCurve,
@@ -171,7 +171,7 @@ import {
   sliceMesh,
   validateBuilding,
   writeFigureModel
-} from "./chunk-TL3UESNT.mjs";
+} from "./chunk-RPHM2AS5.mjs";
 import {
   Axonometric,
   DASH_PATTERNS,
@@ -192,7 +192,7 @@ import {
   rasterizeSheet,
   setClipSnap,
   sheetToPNG
-} from "./chunk-7W4CHSST.mjs";
+} from "./chunk-PEK373XH.mjs";
 import {
   MarkupOverlay,
   VIEW_MODE_ICON_CORNERS,
@@ -201,7 +201,7 @@ import {
   viewModeIconShapes,
   viewModeIconSvg,
   viewerToolbar
-} from "./chunk-3YXYYO65.mjs";
+} from "./chunk-EBQRSZRN.mjs";
 import {
   VIEW_BG_DARK,
   addOverlay,
@@ -215,7 +215,7 @@ import {
   plainBundle,
   sceneSummary,
   snapshotWithOverlays
-} from "./chunk-QMNY6STZ.mjs";
+} from "./chunk-N735Q5JO.mjs";
 import {
   Mesh,
   ObjFile,
@@ -224,7 +224,7 @@ import {
   SunPosition,
   Triangle,
   writePdf2D
-} from "./chunk-PPIR23JZ.mjs";
+} from "./chunk-VRWHXWTU.mjs";
 import {
   AABB,
   Doc,
@@ -265,9 +265,9 @@ import {
   supabaseAdapter,
   writeDxf2D,
   writeDxf3D
-} from "./chunk-K6X6LVYU.mjs";
+} from "./chunk-2V422ORG.mjs";
 
-// src/io/IdBufferHiddenLine.ts
+// src/viewer/three/IdBufferHiddenLine.ts
 import * as THREE from "three";
 var ID_VERTEX_SHADER = (
   /* glsl */
@@ -506,7 +506,7 @@ function hiddenLineIdBuffer(positions, indices, edges, _triNormals, view, option
   return result;
 }
 
-// src/io/DxfExporter.ts
+// src/viewer/three/DxfExporter.ts
 var DxfExporter = class {
   constructor() {
     this._tris = [];
@@ -1555,7 +1555,7 @@ function _writeDxf(segs, layers, scale2, prec) {
   return lines.join("\r\n") + "\r\n";
 }
 
-// src/io/PolylineVisibility.ts
+// src/viewer/three/PolylineVisibility.ts
 import * as THREE2 from "three";
 var DEPTH_PACK = (
   /* glsl */
@@ -1777,7 +1777,7 @@ function polylinesToSVG(segments, bounds, options) {
   return parts.join("\n");
 }
 
-// src/gui/ColorLegend.ts
+// src/ui/ColorLegend.ts
 var PAD = 8;
 var FONT_PX = 11;
 var TITLE_GAP = 6;
@@ -1927,14 +1927,14 @@ function withAlpha(color, a) {
   return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : color;
 }
 
-// src/render/ThreeRenderer.ts
+// src/viewer/three/ThreeRenderer.ts
 import * as THREE12 from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-// src/render/ObjectBuilder.ts
+// src/viewer/three/ObjectBuilder.ts
 import * as THREE4 from "three";
 
-// src/render/viewRules.ts
+// src/viewer/three/viewRules.ts
 import * as THREE3 from "three";
 var DEFAULT_BACKGROUND = 16119802;
 var PAPER = 16777215;
@@ -2196,7 +2196,7 @@ function orthoFrustum(distance, fovDeg, aspect) {
   return { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 };
 }
 
-// src/render/ObjectBuilder.ts
+// src/viewer/three/ObjectBuilder.ts
 var ObjectBuilder = class {
   constructor(core, lighting) {
     this.core = core;
@@ -2653,10 +2653,10 @@ var ObjectBuilder = class {
   }
 };
 
-// src/render/Lighting.ts
+// src/viewer/three/Lighting.ts
 import * as THREE5 from "three";
 
-// src/render/sunSite.ts
+// src/environment/sunSite.ts
 var SUN_PLACES = [
   { name: "Zurich", latitude: 47.37, longitude: 8.55, timeZone: 1 },
   { name: "Berlin", latitude: 52.52, longitude: 13.4, timeZone: 1 },
@@ -2705,7 +2705,7 @@ function sunNow(site, now = /* @__PURE__ */ new Date()) {
   return { date: local.toISOString().slice(0, 10), hour: local.getUTCHours() + local.getUTCMinutes() / 60 };
 }
 
-// src/render/skies.ts
+// src/environment/skies.ts
 var SKIES = [
   { name: "overcast", label: "Overcast", hint: "An even grey-white sky, brightest overhead: soft light, the sun only a faint shadow", followsSun: false, sun: 0.22, light: 0.72 },
   { name: "clear", label: "Clear", hint: "A blue sky that follows the sun: pale at noon, warm at a low sun, dark at night", followsSun: true, sun: 1, light: 0.32 },
@@ -2798,7 +2798,7 @@ function skySwatch(name) {
   return `linear-gradient(180deg, ${stops.join(", ")})`;
 }
 
-// src/render/Lighting.ts
+// src/viewer/three/Lighting.ts
 var SKY_FILL = 0.2;
 var GROUND_SHADOW = 0.35;
 var SKY_SUN_STEP = Math.PI / 180;
@@ -2844,7 +2844,6 @@ var Lighting = class {
     this.sunDirty = true;
     /** Studio's light follows the sun's altitude (setDaylight). */
     this.daylightOn = false;
-    /** The last preset `sunPreset` set, until the sun is moved another way. */
     this.currentSunPreset = null;
     /** The date and place `sunAt` last set, until the sun is moved another way. */
     this.currentSunSite = null;
@@ -2942,6 +2941,11 @@ var Lighting = class {
   sunAltitude() {
     const up = this.core.isZUp ? this.sunDir.z : this.sunDir.y;
     return Math.asin(Math.max(-1, Math.min(1, up))) * 180 / Math.PI;
+  }
+  /** The last preset `sunPreset` set, until the sun is moved another way. */
+  /** The direction towards the sun, [x, y, z], unit length. */
+  get sunDirection() {
+    return [this.sunDir.x, this.sunDir.y, this.sunDir.z];
   }
   /** A named sun: Studio, the light following the sun, the sun where the preset puts it. */
   sunPreset(name) {
@@ -3247,10 +3251,10 @@ var Lighting = class {
   }
 };
 
-// src/render/CameraRig.ts
+// src/viewer/three/CameraRig.ts
 import * as THREE7 from "three";
 
-// src/render/NavGizmo.ts
+// src/viewer/three/NavGizmo.ts
 import * as THREE6 from "three";
 var AXES = [
   { axis: "x", dir: new THREE6.Vector3(1, 0, 0), colour: "#e0566a" },
@@ -3458,7 +3462,7 @@ var NavGizmo = class {
   }
 };
 
-// src/render/CameraRig.ts
+// src/viewer/three/CameraRig.ts
 var NO_TURN = new THREE7.Quaternion();
 var CameraRig = class {
   constructor(core, camera, _orthoCam, gizmo, gizmoTop = 0) {
@@ -3584,13 +3588,60 @@ var CameraRig = class {
   cameraState() {
     const c = this.activeCamera;
     const t = this.core.controls?.target ?? new THREE7.Vector3();
+    const o = this._orthoCam;
     return {
       projection: this._isOrtho ? "orthographic" : "perspective",
       position: [c.position.x, c.position.y, c.position.z],
       target: [t.x, t.y, t.z],
       up: [c.up.x, c.up.y, c.up.z],
-      fov: this.camera.fov
+      fov: this.camera.fov,
+      height: this._isOrtho ? (o.top - o.bottom) / o.zoom : 2 * Math.tan(this.camera.fov * Math.PI / 360) * c.position.distanceTo(t),
+      inside: this.inside
     };
+  }
+  /** Put the camera where a `cameraState()` had it; what `state` leaves out stays as it is. */
+  setCameraState(state, opts = {}) {
+    const now = this.cameraState();
+    const s = { ...now, ...state };
+    for (const k of ["position", "target", "up"]) {
+      if (!Array.isArray(s[k]) || s[k].length !== 3 || !s[k].every(Number.isFinite)) throw new Error(`setCameraState: ${k} must be [x, y, z] (got ${JSON.stringify(s[k])})`);
+    }
+    if (!(s.fov > 0 && s.fov < 180)) throw new Error(`setCameraState: fov must be between 0 and 180 degrees (got ${s.fov})`);
+    if (state.height !== void 0 && !(state.height > 0)) throw new Error(`setCameraState: height must be > 0 (got ${state.height})`);
+    if (s.projection !== "perspective" && s.projection !== "orthographic") throw new Error(`setCameraState: projection must be "perspective" or "orthographic" (got ${JSON.stringify(s.projection)})`);
+    const target = new THREE7.Vector3(s.target[0], s.target[1], s.target[2]);
+    const position = new THREE7.Vector3(s.position[0], s.position[1], s.position[2]);
+    const offset = position.clone().sub(target);
+    if (offset.lengthSq() === 0) throw new Error("setCameraState: position and target are the same point");
+    const ortho = s.projection === "orthographic";
+    const moved = state.position !== void 0 || state.target !== void 0 || ortho !== this._isOrtho;
+    const height = state.height ?? (moved ? void 0 : now.height);
+    const sameUp = s.up.every((v, i) => Math.abs(v - now.up[i]) < 1e-9);
+    if (state.inside !== void 0) this.outsideFov = state.inside ? this.outsideFov ?? this.camera.fov : null;
+    if (opts.animate && ortho === this._isOrtho && sameUp) {
+      const o = this._orthoCam;
+      this._moveCamera(offset.clone().normalize(), target, offset.length(), ortho && height ? (o.top - o.bottom) / height : o.zoom, s.fov);
+      return;
+    }
+    this.cameraMove = null;
+    this.camera.up.set(s.up[0], s.up[1], s.up[2]);
+    this._orthoCam.up.copy(this.camera.up);
+    if (s.fov !== this.camera.fov) this._setFov(s.fov);
+    if (this.core.controls) this.core.controls.target.copy(target);
+    for (const cam of [this.camera, this._orthoCam]) {
+      cam.position.copy(position);
+      cam.lookAt(target);
+    }
+    this._orthoCam.zoom = 1;
+    if (ortho !== this._isOrtho) this.setProjection(s.projection);
+    else if (ortho) this.syncOrthoFrustum();
+    if (ortho && height) {
+      this._orthoCam.zoom = (this._orthoCam.top - this._orthoCam.bottom) / height;
+      this._orthoCam.updateProjectionMatrix();
+    }
+    this.core.controls?.update();
+    this.navGizmo?.update(this.activeCamera, NO_TURN);
+    this.core.requestRender();
   }
   /**
    * OrbitControls only reports moves above its EPS (~1e-3 rad), but damping keeps
@@ -3880,7 +3931,7 @@ var CameraRig = class {
   }
 };
 
-// src/render/Pointer.ts
+// src/viewer/three/Pointer.ts
 import * as THREE8 from "three";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 var Pointer = class {
@@ -4278,14 +4329,14 @@ var Pointer = class {
       let obj = hit.object;
       while (obj && !obj.userData.geomId) obj = obj.parent;
       if (obj?.userData.geomId) {
-        return { id: obj.userData.geomId, point: hit.point };
+        return { id: obj.userData.geomId, point: new Vec3(hit.point.x, hit.point.y, hit.point.z) };
       }
     }
     return null;
   }
   screenToPlane(screenX, screenY, plane) {
     const defaultNormal = this.core.isZUp ? new THREE8.Vector3(0, 0, 1) : new THREE8.Vector3(0, 1, 0);
-    const p = plane ?? new THREE8.Plane(defaultNormal, 0);
+    const p = plane ? new THREE8.Plane(new THREE8.Vector3(plane.normal.x, plane.normal.y, plane.normal.z), plane.d) : new THREE8.Plane(defaultNormal, 0);
     const rect = this.core.renderer.domElement.getBoundingClientRect();
     const mouse = new THREE8.Vector2(
       (screenX - rect.left) / rect.width * 2 - 1,
@@ -4294,7 +4345,7 @@ var Pointer = class {
     const raycaster = new THREE8.Raycaster();
     raycaster.setFromCamera(mouse, this.core.camera);
     const target = new THREE8.Vector3();
-    return raycaster.ray.intersectPlane(p, target) ? target : null;
+    return raycaster.ray.intersectPlane(p, target) ? new Vec3(target.x, target.y, target.z) : null;
   }
   dispose() {
     this.core.renderer.domElement.removeEventListener("pointermove", this.onHoverMove);
@@ -4302,10 +4353,10 @@ var Pointer = class {
   }
 };
 
-// src/render/Marks.ts
+// src/viewer/three/Marks.ts
 import * as THREE9 from "three";
 
-// src/render/Callouts.ts
+// src/viewer/Callouts.ts
 var SVG2 = "http://www.w3.org/2000/svg";
 var LIST_TITLE_HEIGHT = 24;
 function calloutGroups(item) {
@@ -4583,7 +4634,7 @@ var Callouts = class {
   }
 };
 
-// src/render/Marks.ts
+// src/viewer/three/Marks.ts
 var CALLOUT_SETTLE_MS = 120;
 var CALLOUT_BUDGET_MS = 6;
 function seeThrough(m) {
@@ -5115,7 +5166,7 @@ var Marks = class {
   }
 };
 
-// src/render/FadingGrid.ts
+// src/viewer/three/FadingGrid.ts
 import * as THREE10 from "three";
 var srgb = (hex) => new THREE10.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
 var FadingGrid = class {
@@ -5200,7 +5251,7 @@ var FadingGrid = class {
   }
 };
 
-// src/render/ShadingBar.ts
+// src/viewer/three/ShadingBar.ts
 var svg = (body) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 var RAYS = "M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4";
 var HORIZON = (arrow) => svg(
@@ -5921,7 +5972,7 @@ function escapeHtml2(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-// src/render/AmbientOcclusion.ts
+// src/viewer/three/AmbientOcclusion.ts
 import * as THREE11 from "three";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
@@ -5997,7 +6048,7 @@ var AmbientOcclusion = class {
   }
 };
 
-// src/render/ThreeRenderer.ts
+// src/viewer/three/ThreeRenderer.ts
 var INERT_STYLE_KEYS = /* @__PURE__ */ new Set(["layer", "lineWidth", "noExport"]);
 var DEFAULTS = {
   antialias: true,
@@ -6124,8 +6175,24 @@ var ThreeRenderer = class {
     this.resizeObserver.observe(container);
     this.unsub = gScene.on((e) => this.handleEvent(e));
     for (const obj of gScene.all()) this.addToThree(obj);
+    this.three = {
+      scene: this.threeScene,
+      camera: this.camera,
+      renderer: this.renderer,
+      controls: this.controls,
+      get activeCamera() {
+        return self.rig.activeCamera;
+      },
+      object: (id) => this.objectMap.get(id),
+      add: (obj, id) => this.addExternalObject(obj, id),
+      remove: (id) => this.removeExternalObject(id),
+      setEnvironmentSource: (equirect) => this.lighting.setEnvironmentSource(equirect),
+      setSky: (texture, opts = {}) => {
+        this.lighting.setSky(texture, opts);
+        this.shadingBar?.paint();
+      }
+    };
   }
-  /** The currently active camera — perspective or orthographic. */
   get activeCamera() {
     return this.rig.activeCamera;
   }
@@ -6330,11 +6397,6 @@ var ThreeRenderer = class {
   _isHelper(type) {
     return type === "segment" || type === "polyline" || type === "point" || type === "circle";
   }
-  /**
-   * Add a raw THREE.Object3D (e.g. a loaded glTF/GLB scene) to the renderer,
-   * persisting across sketch re-runs. Re-adding the same id replaces it.
-   * Meshes are flagged to cast + receive shadows (visible in Studio lighting).
-   */
   addExternalObject(obj, id) {
     const prev = this.externalObjects.get(id);
     if (prev) this.threeScene.remove(prev);
@@ -6445,10 +6507,6 @@ var ThreeRenderer = class {
    *  `fileName` with a date-time stamp. */
   saveSnapshot(fileName = "view.png") {
     downloadSnapshot(this, this.container.parentElement ?? this.container, fileName);
-  }
-  // ── Get Three.js object for a scene ID ──
-  getThreeObject(id) {
-    return this.objectMap.get(id);
   }
   /** World-space bounds of a scene object as currently rendered, or null if empty/unknown. */
   objectBounds(id) {
@@ -6714,16 +6772,8 @@ var ThreeRenderer = class {
     return this.ao.enabled;
   }
   /**
-   * Set an equirectangular source texture for the environment (e.g. a loaded
-   * HDR via RGBELoader). Pass null to use the built-in procedural gradient.
-   * The texture is PMREM-prefiltered here; the caller keeps ownership of it.
-   */
-  setEnvironmentSource(equirect) {
-    this.lighting.setEnvironmentSource(equirect);
-  }
-  /**
    * Show the equirectangular environment source as the scene backdrop (sky).
-   * No-op until a source is set via setEnvironmentSource. When off, the
+   * No-op until a source is set via `three.setEnvironmentSource`. When off, the
    * background is left to setBackground().
    */
   setEnvironmentBackground(visible) {
@@ -6739,8 +6789,8 @@ var ThreeRenderer = class {
   /**
    * A sky in one call. A sample sky by name (`SKIES`: "overcast", "clear", "dusk", "studio",
    * "white"; made in code, high dynamic range, "clear" follows the sun), or your own
-   * equirectangular image (an .hdr from three's `HDRLoader`, or `RGBELoader` before r180, or
-   * a plain panorama as an image or a canvas). It lights the scene (Studio's PBR materials:
+   * panorama as an image or a canvas (an .hdr loaded as a three.js texture goes to
+   * `three.setSky`). It lights the scene (Studio's PBR materials:
    * Flat lighting only shows it behind the model) and, unless `background: false`, shows
    * behind it. In a Z-up scene it is stood upright (an equirect's
    * up is +Y). `intensity` (default 1) scales both: turn it down for an interior view, since
@@ -6748,7 +6798,7 @@ var ThreeRenderer = class {
    *
    *   renderer.setSky("overcast");                                  // soft light, no direction
    *   renderer.setSky("clear", { background: false });              // lit by a blue sky, on the plain page
-   *   renderer.setSky(await new HDRLoader().loadAsync("sky.hdr"));  // your own
+   *   renderer.setSky(panoramaImage);                               // your own
    */
   setSky(sky, opts = {}) {
     this.lighting.setSky(sky, opts);
@@ -6816,6 +6866,63 @@ var ThreeRenderer = class {
   /** The camera as plain numbers, enough to reproduce the view. */
   cameraState() {
     return this.rig.cameraState();
+  }
+  /**
+   * Put the camera where a `cameraState()` had it: the eye, the target, the up direction, the
+   * lens, the projection and, in an orthographic view, how much it shows (`height`), so a plan
+   * comes back at the same size. What `state` leaves out stays as it is. It jumps; with
+   * `animate: true` it moves there (unless the projection or the up direction changes).
+   *
+   *   const saved = renderer.cameraState();            // plain data: keep it, send it
+   *   renderer.setCameraState(saved, { animate: true });
+   */
+  setCameraState(state, opts = {}) {
+    this.rig.setCameraState(state, opts);
+  }
+  /**
+   * The whole view as plain data: the camera, render mode, lighting, sun, sky, ambient
+   * occlusion, section and overlays. JSON through and through, so it can be stored in a
+   * document, shared with another window or read by an agent; `setViewState` puts it back.
+   */
+  viewState() {
+    const l = this.lighting, section = this.marks.section;
+    return {
+      camera: this.rig.cameraState(),
+      renderMode: this.gScene.renderMode,
+      lighting: this.gScene.lightingMode,
+      sun: l.currentSunSite ? { site: { ...l.currentSunSite } } : l.currentSunPreset ? { preset: l.currentSunPreset } : { direction: l.sunDirection },
+      daylight: l.daylightOn,
+      sky: this.sky,
+      ambientOcclusion: this.ao.enabled,
+      section: section ? { ...section } : null,
+      overlays: this.overlays
+    };
+  }
+  /**
+   * Put a view back from `viewState()`, or change the parts `state` names: what it leaves out
+   * stays as it is. A sky of your own (`sky.name` "custom") cannot come back from data and is
+   * left alone. `animate` moves the camera there (see `setCameraState`); the rest changes at once.
+   *
+   *   doc.add("views", renderer.viewState(), { id: "entrance" });
+   *   renderer.setViewState(doc.get("views", "entrance")!, { animate: true });
+   */
+  setViewState(state, opts = {}) {
+    const sun = state.sun, before = { lighting: this.gScene.lightingMode, daylight: this.lighting.daylightOn };
+    if (sun) {
+      if ("site" in sun) this.setSunAt(sun.site);
+      else if ("preset" in sun) this.setSunPreset(sun.preset);
+      else this.setSunDirection(new Vec3(sun.direction[0], sun.direction[1], sun.direction[2]));
+    }
+    if (sun || state.lighting !== void 0) this.gScene.setLightingMode(state.lighting ?? before.lighting);
+    if (sun || state.daylight !== void 0) this.setDaylight(state.daylight ?? before.daylight);
+    if (state.renderMode !== void 0) this.gScene.setRenderMode(state.renderMode);
+    if (state.sky === null) this.setSky(null);
+    else if (state.sky && state.sky.name !== "custom") this.setSky(state.sky.name, { intensity: state.sky.intensity, background: state.sky.background });
+    if (state.ambientOcclusion !== void 0) this.setAmbientOcclusion(state.ambientOcclusion);
+    if (state.section !== void 0) this.setSection(state.section);
+    if (state.overlays) this.setOverlays(state.overlays);
+    if (state.camera) this.rig.setCameraState(state.camera, opts);
+    this.requestRender();
   }
   /**
    * Switch between perspective and orthographic projection.
@@ -6923,7 +7030,7 @@ var ThreeRenderer = class {
   pick(screenX, screenY) {
     return this.pointer.pick(screenX, screenY);
   }
-  /** Project a screen position onto a plane */
+  /** Project a screen position onto a plane (the ground plane without one) */
   screenToPlane(screenX, screenY, plane) {
     return this.pointer.screenToPlane(screenX, screenY, plane);
   }
@@ -7060,7 +7167,7 @@ var ThreeRenderer = class {
   }
 };
 
-// src/render/Figure.ts
+// src/viewer/three/Figure.ts
 import * as THREE13 from "three";
 var sphere = null;
 var capsules = /* @__PURE__ */ new Map();
@@ -7165,7 +7272,7 @@ var Figure = class {
   }
 };
 
-// src/render/SVGRenderer.ts
+// src/viewer/SVGRenderer.ts
 var DEFAULTS2 = {
   width: 800,
   height: 600,
@@ -7376,7 +7483,7 @@ var SVGRenderer = class {
   }
 };
 
-// src/gui/LayerPanel.ts
+// src/ui/LayerPanel.ts
 var DEFAULT_COLOR = "#888888";
 var defaultState = (node) => ({
   visible: node.defaultVisible ?? true,
@@ -7664,7 +7771,7 @@ var LayerPanel = class {
   }
 };
 
-// src/sketch/sketchLayout.ts
+// src/app/sketchLayout.ts
 function buildSketchLayout(container, config, t) {
   const inShell = container instanceof HTMLElement && container.dataset.shell != null;
   const showHeader = config.showHeader ?? !inShell;
@@ -7758,7 +7865,7 @@ function fileCommands(exports, imports) {
   ];
 }
 
-// src/sketch/handles.ts
+// src/app/handles.ts
 function meshHandle(scene, mesh, style) {
   const obj = scene.addMesh(mesh, style);
   const handle = {
@@ -8127,7 +8234,7 @@ function shapeHandle(scene, obj) {
   return handle;
 }
 
-// src/sketch/StepsPanel.ts
+// src/app/StepsPanel.ts
 var W = 172;
 var H = 60;
 var GAP_X = 60;
@@ -8423,7 +8530,7 @@ function shortSrc(src) {
   return m ? `${m[1]}:${m[2]}` : src;
 }
 
-// src/sketch/Sketch.ts
+// src/app/Sketch.ts
 function spaceToConstrain(space) {
   switch (space.kind) {
     case "free":
@@ -8480,7 +8587,7 @@ var SketchInstance = class {
     this._runCommands = [];
     this._unbindCommandKeys = null;
     // Param model: values live in the shared ParamStore, panel placement in
-    // `items`, and the DOM is rendered by the shared ControlPanel (src/gui/).
+    // `items`, and the DOM is rendered by the shared ControlPanel (src/ui/).
     this.store = new ParamStore({});
     this.panelFrame = null;
     this.items = /* @__PURE__ */ new Map();
@@ -9601,7 +9708,7 @@ var SketchInstance = class {
   /**
    * Draw the viewport on the next frame. The loop draws only when something
    * changed; call this after changing three.js objects directly (e.g. one added
-   * with `addExternalObject`). Scene, camera and Lab calls already do.
+   * with `three.add`). Scene, camera and Lab calls already do.
    */
   requestRender() {
     this.renderer.requestRender();
@@ -9644,13 +9751,6 @@ var SketchInstance = class {
   setEnvironment(enabled) {
     this.scene.setEnvironment(enabled);
   }
-  /**
-   * Set an equirectangular source texture (e.g. an HDR loaded via RGBELoader)
-   * for the environment map. Pass null for the built-in procedural gradient.
-   */
-  setEnvironmentSource(equirect) {
-    this.renderer.setEnvironmentSource(equirect);
-  }
   /** Show the environment source (e.g. the HDR) as the visible sky backdrop. */
   setFog(color, density = 0) {
     this.renderer.setFog(color, density);
@@ -9666,14 +9766,13 @@ var SketchInstance = class {
     this.renderer.setEnvironmentRotation(x, y, z);
   }
   /**
-   * Add a raw THREE.Object3D (e.g. a glTF/GLB scene loaded with GLTFLoader) to
-   * the scene, kept across sketch re-runs. Re-adding the same id replaces it.
+   * The three.js objects under the sketch's view (`ThreeRenderer.three`), for what needs
+   * three.js itself: an object of your own kept across re-runs (`sketch.three.add(gltf.scene, "tree")`,
+   * `sketch.three.remove("tree")`), an .hdr as the environment (`sketch.three.setEnvironmentSource(texture)`),
+   * the scene, the camera and the WebGL renderer.
    */
-  addExternalObject(obj, id) {
-    this.renderer.addExternalObject(obj, id);
-  }
-  removeExternalObject(id) {
-    this.renderer.removeExternalObject(id);
+  get three() {
+    return this.renderer.three;
   }
   /**
    * Studio-mode default PBR material for meshes that don't set their own
@@ -9849,7 +9948,7 @@ var SketchInstance = class {
   }
 };
 
-// src/sketch/Notes.ts
+// src/app/Notes.ts
 var INK = "#ffb020";
 var DONE = "#9aa0aa";
 var NotesLayer = class {
@@ -10123,7 +10222,7 @@ function notesLayer(renderer, doc, opts = {}) {
   return new NotesLayer(renderer, doc, opts);
 }
 
-// src/sketch/AppShell.ts
+// src/app/AppShell.ts
 function appShell(config) {
   const t = getTheme(config.theme);
   const showHeader = config.showHeader ?? (config.container.dataset.shell == null || !!config.topBar);
@@ -10438,7 +10537,7 @@ function appShell(config) {
   }
 }
 
-// src/collab/PresenceBar.ts
+// src/ui/PresenceBar.ts
 function headerSlot(host) {
   for (let el = host, up = 0; el && up < 4; el = el.parentElement, up++) {
     const slot = el.querySelector(":scope > [data-tekto-viewer-header] > [data-tekto-header-slot=right]");
@@ -10517,7 +10616,7 @@ var PresenceBar = class {
   }
 };
 
-// src/collab/ProposalBar.ts
+// src/ui/ProposalBar.ts
 var show = (v) => {
   if (v === void 0) return "\u2014";
   if (typeof v === "number") return String(Math.round(v * 1e3) / 1e3);

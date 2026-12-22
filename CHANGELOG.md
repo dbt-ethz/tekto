@@ -6,6 +6,17 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+## 0.12.0 — 2026-12-22
+
+The three.js objects under a view move behind one name, and a view becomes data you can save.
+**Breaking:** what an app reached on the renderer as `threeScene`, `camera`, `renderer`,
+`controls`, `getThreeObject`, `addExternalObject`, `removeExternalObject`,
+`setEnvironmentSource` and `setSky(texture)` is now on `renderer.three` (and `sketch.three`);
+`pick` and `screenToPlane` speak tekto's `Vec3` and `Plane`. The table below gives each rename;
+an app that names none of these needs no change. Additive: `viewState()` / `setViewState()`
+keep and restore a whole view as JSON. Inside the library, `src/` is now organised by domain;
+the entries export the same names as before.
+
 - **Breaking: the three.js objects under a view are in one place, `renderer.three`.** The
   rest of `ThreeRenderer` now takes and gives tekto's own types only, so the code that names
   three.js in an app is the code that reads `.three`. Rename:

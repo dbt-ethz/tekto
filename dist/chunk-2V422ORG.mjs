@@ -1,4 +1,4 @@
-// src/core/math/HMath.ts
+// src/kernel/math/HMath.ts
 var HMath = {
   DEG2RAD: Math.PI / 180,
   RAD2DEG: 180 / Math.PI,
@@ -56,7 +56,7 @@ var HMath = {
 };
 var MathUtils = HMath;
 
-// src/core/math/vectors.ts
+// src/kernel/math/vectors.ts
 var Vec2 = class _Vec2 {
   constructor(x = 0, y = 0) {
     this.x = x;
@@ -413,7 +413,7 @@ var Mat4 = class _Mat4 {
   }
 };
 
-// src/collab/SharedStore.ts
+// src/doc/SharedStore.ts
 var PALETTE = ["#e8590c", "#1c7ed6", "#2f9e44", "#ae3ec9", "#f08c00", "#0ca678", "#d6336c", "#4263eb"];
 function collabColor(id) {
   let h = 0;
@@ -890,7 +890,7 @@ function supabaseAdapter(client, opts = {}) {
   };
 }
 
-// src/collab/recordSchema.ts
+// src/doc/recordSchema.ts
 var show = (v) => {
   if (typeof v === "string") return JSON.stringify(v);
   if (v === void 0) return "nothing";
@@ -963,7 +963,7 @@ function checkRecord(value, schema, path = "") {
   return out;
 }
 
-// src/collab/Doc.ts
+// src/doc/Doc.ts
 var SEP = "/";
 function newId() {
   return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
@@ -1509,7 +1509,7 @@ function shareSelection(selection, store, view, scene) {
   };
 }
 
-// src/collab/proposals.ts
+// src/doc/proposals.ts
 var PROPOSALS = "proposals";
 var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 var split = (key) => {
@@ -1631,7 +1631,7 @@ function download(data, fileName, opts = {}) {
   setTimeout(() => URL.revokeObjectURL(url), 6e4);
 }
 
-// src/core/math/VecMath.ts
+// src/kernel/math/VecMath.ts
 var EPSILON = HMath.EPSILON;
 var TWO_PI = Math.PI * 2;
 var VecMath = {
@@ -2065,7 +2065,7 @@ var VecMath = {
   }
 };
 
-// src/core/geometry/AABB.ts
+// src/kernel/geometry/AABB.ts
 var AABB = class _AABB {
   constructor(min, max) {
     this.min = min;
@@ -2123,7 +2123,7 @@ var AABB = class _AABB {
   }
 };
 
-// src/core/geometry/Segment.ts
+// src/kernel/geometry/Segment.ts
 var Segment = class _Segment {
   constructor(a, b) {
     this.a = a;
@@ -2247,7 +2247,7 @@ function segmentSegmentClosest(a1, a2, b1, b2) {
   };
 }
 
-// src/io/DxfWriter.ts
+// src/drawing/DxfWriter.ts
 function _sanLayer(s) {
   return s.trim().replace(/[^A-Za-z0-9$_-]/g, "_").slice(0, 31) || "LAYER0";
 }

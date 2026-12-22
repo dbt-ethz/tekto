@@ -5,9 +5,9 @@ import {
   Vec2,
   Vec3,
   closestPointOnSegment
-} from "./chunk-K6X6LVYU.mjs";
+} from "./chunk-2V422ORG.mjs";
 
-// src/core/geometry/Plane.ts
+// src/kernel/geometry/Plane.ts
 var Plane = class _Plane {
   /** ax + by + cz + d = 0 */
   constructor(normal, d) {
@@ -61,7 +61,7 @@ var Plane = class _Plane {
   }
 };
 
-// src/core/geometry/Triangle.ts
+// src/kernel/geometry/Triangle.ts
 var Triangle = class {
   constructor(a, b, c) {
     this.a = a;
@@ -119,7 +119,7 @@ var Triangle = class {
   }
 };
 
-// src/core/geometry/mesh/Mesh.ts
+// src/kernel/geometry/mesh/Mesh.ts
 var NodeView = class {
   constructor(m, id) {
     this.m = m;
@@ -1355,7 +1355,7 @@ var Mesh = class _Mesh {
   }
 };
 
-// src/core/solar/SunPosition.ts
+// src/environment/SunPosition.ts
 var SunPosition = {
   /**
    * Compute the sun's position in the sky for a given UTC instant and
@@ -1440,7 +1440,7 @@ function julianDay(year, month, day) {
   return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + b - 1524.5;
 }
 
-// src/io/PdfWriter.ts
+// src/drawing/PdfWriter.ts
 var HELV = [
   278,
   278,

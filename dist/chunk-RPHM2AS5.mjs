@@ -4,11 +4,11 @@ import {
   PolygonBool,
   Sheet,
   createRandom
-} from "./chunk-7W4CHSST.mjs";
+} from "./chunk-PEK373XH.mjs";
 import {
   Mesh,
   Plane
-} from "./chunk-PPIR23JZ.mjs";
+} from "./chunk-VRWHXWTU.mjs";
 import {
   Doc,
   HMath,
@@ -26,9 +26,9 @@ import {
   patchedCollections,
   propose,
   rejectProposal
-} from "./chunk-K6X6LVYU.mjs";
+} from "./chunk-2V422ORG.mjs";
 
-// src/core/math/ColorRamp.ts
+// src/kernel/math/ColorRamp.ts
 var BLUE = [
   "#cde2fb",
   "#b7d3f6",
@@ -233,7 +233,7 @@ var ColorRamp = class _ColorRamp {
   }
 };
 
-// src/core/geometry/Ray.ts
+// src/kernel/geometry/Ray.ts
 var Ray = class {
   constructor(origin, direction) {
     this.origin = origin;
@@ -309,7 +309,7 @@ var Ray = class {
   }
 };
 
-// src/core/geometry/Sphere.ts
+// src/kernel/geometry/Sphere.ts
 var Sphere = class {
   constructor(center, radius) {
     this.center = center;
@@ -327,7 +327,7 @@ var Sphere = class {
   }
 };
 
-// src/core/geometry/Intersections.ts
+// src/kernel/geometry/Intersections.ts
 var EPS = 1e-8;
 var EPS2D = 1e-10;
 var Intersections = {
@@ -677,7 +677,7 @@ function solvePlanePair(_zeroCoord, coordA, coordB, p1, p2) {
   return result;
 }
 
-// src/core/geometry/NoFitPolygon.ts
+// src/kernel/geometry/NoFitPolygon.ts
 import { makeCCW, quickDecomp, removeCollinearPoints } from "poly-decomp";
 var NoFitPolygon = {
   /** Reflect a ring through the origin (negate every vertex) — forms −B. */
@@ -753,7 +753,7 @@ var NoFitPolygon = {
   }
 };
 
-// src/core/geometry/PerpVisibility.ts
+// src/analysis/PerpVisibility.ts
 function clipSlabY(px, py, qx, qy, top) {
   let t0 = 0;
   let t1 = 1;
@@ -843,7 +843,7 @@ function edgeOutwardVisibility(ring2, i, obstacles, maxDist) {
   return perpVisibilityOfPolys(a, b, obstacles, maxDist, [p, q]);
 }
 
-// src/core/geometry/mesh/MeshAnalysis.ts
+// src/kernel/geometry/mesh/MeshAnalysis.ts
 var MeshAnalysis = {
   /** Mesh volume (closed, consistently wound; polygons are fan-triangulated). */
   meshVolume(mesh) {
@@ -948,7 +948,7 @@ var MeshAnalysis = {
   }
 };
 
-// src/core/geometry/curves/index.ts
+// src/kernel/geometry/curves/index.ts
 var ArcLengthCache = class {
   constructor(precisionSteps = 50) {
     this.table = [];
@@ -1436,7 +1436,7 @@ var CurveUtils = {
   }
 };
 
-// src/core/geometry/mesh/MeshFactory.ts
+// src/kernel/geometry/mesh/MeshFactory.ts
 function need(ok, msg) {
   if (!ok) throw new Error(`MeshFactory.${msg}`);
 }
@@ -1906,7 +1906,7 @@ var MeshFactory = {
   }
 };
 
-// src/core/geometry/mesh/MeshTransform.ts
+// src/kernel/geometry/mesh/MeshTransform.ts
 var MeshTransform = {
   // ================================================================
   // AFFINE TRANSFORMS
@@ -2148,7 +2148,7 @@ function hasSameOrientation(mesh, fId1, fId2) {
   return true;
 }
 
-// src/core/geometry/mesh/MeshSubdivide.ts
+// src/kernel/geometry/mesh/MeshSubdivide.ts
 var MeshSubdivide = {
   /** Splits all edges longer than maxLength in a single pass. */
   splitLongEdges(mesh, maxLength) {
@@ -2335,7 +2335,7 @@ function findSharedEdge(mesh, nodeA, nodeB) {
   return null;
 }
 
-// src/core/geometry/mesh/MeshCleanup.ts
+// src/kernel/geometry/mesh/MeshCleanup.ts
 var MeshCleanup = {
   /** Merges vertices that have the exact same position (binary equality). */
   mergeIdenticalVertices(mesh) {
@@ -2427,10 +2427,10 @@ function applyRemap(mesh, positions, faces) {
   mesh.computeVertexNormals();
 }
 
-// src/core/algo/algorithms.ts
+// src/kernel/algo/algorithms.ts
 var Algo = { ...Polygon2D, ...MeshAnalysis };
 
-// src/core/algo/Curvature.ts
+// src/analysis/Curvature.ts
 function tangentBasis(n) {
   if (n.lenSq() < 1e-12) return { u: Vec3.unitX(), v: Vec3.unitZ() };
   const axis = Math.abs(n.z) < 0.9 ? Vec3.unitZ() : Vec3.unitX();
@@ -2637,7 +2637,7 @@ var Curvature = {
   }
 };
 
-// src/core/algo/StreamlineTracer.ts
+// src/analysis/StreamlineTracer.ts
 var StreamlineTracer = {
   /**
    * Laplacian smoothing of a single polyline. Each interior point is moved
@@ -2853,7 +2853,7 @@ function traceEuler(mesh, cache, startFaceId, startDir, field, maxSteps, dt, lif
   return points;
 }
 
-// src/core/algo/BspTree.ts
+// src/kernel/algo/BspTree.ts
 var EPS2 = 1e-5;
 function polygonFromVertices(vertices, shared) {
   const plane = Plane.fromThreePoints(vertices[0], vertices[1], vertices[2]);
@@ -3240,7 +3240,7 @@ var BspTree = class _BspTree {
   }
 };
 
-// src/core/geometry/surfaces/index.ts
+// src/kernel/geometry/surfaces/index.ts
 function findKnotSpan(u, degree, knots, numCtrl) {
   const n = numCtrl - 1;
   if (u >= knots[n + 1]) return n;
@@ -3473,7 +3473,7 @@ var NurbsSurface = class _NurbsSurface {
   }
 };
 
-// src/core/graph/index.ts
+// src/kernel/graph/index.ts
 var MinHeap = class {
   constructor() {
     this.data = [];
@@ -3776,7 +3776,7 @@ var GridGraph = {
   }
 };
 
-// src/core/geometry/planarGraph/index.ts
+// src/kernel/geometry/planarGraph/index.ts
 var PGVertex = class {
   constructor(position) {
     this.edge = null;
@@ -5233,7 +5233,7 @@ function voronoiArea(p) {
   return Math.abs(a) / 2;
 }
 
-// src/core/voxel/index.ts
+// src/kernel/voxel/index.ts
 function gaussianKernel(radius) {
   const size = radius * 2 + 1;
   const kernel = new Float32Array(size);
@@ -10217,7 +10217,7 @@ function stepView(obstacles, result, x, y, stepX, stepY) {
   }
 }
 
-// src/core/sdf/index.ts
+// src/kernel/sdf/index.ts
 var EPSILON = HMath.EPSILON;
 var TWO_PI = Math.PI * 2;
 var SdfSphere = class {
@@ -10803,7 +10803,7 @@ var SdfOps = {
   }
 };
 
-// src/core/geometry/Capsule2D.ts
+// src/kernel/geometry/Capsule2D.ts
 var Capsule2D = class _Capsule2D {
   constructor(center, halfLength, radius, angle = 0) {
     this.center = center;
@@ -10869,7 +10869,7 @@ var Capsule2D = class _Capsule2D {
   }
 };
 
-// src/core/physics/index.ts
+// src/simulation/index.ts
 var SpringSystem3D = class {
   constructor() {
     this.pos = [];
@@ -11053,7 +11053,7 @@ var SpringSystem3D = class {
   }
 };
 
-// src/core/physics/RigidBody2D.ts
+// src/simulation/RigidBody2D.ts
 var DEFAULTS = {
   damping: 0.984,
   angularDamping: 0.975,
@@ -11253,7 +11253,7 @@ function clamp012(v) {
   return Math.max(0, Math.min(1, v));
 }
 
-// src/core/physics/Particles2D.ts
+// src/simulation/Particles2D.ts
 var HEX_AREA = 2 * Math.sqrt(3);
 var PACK_STEPS = 200;
 var PACK_SEED = 1;
@@ -11632,7 +11632,7 @@ function bandCorrection(edges, px, py, r) {
   return hits > 0 ? [sx / hits, sy / hits] : [0, 0];
 }
 
-// src/io/IfcFile.ts
+// src/bim/IfcFile.ts
 var IfcFile = {
   /**
    * Parse an IFC file (as ArrayBuffer) into a single fused FlatMeshData.
@@ -11731,7 +11731,7 @@ var IfcFile = {
   }
 };
 
-// src/io/IfcModel.ts
+// src/bim/IfcModel.ts
 var WEBIFC_IFCPROJECT = 103090709;
 var REL_TYPES = {
   voids: 1401173127,
@@ -12030,7 +12030,7 @@ var IfcModel = {
   }
 };
 
-// src/core/geometry/ExtrudedRibbon.ts
+// src/kernel/geometry/ExtrudedRibbon.ts
 var RibbonFrame = class {
   constructor(segStart, segEnd, halfWidth, baseZ, height, uOffset = 0) {
     this.origin = segStart;
@@ -12587,7 +12587,7 @@ function alongCentreline(wall, m) {
   return { x: cl[0]?.x ?? 0, y: cl[0]?.y ?? 0, angle: 0 };
 }
 
-// src/io/IfcWriter.ts
+// src/bim/IfcWriter.ts
 var IfcWriter = class {
   constructor(opts = {}) {
     this.entities = [];
@@ -13902,7 +13902,7 @@ function connectionTypeFromEnd(end) {
   return ".ATPATH.";
 }
 
-// src/core/geometry/RibbonJoint.ts
+// src/kernel/geometry/RibbonJoint.ts
 var RibbonJoint = class {
   constructor(participants, point, kind) {
     this.style = "mitered";
@@ -14035,7 +14035,7 @@ function setEndTrim(out, p, trim) {
   out.set(p.ribbon, cur);
 }
 
-// src/core/geometry/RibbonSystem.ts
+// src/kernel/geometry/RibbonSystem.ts
 var RibbonSystem = class {
   constructor(ribbons) {
     this.ribbons = [];
@@ -14303,7 +14303,7 @@ var WallJoint = class {
   }
 };
 
-// src/core/geometry/walls.ts
+// src/bim/walls/envelope.ts
 var WallOpening = class _WallOpening {
   constructor(centerlinePosition, width = 0.9, sillHeight = 0, headHeight = 2.1, name) {
     this.centerlinePosition = centerlinePosition;
@@ -17621,7 +17621,7 @@ function neighboursOf(id, all) {
   return out;
 }
 
-// src/core/steps/StepTrace.ts
+// src/doc/StepTrace.ts
 var ELEMENT_LIMIT = 2e4;
 var StepTrace = class {
   constructor() {
@@ -17795,7 +17795,7 @@ function kindOf(v) {
   return typeof v;
 }
 
-// src/core/figure/FigureModel.ts
+// src/environment/figure/FigureModel.ts
 var SIDED = ["hip", "knee", "ankle", "shoulder", "elbow", "wrist"];
 var JOINTS = ["pelvis", "chest", "neck", "head", ...SIDED];
 var FRAMES = ["pelvis", "chest", "head", "foot", "hand"];
@@ -18142,7 +18142,7 @@ function readFigureModel(source) {
   return model;
 }
 
-// src/core/figure/FigurePose.ts
+// src/environment/figure/FigurePose.ts
 function figureBody(height, sex = "male", model = figureModels.layFigure) {
   if (sex !== "female" && sex !== "male") throw new Error(`figureBody: sex must be "female" or "male", got ${JSON.stringify(sex)}`);
   const h = height ?? (sex === "female" ? 1.65 : 1.75);
@@ -18328,7 +18328,7 @@ function figurePose(motion, body = figureBody()) {
   };
 }
 
-// src/core/figure/FigureMesh.ts
+// src/environment/figure/FigureMesh.ts
 var add2 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 var sub2 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 var mul2 = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
@@ -18530,7 +18530,7 @@ function figureMesh(opts = {}) {
 }
 var det = (x, y, z) => x[0] * (y[1] * z[2] - y[2] * z[1]) - x[1] * (y[0] * z[2] - y[2] * z[0]) + x[2] * (y[0] * z[1] - y[1] * z[0]);
 
-// src/core/print3d/PrintPath.ts
+// src/fabrication/print3d/PrintPath.ts
 var MITER_MAX = 2.5;
 function flat(path, fn) {
   if (path.length === 0 || typeof path[0] === "number") {
@@ -18728,7 +18728,7 @@ function printStats(path, opts) {
   return stats;
 }
 
-// src/core/print3d/Slicer.ts
+// src/fabrication/print3d/Slicer.ts
 var SAME = 1e-9;
 function sliceMesh(mesh, opts) {
   const h = opts.layerHeight;

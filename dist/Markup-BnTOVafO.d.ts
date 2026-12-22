@@ -1,8 +1,8 @@
-import { b as SectionRequest, c as StandardView, S as Scene, V as Vec3 } from './Scene-D4ExzRe1.mjs';
+import { b as SectionRequest, c as StandardView, S as Scene, V as Vec3 } from './Scene-D4ExzRe1.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { S as ShadingBarPlacement, V as ViewerTools, T as Theme } from './ShadingBar-BeVqla2r.mjs';
-import { S as SunPositionResult, D as Doc } from './Doc-b-EFYvMi.mjs';
+import { S as SunPreset, d as SunSite, e as SkyName, C as CameraState, V as ViewState, f as Plane, D as Doc } from './Doc-BNoLVnMh.js';
+import { S as ShadingBarPlacement, V as ViewerTools, T as Theme } from './ShadingBar-BeVqla2r.js';
 
 /**
  * The rules a 3D view draws by — what each render mode paints, where a named view puts the
@@ -195,9 +195,6 @@ declare function nearestAxis(direction: {
  * Null when the cut is a fraction (`at`) and there is no content to measure.
  */
 declare function sectionPlane(req: SectionRequest, axisWorld: THREE.Vector3, box: THREE.Box3 | null): THREE.Plane | null;
-/** A named sun for the shading bar: where it stands, as azimuth (degrees clockwise from
- *  north) and altitude (degrees above the horizon). */
-type SunPreset = "morning" | "noon" | "sunset";
 /** Smoothstep. A camera that starts and stops abruptly reads as a cut, and a
  *  cut is exactly what an animated view change exists to avoid. */
 declare function easeInOut(t: number): number;
@@ -218,75 +215,6 @@ declare function orthoFrustum(distance: number, fovDeg: number, aspect: number):
     top: number;
     bottom: number;
 };
-
-/**
- * The sun for a date, an hour and a place — what the viewer's sun menu sets beside its three
- * named suns (`renderer.setSunAt`). Pure: no scene, no DOM.
- */
-
-/** A place, a date and an hour of the day for the sun (`renderer.setSunAt`). */
-interface SunSite {
-    /** The place's name, if it is one of `SUN_PLACES` (shown in the sun menu). */
-    place?: string;
-    /** Latitude in degrees, north positive (Zurich: 47.37). */
-    latitude: number;
-    /** Longitude in degrees, east positive (Zurich: 8.55). */
-    longitude: number;
-    /** Hours ahead of UTC that `hour` is told in. Default: from the longitude (15° an hour). */
-    timeZone?: number;
-    /** The day, as "YYYY-MM-DD". */
-    date: string;
-    /** The hour of the day, 0 to 24, in the place's standard time (13.5 is 13:30). */
-    hour: number;
-    /**
-     * Where north is in the model, as CAD tools' "true north": degrees clockwise from the
-     * model's +Y axis (up on the plan) to north. 0 (the default): +Y is north, +X east.
-     * 90: north points along +X, to the right on the plan.
-     */
-    north?: number;
-}
-/** A place the sun menu offers: where it is, and its standard time ahead of UTC. */
-interface SunPlace {
-    name: string;
-    latitude: number;
-    longitude: number;
-    timeZone: number;
-}
-/** The places the sun menu offers (standard time: no summer time). */
-declare const SUN_PLACES: readonly SunPlace[];
-/**
- * Where the sun stands for a site: altitude and azimuth (a compass bearing, from true north),
- * and the direction toward it in the model (Z-up), turned by the site's `north`.
- */
-declare function sunFor(site: SunSite): SunPositionResult;
-
-/**
- * Sample skies, made in code: no image files, nothing to load or to license. Each is a rule
- * that gives the light coming from a direction, in linear values that go above 1 where the
- * sky is bright (high dynamic range), so it can light a scene and stand behind it.
- *
- * They are abstract on purpose: gradients and soft lights, no clouds and no landscape, so a
- * model stays the subject. Plain numbers, no three.js: `Lighting` turns the pixels into a
- * texture (`renderer.setSky("overcast")`).
- *
- * Directions are Y-up, as an equirectangular image is: +Y the zenith, the horizon at y = 0.
- */
-/** The sample skies `renderer.setSky(name)` knows. */
-type SkyName = "overcast" | "clear" | "dusk" | "studio" | "white";
-/**
- * The sample skies in the order a menu lists them, with what each is for. `sun` is how much
- * of the view's direct sun (and its cast shadows) a sky leaves: all of it under a clear sky,
- * a little under cloud, none in even white light. `light` is how much of the sky's own light
- * reaches the model at strength 1: the less sun a sky leaves, the more of the light is its own.
- */
-declare const SKIES: readonly {
-    name: SkyName;
-    label: string;
-    hint: string;
-    followsSun: boolean;
-    sun: number;
-    light: number;
-}[];
 
 /** What the host wants said about one thing in the scene. */
 interface CalloutItem {
@@ -514,12 +442,6 @@ interface AmbientOcclusionOptions {
     intensity?: number;
 }
 
-/**
- * What a pointer does in a ThreeRenderer's viewport: picking (a click, the object under a
- * point, the ground under a point), hover, drag handles, and the transform gizmo that moves
- * an object and writes its transform back to the Scene.
- */
-
 type GizmoMode = "translate" | "rotate" | "scale" | "none";
 /** Modifier keys held during a pick (a click on the viewport). */
 interface PickInfo {
@@ -609,17 +531,55 @@ interface ThreeRendererConfig {
     hiddenLineInverse: boolean;
 }
 /**
+ * The three.js objects under a `ThreeRenderer` (`renderer.three`): the one place its API names
+ * three.js types. Use it for what tekto has no word for; what you add here is yours to dispose.
+ */
+interface ThreeAccess {
+    /** The three.js scene the renderer draws. tekto's own objects come and go in it with the tekto `Scene`: add yours with `add`, so a sketch re-run leaves them alone. */
+    readonly scene: THREE.Scene;
+    /** The perspective camera (in an orthographic view, `activeCamera` is the one drawing). */
+    readonly camera: THREE.PerspectiveCamera;
+    /** The camera in use: perspective or orthographic. */
+    readonly activeCamera: THREE.Camera;
+    /** The WebGL renderer: its canvas, colour space, tone mapping, XR. */
+    readonly renderer: THREE.WebGLRenderer;
+    /** The orbit controls, unless the renderer was made with `enableOrbitControls: false`. */
+    readonly controls?: OrbitControls;
+    /** The three.js object drawn for a tekto scene object, by its id. Rebuilt when the object changes, so don't keep it. */
+    object(id: string): THREE.Object3D | undefined;
+    /** Add an object of your own (a loaded glTF, a custom mesh) under an id: kept across sketch re-runs, replaced when the id is added again. Its meshes cast and receive shadows (Studio lighting). */
+    add(obj: THREE.Object3D, id: string): void;
+    /** Take an object added with `add` out again. Disposing its geometry and materials is yours. */
+    remove(id: string): void;
+    /** An equirectangular texture as the environment's source (an .hdr from three's `HDRLoader`); null brings the built-in gradient back. Prefiltered here; the texture stays yours. */
+    setEnvironmentSource(equirect: THREE.Texture | null): void;
+    /** A sky from an equirectangular three.js texture, as `renderer.setSky` takes a sample sky's name or an image. */
+    setSky(texture: THREE.Texture, opts?: {
+        background?: boolean;
+        intensity?: number;
+    }): void;
+}
+/**
  * The one 3D renderer under `sketch()` and `appShell()`: keeps a three.js scene in step with a tekto `Scene` and draws it on demand.
  * The work is split into parts (ObjectBuilder, Lighting, CameraRig, Pointer, Marks — see the file header); this class owns the scene sync and the draw loop, and its methods are the app API.
  * Drive it with `renderIfNeeded()` each animation frame, or `startLoop()`.
  */
 declare class ThreeRenderer {
-    readonly threeScene: THREE.Scene;
-    readonly camera: THREE.PerspectiveCamera;
-    readonly renderer: THREE.WebGLRenderer;
-    readonly controls?: OrbitControls;
-    /** The currently active camera — perspective or orthographic. */
-    get activeCamera(): THREE.Camera;
+    /**
+     * The three.js objects under this view, for code that needs three.js itself: an object or a
+     * material of your own, a loaded glTF, an .hdr sky, WebXR. Everything else on `ThreeRenderer`
+     * takes and gives tekto's own types, so the code that reads `.three` is the code tied to three.js.
+     *
+     *   renderer.three.add(gltf.scene, "tree");          // kept across sketch re-runs
+     *   renderer.three.scene.traverse((o) => { … });
+     *   renderer.three.setSky(await new HDRLoader().loadAsync("sky.hdr"));
+     */
+    readonly three: ThreeAccess;
+    private readonly threeScene;
+    private readonly camera;
+    private readonly renderer;
+    private readonly controls?;
+    private get activeCamera();
     private gScene;
     private config;
     private isZUp;
@@ -679,13 +639,8 @@ declare class ThreeRenderer {
     /** Whether hidden line is drawn inverse (`setHiddenLineInverse`). */
     get hiddenLineInverse(): boolean;
     private _isHelper;
-    /**
-     * Add a raw THREE.Object3D (e.g. a loaded glTF/GLB scene) to the renderer,
-     * persisting across sketch re-runs. Re-adding the same id replaces it.
-     * Meshes are flagged to cast + receive shadows (visible in Studio lighting).
-     */
-    addExternalObject(obj: THREE.Object3D, id: string): void;
-    removeExternalObject(id: string): void;
+    private addExternalObject;
+    private removeExternalObject;
     /**
      * Show/hide line + point "helper" objects (axes, construction lines, markers,
      * labels). Solid meshes are unaffected. Applies immediately to existing
@@ -719,7 +674,6 @@ declare class ThreeRenderer {
     /** Save the view as a PNG, as a person sees it (with notes and drawings over it), named
      *  `fileName` with a date-time stamp. */
     saveSnapshot(fileName?: string): void;
-    getThreeObject(id: string): THREE.Object3D | undefined;
     /** World-space bounds of a scene object as currently rendered, or null if empty/unknown. */
     objectBounds(id: string): {
         min: Vec3;
@@ -831,14 +785,8 @@ declare class ThreeRenderer {
     /** Whether ambient occlusion is on. */
     get ambientOcclusion(): boolean;
     /**
-     * Set an equirectangular source texture for the environment (e.g. a loaded
-     * HDR via RGBELoader). Pass null to use the built-in procedural gradient.
-     * The texture is PMREM-prefiltered here; the caller keeps ownership of it.
-     */
-    setEnvironmentSource(equirect: THREE.Texture | null): void;
-    /**
      * Show the equirectangular environment source as the scene backdrop (sky).
-     * No-op until a source is set via setEnvironmentSource. When off, the
+     * No-op until a source is set via `three.setEnvironmentSource`. When off, the
      * background is left to setBackground().
      */
     setEnvironmentBackground(visible: boolean): void;
@@ -850,8 +798,8 @@ declare class ThreeRenderer {
     /**
      * A sky in one call. A sample sky by name (`SKIES`: "overcast", "clear", "dusk", "studio",
      * "white"; made in code, high dynamic range, "clear" follows the sun), or your own
-     * equirectangular image (an .hdr from three's `HDRLoader`, or `RGBELoader` before r180, or
-     * a plain panorama as an image or a canvas). It lights the scene (Studio's PBR materials:
+     * panorama as an image or a canvas (an .hdr loaded as a three.js texture goes to
+     * `three.setSky`). It lights the scene (Studio's PBR materials:
      * Flat lighting only shows it behind the model) and, unless `background: false`, shows
      * behind it. In a Z-up scene it is stood upright (an equirect's
      * up is +Y). `intensity` (default 1) scales both: turn it down for an interior view, since
@@ -859,9 +807,9 @@ declare class ThreeRenderer {
      *
      *   renderer.setSky("overcast");                                  // soft light, no direction
      *   renderer.setSky("clear", { background: false });              // lit by a blue sky, on the plain page
-     *   renderer.setSky(await new HDRLoader().loadAsync("sky.hdr"));  // your own
+     *   renderer.setSky(panoramaImage);                               // your own
      */
-    setSky(sky: SkyName | THREE.Texture | HTMLImageElement | HTMLCanvasElement | null, opts?: {
+    setSky(sky: SkyName | HTMLImageElement | HTMLCanvasElement | null, opts?: {
         background?: boolean;
         intensity?: number;
     }): void;
@@ -912,13 +860,36 @@ declare class ThreeRenderer {
         animate?: boolean;
     }): void;
     /** The camera as plain numbers, enough to reproduce the view. */
-    cameraState(): {
-        projection: "perspective" | "orthographic";
-        position: number[];
-        target: number[];
-        up: number[];
-        fov: number;
-    };
+    cameraState(): CameraState;
+    /**
+     * Put the camera where a `cameraState()` had it: the eye, the target, the up direction, the
+     * lens, the projection and, in an orthographic view, how much it shows (`height`), so a plan
+     * comes back at the same size. What `state` leaves out stays as it is. It jumps; with
+     * `animate: true` it moves there (unless the projection or the up direction changes).
+     *
+     *   const saved = renderer.cameraState();            // plain data: keep it, send it
+     *   renderer.setCameraState(saved, { animate: true });
+     */
+    setCameraState(state: Partial<CameraState>, opts?: {
+        animate?: boolean;
+    }): void;
+    /**
+     * The whole view as plain data: the camera, render mode, lighting, sun, sky, ambient
+     * occlusion, section and overlays. JSON through and through, so it can be stored in a
+     * document, shared with another window or read by an agent; `setViewState` puts it back.
+     */
+    viewState(): ViewState;
+    /**
+     * Put a view back from `viewState()`, or change the parts `state` names: what it leaves out
+     * stays as it is. A sky of your own (`sky.name` "custom") cannot come back from data and is
+     * left alone. `animate` moves the camera there (see `setCameraState`); the rest changes at once.
+     *
+     *   doc.add("views", renderer.viewState(), { id: "entrance" });
+     *   renderer.setViewState(doc.get("views", "entrance")!, { animate: true });
+     */
+    setViewState(state: Partial<ViewState>, opts?: {
+        animate?: boolean;
+    }): void;
     /**
      * Switch between perspective and orthographic projection.
      * Transfers the current camera position/orientation so the view is continuous.
@@ -1004,10 +975,10 @@ declare class ThreeRenderer {
     /** Pick scene objects under a screen coordinate */
     pick(screenX: number, screenY: number): {
         id: string;
-        point: THREE.Vector3;
+        point: Vec3;
     } | null;
-    /** Project a screen position onto a plane */
-    screenToPlane(screenX: number, screenY: number, plane?: THREE.Plane): THREE.Vector3 | null;
+    /** Project a screen position onto a plane (the ground plane without one) */
+    screenToPlane(screenX: number, screenY: number, plane?: Plane): Vec3 | null;
     /**
      * Hear which object the pointer is over (null over nothing): reported only when it
      * changes, never while a button is held (an orbit), at most every 40 ms — so an app can
@@ -1375,4 +1346,4 @@ declare function markup(renderer: MarkupRenderer, scene: Scene, opts?: {
     dispose(): void;
 };
 
-export { surfaceAppearance as $, type AmbientOcclusionOptions as A, inkOn as B, type CalloutItem as C, DEFAULT_BACKGROUND as D, labelWidthFor as E, type FlatLighting as F, layoutLabels as G, lightBalance as H, markup as I, modeBackground as J, nearestAxis as K, type LayoutOptions as L, type MarkupRenderer as M, NotesLayer as N, notesLayer as O, type PickInfo as P, orbitFor as Q, orthoFrustum as R, SKIES as S, ThreeRenderer as T, sectionAppearance as U, type ViewMode as V, sectionPlane as W, shortestTurn as X, standardOrbit as Y, studioLights as Z, sunFor as _, type TopBarOptions as a, viewerToolbar as a0, type ThreeRendererConfig as b, type NoteInfo as c, type Appearance as d, type CalloutOptions as e, Callouts as f, type MarkKind as g, type MarkupBundle as h, type MarkupCaptureOptions as i, type MarkupObjectRef as j, type Note as k, type NoteReply as l, type NotesRenderer as m, type Placement as n, SUN_PLACES as o, type SkyName as p, type StudioLighting as q, type SunPlace as r, type SunPreset as s, type SunSite as t, easeInOut as u, edgeStyle as v, fitRadius as w, flatLights as x, groundAppearance as y, hiddenLinePage as z };
+export { type AmbientOcclusionOptions as A, modeBackground as B, type CalloutItem as C, DEFAULT_BACKGROUND as D, nearestAxis as E, type FlatLighting as F, notesLayer as G, orbitFor as H, orthoFrustum as I, sectionAppearance as J, sectionPlane as K, type LayoutOptions as L, type MarkupRenderer as M, NotesLayer as N, shortestTurn as O, type PickInfo as P, standardOrbit as Q, studioLights as R, type StudioLighting as S, ThreeRenderer as T, surfaceAppearance as U, type ViewMode as V, viewerToolbar as W, type TopBarOptions as a, type ThreeAccess as b, type ThreeRendererConfig as c, type NoteInfo as d, type Appearance as e, type CalloutOptions as f, Callouts as g, type MarkKind as h, type MarkupBundle as i, type MarkupCaptureOptions as j, type MarkupObjectRef as k, type Note as l, type NoteReply as m, type NotesRenderer as n, type Placement as o, easeInOut as p, edgeStyle as q, fitRadius as r, flatLights as s, groundAppearance as t, hiddenLinePage as u, inkOn as v, labelWidthFor as w, layoutLabels as x, lightBalance as y, markup as z };

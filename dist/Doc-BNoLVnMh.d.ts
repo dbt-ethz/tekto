@@ -1,4 +1,4 @@
-import { V as Vec3, S as Scene } from './Scene-D4ExzRe1.js';
+import { V as Vec3, R as RenderMode, L as LightingMode, b as SectionRequest, S as Scene } from './Scene-D4ExzRe1.js';
 
 /** A UTC instant and a site (latitude/longitude in degrees) for `SunPosition.compute`. */
 interface SunPositionInput {
@@ -50,6 +50,116 @@ declare const SunPosition: {
      */
     readonly compute: (opts: SunPositionInput) => SunPositionResult;
 };
+
+/**
+ * The sun for a date, an hour and a place — what the viewer's sun menu sets beside its three
+ * named suns (`renderer.setSunAt`). Pure: no scene, no DOM.
+ */
+
+/** The named suns of a view (`renderer.setSunPreset`): low from the east, high, low from the west. */
+type SunPreset = "morning" | "noon" | "sunset";
+/** A place, a date and an hour of the day for the sun (`renderer.setSunAt`). */
+interface SunSite {
+    /** The place's name, if it is one of `SUN_PLACES` (shown in the sun menu). */
+    place?: string;
+    /** Latitude in degrees, north positive (Zurich: 47.37). */
+    latitude: number;
+    /** Longitude in degrees, east positive (Zurich: 8.55). */
+    longitude: number;
+    /** Hours ahead of UTC that `hour` is told in. Default: from the longitude (15° an hour). */
+    timeZone?: number;
+    /** The day, as "YYYY-MM-DD". */
+    date: string;
+    /** The hour of the day, 0 to 24, in the place's standard time (13.5 is 13:30). */
+    hour: number;
+    /**
+     * Where north is in the model, as CAD tools' "true north": degrees clockwise from the
+     * model's +Y axis (up on the plan) to north. 0 (the default): +Y is north, +X east.
+     * 90: north points along +X, to the right on the plan.
+     */
+    north?: number;
+}
+/** A place the sun menu offers: where it is, and its standard time ahead of UTC. */
+interface SunPlace {
+    name: string;
+    latitude: number;
+    longitude: number;
+    timeZone: number;
+}
+/** The places the sun menu offers (standard time: no summer time). */
+declare const SUN_PLACES: readonly SunPlace[];
+/**
+ * Where the sun stands for a site: altitude and azimuth (a compass bearing, from true north),
+ * and the direction toward it in the model (Z-up), turned by the site's `north`.
+ */
+declare function sunFor(site: SunSite): SunPositionResult;
+
+/**
+ * Sample skies, made in code: no image files, nothing to load or to license. Each is a rule
+ * that gives the light coming from a direction, in linear values that go above 1 where the
+ * sky is bright (high dynamic range), so it can light a scene and stand behind it.
+ *
+ * They are abstract on purpose: gradients and soft lights, no clouds and no landscape, so a
+ * model stays the subject. Plain numbers, no three.js: `Lighting` turns the pixels into a
+ * texture (`renderer.setSky("overcast")`).
+ *
+ * Directions are Y-up, as an equirectangular image is: +Y the zenith, the horizon at y = 0.
+ */
+/** The sample skies `renderer.setSky(name)` knows. */
+type SkyName = "overcast" | "clear" | "dusk" | "studio" | "white";
+/**
+ * The sample skies in the order a menu lists them, with what each is for. `sun` is how much
+ * of the view's direct sun (and its cast shadows) a sky leaves: all of it under a clear sky,
+ * a little under cloud, none in even white light. `light` is how much of the sky's own light
+ * reaches the model at strength 1: the less sun a sky leaves, the more of the light is its own.
+ */
+declare const SKIES: readonly {
+    name: SkyName;
+    label: string;
+    hint: string;
+    followsSun: boolean;
+    sun: number;
+    light: number;
+}[];
+
+/**
+ * Tekto Plane — Infinite plane (ax + by + cz + d = 0).
+ *
+ * Mirrors HDGEO.Core.Plane.
+ */
+
+/**
+ * Infinite plane `normal·p + d = 0` with a unit `normal`; `distToPoint` is signed (positive on the normal's side). Immutable.
+ * Build it with `fromPointNormal` / `fromThreePoints` (they normalise) or `XY()`/`XZ()`/`YZ()`.
+ */
+declare class Plane {
+    readonly normal: Vec3;
+    readonly d: number;
+    /** ax + by + cz + d = 0 */
+    constructor(normal: Vec3, d: number);
+    static fromPointNormal(point: Vec3, normal: Vec3): Plane;
+    static fromThreePoints(a: Vec3, b: Vec3, c: Vec3): Plane;
+    static XY(): Plane;
+    static XZ(): Plane;
+    static YZ(): Plane;
+    distToPoint(point: Vec3): number;
+    projectPoint(point: Vec3): Vec3;
+    side(point: Vec3): -1 | 0 | 1;
+    /** Reflects a vector off the plane (like a light ray bouncing). */
+    reflectVector(direction: Vec3): Vec3;
+    /** Reflects a point to the other side of the plane. */
+    reflectPoint(point: Vec3): Vec3;
+    /** Returns a new plane with the normal flipped. */
+    flipped(): Plane;
+    toJSON(): {
+        normal: {
+            x: number;
+            y: number;
+            z: number;
+        };
+        d: number;
+    };
+}
 
 /**
  * Tekto Parameter System
@@ -240,6 +350,64 @@ interface ParamLayout {
  * @experimental No app uses this yet; it may still change.
  */
 declare function createLayout(folders: ParamFolder[]): ParamLayout;
+
+/**
+ * What a view shows, as plain data: where the camera stands and how the model is drawn.
+ * `renderer.viewState()` reads it and `renderer.setViewState(state)` puts it back, so a view
+ * can be kept with a document, sent to someone else's window, or handed to an agent. JSON all
+ * the way down: no three.js, no DOM.
+ */
+
+/**
+ * Where a camera stands (`renderer.cameraState()`, `renderer.setCameraState(state)`).
+ * `height` is how much of the world the view shows at its target, top to bottom, in model
+ * units: in an orthographic view it is the zoom, and what a plan needs to come back at the
+ * same size; in perspective it follows from the distance and the lens.
+ */
+type CameraState = {
+    projection: "perspective" | "orthographic";
+    /** The eye, [x, y, z]. */
+    position: number[];
+    /** The point the camera looks at and orbits, [x, y, z]. */
+    target: number[];
+    /** The up direction, [x, y, z]. */
+    up: number[];
+    /** The perspective lens: vertical field of view in degrees. */
+    fov: number;
+    /** The world height the view shows at the target (see above). */
+    height: number;
+    /** Standing inside, after `walkTo`: the next named view or fit gives the outside lens back. */
+    inside: boolean;
+};
+/**
+ * A whole view (`renderer.viewState()`, `renderer.setViewState(state)`): the camera, and how
+ * the model is drawn and lit. A sky of your own (an image or an .hdr) is named "custom" and
+ * cannot be put back from data: `setViewState` leaves the sky that is up alone for it.
+ */
+type ViewState = {
+    camera: CameraState;
+    renderMode: RenderMode;
+    lighting: LightingMode;
+    /** The sun: one of the named suns, a date and a place, or a plain direction towards it. */
+    sun: {
+        preset: SunPreset;
+    } | {
+        site: SunSite;
+    } | {
+        direction: number[];
+    };
+    /** Light that follows the sun's height (Studio lighting). */
+    daylight: boolean;
+    sky: {
+        name: SkyName | "custom";
+        intensity: number;
+        background: boolean;
+    } | null;
+    ambientOcclusion: boolean;
+    section: SectionRequest | null;
+    /** Grid, axes, wireframe, labels and the app's own overlays, by name. */
+    overlays: Record<string, boolean>;
+};
 
 /**
  * SharedStore — a document of keyed records that several people (and agents) edit together.
@@ -776,4 +944,4 @@ interface PresenceView {
  */
 declare function shareSelection(selection: Selection, store: SharedStore<any>, view?: PresenceView, scene?: Scene): () => void;
 
-export { type SharedRecord as A, type BoolParam as B, type CollabAdapter as C, Doc as D, type SharedStoreOptions as E, type FloatParam as F, type StringParam as G, SunPosition as H, type IntParam as I, type SunPositionInput as J, type SupabaseLike as K, applyPatch as L, bindScene as M, checkRecord as N, collabColor as O, ParamStore as P, createLayout as Q, type RecordSchema as R, type SunPositionResult as S, createParams as T, devServerAdapter as U, type Vec3Param as V, localAdapter as W, memoryAdapter as X, selectOnClick as Y, shareSelection as Z, supabaseAdapter as _, type ParamLayout as a, type ParamSchema as b, type ParamValues as c, SharedStore as d, type Presence as e, type DocPatch as f, type PatchResult as g, type ButtonParam as h, type CollabEvents as i, type CollabStatus as j, type CollabUser as k, type ColorParam as l, type DocChange as m, type DocChangeSource as n, type DocEditOptions as o, type DocJSON as p, type DocOptions as q, type DocSchema as r, type ParamDef as s, type ParamFolder as t, type PickingView as u, type PresenceView as v, type SceneBinding as w, type SchemaIssue as x, type SelectParam as y, Selection as z };
+export { collabColor as $, SKIES as A, type BoolParam as B, type CameraState as C, Doc as D, SUN_PLACES as E, type FloatParam as F, type SceneBinding as G, type SchemaIssue as H, type IntParam as I, type SelectParam as J, Selection as K, type SharedRecord as L, type SharedStoreOptions as M, type StringParam as N, type SunPlace as O, ParamStore as P, SunPosition as Q, type RecordSchema as R, type SunPreset as S, type SunPositionInput as T, type SunPositionResult as U, type ViewState as V, type SupabaseLike as W, type Vec3Param as X, applyPatch as Y, bindScene as Z, checkRecord as _, type ParamLayout as a, createLayout as a0, createParams as a1, devServerAdapter as a2, localAdapter as a3, memoryAdapter as a4, selectOnClick as a5, shareSelection as a6, sunFor as a7, supabaseAdapter as a8, type ParamSchema as b, type ParamValues as c, type SunSite as d, type SkyName as e, Plane as f, SharedStore as g, type Presence as h, type DocPatch as i, type PatchResult as j, type ButtonParam as k, type CollabAdapter as l, type CollabEvents as m, type CollabStatus as n, type CollabUser as o, type ColorParam as p, type DocChange as q, type DocChangeSource as r, type DocEditOptions as s, type DocJSON as t, type DocOptions as u, type DocSchema as v, type ParamDef as w, type ParamFolder as x, type PickingView as y, type PresenceView as z };

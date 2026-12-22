@@ -5,12 +5,12 @@ import {
   sceneSummary,
   slug,
   snapshotWithOverlays
-} from "./chunk-QMNY6STZ.mjs";
+} from "./chunk-N735Q5JO.mjs";
 import {
   SunPosition
-} from "./chunk-PPIR23JZ.mjs";
+} from "./chunk-VRWHXWTU.mjs";
 
-// src/gui/viewModeIcons.ts
+// src/ui/viewModeIcons.ts
 var A = [3, 7.5];
 var B = [13, 4];
 var C = [21, 8];
@@ -66,7 +66,7 @@ function viewModeIconSvg(mode, size = 16) {
   return `<svg xmlns="${a.xmlns}" viewBox="${a.viewBox}" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${a.strokeWidth}" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
 }
 
-// src/sketch/Markup.ts
+// src/app/Markup.ts
 var INK = "#ff00d4";
 var TOGGLE_TITLE = "Draw on the view what should change. Each mark is saved with the parts it touches, for Claude (or a colleague) to read.";
 var MarkupOverlay = class {
@@ -671,7 +671,7 @@ function markup(renderer, scene, opts = {}) {
   return { capture: (o) => overlay.capture(o), dispose: () => overlay.dispose() };
 }
 
-// src/sketch/ViewerToolbar.ts
+// src/app/ViewerToolbar.ts
 function viewerToolbar(scene, renderer, opts = {}) {
   const t = opts.theme ?? getTheme();
   const show = opts;

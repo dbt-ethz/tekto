@@ -5,9 +5,9 @@ import {
   VecMath,
   aciFromHex,
   writeDxf2D
-} from "./chunk-K6X6LVYU.mjs";
+} from "./chunk-2V422ORG.mjs";
 
-// src/core/math/noise.ts
+// src/kernel/math/noise.ts
 var P = [
   151,
   160,
@@ -315,7 +315,7 @@ function noise(x, y = 0, z = 0) {
   return noise3D(x, y, z);
 }
 
-// src/core/math/random.ts
+// src/kernel/math/random.ts
 function mulberry32(seed) {
   let s = seed | 0;
   return () => {
@@ -340,7 +340,7 @@ function createRandom(seed) {
   };
 }
 
-// src/gui/Params.ts
+// src/doc/Params.ts
 var ParamStore = class {
   constructor(schema) {
     this.values = {};
@@ -493,7 +493,7 @@ function createLayout(folders) {
   return { folders };
 }
 
-// src/core/geometry/OBB2D.ts
+// src/kernel/geometry/OBB2D.ts
 var OBB2D = class {
   constructor(center, width, height, angle) {
     this.center = center;
@@ -539,7 +539,7 @@ var OBB2D = class {
   }
 };
 
-// src/core/geometry/Polygon2D.ts
+// src/kernel/geometry/Polygon2D.ts
 var TWO_PI = Math.PI * 2;
 var Polygon2D = {
   // ================================================================
@@ -1416,7 +1416,7 @@ function polygonIntersection(subjPoly, clipPoly) {
   return results;
 }
 
-// src/core/geometry/PolygonBool.ts
+// src/kernel/geometry/PolygonBool.ts
 import polygonClipping from "polygon-clipping";
 var SNAP = 1e-3;
 function setClipSnap(grid) {
@@ -1499,7 +1499,7 @@ var PolygonBool = {
   }
 };
 
-// src/core/drawing/Sheet.ts
+// src/drawing/Sheet.ts
 var DASH_PATTERNS = {
   dashed: [3, 1.5],
   hidden: [1.5, 1],
@@ -2108,7 +2108,7 @@ function triangulateRings(rings) {
   return Polygon2D.triangulateWithHoles(rings[0], rings.slice(1)).map((t) => t.map((i) => all[i]));
 }
 
-// src/core/drawing/sheetRaster.ts
+// src/drawing/sheetRaster.ts
 var NAMED = { black: "#000000", white: "#ffffff", red: "#ff0000", green: "#008000", blue: "#0000ff", grey: "#808080", gray: "#808080" };
 function parseColor(c) {
   let s = (NAMED[c.toLowerCase()] ?? c).trim();
@@ -2459,7 +2459,7 @@ async function sheetToPNG(sheet, opts = {}) {
   return encodePNG(rasterizeSheet(sheet, opts));
 }
 
-// src/core/drawing/Axonometric.ts
+// src/drawing/Axonometric.ts
 var ISO_ELEVATION = Math.asin(1 / Math.sqrt(3)) * 180 / Math.PI;
 var Axonometric = class _Axonometric {
   constructor(opts = {}) {

@@ -4,9 +4,9 @@ import {
   listProposals,
   patchedCollections,
   propose
-} from "./chunk-K6X6LVYU.mjs";
+} from "./chunk-2V422ORG.mjs";
 
-// src/gui/theme.ts
+// src/ui/theme.ts
 var DARK = {
   isDark: true,
   bg: "#0b0b0b",
@@ -61,7 +61,7 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
-// src/render/snapshot.ts
+// src/viewer/snapshot.ts
 function snapshotWithOverlays(renderer, wrap) {
   const base = renderer.snapshotPng();
   const shown = [...wrap.querySelectorAll("canvas[data-tekto-overlay]")].filter((c) => c.getClientRects().length > 0);
@@ -84,7 +84,7 @@ function downloadSnapshot(renderer, wrap, fileName = "view.png") {
   download(bytes, fileName, { stamp: true, type: "image/png" });
 }
 
-// src/sketch/AgentBridge.ts
+// src/app/AgentBridge.ts
 var MAX_ERRORS = 50;
 function installAgentBridge(host) {
   const errors = [];
@@ -496,7 +496,7 @@ function callSite() {
 }
 function libraryRoot(url) {
   const path = url.replace(/[?#].*$/, "");
-  const src = path.match(/^(.*\/)sketch\/AgentBridge\.[a-z]+$/);
+  const src = path.match(/^(.*\/)app\/AgentBridge\.[a-z]+$/);
   return src ? src[1] : path.slice(0, path.lastIndexOf("/") + 1);
 }
 

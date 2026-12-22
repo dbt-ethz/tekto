@@ -5,19 +5,19 @@ import {
   createRandom,
   noise,
   pickPrim
-} from "./chunk-7W4CHSST.mjs";
+} from "./chunk-PEK373XH.mjs";
 import {
   escapeHtml,
   getTheme,
   installAgentBridge,
   plainBundle
-} from "./chunk-QMNY6STZ.mjs";
+} from "./chunk-N735Q5JO.mjs";
 import {
   MathUtils,
   Vec2
-} from "./chunk-K6X6LVYU.mjs";
+} from "./chunk-2V422ORG.mjs";
 
-// src/gui/ControlPanel.ts
+// src/ui/ControlPanel.ts
 var DEFAULT_GROUP = "Parameters";
 var LABEL_MIN = 56;
 var LABEL_MAX = 170;
@@ -675,7 +675,7 @@ var ControlPanel = class {
   }
 };
 
-// src/gui/Commands.ts
+// src/ui/Commands.ts
 var isMacPlatform = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
 function keyMatches(binding, e, mac = isMacPlatform()) {
   const parts = binding.split("+").map((s) => s.trim()).filter(Boolean);
@@ -822,7 +822,7 @@ var Commands = class {
   }
 };
 
-// src/gui/MenuBar.ts
+// src/ui/MenuBar.ts
 var STANDARD = ["File", "Edit", "View"];
 function menuOf(c) {
   if (c.group) return c.group;
@@ -974,7 +974,7 @@ function menuSlot(own) {
   return own ?? document.querySelector("[data-tekto-menu-slot]");
 }
 
-// src/gui/ParamHistory.ts
+// src/ui/ParamHistory.ts
 var same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 var ParamHistory = class {
   constructor(store, limit = 200) {
@@ -1053,7 +1053,7 @@ var ParamHistory = class {
   }
 };
 
-// src/sketch/panelFrame.ts
+// src/app/panelFrame.ts
 var MIN_WIDTH = 180;
 var MAX_WIDTH = 800;
 var FOLDED_INSET = 32;
@@ -1215,7 +1215,7 @@ function panelFrame(o) {
   };
 }
 
-// src/sketch/Sketch2D.ts
+// src/app/Sketch2D.ts
 function sketch2d(fn, config) {
   return new Sketch2DInstance(fn, config ?? {});
 }
@@ -1788,7 +1788,7 @@ var Sketch2DInstance = class {
   }
 };
 
-// src/render/SheetCanvas.ts
+// src/viewer/SheetCanvas.ts
 var FONT = "Helvetica, Arial, sans-serif";
 var MIN_PEN_PX = 0.75;
 var HIGHLIGHT = "#1e88e5";

@@ -14,7 +14,7 @@ import { Mesh } from "../src/core/geometry/mesh/Mesh";
 import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
 import { MeshTransform } from "../src/core/geometry/mesh/MeshTransform";
 import { Polygon2D } from "../src/core/geometry/Polygon2D";
-import { writeDxf3D } from "../src/io/DxfWriter";
+import { writeDxf3D } from "../src/core/drawing/DxfWriter";
 
 describe("Mesh refuses certain bugs where they happen", () => {
   it("addFace: missing nodes and faces under 3 nodes throw", () => {

@@ -34,6 +34,6 @@ export { SheetCanvas, drawSheet, fitSheet } from "./render/SheetCanvas";
 export type { SheetCanvasOptions, SheetTransform, DrawSheetOptions } from "./render/SheetCanvas";
 
 // Exporting a drawing: writeDxf2D(...) → download(..., "plan.dxf")
-export { writeDxf2D } from "./io/DxfWriter";
-export type { Dxf2DContent, Dxf2DPolyline, Dxf2DLine, Dxf2DCircle, Dxf2DArc, Dxf2DText, Dxf2DPoint, DxfLayerDef } from "./io/DxfWriter";
+export { writeDxf2D } from "./core/drawing/DxfWriter";
+export type { Dxf2DContent, Dxf2DPolyline, Dxf2DLine, Dxf2DCircle, Dxf2DArc, Dxf2DText, Dxf2DPoint, DxfLayerDef } from "./core/drawing/DxfWriter";
 export { download, stampName } from "./io/download";

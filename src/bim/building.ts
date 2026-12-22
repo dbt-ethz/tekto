@@ -21,7 +21,7 @@
 import { Vec2, Vec3 } from "../core/math/vectors";
 import { Polygon2D } from "../core/geometry/Polygon2D";
 import { PolygonBool } from "../core/geometry/PolygonBool";
-import { Wall, WallOpening, WallSystem } from "../core/geometry/walls";
+import { Wall, WallOpening, WallSystem } from "./walls/envelope";
 import { Mesh } from "../core/geometry/mesh/Mesh";
 import { WallType, type RealizedWall } from "./walls/types";
 import { HolzrahmenBau, HolzrahmenBauJointStyle, holzrahmenbauLayers } from "./walls/holzrahmenbau";
@@ -34,7 +34,7 @@ import { Space, boundingWalls } from "./spaces";
 import { OpeningType, openingFill } from "./openings";
 import { Roof } from "./roofs";
 import { Stair, StairType, type StairStructure } from "./stairs";
-import { IfcWriter } from "../io/IfcWriter";
+import { IfcWriter } from "./IfcWriter";
 import { checkRecord, type RecordSchema } from "../collab/recordSchema";
 import type { Doc } from "../collab/Doc";
 import type { Scene } from "../scene/Scene";

@@ -31,14 +31,14 @@ import type { Vec2 } from "../core/math/vectors";
 import { Polygon2D } from "../core/geometry/Polygon2D";
 import { applyEndTrim, computeOffsetPoint, safeNormalize } from "../core/geometry/ExtrudedRibbon";
 import type { RibbonEndTrim } from "../core/geometry/ExtrudedRibbon";
-import type { Wall, WallOpening, WallSystem } from "../core/geometry/walls";
-import type { PropertyMap, WallType, MaterialLayer } from "../bim/walls/types";
-import type { WallJoint } from "../bim/walls/joints";
-import type { Slab, SlabType, SlabContext } from "../bim/slabs/types";
-import { openingFill, type OpeningType, type DoorOperation, type WindowPartitioning } from "../bim/openings";
-import type { Space } from "../bim/spaces";
-import type { Stair, StairType, StairFlight, StairShape } from "../bim/stairs";
-import type { Roof, RoofKind } from "../bim/roofs";
+import type { Wall, WallOpening, WallSystem } from "./walls/envelope";
+import type { PropertyMap, WallType, MaterialLayer } from "./walls/types";
+import type { WallJoint } from "./walls/joints";
+import type { Slab, SlabType, SlabContext } from "./slabs/types";
+import { openingFill, type OpeningType, type DoorOperation, type WindowPartitioning } from "./openings";
+import type { Space } from "./spaces";
+import type { Stair, StairType, StairFlight, StairShape } from "./stairs";
+import type { Roof, RoofKind } from "./roofs";
 
 // ─── Options ─────────────────────────────────────────────────────────
 
@@ -530,7 +530,7 @@ export class IfcWriter {
   addSlab(slab: Slab, opts: {
     predefinedType?: "FLOOR" | "ROOF" | "LANDING" | "BASESLAB";
     includeParts?: boolean;
-    parts?: import("../bim/slabs/types").SlabPart[];
+    parts?: import("./slabs/types").SlabPart[];
     /** Storey to attach the slab to. Defaults to the bootstrap storey. */
     storey?: number;
   } = {}): number {

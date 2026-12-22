@@ -12,7 +12,7 @@
 // participating walls; `connectionType` and `properties` populate the
 // `Pset_ElementConnectionCommon` Pset.
 
-import type { Wall } from "../../core/geometry/walls";
+import type { Wall } from "./envelope";
 import type { RibbonJoint, JointStyle } from "../../core/geometry/RibbonJoint";
 import type { PropertyMap } from "./types";
 

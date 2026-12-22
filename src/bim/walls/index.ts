@@ -3,7 +3,7 @@
 // ====================================================================
 //
 // Domain-semantics layer over the geometric wall envelope in
-// `src/core/geometry/walls.ts`. See `src/bim/walls/README.md` for the
+// `src/bim/walls/envelope.ts`. See `src/bim/walls/README.md` for the
 // design notes and the IFC mapping.
 
 export {

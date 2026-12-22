@@ -19,11 +19,11 @@
 import { Vec3 } from '../core/math/vectors';
 import type { BspTree } from '../core/algo/BspTree';
 import { hiddenLineIdBuffer, type IdBufferOptions } from './IdBufferHiddenLine';
-import { _sanLayer, _resolveLayers, _writeR12Prologue, type DxfLayerDef } from './DxfWriter';
+import { _sanLayer, _resolveLayers, _writeR12Prologue, type DxfLayerDef } from '../core/drawing/DxfWriter';
 
 // The pure writer and its types live in DxfWriter.ts (three-free, part of `tekto/core`).
-export { writeDxf3D } from './DxfWriter';
-export type { DxfLayerDef, Dxf3DContent, Dxf3DPolyline, Dxf3DLine, Dxf3DPoint, Dxf3DArc, Dxf3DCircle } from './DxfWriter';
+export { writeDxf3D } from '../core/drawing/DxfWriter';
+export type { DxfLayerDef, Dxf3DContent, Dxf3DPolyline, Dxf3DLine, Dxf3DPoint, Dxf3DArc, Dxf3DCircle } from '../core/drawing/DxfWriter';
 
 // ── Public types ──────────────────────────────────────────────────────────────
 

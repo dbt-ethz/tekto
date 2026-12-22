@@ -27,7 +27,7 @@
  */
 import type { Vec3 } from "../math/vectors";
 import { Polygon2D } from "../geometry/Polygon2D";
-import { writeDxf2D, aciFromHex, type Dxf2DContent, type DxfLayerDef } from "../../io/DxfWriter";
+import { writeDxf2D, aciFromHex, type Dxf2DContent, type DxfLayerDef } from "./DxfWriter";
 import { sheetToPNG, type SheetRasterOptions } from "./sheetRaster";
 
 /** A point in a view or on the sheet. `Vec2` fits, or any `{ x, y }`. */

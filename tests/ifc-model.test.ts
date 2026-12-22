@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { Vec2 } from "../src/core/math/vectors";
-import { Wall, WallOpening, WallSystem } from "../src/core/geometry/walls";
+import { Wall, WallOpening, WallSystem } from "../src/bim/walls/envelope";
 import { WallType, SolidConstruction } from "../src/bim/walls";
-import { IfcWriter } from "../src/io/IfcWriter";
+import { IfcWriter } from "../src/bim/IfcWriter";
 import { IfcModel } from "../src/io/IfcModel";
 import { MeshFactory } from "../src/core/geometry/mesh/MeshFactory";
 import { Slab, SlabOpening } from "../src/bim/slabs";

@@ -159,14 +159,23 @@ src/
 ├── core/               ← Pure geometry, zero dependencies
 │   ├── math/           ← Vec2, Vec3, Vec4, Mat4, ColorRamp
 │   ├── geometry/       ← Ray, Plane, Triangle, AABB, Sphere, polygons, curves, surfaces, mesh/ (Mesh + MeshFactory + ops)
-│   ├── drawing/        ← Sheet: drawings at a scale (views, dimensions), to SVG and DXF
+│   ├── drawing/        ← Sheet: drawings at a scale (views, dimensions), to SVG and DXF; the DXF writer
 │   └── algo/           ← Convex hull, triangulation, analysis
+├── io/                 ← File formats that know only the geometry: OBJ, PDF, IFC in, download
 ├── scene/              ← Scene graph with visual properties
+├── collab/             ← The shared document: SharedStore, Doc (records, undo), proposals
+├── bim/                ← Walls, slabs, openings, roofs, stairs, spaces; a building as records; the IFC writer
+├── gui/                ← ParamStore (the one param model) + ControlPanel + theme + LayerPanel + colorLegend + the presence and proposal bars
 ├── render/             ← Three.js + SVG renderers
-├── gui/                ← ParamStore (the one param model) + ControlPanel + theme + LayerPanel + colorLegend
 ├── sketch/             ← sketch / sketch2d / appShell (student- and app-facing)
 └── react/              ← React components + hooks
 ```
+
+The folders are layers, listed lowest first: a folder imports only from folders above it in
+this list, and not from all of them (`bim/` and `gui/` know nothing of each other, `render/`
+nothing of `bim/`). three.js is imported only in `render/` and the two GPU-assisted exporters
+in `io/`. [tools/check-layers.mjs](tools/check-layers.mjs) holds the exact table and fails
+`npm run lint` on an import that points the wrong way.
 
 ### One mesh
 
@@ -272,7 +281,7 @@ A small BIM layer for timber-frame architectural experiments.
 - **Roofs** ([src/bim/roofs.ts](src/bim/roofs.ts)) — `Roof`: flat (any footprint), shed, gable or hip (rectangular footprint; the first edge is an eave) from plain data — pitch, eaves elevation, overhangs, build-up. `planes()` (top surfaces + slab meshes), `toMesh()`, `ridge()` / `ridgeHeight()`, and `gables(wallThickness)`: the infill above the end walls, since walls have one height. The *Roofs* playground page shows all four.
 - **Stairs** ([src/bim/stairs.ts](src/bim/stairs.ts)) — `StairType` ↔ `Stair`: a straight run, two runs in line, a quarter turn (L) or a half turn (U), the last three with a landing (`landing()`, a `Slab`), built `"solid"` (the massing), as a `"concrete"` waist slab, `"timber"` treads between stringers or a folded `"steel"` plate (`structure`); `parts()` gives each flight's parts as side profiles for sections. `footprint()` is its plan outline and `slabOpening(floor)` the `SlabOpening` the floor above needs, over every tread with less than 2 m of headroom. `IfcWriter.addStair` writes an `IfcStair` gathering its `IfcStairFlight`s and the `IfcSlab` LANDING. The *Framed Floor* page puts one under a joisted floor.
 - **Doors and windows** ([src/bim/openings.ts](src/bim/openings.ts)) — `OpeningType` (door / window, operation, partitioning, frame) on a `WallOpening`; `openingFill(wall, opening)` builds its frame, glass and leaves (or takes the app's own parts, `opening.fill`).
-- **IFC4 export** ([src/io/IfcWriter.ts](src/io/IfcWriter.ts)) — writes STEP-21 directly (no `web-ifc` dependency). Covers wall types, material layers, openings (doors and windows with their frame, glass and leaves), framed members, joints, roofs (`addRoof(roof)`: an `IfcRoof` of roof slabs, gables as walls), and **multi-storey** buildings.
+- **IFC4 export** ([src/bim/IfcWriter.ts](src/bim/IfcWriter.ts)) — writes STEP-21 directly (no `web-ifc` dependency). Covers wall types, material layers, openings (doors and windows with their frame, glass and leaves), framed members, joints, roofs (`addRoof(roof)`: an `IfcRoof` of roof slabs, gables as walls), and **multi-storey** buildings.
 - **Solar / shadow studies** ([src/core/solar/SunPosition.ts](src/core/solar/SunPosition.ts)) — Michalsky-style sun-position algorithm (~0.01° accuracy 1950–2050). Date + lat/lon → altitude / azimuth / unit direction vector in Z-up scene coords.
 
 The Timber demo ([playground/pages/timber/](playground/pages/timber/)) is the canonical example — drag the corners, toggle constructions, pick a wall or slab to edit it inline, set the Storeys slider to stack the room, then click *Export ▾ → IFC* in the top bar.

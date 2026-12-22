@@ -9,7 +9,7 @@
 // At IFC export time, the single mesh becomes `IfcWall` and the
 // material layers become `IfcMaterialLayerSet` + `IfcMaterialLayerSetUsage`.
 
-import type { Wall } from "../../core/geometry/walls";
+import type { Wall } from "./envelope";
 import type { WallConstruction, WallPart } from "./types";
 
 // ─── Construction function ───────────────────────────────────────────

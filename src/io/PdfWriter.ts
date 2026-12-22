@@ -4,7 +4,7 @@
  * optional title and scale bar. No dependency: a single uncompressed content stream, the standard
  * Helvetica font (WinAnsi), so every viewer and plotter reads it.
  */
-import { ACI, type Dxf2DContent, type Dxf2DLook, type Dxf2DPoint } from "./DxfWriter";
+import { ACI, type Dxf2DContent, type Dxf2DLook, type Dxf2DPoint } from "../core/drawing/DxfWriter";
 
 /** Options of {@link writePdf2D}. Lengths on paper are in millimetres. */
 export interface Pdf2DOptions {

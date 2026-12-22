@@ -11,7 +11,7 @@
 // useful for structural calc, U-value, and IFC export
 // (`IfcMaterialLayerSet`).
 
-import type { Wall } from "../../core/geometry/walls";
+import type { Wall } from "./envelope";
 import type { WallConstruction, WallPart, MaterialLayer } from "./types";
 
 /** Options for `cltLayers`: lamella thicknesses interior → exterior (default 5-ply, 160 mm) and timber grade (default "C24"). */

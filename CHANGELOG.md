@@ -6,6 +6,14 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Internal: the folders of `src/` are layers, and CI checks it.** A folder imports only from
+  the folders below it (`core` → `io` → `scene` → `collab` → `bim`, `gui` → `render` →
+  `sketch` → `react`), and three.js only in `src/render/` and the two GPU-assisted exporters.
+  `tools/check-layers.mjs` reads every import and fails on one that points the wrong way;
+  `npm run lint` runs it. Five files moved to the layer they belong to: `Wall` to
+  `src/bim/walls/envelope.ts`, `IfcWriter` to `src/bim/`, `DxfWriter` to `src/core/drawing/`,
+  `PresenceBar` and `ProposalBar` to `src/gui/`. Nothing an app imports has changed.
+
 ## 0.11.2 — 2026-12-22
 
 People, skies and 3D printing: a walking figure shaped as a lay figure (men and women, told

@@ -9,7 +9,7 @@ import { Polygon2D } from "../src/core/geometry/Polygon2D";
 import { Mesh } from "../src/core/geometry/mesh/Mesh";
 import { Slab } from "../src/bim/slabs";
 import { Stair, StairType, type StairOptions } from "../src/bim/stairs";
-import { IfcWriter } from "../src/io/IfcWriter";
+import { IfcWriter } from "../src/bim/IfcWriter";
 import { IfcModel } from "../src/io/IfcModel";
 
 // 3.0 m at 0.18 → 17 risers of 3/17; the landing after the 9th, then 8 more.

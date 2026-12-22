@@ -6,7 +6,7 @@
  * An agent working through someone's window (their presence `state.agent`, set by `agentDoc`)
  * gets a square badge beside that person: "Claude, through Ana's window: Agent: east window".
  */
-import type { CollabStatus, Presence, SharedStore } from "./SharedStore";
+import type { CollabStatus, Presence, SharedStore } from "../collab/SharedStore";
 
 /** Options for `PresenceBar`: where it sits and what each person's tooltip says. */
 export interface PresenceBarOptions {

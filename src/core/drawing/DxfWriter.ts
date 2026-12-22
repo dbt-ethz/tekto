@@ -6,7 +6,7 @@
  * imports them from here; the underscore names are internal, not part of the API.
  */
 
-import { Vec3 } from '../core/math/vectors';
+import { Vec3 } from '../math/vectors';
 
 /** A layer for the LAYER table: name (sanitized to an R12 token on write), ACI colour (default 7) and line type (only `writeDxf2D` writes it; the others use CONTINUOUS). */
 export interface DxfLayerDef {

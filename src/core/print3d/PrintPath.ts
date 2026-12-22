@@ -91,7 +91,8 @@ function flat(path: PrintPath, fn: string): ArrayLike<number> {
   return out;
 }
 
-function positive(value: number, name: string, fn: string): void {
+/** Throws, naming the call and the value, unless `value` is a finite number above 0 (shared with Slicer.ts). */
+export function positive(value: number, name: string, fn: string): void {
   if (!(value > 0) || !Number.isFinite(value)) throw new Error(`${fn}: ${name} must be a number above 0, got ${value}`);
 }
 

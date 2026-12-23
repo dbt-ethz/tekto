@@ -10,7 +10,7 @@ import { RhinoFile } from "../src/io/RhinoFile";
 /** What tekto writes is opened with McNeel's own library and measured there, not only read back. */
 
 let rh: any;
-beforeAll(async () => { rh = await (rhino3dm as any)(); });
+beforeAll(async () => { rh = await (rhino3dm as any)(); }, 60_000);
 
 const w = Math.SQRT1_2;
 /** The unit circle at height z: nine control points of degree 2, five of them on it. */

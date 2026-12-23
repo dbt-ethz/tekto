@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { Vec3 } from "../src/kernel/math/vectors";
 import { Mesh } from "../src/kernel/geometry/mesh/Mesh";
 import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
@@ -17,6 +17,9 @@ const prism = () => from([...L.map(([x, y]) => [x, y, 0]), ...L.map(([x, y]) => 
   [[5, 4, 3, 2, 1, 0], [6, 7, 8, 9, 10, 11], ...L.map((_, i) => [i, (i + 1) % 6, ((i + 1) % 6) + 6, i + 6])]);
 
 describe("StepFile", () => {
+  // The kernel's WASM (7 MB) is compiled once, at the first `parse`: seconds on a slow machine.
+  beforeAll(async () => { await StepFile.parse(StepFile.serialize(MeshFactory.box(1, 1, 1))); }, 60_000);
+
   it("writes solids OpenCascade reads with name, colour, size and volume", async () => {
     const parts = [
       { mesh: MeshFactory.box(1, 2, 3), name: "Tür 'A'\\1", color: "#cc4422", layer: "Türen" },

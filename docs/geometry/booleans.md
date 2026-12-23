@@ -6,10 +6,10 @@ Union, subtract and intersect closed meshes. There are two ways:
 
 | | `MeshBool` | `BspTree` |
 |---|---|---|
-| Use it for | anything that goes on: to a printer, to IFC, to another boolean | small shapes, and points inside or outside |
-| Result | always a closed solid | can have open edges along the cuts |
-| Two spheres of 960 triangles each | 8 ms | 0.4 s |
-| Two spheres of 100,000 triangles each | 0.3 s | — |
+| Use it for | anything that goes on: to a printer, to IFC, to another boolean | shapes of up to some thousand triangles, and points inside or outside |
+| Result | always a closed solid | closed in the ordinary case; a few open edges can be left where faces nearly coincide |
+| Two spheres of 960 triangles each | 8 ms | 45 ms |
+| Two spheres of 100,000 triangles each | 0.3 s | not measured (25,000: 1.4 s) |
 | Needs | the package `manifold-3d` (0.6 MB of WebAssembly), loaded once | nothing |
 
 For 2D outlines, use [`PolygonBool`](/2d/polygons), which handles holes.
@@ -71,8 +71,12 @@ const cut = BspTree.subtract(a, b);            // also BspTree.union, BspTree.in
 const { positions, indices } = cut.toMesh();
 const result = new Mesh(positions, indices);   // back to a Mesh, to show or export
 cut.classifyPoint(new Vec3(-0.5, 0, 0));       // "inside" | "outside" | "on"
-console.log(result.faceCount);
+console.log(result.faceCount, result.validate({ solid: true }).issues);   // [] : closed
 ```
+
+- **Both meshes must be closed** and wound one way. `mesh.validate({ solid: true })` says if one is not.
+- **Only the faces the other solid touches are cut.** Points a few micrometres apart (in a model in metres) count as one, so where faces nearly coincide a few open edges can be left; check a result that goes on, or use `MeshBool`.
+- **Stay near the origin.** A mesh's arrays are 32-bit, so 100 m out a point is only good to 0.01 mm: move a model there back first.
 
 ::: tip Playground
 [Solid Booleans](https://github.com/dbt-ethz/tekto/blob/main/playground/pages/mesh-bool.ts): `?page=mesh-bool`, `MeshBool`. [BSP & CSG](https://github.com/dbt-ethz/tekto/blob/main/playground/pages/bsp-csg.ts): `?page=bsp-csg`, `BspTree`.

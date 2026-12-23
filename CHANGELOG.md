@@ -12,6 +12,36 @@ before 1.0, breaking changes bump the minor version. See
   triangles each. A mesh that is not a solid throws, naming it and what is wrong. It wraps
   Manifold; an app that uses it installs `manifold-3d` (a new *optional* peer dependency), any
   other app is unchanged. New playground page *Solid Booleans*.
+- **`BspTree` booleans give closed solids.** The union of two spheres of 960
+  triangles had 1,993 open edges, of 6,240 took 10 s, and of 9,024 overflowed the stack. Now all
+  three are closed, and the last takes 0.4 s. The tree is balanced; a face the other solid does
+  not touch comes back uncut (`toPolygons()` gives the surface's polygons, not the tree's pieces);
+  and `toMesh()` puts a corner that lies on a neighbour's edge into that edge.
+  A result can still have a few open edges where faces nearly coincide (one, for two spheres of
+  25,000 triangles) or far from the origin: check one that goes on with `validate({ solid: true })`.
+- **`BspTree.fromMesh` keeps a closed mesh's own winding.** It turned every triangle away from the
+  mesh's centre, which is wrong for anything that is not roughly convex: the inside of a torus
+  came out reversed, and a boolean with it. A closed mesh that is inside-out is turned as a whole.
+- **`mesh.validate({ solid: true })`** also lists open edges as an issue, for a mesh that must be a
+  solid. `validate()` alone counts them (`counts.boundaryEdges`, `closed`) and passes, as before.
+
+From the first app a fresh agent built on tekto, a pavilion with a dimensioned plan and section:
+
+- **DXF texts are ASCII, as R12 wants.** `Ø`, `±` and `°` are written as AutoCAD's `%%c`, `%%p`
+  and `%%d`, every other character (`ä`, `²`, `é`) as `\U+00E4`. They went out as UTF-8, which
+  AutoCAD reads in the computer's own code page: two wrong letters each.
+- `sheet.toPNG()` has the signs `± Ø ⌀ ø ³ ≤ ≥ ≈ €`; they were empty boxes.
+- `MeshFactory.revolve`: a profile that encloses a solid faces outward whichever way it is drawn.
+  Drawn from the top down it was inside out, with a negative volume.
+- **`snap` shows the whole page** (`page.png`, beside `view.png`), and `--press "Export DXF"`
+  presses a button or runs a command first, and keeps the file it downloads.
+- **tekto loads on three.js r188 again.** three.js took `GTAOPass` out of its examples in r188
+  (2026-12-21), and tekto imported it: a new `npm install github:dbt-ethz/tekto three` gave an
+  app that did not start. Ambient occlusion now runs on tekto's own copy of the pass, so it no
+  longer depends on the three.js an app brings. Its noise is seeded: the same view gives the
+  same picture. CI also runs the browser tests on the newest three.js, and every Monday. On
+  0.12.2 or older, install `three@0.187`.
+- **Docs:** *Getting started* says what `snap` needs in an app of your own.
 
 ## 0.12.2 — 2026-12-22
 

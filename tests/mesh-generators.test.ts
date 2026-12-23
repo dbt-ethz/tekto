@@ -151,6 +151,8 @@ describe("round shapes are closed and welded", () => {
     ["cone", () => MeshFactory.cylinder(0, 1, 2, 12), 2],
     ["torus", () => MeshFactory.torus(1, 0.3, 12, 8), 0],
     ["full revolve of a profile from the axis to the axis", () => MeshFactory.revolve(vase, 16), 2],
+    ["the same profile drawn the other way", () => MeshFactory.revolve([...vase].reverse(), 16), 2],
+    ["a dome: out along the top, back along the soffit", () => MeshFactory.revolve([new Vec2(0, 2), new Vec2(3, 1), new Vec2(3, 0.9), new Vec2(0, 1.9)], 16), 2],
   ];
   for (const [name, make, euler] of shapes) {
     it(`${name}: no open edges, outward, Euler characteristic ${euler}`, () => {

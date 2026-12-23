@@ -10,7 +10,6 @@
 
 import type { Mesh } from "../Mesh";
 import { Mesh as MeshClass } from "../Mesh";
-import { faceTriangles } from "../faceTriangles";
 
 export const next = (h: number) => (h % 3 === 2 ? h - 2 : h + 1);
 export const prev = (h: number) => (h % 3 === 0 ? h + 2 : h - 1);
@@ -35,7 +34,7 @@ export class TriSurface {
 
   /** Reads the mesh's triangles; throws, naming the first offender, where they are not a manifold surface. */
   constructor(mesh: Mesh, who: string) {
-    const index = faceTriangles(mesh), n = index.length / 3;
+    const index = mesh.indices, n = index.length / 3;
     const no = (what: string): never => { throw new Error(`${who}: ${what}`); };
     if (n === 0) no("the mesh has no faces");
     this.pos = Float64Array.from(mesh.positions);

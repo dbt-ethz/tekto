@@ -29,6 +29,17 @@ const dxfEntities = (pv: [string, string][]) => {
   return pv.slice(start).filter(([c, v]) => c === "0" && ["POLYLINE", "LINE", "CIRCLE", "ARC", "TEXT", "SOLID"].includes(v)).map(([, v]) => v);
 };
 
+/** The area of all SOLIDs, in m². */
+function solidArea(pv: [string, string][]): number {
+  let sum = 0;
+  for (let i = 0; i < pv.length; i++) if (pv[i][0] === "0" && pv[i][1] === "SOLID") {
+    const g = (code: string) => Number(pv.slice(i + 1, i + 30).find(([c]) => c === code)![1]) / 1000;
+    const t = [[g("10"), g("20")], [g("11"), g("21")], [g("13"), g("23")]];
+    sum += Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0])) / 2;
+  }
+  return sum;
+}
+
 describe("views", () => {
   it("place, rotate and enlarge their entities on the sheet", () => {
     const sheet = new Sheet();
@@ -260,13 +271,14 @@ describe("one source: SVG and DXF draw exactly the exploded primitives", () => {
     expect(n("ARC")).toBe(k.arc);
     expect(n("TEXT")).toBe(k.text);
     // Fills: the room's (4×6 rect) as 2 triangles, the holed square as triangles of area 1 − 0.04.
-    const solids: number[][][] = [];
-    for (let i = 0; i < pv.length; i++) if (pv[i][0] === "0" && pv[i][1] === "SOLID") {
-      const g = (code: string) => Number(pv.slice(i + 1, i + 30).find(([c]) => c === code)![1]) / 1000;
-      solids.push([[g("10"), g("20")], [g("11"), g("21")], [g("13"), g("23")]]);
-    }
-    const triArea = (t: number[][]) => Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0])) / 2;
-    expect(solids.reduce((s, t) => s + triArea(t), 0)).toBeCloseTo(24 + 0.96, 6);
+    expect(solidArea(pv)).toBeCloseTo(24 + 0.96, 6);
+  });
+
+  it("DXF: rings that cross are filled where an odd number of them lie, as in the SVG", () => {
+    const sheet = new Sheet();
+    const square = (x: number, y: number, s: number): [number, number][] => [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
+    sheet.main.fill([square(0, 0, 4), square(3, 3, 2), square(1, 1, 1)], { color: "#999" });   // the second sticks out: 1 in, 3 out
+    expect(solidArea(dxfPairs(sheet.toDXF()))).toBeCloseTo(16 - 1 - 1 + 3, 6);
   });
 
   it("DXF: dashed layers get an R12 line type sized for paper; centred text keeps its alignment", () => {

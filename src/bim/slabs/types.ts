@@ -290,7 +290,10 @@ export class Slab {
     const wound = (r: Vec2[], ccw: boolean) => (Polygon2D.signedArea(r) > 0) === ccw ? r : r.slice().reverse();
     const rings = [wound(outer, true), ...this.openingRings().map((r) => wound(r, false))];
     const all = rings.flat();
-    const tris = Polygon2D.triangulateWithHoles(rings[0], rings.slice(1));
+    let tris: [number, number, number][];
+    try { tris = Polygon2D.triangulateWithHoles(rings[0], rings.slice(1)); } catch {
+      throw new Error(`Slab "${this.name ?? "slab"}": its boundary crosses itself, or its openings overlap each other or the boundary.`);
+    }
 
     const positions: number[] = [];
     const normals:   number[] = [];

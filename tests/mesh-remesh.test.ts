@@ -4,7 +4,6 @@ import { MeshCleanup } from "../src/kernel/geometry/mesh/MeshCleanup";
 import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 import { MeshRemesh } from "../src/kernel/geometry/mesh/MeshRemesh";
 import { Projector } from "../src/kernel/geometry/mesh/remesh/Projector";
-import { MeshTransform } from "../src/kernel/geometry/mesh/MeshTransform";
 import { createRandom } from "../src/kernel/math/random";
 import { Vec3 } from "../src/kernel/math/vectors";
 import { MarchingCubes, VoxelGrid } from "../src/kernel/voxel";
@@ -163,7 +162,6 @@ describe("MeshRemesh on rough input", () => {
     grid.fillFromSdf(SdfOps.blend(new SdfTorus(1, 0.3), new SdfSphere(0.5, new Vec3(1, 0, 0)), 0.2));
     const mesh = MarchingCubes.extract(grid, 0);
     MeshCleanup.weldVertices(mesh, 1e-5);
-    if (mesh.validate().signedVolume! < 0) MeshTransform.flipFaces(mesh);
     expect(mesh.validate().closed).toBe(true);
     const even = MeshRemesh.isotropic(mesh, { length: 0.08, creaseAngleDeg: 80 });
     expectSolid(even, mesh);

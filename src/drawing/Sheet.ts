@@ -25,8 +25,9 @@
  * and `titleBlock` adds the title block (Plankopf) — office, project, drawing, plan number,
  * dates, revisions, notes. Colour is for meaning, sparingly: `DRAWING_PALETTE`.
  */
-import type { Vec3 } from "../kernel/math/vectors";
+import { Vec2, type Vec3 } from "../kernel/math/vectors";
 import { Polygon2D } from "../kernel/geometry/Polygon2D";
+import { PolygonBool, type MultiPoly2 } from "../kernel/geometry/PolygonBool";
 import { writeDxf2D, aciFromHex, type Dxf2DContent, type DxfLayerDef } from "./DxfWriter";
 import { sheetToPNG, type SheetRasterOptions } from "./sheetRaster";
 
@@ -770,8 +771,12 @@ function sheetToDXF(sheet: Sheet, opts: { units?: "mm" | "m" }): string {
   return writeDxf2D({ ...c, layers }, { scale: units === "mm" ? 1000 : 1, linetypeScale: sheet.scale * (units === "mm" ? 1 : 0.001) });
 }
 
-/** Triangles covering rings ([outer, …holes]), as points: see `Polygon2D.triangulateWithHoles`. */
+/** Triangles covering rings ([outer, …holes]), as points. Rings that cross are filled as in SVG and PNG: where an odd number of them lie. */
 function triangulateRings(rings: Pt[][]): Pt[][] {
-  const all = rings.flat();
-  return Polygon2D.triangulateWithHoles(rings[0], rings.slice(1)).map((t) => t.map((i) => all[i]));
+  const fill = (rs: Pt[][]) => { const all = rs.flat(); return Polygon2D.triangulateWithHoles(rs[0], rs.slice(1)).map((t) => t.map((i) => all[i])); };
+  try { return fill(rings); } catch {
+    const odd = rings.map((r) => PolygonBool.fromRing(r.map((p) => new Vec2(p.x, p.y))))
+      .reduce((a: MultiPoly2, b) => PolygonBool.union(PolygonBool.difference(a, b), PolygonBool.difference(b, a)), []);
+    return odd.flatMap(fill);
+  }
 }

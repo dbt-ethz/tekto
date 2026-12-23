@@ -6,6 +6,7 @@
 
 import { Vec2, Vec3 } from "../../math/vectors";
 import { Mesh } from "./Mesh";
+import { trianglesOfFace } from "./cutFace";
 import { CurveUtils } from "../curves";
 
 /** A grid whose heights can be rewritten in place (animation) without rebuilding topology. */
@@ -513,11 +514,9 @@ export const MeshFactory = {
     const result = mesh.clone();
     for (const face of [...result.faces()]) {
       if (face.nodes.length <= 3) continue;
-      const nodes = face.nodes;
+      const tris = trianglesOfFace(result, face.id);
       result.removeFace(face.id);
-      for (let i = 1; i < nodes.length - 1; i++) {
-        result.addTriangle(nodes[0], nodes[i], nodes[i + 1]);
-      }
+      for (const [a, b, c] of tris) result.addTriangle(a, b, c);
     }
     result.computeVertexNormals();
     return result;

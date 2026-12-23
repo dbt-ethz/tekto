@@ -61,7 +61,8 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | hidden-line drawings of meshes | on screen `scene.setRenderMode("hiddenline")`; as lines `DxfExporter`; polylines in front of a mesh `extractVisiblePolylines` | drawing every edge |
 | draw plans, elevations, details — dimensioned, to scale — and export them | `Sheet` (`sheet.toDXF()`, `sheet.toSVG()`; `sheet.toPNG()` to look at one, also in Node) + `download`; on screen `SheetCanvas` (see the Drawing Sheet page) | a second export path that repeats the screen's transforms; a hand-written DXF or Blob |
 | export 3D lines / views of meshes / BIM | `writeDxf3D` / `DxfExporter` / `IfcWriter` | — |
-| read a DXF from AutoCAD, Rhino, ArchiCAD | `readDxf` (bytes in, metres out, and a list of what was left out) | your own DXF parser exchange meshes: a 3D printer, Blender, a game engine | `StlFile` / `GlbFile`, both with `scene.toMeshParts()` | three.js' exporters, a hand-written STL |
+| read a DXF from AutoCAD, Rhino, ArchiCAD | `readDxf` (bytes in, metres out, and a list of what was left out) | your own DXF parser |
+| exchange meshes: a 3D printer, Blender, a game engine | `StlFile` / `GlbFile`, both with `scene.toMeshParts()` | three.js' exporters, a hand-written STL |
 | set a control from code | `handle.set(value)` on any control | clicking the panel's DOM |
 | save and reopen a design | parametric: `getParams()` / `setParams()`; edited: `doc.toJSON()` / `doc.load()` | `localStorage` + reload |
 | undo | `doc.undo()` — `doc.transact(…)` makes one step, `{ coalesce: "h" }` one drag | snapshots of app state you keep yourself |

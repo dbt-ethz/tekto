@@ -31,7 +31,7 @@ before 1.0, breaking changes bump the minor version. See
   holes, or a spiky outline, the cut to a hole could run through another hole or a corner, and
   triangles were missing or lay over each other: slabs with two or more openings, DXF fills. Rings may
   now also touch. Rings that cross, or a hole that is not inside, throw instead of giving part
-  of the triangles: `Slab.toMesh()` with openings that overlap says so by name, and
+  of the triangles: `Slab.toMesh()` cuts openings that overlap as one hole, and
   `Sheet.toDXF()` fills crossing rings as the SVG does (even-odd).
 
 ## 0.12.2 — 2026-12-22

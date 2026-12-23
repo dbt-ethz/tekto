@@ -48,6 +48,9 @@ export { MeshTransform } from "./kernel/geometry/mesh/MeshTransform";
 export type { Axis } from "./kernel/geometry/mesh/MeshTransform";
 export { MeshSubdivide } from "./kernel/geometry/mesh/MeshSubdivide";
 export { MeshCleanup } from "./kernel/geometry/mesh/MeshCleanup";
+// New triangles for an old form: even ones of one size, or as few as an error allows.
+export { MeshRemesh } from "./kernel/geometry/mesh/MeshRemesh";
+export type { IsotropicRemeshOptions, SimplifyOptions } from "./kernel/geometry/mesh/MeshRemesh";
 
 // Algorithms (backward-compat)
 export { Algo } from "./kernel/algo/algorithms";

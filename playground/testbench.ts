@@ -70,6 +70,7 @@ const GROUPS: PageGroup[] = [
     { slug: "mesh-ops",       label: "Mesh Operations", docs: "geometry/mesh", load: () => import("./pages/mesh-ops") },
     { slug: "curvature",      label: "Curvature (Taubin)", docs: "curves/streamlines", load: () => import("./pages/curvature") },
     { slug: "streamlines",    label: "Streamlines",     docs: "curves/streamlines", load: () => import("./pages/streamlines") },
+    { slug: "mesh-bool",      label: "Solid Booleans",  docs: "geometry/booleans", load: () => import("./pages/mesh-bool") },
     { slug: "bsp-csg",        label: "BSP & CSG",       docs: "geometry/booleans", load: () => import("./pages/bsp-csg") },
     { slug: "print-path",     label: "Print Path (3D printing)", docs: "geometry/print-path", load: () => import("./pages/print-path") },
     { slug: "slicer",         label: "Slicer (3D printing)",     docs: "geometry/print-path#slicing-a-form", load: () => import("./pages/slicer") },

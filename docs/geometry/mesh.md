@@ -20,7 +20,7 @@ mesh.setPosition(c, new Vec3(0.5, 1.2, 0));      // or mesh.node(c)!.position = 
 // Measure and check
 const box = MeshFactory.box(2, 1, 1);
 box.volume();                              // 2
-const report = box.validate();             // NaN positions, bad faces, open or inside-out solids
+const report = box.validate();             // NaN positions, bad faces, an inside-out solid
 console.log(report.valid, report.closed, report.issues);
 
 // Data that arrives as arrays (a scan, an IFC): same class, same API
@@ -35,7 +35,7 @@ copy.smooth(3, 0.5);                       // Laplacian, in place
 - **Views are snapshots.** `face.nodes` is a copy: reversing it does nothing. Use `mesh.reverseFace(id)`.
 - **Hot loops read arrays.** `mesh.positions`, `mesh.faceVerts(id)` cost nothing; `mesh.node(id).position` allocates. Fine for thousands of nodes, not for an inner loop over a million.
 - **Size**: 1 million triangles load from arrays in under 100 ms and take about 72 MB.
-- **When something looks wrong**, `mesh.validate()` says why before you judge a double-sided render.
+- **When something looks wrong**, `mesh.validate()` says why before you judge a double-sided render. An open mesh passes, many good ones are open; for one that must be a solid (a boolean, a print) ask `mesh.validate({ solid: true })`, and its open edges are listed as an issue.
 
 ::: tip Playground
 [Mesh Operations](https://github.com/dbt-ethz/tekto/blob/main/playground/pages/mesh-ops.ts): `?page=mesh-ops`, subdivision, smoothing, Doo-Sabin.

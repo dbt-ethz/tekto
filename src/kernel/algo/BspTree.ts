@@ -2,8 +2,9 @@
  * BSP (Binary Space Partition) Tree.
  *
  * Supports:
- *  - Autopartition BSP construction from convex polygons
- *  - CSG operations: union, subtract, intersect
+ *  - BSP construction from convex polygons
+ *  - CSG operations: union, subtract, intersect; a polygon the other solid does not touch comes
+ *    back uncut, and `toMesh` closes the T-junctions along the cuts
  *  - Point classification: inside / outside / on
  *  - Front-to-back / back-to-front traversal for painter's algorithm
  *  - Mesh I/O: fromMesh / toMesh
@@ -35,9 +36,16 @@ export interface BspNode {
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-/** Epsilon for polygon splitting. Larger than HMath.EPSILON to tolerate
+/** How near a plane a point counts as on it. Larger than HMath.EPSILON to tolerate
  *  floating-point drift through recursive splits. */
 const EPS = 1e-5;
+
+/** The same for a solid: a millionth of its largest coordinate (a mesh's arrays are 32-bit), `EPS` from 10 m up. */
+function toleranceOf(polygons: BspPolygon[]): number {
+  let far = 0;
+  for (const p of polygons) for (const v of p.vertices) far = Math.max(far, Math.abs(v.x), Math.abs(v.y), Math.abs(v.z));
+  return Math.min(EPS, (far || 1) * 1e-6);
+}
 
 // ── Polygon helpers ──────────────────────────────────────────────────────────
 
@@ -67,6 +75,7 @@ function splitPolygon(
   coplanarBack: BspPolygon[],
   front: BspPolygon[],
   back: BspPolygon[],
+  eps: number,
 ): void {
   const verts = polygon.vertices;
   const n = verts.length;
@@ -77,7 +86,7 @@ function splitPolygon(
   for (let i = 0; i < n; i++) {
     const d = plane.distToPoint(verts[i]);
     dists[i] = d;
-    const s = d > EPS ? Side.FRONT : d < -EPS ? Side.BACK : Side.COPLANAR;
+    const s = d > eps ? Side.FRONT : d < -eps ? Side.BACK : Side.COPLANAR;
     sides[i] = s;
     type |= s;
   }
@@ -127,111 +136,144 @@ function splitPolygon(
 
 // ── Node operations ──────────────────────────────────────────────────────────
 
-/** Build a BSP tree from a list of polygons. */
-function buildNode(polygons: BspPolygon[]): BspNode | null {
-  if (polygons.length === 0) return null;
+/** Above this many polygons a node may be divided by a plane that is not one of the polygons'. */
+const BALANCE_ABOVE = 24;
 
-  const plane = polygons[0].plane;
-  const coF: BspPolygon[] = [];
-  const coB: BspPolygon[] = [];
-  const front: BspPolygon[] = [];
-  const back: BspPolygon[] = [];
-
-  for (const p of polygons) {
-    splitPolygon(p, plane, coF, coB, front, back);
+/**
+ * Build a BSP tree from a list of polygons (a stack, not recursion: a tree can be as deep as the
+ * list is long). With `balanced`, large nodes are halved by a plane across an axis. The planes of
+ * a convex solid's own faces never divide it, every other face is behind them, so a sphere would
+ * otherwise be one long chain: quadratic time, and a depth that overflowed the stack at 9,000
+ * triangles. Such a plane holds no polygons and both its sides do, so every leaf still lies
+ * against a face, which is what says whether the leaf is inside.
+ */
+function buildNode(polygons: BspPolygon[], balanced: boolean, eps = EPS): BspNode | null {
+  let root: BspNode | null = null;
+  const stack: { polygons: BspPolygon[]; attach: (n: BspNode) => void }[] = [];
+  if (polygons.length) stack.push({ polygons, attach: (n) => { root = n; } });
+  while (stack.length) {
+    const { polygons: list, attach } = stack.pop()!;
+    const halved = balanced && list.length > BALANCE_ABOVE ? halve(list, eps) : null;
+    let node: BspNode, front: BspPolygon[], back: BspPolygon[];
+    if (halved) {
+      node = { plane: halved.plane, front: null, back: null, coplanarFront: [], coplanarBack: [] };
+      ({ front, back } = halved);
+    } else {
+      node = { plane: list[0].plane, front: null, back: null, coplanarFront: [], coplanarBack: [] };
+      front = []; back = [];
+      for (const p of list) splitPolygon(p, node.plane, node.coplanarFront, node.coplanarBack, front, back, eps);
+    }
+    attach(node);
+    if (front.length) stack.push({ polygons: front, attach: (n) => { node.front = n; } });
+    if (back.length) stack.push({ polygons: back, attach: (n) => { node.back = n; } });
   }
+  return root;
+}
 
-  return {
-    plane,
-    front: buildNode(front),
-    back: buildNode(back),
-    coplanarFront: coF,
-    coplanarBack: coB,
-  };
+/** Divide polygons at the median of their centres across their longest extent; null where that would not get anywhere. */
+function halve(list: BspPolygon[], eps: number): { plane: Plane; front: BspPolygon[]; back: BspPolygon[] } | null {
+  const centres = list.map((p) => {
+    let x = 0, y = 0, z = 0;
+    for (const v of p.vertices) { x += v.x; y += v.y; z += v.z; }
+    const n = p.vertices.length;
+    return [x / n, y / n, z / n];
+  });
+  const extent = [0, 1, 2].map((k) => {
+    let lo = Infinity, hi = -Infinity;
+    for (const c of centres) { lo = Math.min(lo, c[k]); hi = Math.max(hi, c[k]); }
+    return hi - lo;
+  });
+  const axis = extent.indexOf(Math.max(...extent));
+  const at = centres.map((c) => c[axis]).sort((a, b) => a - b)[list.length >> 1];
+  const plane = new Plane(new Vec3(+(axis === 0), +(axis === 1), +(axis === 2)), -at);
+  const front: BspPolygon[] = [], back: BspPolygon[] = [], on: BspPolygon[] = [];
+  for (const p of list) splitPolygon(p, plane, on, on, front, back, eps);
+  if (on.length || Math.max(front.length, back.length) > list.length * 0.8) return null;
+  return { plane, front, back };
+}
+
+/** Visit every node of a tree, a parent before its children. */
+function eachNode(root: BspNode | null, visit: (node: BspNode) => void): void {
+  const stack = root ? [root] : [];
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (node.back) stack.push(node.back);
+    if (node.front) stack.push(node.front);
+    visit(node);
+  }
 }
 
 /** Collect all polygons from a BSP tree. */
-function allPolygons(node: BspNode | null): BspPolygon[] {
-  if (!node) return [];
-  return [
-    ...node.coplanarFront,
-    ...node.coplanarBack,
-    ...allPolygons(node.front),
-    ...allPolygons(node.back),
-  ];
+function allPolygons(root: BspNode | null): BspPolygon[] {
+  const out: BspPolygon[] = [];
+  eachNode(root, (node) => {
+    for (const p of node.coplanarFront) out.push(p);
+    for (const p of node.coplanarBack) out.push(p);
+  });
+  return out;
 }
 
 /** Deep clone a BSP node tree. */
-function cloneNode(node: BspNode | null): BspNode | null {
-  if (!node) return null;
-  return {
-    plane: node.plane,
-    front: cloneNode(node.front),
-    back: cloneNode(node.back),
-    coplanarFront: [...node.coplanarFront],
-    coplanarBack: [...node.coplanarBack],
-  };
+function cloneNode(root: BspNode | null): BspNode | null {
+  const copies = new Map<BspNode, BspNode>();
+  eachNode(root, (n) => copies.set(n, { ...n, coplanarFront: [...n.coplanarFront], coplanarBack: [...n.coplanarBack] }));
+  for (const c of copies.values()) {
+    if (c.front) c.front = copies.get(c.front)!;
+    if (c.back) c.back = copies.get(c.back)!;
+  }
+  return root && copies.get(root)!;
 }
 
 /** Flip inside/outside for all polygons in the tree. */
-function invertNode(node: BspNode | null): void {
-  if (!node) return;
-  // Flip coplanar polygons
-  for (let i = 0; i < node.coplanarFront.length; i++) {
-    node.coplanarFront[i] = flipPolygon(node.coplanarFront[i]);
-  }
-  for (let i = 0; i < node.coplanarBack.length; i++) {
-    node.coplanarBack[i] = flipPolygon(node.coplanarBack[i]);
-  }
-  // Swap coplanar bins
-  const tmp = node.coplanarFront;
-  node.coplanarFront = node.coplanarBack;
-  node.coplanarBack = tmp;
-  // Flip plane
-  (node as any).plane = node.plane.flipped();
-  // Swap and recurse children
-  const tmpChild = node.front;
-  node.front = node.back;
-  node.back = tmpChild;
-  invertNode(node.front);
-  invertNode(node.back);
+function invertNode(root: BspNode | null): void {
+  eachNode(root, (node) => {
+    const { front, coplanarFront } = node;
+    node.plane = node.plane.flipped();
+    node.coplanarFront = node.coplanarBack.map(flipPolygon);
+    node.coplanarBack = coplanarFront.map(flipPolygon);
+    node.front = node.back;
+    node.back = front;
+  });
 }
 
 /**
- * Clip polygons against a BSP tree, keeping only the parts inside
- * (or outside if `keepInside` is false) the tree's solid.
+ * Collects in `out` the parts of a polygon that lie inside (`keep: "inside"`) or outside a solid.
+ * Where the polygon lies in the solid's own surface, the space just off its `side` decides.
+ * Returns true when all of it is kept: then `out` gets the polygon itself, not the pieces the
+ * tree's planes would cut it into, so the cuts a result shows are the ones it needs.
  */
-function clipPolygons(node: BspNode | null, polygons: BspPolygon[]): BspPolygon[] {
-  if (!node) return [...polygons];
+function clip(node: BspNode | null, polygon: BspPolygon, side: "front" | "back", keep: "inside" | "outside", out: BspPolygon[], eps: number): boolean {
+  if (!node) return keep === "outside" && (out.push(polygon), true);   // no solid at all
+  const coF: BspPolygon[] = [], coB: BspPolygon[] = [], front: BspPolygon[] = [], back: BspPolygon[] = [];
+  splitPolygon(polygon, node.plane, coF, coB, front, back, eps);
+  // In the plane: facing as it does, its front is the plane's front; facing against it, the back.
+  if (coF.length) (side === "front" ? front : back).push(polygon);
+  if (coB.length) (side === "front" ? back : front).push(polygon);
 
-  let front: BspPolygon[] = [];
-  let back: BspPolygon[] = [];
-  const coF: BspPolygon[] = [];
-  const coB: BspPolygon[] = [];
-
-  for (const p of polygons) {
-    splitPolygon(p, node.plane, coF, coB, front, back);
+  const mark = out.length;
+  let whole = true;
+  if (front.length) {
+    if (node.front) whole = clip(node.front, front[0], side, keep, out, eps) && whole;
+    else if (keep === "outside") out.push(front[0]);
+    else whole = false;
   }
-  // Coplanar-front polygons go with front
-  front = front.concat(coF);
-  // Coplanar-back polygons go with back
-  back = back.concat(coB);
-
-  front = clipPolygons(node.front, front);
-  // Back side: only keep if there IS a back subtree (inside the solid).
-  // If node.back is null, back polygons are inside → discard them.
-  back = node.back ? clipPolygons(node.back, back) : [];
-
-  return front.concat(back);
+  if (back.length) {
+    if (node.back) whole = clip(node.back, back[0], side, keep, out, eps) && whole;
+    else if (keep === "inside") out.push(back[0]);
+    else whole = false;
+  }
+  if (!whole) return false;
+  out.length = mark;
+  out.push(polygon);
+  return true;
 }
 
-/** Clip all polygons within tree `a` to the solid of tree `b`. */
-function clipTo(a: BspNode | null, b: BspNode | null): void {
-  if (!a || !b) return;
-  a.coplanarFront = clipPolygons(b, a.coplanarFront);
-  a.coplanarBack = clipPolygons(b, a.coplanarBack);
-  clipTo(a.front, b);
-  clipTo(a.back, b);
+/** `clip` for a list. */
+function clipAll(polygons: BspPolygon[], tree: BspTree, side: "front" | "back", keep: "inside" | "outside"): BspPolygon[] {
+  const out: BspPolygon[] = [];
+  const eps = Math.max(toleranceOf(polygons), toleranceOf(tree.toPolygons()));
+  for (const p of polygons) clip(tree.root, p, side, keep, out, eps);
+  return out;
 }
 
 // ── Point classification ─────────────────────────────────────────────────────
@@ -240,25 +282,21 @@ function clipTo(a: BspNode | null, b: BspNode | null): void {
 export type PointClassification = "inside" | "outside" | "on";
 
 function classifyPointNode(node: BspNode | null, point: Vec3): PointClassification {
-  if (!node) return "outside";
-
-  const d = node.plane.distToPoint(point);
-  if (d > EPS) return classifyPointNode(node.front, point);
-  if (d < -EPS) {
-    // In the back half-space: if no back child, we're inside the solid
-    return node.back ? classifyPointNode(node.back, point) : "inside";
+  let inside = false;                                     // the side of the last plane: the leaf's answer
+  while (node) {
+    const d = node.plane.distToPoint(point);
+    if (d > EPS) { inside = false; node = node.front; continue; }
+    if (d < -EPS) { inside = true; node = node.back; continue; }
+    // On the plane: on the surface if within one of its polygons
+    for (const poly of node.coplanarFront) if (pointInConvexPolygon(point, poly)) return "on";
+    for (const poly of node.coplanarBack) if (pointInConvexPolygon(point, poly)) return "on";
+    // Else either side may know
+    const front = classifyPointNode(node.front, point);
+    if (front !== "outside") return front;
+    inside = false;                                       // as before: no back child says nothing here
+    node = node.back;
   }
-  // On the plane — check if point is within any coplanar polygon
-  for (const poly of node.coplanarFront) {
-    if (pointInConvexPolygon(point, poly)) return "on";
-  }
-  for (const poly of node.coplanarBack) {
-    if (pointInConvexPolygon(point, poly)) return "on";
-  }
-  // On the plane but not in any polygon — try both sides
-  const fc = classifyPointNode(node.front, point);
-  if (fc === "inside") return "inside";
-  return classifyPointNode(node.back, point);
+  return inside ? "inside" : "outside";
 }
 
 /** Test if a point lies inside a convex polygon (assumed coplanar). */
@@ -279,110 +317,218 @@ function pointInConvexPolygon(point: Vec3, poly: BspPolygon): boolean {
 
 type TraversalCallback = (polygons: BspPolygon[]) => void;
 
-function traverseFTB(node: BspNode | null, eye: Vec3, visit: TraversalCallback): void {
-  if (!node) return;
-  const d = node.plane.distToPoint(eye);
-  if (d > 0) {
-    // Eye in front: the front side first (closer), then the coplanars, then the back (farther)
-    traverseFTB(node.front, eye, visit);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    traverseFTB(node.back, eye, visit);
-  } else {
-    traverseFTB(node.back, eye, visit);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    traverseFTB(node.front, eye, visit);
-  }
-}
-
-function traverseBTF(node: BspNode | null, eye: Vec3, visit: TraversalCallback): void {
-  if (!node) return;
-  const d = node.plane.distToPoint(eye);
-  if (d > 0) {
-    // Eye in front: the back side first (farther — painter's order), then the coplanars, then the front
-    traverseBTF(node.back, eye, visit);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    traverseBTF(node.front, eye, visit);
-  } else {
-    traverseBTF(node.front, eye, visit);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    traverseBTF(node.back, eye, visit);
+/** Walks the tree by the side of each plane the viewer is on (`inFront`): that side first (`near`), or last. */
+function traverse(root: BspNode | null, inFront: (plane: Plane) => boolean, near: boolean, visit: TraversalCallback): void {
+  const stack: { node: BspNode; own: boolean }[] = root ? [{ node: root, own: false }] : [];
+  while (stack.length) {
+    const { node, own } = stack.pop()!;
+    const frontFirst = inFront(node.plane) === near;
+    if (own) {
+      const [a, b] = frontFirst ? [node.coplanarFront, node.coplanarBack] : [node.coplanarBack, node.coplanarFront];
+      if (a.length) visit(a);
+      if (b.length) visit(b);
+      continue;
+    }
+    const [first, last] = frontFirst ? [node.front, node.back] : [node.back, node.front];
+    if (last) stack.push({ node: last, own: false });
+    stack.push({ node, own: true });
+    if (first) stack.push({ node: first, own: false });
   }
 }
 
 // ── Mesh I/O ─────────────────────────────────────────────────────────────────
 
-/** Create BspPolygons from indexed triangle mesh data.
- *  Auto-orients normals outward using the mesh centroid heuristic. */
-function polygonsFromMesh(positions: Float32Array, indices: Uint32Array): BspPolygon[] {
-  // Compute mesh centroid for orientation check
-  const nVerts = positions.length / 3;
-  let cx = 0, cy = 0, cz = 0;
-  for (let i = 0; i < positions.length; i += 3) {
-    cx += positions[i]; cy += positions[i + 1]; cz += positions[i + 2];
+/** How far apart two points may be and still be one vertex: 10 µm in a model in metres, less in one under a metre across, more beyond 10 m from the origin (the arrays are 32-bit). */
+function weldTolerance(polys: BspPolygon[]): number {
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of polys) for (const v of p.vertices) {
+    lo = [Math.min(lo[0], v.x), Math.min(lo[1], v.y), Math.min(lo[2], v.z)];
+    hi = [Math.max(hi[0], v.x), Math.max(hi[1], v.y), Math.max(hi[2], v.z)];
   }
-  cx /= nVerts; cy /= nVerts; cz /= nVerts;
-
-  const polys: BspPolygon[] = [];
-  const nTri = indices.length / 3;
-  for (let i = 0; i < nTri; i++) {
-    const i0 = indices[i * 3] * 3;
-    const i1 = indices[i * 3 + 1] * 3;
-    const i2 = indices[i * 3 + 2] * 3;
-    let a = new Vec3(positions[i0], positions[i0 + 1], positions[i0 + 2]);
-    let b = new Vec3(positions[i1], positions[i1 + 1], positions[i1 + 2]);
-    let c = new Vec3(positions[i2], positions[i2 + 1], positions[i2 + 2]);
-    // Skip degenerate triangles
-    const cross = b.sub(a).cross(c.sub(a));
-    if (cross.len() < EPS) continue;
-    // Ensure normal points away from centroid (outward)
-    const triCenter = new Vec3(
-      (a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3
-    );
-    const outward = new Vec3(triCenter.x - cx, triCenter.y - cy, triCenter.z - cz);
-    if (cross.dot(outward) < 0) {
-      // Winding is inward — swap b and c to flip
-      const tmp = b; b = c; c = tmp;
-    }
-    polys.push(polygonFromVertices([a, b, c]));
-  }
-  return polys;
+  const size = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  const far = Math.max(...lo.map(Math.abs), ...hi.map(Math.abs));
+  return Math.max(1e-5 * Math.min(1, size || 1), far * 1e-6);
 }
 
-/** Fan-triangulate convex polygons and pack into typed arrays. */
-function polygonsToMesh(polys: BspPolygon[]): { positions: Float32Array; indices: Uint32Array } {
-  // Vertex deduplication via spatial hashing
-  const QUANT = 1e5; // quantize to 10-micron grid
-  const vertMap = new Map<string, number>();
-  const verts: number[] = [];
-  const idxs: number[] = [];
+/** Gives points within `tol` of each other one index; `points` keeps the first of each. */
+class Welder {
+  readonly points: Vec3[] = [];
+  private cells = new Map<string, number[]>();
+  constructor(private tol: number) {}
 
-  function addVert(v: Vec3): number {
-    const key = `${Math.round(v.x * QUANT)}:${Math.round(v.y * QUANT)}:${Math.round(v.z * QUANT)}`;
-    let idx = vertMap.get(key);
-    if (idx !== undefined) return idx;
-    idx = verts.length / 3;
-    vertMap.set(key, idx);
-    verts.push(v.x, v.y, v.z);
-    return idx;
-  }
-
-  for (const p of polys) {
-    const vs = p.vertices;
-    if (vs.length < 3) continue;
-    const i0 = addVert(vs[0]);
-    for (let j = 1; j < vs.length - 1; j++) {
-      idxs.push(i0, addVert(vs[j]), addVert(vs[j + 1]));
+  add(v: Vec3): number {
+    const c = this.tol * 4, x = v.x / c, y = v.y / c, z = v.z / c;
+    const [fx, fy, fz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+    // The neighbouring cells only where the point is within the tolerance of them (a quarter cell).
+    const near = (t: number, f: number) => t - f < 0.25 ? [f, f - 1] : t - f > 0.75 ? [f, f + 1] : [f];
+    for (const i of near(x, fx)) for (const j of near(y, fy)) for (const k of near(z, fz)) {
+      for (const n of this.cells.get(`${i}:${j}:${k}`) ?? []) if (this.points[n].distTo(v) <= this.tol) return n;
     }
+    const key = `${fx}:${fy}:${fz}`, id = this.points.length;
+    const cell = this.cells.get(key);
+    if (cell) cell.push(id); else this.cells.set(key, [id]);
+    this.points.push(v);
+    return id;
+  }
+}
+
+/**
+ * Create BspPolygons from indexed triangle mesh data, facing outward. The winding of a closed,
+ * consistently wound mesh says which way that is (all are flipped if its volume is negative).
+ * Any other mesh has no inside to go by: there each triangle is turned away from the mesh's
+ * centre, which is right for box-like shapes only.
+ */
+function polygonsFromMesh(positions: Float32Array, indices: Uint32Array): BspPolygon[] {
+  const at = (i: number) => new Vec3(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+  let tris: Vec3[][] = [];
+  for (let i = 0; i + 2 < indices.length; i += 3) tris.push([at(indices[i]), at(indices[i + 1]), at(indices[i + 2])]);
+
+  // Every edge walked once each way: closed, and wound one way.
+  const welder = new Welder(weldTolerance(tris.map((vertices) => ({ vertices } as BspPolygon))));
+  const directed = new Map<string, number>();
+  let volume = 0;
+  for (const [a, b, c] of tris) {
+    const ids = [welder.add(a), welder.add(b), welder.add(c)];
+    if (ids[0] === ids[1] || ids[1] === ids[2] || ids[2] === ids[0]) continue;
+    for (let k = 0; k < 3; k++) {
+      const e = `${ids[k]}>${ids[(k + 1) % 3]}`;
+      directed.set(e, (directed.get(e) ?? 0) + 1);
+    }
+    volume += a.dot(b.cross(c));
+  }
+  let closed = directed.size > 0;
+  for (const [e, n] of directed) {
+    const [a, b] = e.split(">");
+    if (directed.get(`${b}>${a}`) !== n) { closed = false; break; }
   }
 
-  return {
-    positions: new Float32Array(verts),
-    indices: new Uint32Array(idxs),
+  if (closed) {
+    if (volume < 0) tris = tris.map(([a, b, c]) => [a, c, b]);
+  } else {
+    let centre = Vec3.zero();
+    for (let i = 0; i < positions.length / 3; i++) centre = centre.add(at(i));
+    centre = centre.mul(3 / positions.length);
+    tris = tris.map(([a, b, c]) => {
+      const outward = a.add(b).add(c).mul(1 / 3).sub(centre);
+      return b.sub(a).cross(c.sub(a)).dot(outward) < 0 ? [a, c, b] : [a, b, c];
+    });
+  }
+  // A triangle with no area has no plane.
+  return tris.filter(([a, b, c]) => b.sub(a).cross(c.sub(a)).len() > 1e-14).map((t) => polygonFromVertices(t));
+}
+
+/** Triangulate convex polygons into typed arrays with shared vertices, closing the T-junctions between them. */
+function polygonsToMesh(polys: BspPolygon[]): { positions: Float32Array; indices: Uint32Array } {
+  const tol = weldTolerance(polys);
+  const welder = new Welder(tol);
+  const loops: number[][] = [];
+  for (const p of polys) {
+    const ids = p.vertices.map((v) => welder.add(v)).filter((id, i, all) => id !== all[(i + 1) % all.length]);
+    // A sliver no wider than a vertex: its neighbours meet across it once they share their corners.
+    if (ids.length >= 3 && width(ids, welder.points) > tol * 0.001) loops.push(ids);
+  }
+  closeTJunctions(loops, welder.points, tol);
+
+  const positions = new Float32Array(welder.points.length * 3);
+  welder.points.forEach((v, i) => positions.set([v.x, v.y, v.z], i * 3));
+  const indices: number[] = [];
+  for (const loop of loops) triangulateConvex(loop, welder.points, indices);
+  return { positions, indices: new Uint32Array(indices) };
+}
+
+/**
+ * Where one polygon's edge passes a corner of its neighbour, the two share no edge: a mesh with a
+ * crack of no width. Puts such corners into the edge. The surface stays where it is.
+ */
+function closeTJunctions(loops: number[][], points: Vec3[], tol: number): void {
+  // The nearest corners first: near the tip of a thin polygon, one may be within reach of two edges.
+  for (const reach of [tol * 0.01, tol * 0.1, tol, tol * 2, tol * 2]) {
+    const walked = new Map<string, number>();
+    for (const loop of loops) loop.forEach((a, i) => {
+      const e = `${a}>${loop[(i + 1) % loop.length]}`;
+      walked.set(e, (walked.get(e) ?? 0) + 1);
+    });
+    const open = (a: number, b: number) => (walked.get(`${b}>${a}`) ?? 0) < walked.get(`${a}>${b}`)!
+      || (walked.get(`${b}>${a}`) ?? 0) > walked.get(`${a}>${b}`)!;
+    const corners = new Set<number>();
+    for (const loop of loops) loop.forEach((a, i) => {
+      const b = loop[(i + 1) % loop.length];
+      if (open(a, b)) { corners.add(a); corners.add(b); }
+    });
+    if (!corners.size) return;
+    // The corners in order along each axis: an edge looks only at those within its extent.
+    const sorted = (["x", "y", "z"] as const).map((k) => ({ k, ids: [...corners].sort((a, b) => points[a][k] - points[b][k]) }));
+
+    loops.forEach((loop, n) => {
+      const out: number[] = [];
+      loop.forEach((a, i) => {
+        out.push(a);
+        const b = loop[(i + 1) % loop.length];
+        if (!open(a, b)) return;
+        const p = points[a], d = points[b].sub(p), len = d.len();
+        let best: { ids: number[]; from: number; to: number } | null = null;
+        for (const { k, ids } of sorted) {
+          const from = lowerBound(ids, (id) => points[id][k], Math.min(p[k], p[k] + d[k]) - tol);
+          const to = lowerBound(ids, (id) => points[id][k], Math.max(p[k], p[k] + d[k]) + tol);
+          if (!best || to - from < best.to - best.from) best = { ids, from, to };
+        }
+        const between: { id: number; t: number }[] = [];
+        for (let j = best!.from; j < best!.to; j++) {
+          const id = best!.ids[j];
+          if (loop.includes(id) || out.includes(id)) continue;
+          const t = points[id].sub(p).dot(d) / len;
+          if (t > 0 && t < len && points[id].distTo(p.add(d.mul(t / len))) <= reach) between.push({ id, t });
+        }
+        between.sort((u, v) => u.t - v.t);
+        for (const { id } of between) out.push(id);
+      });
+      if (out.length > loop.length) loops[n] = out;
+    });
+  }
+}
+
+/** The first index whose key is at least `value`. */
+function lowerBound(ids: number[], key: (id: number) => number, value: number): number {
+  let lo = 0, hi = ids.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (key(ids[mid]) < value) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+/** Cuts a convex loop, which may have corners along a straight side, into triangles; each as far from flat as it can be. */
+function triangulateConvex(loop: number[], points: Vec3[], out: number[]): void {
+  const ring = [...loop];
+  // Twice the area over the square of the longest side: 0 when flat.
+  const shape = (a: number, b: number, c: number) => {
+    const p = points[a], q = points[b], r = points[c];
+    const longest = Math.max(p.distTo(q), q.distTo(r), r.distTo(p));
+    return q.sub(p).cross(r.sub(p)).len() / (longest * longest || 1);
   };
+  while (ring.length > 3) {
+    const n = ring.length;
+    let best = 0, bestScore = -1;
+    for (let i = 0; i < n; i++) {
+      const a = ring[(i + n - 1) % n], b = ring[i], c = ring[(i + 1) % n];
+      let score = shape(a, b, c);
+      // The last four: both triangles count, or a good one leaves a flat one.
+      if (n === 4) score = Math.min(score, shape(a, c, ring[(i + 2) % n]));
+      else if (score > bestScore && width(ring.filter((_, j) => j !== i), points) < 1e-9) score = 0;
+      if (score > bestScore) { best = i; bestScore = score; }
+    }
+    out.push(ring[(best + n - 1) % n], ring[best], ring[(best + 1) % n]);
+    ring.splice(best, 1);
+  }
+  out.push(ring[0], ring[1], ring[2]);
+}
+
+/** How far a loop's corners lie from one line: 0 when it is flat. */
+function width(ids: number[], points: Vec3[]): number {
+  const o = points[ids[0]];
+  let far = o, length = 0;
+  for (const id of ids) { const d = points[id].distTo(o); if (d > length) { length = d; far = points[id]; } }
+  const dir = far.sub(o);
+  let w = 0;
+  for (const id of ids) w = Math.max(w, dir.cross(points[id].sub(o)).len() / (length || 1));
+  return w;
 }
 
 // ── Public API: BspTree class ────────────────────────────────────────────────
@@ -391,31 +537,41 @@ function polygonsToMesh(polys: BspPolygon[]): { positions: Float32Array; indices
  * A BSP tree of convex polygons, for CSG on closed solids: build with `fromPolygons`/`fromMesh`,
  * combine with `union`/`subtract`/`intersect` (new trees, inputs unchanged), read back with `toMesh()`
  * (indexed typed arrays, not a `Mesh`; `Mesh.fromArrays(positions, indices)` makes one). Also classifies points and walks polygons in depth order.
+ *
+ * Its limits: points a few micrometres apart (in a model in metres) count as one, so faces that
+ * nearly coincide can leave a few open edges, more often far from the origin or above some
+ * 20,000 triangles. Check a result that must be a solid with `mesh.validate({ solid: true })`.
  */
 export class BspTree {
+  /** The surface as it was given or as the last operation left it, not cut by the tree's planes. */
+  private surface: BspPolygon[] | null = null;
+
   constructor(public root: BspNode | null) {}
 
   // ── Construction ──
 
   /** Build a BSP tree from polygons. */
   static fromPolygons(polys: BspPolygon[]): BspTree {
-    return new BspTree(buildNode(polys));
+    const tree = new BspTree(buildNode(polys, true, toleranceOf(polys)));
+    tree.surface = [...polys];
+    return tree;
   }
 
-  /** Build a BSP tree from an indexed triangle mesh. */
+  /** Build a BSP tree from an indexed triangle mesh: a closed one, wound one way (see `Mesh.validate`). */
   static fromMesh(positions: Float32Array, indices: Uint32Array): BspTree {
     return BspTree.fromPolygons(polygonsFromMesh(positions, indices));
   }
 
   // ── Queries ──
 
-  /** Collect all polygons in the tree. */
+  /** The polygons of the surface. The tree's own planes don't cut them; the traversals visit the pieces they do cut. */
   toPolygons(): BspPolygon[] {
-    return allPolygons(this.root);
+    return this.surface ? [...this.surface] : allPolygons(this.root);
   }
 
   /**
    * Triangulate all polygons and return them as typed arrays (shared vertices) — not a `Mesh`.
+   * Corners that lie on a neighbour's edge are put into that edge, so a solid comes back closed.
    * For a `Mesh`: `const { positions, indices } = tree.toMesh(); Mesh.fromArrays(positions, indices)`.
    */
   toMesh(): { positions: Float32Array; indices: Uint32Array } {
@@ -456,12 +612,15 @@ export class BspTree {
 
   /** Deep clone. */
   clone(): BspTree {
-    return new BspTree(cloneNode(this.root));
+    const copy = new BspTree(cloneNode(this.root));
+    copy.surface = this.surface && [...this.surface];
+    return copy;
   }
 
   /** Flip solid inside/outside. */
   invert(): BspTree {
     invertNode(this.root);
+    this.surface = this.surface && this.surface.map(flipPolygon);
     return this;
   }
 
@@ -474,58 +633,37 @@ export class BspTree {
 
   /** Visit polygons front-to-back from the given eye position. */
   traverseFrontToBack(eye: Vec3, visit: TraversalCallback): void {
-    traverseFTB(this.root, eye, visit);
+    traverse(this.root, (plane) => plane.distToPoint(eye) > 0, true, visit);
   }
 
   /** Visit polygons back-to-front from the given eye position (painter's order). */
   traverseBackToFront(eye: Vec3, visit: TraversalCallback): void {
-    traverseBTF(this.root, eye, visit);
+    traverse(this.root, (plane) => plane.distToPoint(eye) > 0, false, visit);
   }
 
   // ── CSG operations (return new trees, inputs unchanged) ──
+  // Each keeps the parts of a's surface and of b's that bound the result. Where the two surfaces
+  // coincide only a's part may stay, once: a is asked on one side of its polygons, b on both.
 
   /** Return a new tree representing the union of a and b. */
   static union(a: BspTree, b: BspTree): BspTree {
-    const ac = a.clone();
-    const bc = b.clone();
-    clipTo(ac.root, bc.root);
-    clipTo(bc.root, ac.root);
-    // Remove coplanar faces from B that are inside A
-    invertNode(bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    return BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
+    const fromA = clipAll(a.toPolygons(), b, "front", "outside");
+    const fromB = clipAll(clipAll(b.toPolygons(), a, "front", "outside"), a, "back", "outside");
+    return BspTree.fromPolygons([...fromA, ...fromB]);
   }
 
   /** Return a new tree representing a with b subtracted. */
   static subtract(a: BspTree, b: BspTree): BspTree {
-    const ac = a.clone();
-    const bc = b.clone();
-    invertNode(ac.root);
-    clipTo(ac.root, bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    // ac is still inverted; merge all polys and invert the result
-    // so A's polys get 2 inversions (net 0) and B's polys get 1 (facing inward)
-    const result = BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
-    result.invert();
-    return result;
+    const fromA = clipAll(a.toPolygons(), b, "back", "outside");
+    const fromB = clipAll(clipAll(b.toPolygons(), a, "front", "inside"), a, "back", "inside");
+    return BspTree.fromPolygons([...fromA, ...fromB.map(flipPolygon)]);
   }
 
   /** Return a new tree representing the intersection of a and b. */
   static intersect(a: BspTree, b: BspTree): BspTree {
-    const ac = a.clone();
-    const bc = b.clone();
-    invertNode(ac.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    clipTo(ac.root, bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(ac.root);
-    invertNode(bc.root);
-    return BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
+    const fromA = clipAll(a.toPolygons(), b, "back", "inside");
+    const fromB = clipAll(clipAll(b.toPolygons(), a, "front", "inside"), a, "back", "inside");
+    return BspTree.fromPolygons([...fromA, ...fromB]);
   }
 }
 
@@ -572,7 +710,8 @@ export class DepthOrder<T = undefined> {
       sources.push({ points: item.points, normal: (item.normal ?? own).normalize(), data: item.data as T });
       polys.push({ vertices: [...item.points], plane: Plane.fromPointNormal(item.points[0], own), shared: sources.length - 1 });
     }
-    this.tree = BspTree.fromPolygons(polys);
+    // Not balanced: a drawing wants the fewest cuts, and its order is walked over the pieces.
+    this.tree = new BspTree(buildNode(polys, false));
     let count = 0;
     for (const pg of allPolygons(this.tree.root)) {
       const src = sources[pg.shared as number];
@@ -587,27 +726,19 @@ export class DepthOrder<T = undefined> {
 
   /** The pieces from the farthest to the nearest, as seen from a point (a perspective). */
   from(eye: Vec3): DepthPiece<T>[] {
-    const out: DepthPiece<T>[] = [];
-    walkFarToNear(this.tree.root, (plane) => plane.distToPoint(eye), out);
-    return out;
+    return this.farToNear((plane) => plane.distToPoint(eye) > 0);
   }
 
   /** The pieces from the farthest to the nearest for a parallel view that looks along `forward` (into the drawing). */
   along(forward: Vec3): DepthPiece<T>[] {
+    return this.farToNear((plane) => plane.normal.dot(forward) < 0);
+  }
+
+  private farToNear(inFront: (plane: Plane) => boolean): DepthPiece<T>[] {
     const out: DepthPiece<T>[] = [];
-    walkFarToNear(this.tree.root, (plane) => -plane.normal.dot(forward), out);
+    traverse(this.tree.root, inFront, false, (polygons) => { for (const pg of polygons) out.push(pg.shared as DepthPiece<T>); });
     return out;
   }
-}
-
-/** Far to near: the side of each plane the viewer is not on, then the plane's own polygons, then the viewer's side. */
-function walkFarToNear<T>(node: BspNode | null, side: (plane: Plane) => number, out: DepthPiece<T>[]): void {
-  if (!node) return;
-  const front = side(node.plane) > 0;
-  walkFarToNear(front ? node.back : node.front, side, out);
-  for (const pg of front ? node.coplanarBack : node.coplanarFront) out.push(pg.shared as DepthPiece<T>);
-  for (const pg of front ? node.coplanarFront : node.coplanarBack) out.push(pg.shared as DepthPiece<T>);
-  walkFarToNear(front ? node.front : node.back, side, out);
 }
 
 /** Whether a and b both lie on one edge of the polygon (then a–b is part of its outline, not a cut). */

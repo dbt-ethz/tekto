@@ -52,23 +52,23 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | keep the page live while slow geometry computes | `serveTask` in a worker file, `WorkerTask` → `task.latest(…)` in the sketch (see the Worker page) | a message protocol of your own; a slider that sticks |
 | build a mesh | `MeshFactory.box(…)` etc., or `new Mesh()` + `mesh.addNode` / `mesh.addFace` | hand-filled typed arrays |
 | measure or smooth a mesh | `mesh.volume()`, `mesh.smooth()` | the older `MeshAnalysis` / `Algo` wrappers |
-| check a mesh | `mesh.validate()` | judging a double-sided render |
+| check a mesh | `mesh.validate()`; one that must be a solid: `mesh.validate({ solid: true })` | judging a double-sided render |
 | 2D booleans, with holes | `PolygonBool` | `polygonIntersection` (two simple rings only) |
-| 3D booleans (CSG) of closed solids | `BspTree.fromMesh(a)` → `BspTree.union` / `.subtract` / `.intersect` → `toMesh()` → `Mesh.fromArrays(positions, indices)` | `PolygonBool` (2D only) |
+| 3D booleans (CSG) of closed solids | `const bool = await MeshBool.load({ wasmUrl })` once (needs `npm install manifold-3d`), then `bool.subtract(slab, ...holes)` / `.union` / `.intersect` / `.split(mesh, plane)`: `Mesh` in, closed `Mesh` out | `BspTree` for large or many solids (it needs no package: `BspTree.fromMesh(a)` → `.subtract` → `toMesh()`, some thousand triangles); `PolygonBool` (2D only) |
 | contours, isolines of a 2D field | `MarchingSquares.contours(…)` (polylines, closed or open) | tracing grid cells by hand |
 | blobs, distance fields, lattices | `SdfSphere`, `SdfOps.blend` … → `VoxelGrid.fillFromSdf` → `MarchingCubes` (a `Mesh`) | — |
 | a figure of 3D geometry on a 2D canvas | `Axonometric` (parallel) or `Perspective` (a camera with a lens); faces that overlap in an exact order with `DepthOrder` | sorting faces by distance yourself |
 | hidden-line drawings of meshes | on screen `scene.setRenderMode("hiddenline")`; as lines `DxfExporter`; polylines in front of a mesh `extractVisiblePolylines` | drawing every edge |
-| draw plans, elevations, details — dimensioned, to scale — and export them | `Sheet` (`sheet.toDXF()`, `sheet.toSVG()`) + `download`; on screen `SheetCanvas` (see the Drawing Sheet page) | a second export path that repeats the screen's transforms; a hand-written DXF or Blob |
+| draw plans, elevations, details — dimensioned, to scale — and export them | `Sheet` (`sheet.toDXF()`, `sheet.toSVG()`; `sheet.toPNG()` to look at one, also in Node) + `download`; on screen `SheetCanvas` (see the Drawing Sheet page) | a second export path that repeats the screen's transforms; a hand-written DXF or Blob |
 | export 3D lines / views of meshes / BIM | `writeDxf3D` / `DxfExporter` / `IfcWriter` | — |
 | set a control from code | `handle.set(value)` on any control | clicking the panel's DOM |
 | save and reopen a design | parametric: `getParams()` / `setParams()`; edited: `doc.toJSON()` / `doc.load()` | `localStorage` + reload |
 | undo | `doc.undo()` — `doc.transact(…)` makes one step, `{ coalesce: "h" }` one drag | snapshots of app state you keep yourself |
-| see what your change did | `npm run snap -- <url>`: exit code, `view.png`, `markup.json` | assuming it worked |
+| see what your change did | `npm run snap -- <url>`: exit code, `page.png`, `view.png`, `markup.json`; `--press "Export DXF"` tries a button and keeps the file | assuming it worked |
 
 Five rules that catch agents out:
 1. **Rebuilt or retained — decide first.** `sketch` re-creates every object on each change (ids are positional); a retained app keeps a `Doc` whose record ids live until removed, and `bindScene` derives the scene from it. Selection, undo and save need the second.
-2. **Two coordinate conventions.** `sketch` and the `MeshFactory` primitives are Y-up; `appShell`, BIM, DXF and sun are Z-up. Pass `up: "z"` to `sketch` for CAD content.
+2. **Two coordinate conventions.** `sketch` and the `MeshFactory` primitives are Y-up; `appShell`, BIM, DXF and sun are Z-up. Pass `up: "z"` to `sketch` for CAD content; the primitives still stand along Y then: `MeshTransform.swapAxes(mesh, "y", "z")`.
 3. **The sketch function runs again on every change.** Put one-shot work in `lab.button` callbacks and caches in module scope.
 4. **One name per concept.** `Mesh` is the only mesh (edit by id, read as arrays); `face.nodes` is a snapshot — reverse a face with `mesh.reverseFace(id)`.
 5. **Look before you claim.** `npm run snap` exits 1 if the page logged an error; an error from `Mesh`, `MeshFactory` or `writeDxf3D` names the call and the bad value — fix the input, don't catch it.
@@ -202,7 +202,7 @@ lists that every edit maintains incrementally. Both old APIs live on it.
 | Ids | are indices and stay valid across other edits; removal leaves a tombstone, `compact()` renumbers |
 | Cost | 200k triangles: 31 ms to build with edges, ~45 MB; 1M triangles from arrays: 83 ms, ~72 MB. Catmull-Clark on 40k quads: 0.33 s. 5,000 edge splits: 9 ms |
 | Watch out | `face.nodes` / `node.edges` are snapshots (reverse a face with `reverseFace`); in hot loops read `positions`/`faceVerts`, not views |
-| Check | `mesh.validate()` lists what silently breaks volumes, culling and exports — NaN positions, bad faces, non-manifold or inconsistently wound edges, an inside-out solid. Certain bugs throw where they happen (a face on a missing node, a NaN position, a loft over mismatched profiles) |
+| Check | `mesh.validate()` lists what silently breaks volumes, culling and exports — NaN positions, bad faces, non-manifold or inconsistently wound edges, an inside-out solid; with `{ solid: true }` open edges too. Certain bugs throw where they happen (a face on a missing node, a NaN position, a loft over mismatched profiles) |
 
 ### Three access levels
 
@@ -502,7 +502,7 @@ An agent can take the same capture itself, without marks, to look at its own res
 
 ```bash
 npm run snap -- "http://localhost:5173/testbench.html?page=mesh-factory" \
-  [--params '{"Subdivision Levels":2}'] [--camera 8,6,10,0,0,0] [--size 1400x900]
+  [--params '{"Subdivision Levels":2}'] [--camera 8,6,10,0,0,0] [--size 1400x900] [--press "Export OBJ"]
 ```
 
 `snap` drives headless Chrome over the DevTools protocol (no extra dependency) and writes to `.tekto/markup/<stamp>-snap/`. It works on every kind of app — `sketch()`, `sketch2d()` and `appShell()` all install `window.__tekto` — prints the app's `lab.log` lines, and **exits 1 when the page threw or logged an error** (`--allow-errors` accepts that), so a broken page is never taken for a finished one. `markup.json` carries the params, the log lines, those errors and the app's commands; in the page, `window.__tekto.schema()` lists every control with its range and value, and `window.__tekto.commands()` / `__tekto.run("edit.undo")` list and run what the app can do, the way a person would by key. `--params` names controls by their label (case-insensitive), or `"Group:Label"` when two share a label; a name that matches nothing fails the run and lists the page's controls, so a change that didn't apply is never photographed as if it had.
@@ -676,7 +676,7 @@ The testbench's *Timber + IFC* page is the canonical showcase of the BIM walls/s
 npm install github:dbt-ethz/tekto three
 ```
 
-This builds tekto automatically on install (via its `prepare` hook). Then in any file:
+The built files are in the repository, so nothing is built on install. Then in any file:
 
 ```ts
 import { sketch, Vec3, MeshFactory, SunPosition, IfcWriter } from "tekto";
@@ -700,7 +700,7 @@ In `my-project/package.json`:
 {
   "dependencies": {
     "tekto": "file:../tekto",
-    "three":   "^0.160.0"
+    "three":   "^0.183.0"
   }
 }
 ```
@@ -772,7 +772,7 @@ console.log(Object.keys(G).sort());
 Or use IDE autocomplete on the import line — every export is typed, and the core ones carry JSDoc. The big buckets:
 
 - **Math + primitives**: `Vec2`, `Vec3`, `Vec4`, `Mat4`, `MathUtils`, `Ray`, `Plane`, `Triangle`, `AABB`, `Sphere`, `Polygon2D`, `Intersections`.
-- **Meshes**: `Mesh` (the one class: id-based editing, connectivity, typed arrays), `MeshFactory` (primitives + extrude + revolve + loft + pipe + subdivide), `MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`.
+- **Meshes**: `Mesh` (the one class: id-based editing, connectivity, typed arrays), `MeshFactory` (primitives + extrude + revolve + loft + pipe + subdivide), `MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`, `MeshBool` (booleans of solids, with the optional package `manifold-3d`).
 - **Curves + surfaces**: `LineCurve`, `ArcCurve`, `HelixCurve`, `NurbsCurve`, `CubicBezierCurve`, `NurbsSurface`.
 - **Algorithms**: `Algo` (convex hull, triangulation, point-in-polygon, …), `PolygonBool` (boolean ops with holes), `NoFitPolygon` (Minkowski / NFP / inner-fit for nesting), `perpVisibility` (collimated edge-visibility polygons), `Curvature` (Taubin), `StreamlineTracer`, `BspTree` (CSG), `PlanarGraph` (DCEL), `Delaunay2D`, `Voronoi2D` (its dual: Voronoi and power diagrams clipped to any ring, with the neighbour across every cell edge).
 - **BIM**: `WallType`, `Wall`, `WallSystem`, `BalloonFrame`, `HolzrahmenBau`, `WallJoint`, `SlabType`, `Slab`, `JoistedSlab`, `StairType`, `Stair` (straight, L, U with a landing; solid, concrete, timber or steel; `footprint`, `slabOpening`, `parts`), `Roof`, `IfcWriter`. A building as data: `realizeBuilding` / `bindBuilding` build plain records (`BUILDING_SCHEMA`: storeys, walls, openings, slabs, spaces) into those elements, `Building.check()` reports issues by record (what a room needs by its use: `BuildingSpaceType`); `checkRecord` validates any record against a JSON Schema.

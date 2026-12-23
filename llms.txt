@@ -20,6 +20,7 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | ask a mesh where it is: nearest point, ray hits, inside or outside, distance | `new MeshBvh(mesh)`, once, then `.closestPoint` / `.raycast` / `.contains` / `.signedDistance` | a loop over all faces |
 | check a mesh | `mesh.validate()`; one that must be a solid: `mesh.validate({ solid: true })` | judging a double-sided render |
 | 2D booleans, with holes | `PolygonBool` | `polygonIntersection` (two simple rings only) |
+| cut NURBS with a plane, a curve or each other; the nearest point on one | `NurbsIntersect.surfaceSurface(a, b)` etc., `surface.closestPoint(p)`; a hole along the cut with `TrimmedSurface` | intersecting their meshes, or sampling points |
 | 3D booleans (CSG) of closed solids | `const bool = await MeshBool.load({ wasmUrl })` once (needs `npm install manifold-3d`), then `bool.subtract(slab, ...holes)` / `.union` / `.intersect` / `.split(mesh, plane)`: `Mesh` in, closed `Mesh` out | `BspTree` for large or many solids (it needs no package: `BspTree.fromMesh(a)` → `.subtract` → `toMesh()`, some thousand triangles); `PolygonBool` (2D only) |
 | contours, isolines of a 2D field | `MarchingSquares.contours(…)` (polylines, closed or open) | tracing grid cells by hand |
 | blobs, distance fields, lattices | `SdfSphere`, `SdfOps.blend` … → `VoxelGrid.fillFromSdf` → `MarchingCubes` (a `Mesh`) | — |
@@ -44,8 +45,8 @@ Five rules that catch agents out:
 
 ## Entry points
 
-- `import … from "tekto/core"` — geometry and data — no three.js, no DOM; runs in Node, workers and tests (230 values, 264 types)
-- `import … from "tekto"` — everything in tekto/core plus the browser layer: renderers, panels, sketch(), appShell() (302 values, 366 types)
+- `import … from "tekto/core"` — geometry and data — no three.js, no DOM; runs in Node, workers and tests (232 values, 273 types)
+- `import … from "tekto"` — everything in tekto/core plus the browser layer: renderers, panels, sketch(), appShell() (304 values, 375 types)
 - `import … from "tekto/2d"` — sketch2d and the 2D geometry a first sketch needs — no three.js (25 values, 43 types)
 - `import … from "tekto/react"` — React components (needs react, react-dom)
 

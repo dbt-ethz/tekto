@@ -89,6 +89,7 @@ export default defineConfig({
           { text: "sketch: a 3D study", link: "/apps/sketch" },
           { text: "sketch2d: a 2D canvas", link: "/apps/sketch2d" },
           { text: "appShell: an app people edit", link: "/apps/app-shell" },
+          { text: "Slow geometry in a worker", link: "/apps/worker" },
         ],
       },
       {
@@ -168,6 +169,7 @@ export default defineConfig({
         text: "Import and export",
         items: [
           { text: "OBJ", link: "/io/obj" },
+          { text: "STL and GLB", link: "/io/mesh-files" },
           { text: "IFC", link: "/io/ifc" },
           { text: "DXF", link: "/io/dxf" },
           { text: "PDF", link: "/io/pdf" },

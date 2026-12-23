@@ -6,6 +6,31 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **`WorkerTask` and `serveTask`: slow geometry off the page's main thread.** A function in its
+  own file, wrapped in `serveTask`, runs in a Web Worker; the sketch asks for its result with
+  `task.latest([…], () => lab.invalidate())` and gets the newest one at once, `pending` while
+  the next is computed. One call runs and at most one waits, so a dragged slider never queues.
+  `Mesh`, vectors, `Mat4`, `Plane` and plain data go both ways; `task.run(…)` gives a promise.
+  Playground page *Worker*, docs under *Slow geometry in a worker*.
+- **`MeshBool`: booleans of solids that stay solids.** `const bool = await MeshBool.load({ wasmUrl })`
+  once, then `bool.union(…)`, `bool.subtract(slab, ...holes)`, `bool.intersect(…)` and
+  `bool.split(mesh, plane)`: `Mesh` in, closed `Mesh` out, 0.3 s for two spheres of 100,000
+  triangles each. A mesh that is not a solid throws, naming it and what is wrong. It wraps
+  Manifold; an app that uses it installs `manifold-3d` (a new *optional* peer dependency), any
+  other app is unchanged. New playground page *Solid Booleans*.
+- **`BspTree` booleans give closed solids.** The union of two spheres of 960
+  triangles had 1,993 open edges, of 6,240 took 10 s, and of 9,024 overflowed the stack. Now all
+  three are closed, and the last takes 0.4 s. The tree is balanced; a face the other solid does
+  not touch comes back uncut (`toPolygons()` gives the surface's polygons, not the tree's pieces);
+  and `toMesh()` puts a corner that lies on a neighbour's edge into that edge.
+  A result can still have a few open edges where faces nearly coincide (one, for two spheres of
+  25,000 triangles) or far from the origin: check one that goes on with `validate({ solid: true })`.
+- **`BspTree.fromMesh` keeps a closed mesh's own winding.** It turned every triangle away from the
+  mesh's centre, which is wrong for anything that is not roughly convex: the inside of a torus
+  came out reversed, and a boolean with it. A closed mesh that is inside-out is turned as a whole.
+- **`mesh.validate({ solid: true })`** also lists open edges as an issue, for a mesh that must be a
+  solid. `validate()` alone counts them (`counts.boundaryEdges`, `closed`) and passes, as before.
+
 From the first app a fresh agent built on tekto, a pavilion with a dimensioned plan and section:
 
 - **DXF texts are ASCII, as R12 wants.** `Ø`, `±` and `°` are written as AutoCAD's `%%c`, `%%p`
@@ -30,6 +55,14 @@ From the first app a fresh agent built on tekto, a pavilion with a dimensioned p
   resolved, old code pages decoded; hatches, ACIS solids and paper space are left out and counted
   in `warnings`. What `writeDxf3D` wrote comes back, and `writeDxf3D` takes the result. No new
   dependency, in `tekto/core`. Playground *DXF 3D Writer* ▸ Import DXF, docs *DXF*.
+- **STL and GLB, in and out.** `StlFile.parse` reads binary and ASCII STL into a `Mesh` with
+  shared nodes, `StlFile.serialize` writes binary STL. `GlbFile.serialize` writes binary glTF 2.0
+  for Blender, viewers and game engines, with names, layers (as nodes), colours, opacity,
+  metalness, roughness, normals, uvs and vertex colours; `GlbFile.parse` reads such files back as
+  parts and lists what it left out (textures, lines, animations); compressed files throw. Both GLB
+  functions take `up`, your model's up axis, since glTF is Y-up. `scene.toMeshParts()` gives a
+  scene's visible meshes one by one, as `MeshPart`s, for these writers. No new dependency, all in
+  `tekto/core`. Playground page *Mesh Files*, docs *STL and GLB*.
 
 ## 0.12.2 — 2026-12-22
 

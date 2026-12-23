@@ -34,7 +34,7 @@ npm install github:dbt-ethz/tekto three
 # add react react-dom only if you import from "tekto/react"
 ```
 
-To stay on one release, name its tag: `npm install github:dbt-ethz/tekto#v0.12.2 three` (the [changelog](https://github.com/dbt-ethz/tekto/blob/main/CHANGELOG.md) lists them).
+To stay on one release, name its tag: `npm install github:dbt-ethz/tekto#v0.13.0 three` (the [changelog](https://github.com/dbt-ethz/tekto/blob/main/CHANGELOG.md) lists them).
 
 For Claude Code, `npx tekto agent` then adds the skill and the MCP server, and says which Vite plugin is missing. Run it again after an upgrade: the skill belongs to the version.
 

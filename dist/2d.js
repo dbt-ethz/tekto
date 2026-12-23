@@ -1052,6 +1052,10 @@ var ControlPanel = class {
     document.removeEventListener("click", this.docClick);
     this.el.innerHTML = "";
   }
+  /** The controls it shows now, as given to `render`: to add some, render these and yours. */
+  get controls() {
+    return this.items;
+  }
   /** Rebuild the panel DOM for a new control structure. */
   render(items, customRows = [], extraTabs = []) {
     this.items = items;
@@ -1683,7 +1687,7 @@ function panelFrame(o) {
   let chosen = Number.isFinite(dragged) ? clamp(dragged) : null;
   let folded = read(foldKey) === "1";
   const defaultWidth = () => clamp(o.width === "auto" ? o.preferred?.() ?? 260 : o.width);
-  let width = chosen ?? defaultWidth();
+  let width2 = chosen ?? defaultWidth();
   const handle = document.createElement("div");
   handle.title = "Drag to resize the panel \xB7 double-click to reset";
   const idle = "transparent", hover = t.isDark ? "rgba(255,255,255,.3)" : "rgba(0,0,0,.25)";
@@ -1697,15 +1701,15 @@ function panelFrame(o) {
   handle.addEventListener("dblclick", () => {
     chosen = null;
     write(widthKey, null);
-    width = defaultWidth();
+    width2 = defaultWidth();
     apply();
   });
   handle.addEventListener("mousedown", (e) => {
     e.preventDefault();
-    const x0 = e.clientX, w0 = width;
+    const x0 = e.clientX, w0 = width2;
     const move = (ev) => {
-      chosen = width = clamp(w0 + ev.clientX - x0);
-      write(widthKey, String(width));
+      chosen = width2 = clamp(w0 + ev.clientX - x0);
+      write(widthKey, String(width2));
       apply();
     };
     const up = () => {
@@ -1753,16 +1757,16 @@ function panelFrame(o) {
   let empty = isEmpty();
   ensureFoldedStyle();
   const apply = () => {
-    root.style.gridTemplateColumns = `${empty || folded ? 0 : width}px 1fr`;
+    root.style.gridTemplateColumns = `${empty || folded ? 0 : width2}px 1fr`;
     root.dataset.tektoPanel = empty ? "none" : folded ? "folded" : "open";
     panelEl.style.display = folded || empty ? "none" : "";
     chevron.style.display = empty ? "none" : "flex";
     top.style.display = empty || folded ? "none" : "flex";
-    top.style.width = `${width}px`;
+    top.style.width = `${width2}px`;
     chevron.style.zIndex = folded ? "30" : "11";
     handle.style.display = folded || empty ? "none" : "";
-    handle.style.left = `${width - 3}px`;
-    chevron.style.left = `${folded ? 6 : width - 26}px`;
+    handle.style.left = `${width2 - 3}px`;
+    chevron.style.left = `${folded ? 6 : width2 - 26}px`;
     chevron.textContent = folded ? "\u203A" : "\u2039";
     chevron.title = folded ? "Show the panel" : "Hide the panel";
     chevron.setAttribute("aria-label", chevron.title);
@@ -1794,8 +1798,8 @@ function panelFrame(o) {
       sync();
       if (chosen !== null || o.width !== "auto") return;
       const w = defaultWidth();
-      if (w !== width) {
-        width = w;
+      if (w !== width2) {
+        width2 = w;
         apply();
       }
     },
@@ -2182,6 +2186,10 @@ var MIME = {
   txt: "text/plain",
   png: "image/png",
   stl: "model/stl",
+  glb: "model/gltf-binary",
+  "3dm": "model/vnd.3dm",
+  step: "model/step",
+  stp: "model/step",
   pdf: "application/pdf"
 };
 function download(data, fileName, opts = {}) {
@@ -3493,9 +3501,9 @@ var VecMath = {
 
 // src/kernel/geometry/OBB2D.ts
 var OBB2D = class {
-  constructor(center, width, height, angle) {
+  constructor(center, width2, height, angle) {
     this.center = center;
-    this.width = width;
+    this.width = width2;
     this.height = height;
     this.angle = angle;
   }
@@ -3536,6 +3544,220 @@ var OBB2D = class {
     return `OBB2D [Center:${this.center} W:${this.width.toFixed(3)} H:${this.height.toFixed(3)} Angle:${(this.angle * HMath.RAD2DEG).toFixed(1)}\xB0]`;
   }
 };
+
+// src/kernel/geometry/earClip.ts
+function clipEars(x, y, pick) {
+  const n = x.length;
+  const area = (a, b, c) => (x[b] - x[a]) * (y[c] - y[a]) - (y[b] - y[a]) * (x[c] - x[a]);
+  const same2 = (a, b) => x[a] === x[b] && y[a] === y[b];
+  let size = 0;
+  for (let i = 1; i + 1 < n; i++) size += area(0, i, i + 1);
+  if (!(size > 0)) return null;
+  const eps = 1e-12 * size;
+  const left = Array.from({ length: n }, (_, i) => i), out = [];
+  const before = (j) => left[(j + left.length - 1) % left.length], after = (j) => left[(j + 1) % left.length];
+  const ear = (j, touch) => {
+    const a = before(j), b = left[j], c = after(j), twice = area(a, b, c);
+    if (Math.abs(twice) <= eps && (x[b] - x[a]) * (x[c] - x[b]) + (y[b] - y[a]) * (y[c] - y[b]) <= 0) return Infinity;
+    if (!(twice > eps)) return 0;
+    for (let i = 0; i < left.length; i++) {
+      const p = left[i];
+      if (p === a || p === b || p === c) continue;
+      const ca = area(c, a, p);
+      if (ca < -eps) continue;
+      const ab = area(a, b, p), bc = area(b, c, p);
+      if (ab < -eps || bc < -eps) continue;
+      if (ab > eps && bc > eps && ca > eps) return 0;
+      if (!touch && !same2(p, a) && !same2(p, b) && !same2(p, c)) return 0;
+      for (const q of [before(i), after(i)]) {
+        if ((ab > eps || area(a, b, q) > eps) && (bc > eps || area(b, c, q) > eps) && (ca > eps || area(c, a, q) > eps)) return 0;
+      }
+    }
+    return pick === "first" ? 1 : twice / ((x[b] - x[a]) ** 2 + (y[b] - y[a]) ** 2 + (x[c] - x[b]) ** 2 + (y[c] - y[b]) ** 2 + (x[a] - x[c]) ** 2 + (y[a] - y[c]) ** 2);
+  };
+  const shape = left.map((_, j) => ear(j, false));
+  const choose = () => {
+    let best = -1;
+    for (let j = 0; j < left.length; j++) if (shape[j] > (best < 0 ? 0 : shape[best])) best = j;
+    return best;
+  };
+  while (left.length > 3) {
+    let j = choose();
+    if (j < 0) {
+      for (let i = 0; i < left.length; i++) shape[i] = ear(i, true);
+      j = choose();
+      if (j < 0) j = left.findIndex((b, i) => Math.abs(area(before(i), b, after(i))) <= eps);
+      if (j < 0) return null;
+    }
+    out.push(before(j), left[j], after(j));
+    left.splice(j, 1);
+    shape.splice(j, 1);
+    const next = j % left.length, prev = (j + left.length - 1) % left.length;
+    shape[prev] = ear(prev, false);
+    shape[next] = ear(next, false);
+  }
+  if (area(left[0], left[1], left[2]) < -eps) return null;
+  out.push(left[0], left[1], left[2]);
+  return out;
+}
+
+// src/kernel/geometry/fillRings.ts
+var area2 = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+function ringArea(pts, ring) {
+  let a = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const p = pts[ring[i]], q = pts[ring[(i + 1) % ring.length]];
+    a += p.x * q.y - q.x * p.y;
+  }
+  return a / 2;
+}
+function fillRings(pts, rings) {
+  const own = [];
+  for (const [k, given] of rings.entries()) {
+    const a = pts[given[0]], b = pts[given[given.length - 1]];
+    const ring = given.length > 1 && a.x === b.x && a.y === b.y ? given.slice(0, -1) : given.slice();
+    const area = ringArea(pts, ring);
+    if (ring.length >= 3 && area !== 0) own.push(area > 0 === (k === 0) ? ring : ring.reverse());
+    else if (k === 0) return [];
+  }
+  if (own.length === 1) {
+    const plain = clip(pts, own[0]);
+    if (plain) return plain;
+  }
+  const loops = regionLoops(pts, own);
+  if (!loops) return null;
+  const outside = loops.filter((r) => ringArea(pts, r) > 0).map((ring) => ({ ring, area: ringArea(pts, ring), holes: [] }));
+  for (const hole of loops) {
+    if (!(ringArea(pts, hole) < 0)) continue;
+    const a = pts[hole[0]], b = pts[hole[1]], mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const round = outside.filter((o) => inside(pts, o.ring, mid)).sort((p, q) => p.area - q.area)[0];
+    if (!round) return null;
+    round.holes.push(hole);
+  }
+  const out = [];
+  for (const { ring, holes } of outside) {
+    const joined = joinHoles(pts, ring, holes), tris = joined && clip(pts, joined);
+    if (!tris) return null;
+    out.push(...tris);
+  }
+  return out;
+}
+function clip(pts, ring) {
+  const cut = clipEars(ring.map((i) => pts[i].x), ring.map((i) => pts[i].y), "first");
+  if (!cut) return null;
+  const out = [];
+  const same2 = (a, b) => pts[a].x === pts[b].x && pts[a].y === pts[b].y;
+  for (let t = 0; t < cut.length; t += 3) {
+    const a = ring[cut[t]], b = ring[cut[t + 1]], c = ring[cut[t + 2]];
+    if (!same2(a, b) && !same2(b, c) && !same2(c, a)) out.push([a, b, c]);
+  }
+  return out;
+}
+function inside(pts, ring, p) {
+  let odd = false;
+  for (let i = 0; i < ring.length; i++) {
+    const a = pts[ring[i]], b = pts[ring[(i + 1) % ring.length]];
+    if (a.y > p.y !== b.y > p.y && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x)) odd = !odd;
+  }
+  return odd;
+}
+function closeness(pts, ring) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const i of ring) {
+    const { x, y } = pts[i];
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
+  }
+  return 1e-8 * Math.hypot(x1 - x0, y1 - y0);
+}
+function between(a, b, p, tol) {
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+  if (Math.abs(dx * (p.y - a.y) - dy * (p.x - a.x)) > tol * len) return false;
+  const t = (dx * (p.x - a.x) + dy * (p.y - a.y)) / len;
+  return t > tol && t < len - tol;
+}
+function regionLoops(pts, rings) {
+  const tol = closeness(pts, rings[0]), all = rings.flat();
+  const rep = /* @__PURE__ */ new Map();
+  const corners = [];
+  for (const p of all) {
+    const as = corners.find((q) => Math.abs(pts[p].x - pts[q].x) <= tol && Math.abs(pts[p].y - pts[q].y) <= tol);
+    if (as === void 0) corners.push(p);
+    rep.set(p, as ?? p);
+  }
+  const sides = [], leaving = /* @__PURE__ */ new Map();
+  for (const ring of rings) for (const [i, id] of ring.entries()) {
+    const a = rep.get(id), b = rep.get(ring[(i + 1) % ring.length]);
+    if (a === b) continue;
+    const A = pts[a], B = pts[b], along = (p) => (pts[p].x - A.x) * (B.x - A.x) + (pts[p].y - A.y) * (B.y - A.y);
+    const path = [a, ...corners.filter((p) => p !== a && p !== b && between(A, B, pts[p], tol)).sort((p, q) => along(p) - along(q)), b];
+    for (let k = 0; k + 1 < path.length; k++) {
+      const back = leaving.get(path[k + 1])?.find((s) => !s.gone && s.to === path[k]);
+      if (back) {
+        back.gone = true;
+        continue;
+      }
+      const side = { from: path[k], to: path[k + 1], gone: false };
+      sides.push(side);
+      leaving.set(side.from, [...leaving.get(side.from) ?? [], side]);
+    }
+  }
+  const loops = [];
+  for (const first of sides) {
+    if (first.gone) continue;
+    const loop = [];
+    let side = first;
+    do {
+      side.gone = true;
+      loop.push(side.from);
+      const o = pts[side.to], bx = pts[side.from].x - o.x, by = pts[side.from].y - o.y;
+      let turn2 = Infinity, next;
+      for (const s of leaving.get(side.to) ?? []) {
+        if (s.gone && s !== first) continue;
+        const x = pts[s.to].x - o.x, y = pts[s.to].y - o.y;
+        const t = Math.atan2(by * x - bx * y, bx * x + by * y), cw = t > 0 ? t : t + 2 * Math.PI;
+        if (cw < turn2) {
+          turn2 = cw;
+          next = s;
+        }
+      }
+      if (!next) return null;
+      side = next;
+    } while (side !== first);
+    loops.push(loop);
+  }
+  return loops;
+}
+function joinHoles(pts, outer, holes) {
+  const tol = closeness(pts, outer);
+  const into = (r, i, p) => {
+    const a = pts[r[(i + r.length - 1) % r.length]], o = pts[r[i]], b = pts[r[(i + 1) % r.length]];
+    return area2(a, o, b) > 0 ? area2(a, o, p) > 0 && area2(o, b, p) > 0 : area2(a, o, p) > 0 || area2(o, b, p) > 0;
+  };
+  const blocked = (h, o, others) => others.some((r) => r.some((c, i) => {
+    const d = r[(i + 1) % r.length], H = pts[h], O = pts[o], C = pts[c], D = pts[d];
+    if (c === h || c === o) return false;
+    if (between(H, O, C, tol)) return true;
+    return d !== h && d !== o && area2(H, O, C) > 0 !== area2(H, O, D) > 0 && area2(C, D, H) > 0 !== area2(C, D, O) > 0;
+  }));
+  const todo = holes.map((r) => ({ r, h: r.reduce((m, id) => pts[id].x > pts[m].x ? id : m) })).sort((a, b) => pts[b.h].x - pts[a.h].x);
+  let ring = outer;
+  for (let k = 0; k < todo.length; k++) {
+    const { r, h } = todo[k], H = pts[h], others = [ring, ...todo.slice(k).map((o) => o.r)];
+    const near = ring.map((id, at) => ({ at, left: pts[id].x < H.x, d: (pts[id].x - H.x) ** 2 + (pts[id].y - H.y) ** 2 })).sort((a, b) => Number(a.left) - Number(b.left) || a.d - b.d);
+    let from = -1;
+    const hit = near.find(({ at }) => {
+      if (!into(ring, at, H)) return false;
+      from = r.findIndex((id, i) => id === h && into(r, i, pts[ring[at]]));
+      return from >= 0 && !blocked(h, ring[at], others);
+    });
+    if (!hit) return null;
+    ring = [...ring.slice(0, hit.at + 1), ...r.slice(from), ...r.slice(0, from + 1), ...ring.slice(hit.at)];
+  }
+  return ring;
+}
 
 // src/kernel/geometry/Polygon2D.ts
 var TWO_PI2 = Math.PI * 2;
@@ -3638,16 +3860,16 @@ var Polygon2D = {
   // ================================================================
   /** Point-in-polygon (ray casting, 2D). */
   pointInPolygon(point, polygon) {
-    let inside = false;
+    let inside2 = false;
     const n = polygon.length;
     for (let i = 0, j = n - 1; i < n; j = i++) {
       const xi = polygon[i].x, yi = polygon[i].y;
       const xj = polygon[j].x, yj = polygon[j].y;
       if (yi > point.y !== yj > point.y && point.x < (xj - xi) * (point.y - yi) / (yj - yi) + xi) {
-        inside = !inside;
+        inside2 = !inside2;
       }
     }
-    return inside;
+    return inside2;
   },
   /** Point-in-polygon test using winding number (robust for concave polygons). */
   containsWinding(polygon, point) {
@@ -3957,8 +4179,8 @@ var Polygon2D = {
     return pts;
   },
   /** Creates a rectangle centered at origin. */
-  createRect(width, height) {
-    const w = width * 0.5, h = height * 0.5;
+  createRect(width2, height) {
+    const w = width2 * 0.5, h = height * 0.5;
     return [
       new Vec2(-w, -h),
       new Vec2(w, -h),
@@ -4078,18 +4300,17 @@ var Polygon2D = {
   },
   /**
    * Triangles covering a polygon with holes, as indices into `[outer, ...holes].flat()`,
-   * counter-clockwise. Rings may be open or closed and wound either way. Each hole is
-   * bridged into the outer ring and the result ear-clipped: for simple rings, holes inside
-   * the outer ring and apart from each other.
+   * counter-clockwise. Rings may be open or closed and wound either way. For simple rings,
+   * holes inside the outer ring and apart from each other; they may touch. Rings that cross,
+   * and holes outside the outer ring or in each other, throw: there are no triangles that
+   * cover such a region (clean it first with `PolygonBool`). Rings without area are left out.
    */
   triangulateWithHoles(outer, holes = []) {
-    const index = /* @__PURE__ */ new Map();
-    [outer, ...holes].flat().forEach((p, i) => {
-      if (!index.has(p)) index.set(p, i);
-    });
-    let poly = orientRing(outer, true);
-    for (const hole of holes) poly = bridgeHole(poly, orientRing(hole, false));
-    return earClipRing(poly).map(([a, b, c]) => [index.get(a), index.get(b), index.get(c)]);
+    let from = 0;
+    const rings = [outer, ...holes].map((r) => r.map(() => from++));
+    const tris = fillRings([outer, ...holes].flat(), rings);
+    if (!tris) throw new Error("Polygon2D.triangulateWithHoles: the rings cross themselves or each other, or a hole is not inside the outer ring");
+    return tris;
   },
   // ================================================================
   // MINIMUM ENCLOSING CIRCLE
@@ -4116,16 +4337,16 @@ var Polygon2D = {
       const center = new Vec2(ux, uy);
       return { center, radius: center.distTo(a) };
     };
-    const inside = (circ, q) => circ.center.distTo(q) <= circ.radius + 1e-8;
+    const inside2 = (circ, q) => circ.center.distTo(q) <= circ.radius + 1e-8;
     let D = from2(p[0], p[1]);
     for (let i = 2; i < p.length; i++) {
-      if (inside(D, p[i])) continue;
+      if (inside2(D, p[i])) continue;
       D = { center: p[i], radius: 0 };
       for (let j = 0; j < i; j++) {
-        if (inside(D, p[j])) continue;
+        if (inside2(D, p[j])) continue;
         D = from2(p[i], p[j]);
         for (let k = 0; k < j; k++) {
-          if (!inside(D, p[k])) D = from3(p[i], p[j], p[k]);
+          if (!inside2(D, p[k])) D = from3(p[i], p[j], p[k]);
         }
       }
     }
@@ -4186,79 +4407,6 @@ var Polygon2D = {
     return new OBB2D(bestCenter, bestW, bestH, bestAngle);
   }
 };
-function ringArea(r) {
-  let a = 0;
-  for (let i = 0; i < r.length; i++) {
-    const p = r[i], q = r[(i + 1) % r.length];
-    a += p.x * q.y - q.x * p.y;
-  }
-  return a / 2;
-}
-function orientRing(r, ccw) {
-  const last = r[r.length - 1];
-  const ring = r.length > 1 && r[0].x === last.x && r[0].y === last.y ? r.slice(0, -1) : r.slice();
-  return ringArea(ring) > 0 === ccw ? ring : ring.reverse();
-}
-function bridgeHole(outer, hole) {
-  let hi = 0;
-  for (let i = 1; i < hole.length; i++) if (hole[i].x > hole[hi].x) hi = i;
-  const h = hole[hi];
-  let best = -1, bestD = Infinity;
-  for (let i = 0; i < outer.length; i++) {
-    const o = outer[i];
-    if (o.x < h.x) continue;
-    const d = (o.x - h.x) ** 2 + (o.y - h.y) ** 2;
-    if (d < bestD && !cutCrosses(h, o, outer, hole)) {
-      bestD = d;
-      best = i;
-    }
-  }
-  if (best < 0) best = 0;
-  const holeLoop = [...hole.slice(hi), ...hole.slice(0, hi), h];
-  return [...outer.slice(0, best + 1), ...holeLoop, ...outer.slice(best)];
-}
-function cutCrosses(a, b, ...rings) {
-  const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
-  for (const r of rings) for (let i = 0; i < r.length; i++) {
-    const p = r[i], q = r[(i + 1) % r.length];
-    if (p === a || q === a || p === b || q === b) continue;
-    if (side(a, b, p) !== side(a, b, q) && side(p, q, a) !== side(p, q, b)) return true;
-  }
-  return false;
-}
-function earClipRing(poly) {
-  const tris = [];
-  const idx = poly.map((_, i) => i);
-  const isEar = (i, j, k) => {
-    const a = poly[i], b = poly[j], c = poly[k];
-    if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) <= 1e-18) return false;
-    for (const m of idx) {
-      if (m === i || m === j || m === k) continue;
-      const p = poly[m];
-      const s1 = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-      const s2 = (c.x - b.x) * (p.y - b.y) - (c.y - b.y) * (p.x - b.x);
-      const s3 = (a.x - c.x) * (p.y - c.y) - (a.y - c.y) * (p.x - c.x);
-      if (s1 >= 0 && s2 >= 0 && s3 >= 0 && !(p.x === a.x && p.y === a.y) && !(p.x === b.x && p.y === b.y) && !(p.x === c.x && p.y === c.y)) return false;
-    }
-    return true;
-  };
-  let guard = 0;
-  while (idx.length > 3 && guard++ < 1e4) {
-    let clipped = false;
-    for (let n = 0; n < idx.length; n++) {
-      const i = idx[(n + idx.length - 1) % idx.length], j = idx[n], k = idx[(n + 1) % idx.length];
-      if (isEar(i, j, k)) {
-        tris.push([poly[i], poly[j], poly[k]]);
-        idx.splice(n, 1);
-        clipped = true;
-        break;
-      }
-    }
-    if (!clipped) break;
-  }
-  if (idx.length === 3) tris.push([poly[idx[0]], poly[idx[1]], poly[idx[2]]]);
-  return tris;
-}
 function pointInTriangle2D(p, a, b, c) {
   const d1 = Polygon2D.cross2D(a, b, p);
   const d2 = Polygon2D.cross2D(b, c, p);
@@ -4542,6 +4690,10 @@ function segmentSegmentClosest(a1, a2, b1, b2) {
 function _sanLayer(s) {
   return s.trim().replace(/[^A-Za-z0-9$_-]/g, "_").slice(0, 31) || "LAYER0";
 }
+function _dxfText(s) {
+  const code = { "\xD8": "%%c", "\u2300": "%%c", "\xB1": "%%p", "\xB0": "%%d" };
+  return s.replace(/[\r\n]+/g, " ").replace(/[^\x20-\x7e]/g, (ch) => code[ch] ?? `\\U+${ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
+}
 function _real(n) {
   if (!Number.isFinite(n) || Math.abs(n) < 1e-9) return "0";
   let s = n.toFixed(9);
@@ -4734,7 +4886,7 @@ function writeDxf2D(content, opts = {}) {
       "40",
       v(t.height),
       "1",
-      t.text.replace(/[\r\n]+/g, " "),
+      _dxfText(t.text),
       "50",
       _real(t.rotationDeg ?? 0)
     );
@@ -4884,6 +5036,15 @@ var GLYPHS = {
   "\xD7": "0.7,1 3.3,4;0.7,4 3.3,1",
   "\u2192": "0,2.5 4,2.5;2.8,3.7 4,2.5 2.8,1.3",
   "\xB7": "2,2.6",
+  "\xB1": "0.5,3.6 3.5,3.6;2,2.1 2,5.1;0.5,1 3.5,1",
+  "\xD8": "1,0 0,1 0,5 1,6 3,6 4,5 4,1 3,0 1,0;0,-0.4 4,6.4",
+  "\u2300": "1,0 0,1 0,5 1,6 3,6 4,5 4,1 3,0 1,0;0,-0.4 4,6.4",
+  "\xF8": "1,0 0,1 0,3 1,4 3,4 4,3 4,1 3,0 1,0;0,-0.4 4,4.4",
+  "\xB3": "1,6 2.9,6 2,5 2.9,4.4 2.6,3.5 1.4,3.4 0.9,3.8",
+  "\u2264": "3.5,5 0.5,3.3 3.5,1.6;0.5,0.6 3.5,0.6",
+  "\u2265": "0.5,5 3.5,3.3 0.5,1.6;0.5,0.6 3.5,0.6",
+  "\u2248": "0.4,3 1.4,3.8 2.6,3 3.6,3.8;0.4,1.4 1.4,2.2 2.6,1.4 3.6,2.2",
+  "\u20AC": "4,5 3,6 2,6 1,5 1,1 2,0 3,0 4,1;0.2,3.6 3,3.6;0.2,2.4 2.6,2.4",
   "\xDF": "0,0 0,5 1,6 2.5,6 3.3,5 3.3,4 2,3 3.5,2.4 3.8,1.2 3,0 1.6,0",
   " ": ""
 };
@@ -4929,9 +5090,9 @@ function rasterizeSheet(sheet, opts = {}) {
   const hMm = Math.max(1e-6, (b.max.y - b.min.y) * mmPerUnit) + 2 * margin;
   const wantW = Math.max(16, Math.round(opts.width ?? 1600));
   const pxPerMm = Math.min(wantW / wMm, (opts.maxHeight ?? 2400) / hMm);
-  const width = Math.max(1, Math.round(wMm * pxPerMm)), height = Math.max(1, Math.round(hMm * pxPerMm));
-  const ss = width * height * 9 <= 24e6 ? 3 : 2;
-  const W = width * ss, H = height * ss;
+  const width2 = Math.max(1, Math.round(wMm * pxPerMm)), height = Math.max(1, Math.round(hMm * pxPerMm));
+  const ss = width2 * height * 9 <= 24e6 ? 3 : 2;
+  const W = width2 * ss, H = height * ss;
   const k = mmPerUnit * pxPerMm * ss;
   const X = (p) => (p.x - b.min.x) * k + margin * pxPerMm * ss;
   const Y = (p) => (b.max.y - p.y) * k + margin * pxPerMm * ss;
@@ -5056,10 +5217,10 @@ function rasterizeSheet(sheet, opts = {}) {
       }
     }
   }
-  const data = new Uint8ClampedArray(width * height * 4);
+  const data = new Uint8ClampedArray(width2 * height * 4);
   const n = ss * ss;
   for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
+    for (let x = 0; x < width2; x++) {
       let r = 0, g = 0, bl = 0;
       for (let j = 0; j < ss; j++) {
         let o2 = ((y * ss + j) * W + x * ss) * 3;
@@ -5069,14 +5230,14 @@ function rasterizeSheet(sheet, opts = {}) {
           bl += buf[o2 + 2];
         }
       }
-      const o = (y * width + x) * 4;
+      const o = (y * width2 + x) * 4;
       data[o] = r / n;
       data[o + 1] = g / n;
       data[o + 2] = bl / n;
       data[o + 3] = 255;
     }
   }
-  return { width, height, data, toPixel: (p) => ({ x: X(p) / ss, y: Y(p) / ss }) };
+  return { width: width2, height, data, toPixel: (p) => ({ x: X(p) / ss, y: Y(p) / ss }) };
 }
 var crcTable = null;
 function crc32(bytes) {
@@ -5093,11 +5254,11 @@ function crc32(bytes) {
   return (c ^ 4294967295) >>> 0;
 }
 async function encodePNG(image) {
-  const { width, height, data } = image;
-  const raw = new Uint8Array(height * (1 + width * 3));
+  const { width: width2, height, data } = image;
+  const raw = new Uint8Array(height * (1 + width2 * 3));
   for (let y = 0, o2 = 0; y < height; y++) {
     raw[o2++] = 0;
-    for (let x = 0, i = y * width * 4; x < width; x++, i += 4) {
+    for (let x = 0, i = y * width2 * 4; x < width2; x++, i += 4) {
       raw[o2++] = data[i];
       raw[o2++] = data[i + 1];
       raw[o2++] = data[i + 2];
@@ -5116,7 +5277,7 @@ async function encodePNG(image) {
   };
   const head = new Uint8Array(13);
   const hv = new DataView(head.buffer);
-  hv.setUint32(0, width);
+  hv.setUint32(0, width2);
   hv.setUint32(4, height);
   head[8] = 8;
   head[9] = 2;
@@ -5175,7 +5336,7 @@ var SheetView = class {
   get options() {
     return this.opts;
   }
-  /** Lines through points; `closed` shuts the ring, `fill` colours its inside. Accepts 2D
+  /** Lines through points; `closed` shuts the ring, `fill` colours its inside (under all lines, see `fill`). Accepts 2D
    *  points, or `Vec3` when the view has `project`. */
   polyline(points, opts = {}) {
     const pts = points.map((p) => this.local(p));
@@ -5198,7 +5359,8 @@ var SheetView = class {
     this.entities.push({ t: "arc", c: this.local(center), r: radius, a0: startDeg, a1: endDeg, o: opts });
     return this;
   }
-  /** A solid fill (poché): one ring, or [outer, ...holes]. */
+  /** A solid fill (poché): one ring, or [outer, ...holes]. All fills of a sheet lie under all its
+   *  lines and texts, so a fill hides nothing: leave out the lines behind what is cut. */
   fill(rings, opts = {}) {
     const nested = Array.isArray(rings[0]) && rings[0].length > 0 && typeof rings[0][0] === "object";
     const list = nested ? rings : [rings];
@@ -5622,7 +5784,7 @@ function pickPrim(prims, p, tolerance) {
   }
   for (let i = prims.length - 1; i >= 0; i--) {
     const q = prims[i];
-    if (q.kind === "fill" && q.rings.reduce((inside, r) => inside !== inRing(r, p), false)) return q;
+    if (q.kind === "fill" && q.rings.reduce((inside2, r) => inside2 !== inRing(r, p), false)) return q;
   }
   return null;
 }
@@ -5654,12 +5816,12 @@ function segDistance(p, a, b) {
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
 function inRing(r, p) {
-  let inside = false;
+  let inside2 = false;
   for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
     const a = r[i], b = r[j];
-    if (a.y > p.y !== b.y > p.y && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+    if (a.y > p.y !== b.y > p.y && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside2 = !inside2;
   }
-  return inside;
+  return inside2;
 }
 function esc(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -5738,8 +5900,16 @@ function sheetToDXF(sheet, opts) {
   return writeDxf2D({ ...c, layers }, { scale: units === "mm" ? 1e3 : 1, linetypeScale: sheet.scale * (units === "mm" ? 1 : 1e-3) });
 }
 function triangulateRings(rings) {
-  const all = rings.flat();
-  return Polygon2D.triangulateWithHoles(rings[0], rings.slice(1)).map((t) => t.map((i) => all[i]));
+  const fill = (rs) => {
+    const all = rs.flat();
+    return Polygon2D.triangulateWithHoles(rs[0], rs.slice(1)).map((t) => t.map((i) => all[i]));
+  };
+  try {
+    return fill(rings);
+  } catch {
+    const odd = rings.map((r) => PolygonBool.fromRing(r.map((p) => new Vec2(p.x, p.y)))).reduce((a, b) => PolygonBool.union(PolygonBool.difference(a, b), PolygonBool.difference(b, a)), []);
+    return odd.flatMap(fill);
+  }
 }
 
 // src/kernel/geometry/Plane.ts
@@ -5798,6 +5968,11 @@ var Plane = class _Plane {
 
 // src/kernel/algo/BspTree.ts
 var EPS = 1e-5;
+function toleranceOf(polygons) {
+  let far = 0;
+  for (const p of polygons) for (const v of p.vertices) far = Math.max(far, Math.abs(v.x), Math.abs(v.y), Math.abs(v.z));
+  return Math.min(EPS, (far || 1) * 1e-6);
+}
 function polygonFromVertices(vertices, shared) {
   const plane = Plane.fromThreePoints(vertices[0], vertices[1], vertices[2]);
   return { vertices, plane, shared };
@@ -5805,7 +5980,7 @@ function polygonFromVertices(vertices, shared) {
 function flipPolygon(p) {
   return { vertices: [...p.vertices].reverse(), plane: p.plane.flipped(), shared: p.shared };
 }
-function splitPolygon(polygon, plane, coplanarFront, coplanarBack, front, back) {
+function splitPolygon(polygon, plane, coplanarFront, coplanarBack, front, back, eps) {
   const verts = polygon.vertices;
   const n = verts.length;
   const dists = new Array(n);
@@ -5814,7 +5989,7 @@ function splitPolygon(polygon, plane, coplanarFront, coplanarBack, front, back) 
   for (let i = 0; i < n; i++) {
     const d = plane.distToPoint(verts[i]);
     dists[i] = d;
-    const s = d > EPS ? 1 /* FRONT */ : d < -EPS ? 2 /* BACK */ : 0 /* COPLANAR */;
+    const s = d > eps ? 1 /* FRONT */ : d < -eps ? 2 /* BACK */ : 0 /* COPLANAR */;
     sides[i] = s;
     type |= s;
   }
@@ -5851,99 +6026,150 @@ function splitPolygon(polygon, plane, coplanarFront, coplanarBack, front, back) 
     }
   }
 }
-function buildNode(polygons) {
-  if (polygons.length === 0) return null;
-  const plane = polygons[0].plane;
-  const coF = [];
-  const coB = [];
-  const front = [];
-  const back = [];
-  for (const p of polygons) {
-    splitPolygon(p, plane, coF, coB, front, back);
+var BALANCE_ABOVE = 24;
+function buildNode(polygons, balanced, eps = EPS) {
+  let root = null;
+  const stack = [];
+  if (polygons.length) stack.push({ polygons, attach: (n) => {
+    root = n;
+  } });
+  while (stack.length) {
+    const { polygons: list, attach } = stack.pop();
+    const halved = balanced && list.length > BALANCE_ABOVE ? halve(list, eps) : null;
+    let node, front, back;
+    if (halved) {
+      node = { plane: halved.plane, front: null, back: null, coplanarFront: [], coplanarBack: [] };
+      ({ front, back } = halved);
+    } else {
+      node = { plane: list[0].plane, front: null, back: null, coplanarFront: [], coplanarBack: [] };
+      front = [];
+      back = [];
+      for (const p of list) splitPolygon(p, node.plane, node.coplanarFront, node.coplanarBack, front, back, eps);
+    }
+    attach(node);
+    if (front.length) stack.push({ polygons: front, attach: (n) => {
+      node.front = n;
+    } });
+    if (back.length) stack.push({ polygons: back, attach: (n) => {
+      node.back = n;
+    } });
   }
-  return {
-    plane,
-    front: buildNode(front),
-    back: buildNode(back),
-    coplanarFront: coF,
-    coplanarBack: coB
-  };
+  return root;
 }
-function allPolygons(node) {
-  if (!node) return [];
-  return [
-    ...node.coplanarFront,
-    ...node.coplanarBack,
-    ...allPolygons(node.front),
-    ...allPolygons(node.back)
-  ];
+function halve(list, eps) {
+  const centres = list.map((p) => {
+    let x = 0, y = 0, z = 0;
+    for (const v of p.vertices) {
+      x += v.x;
+      y += v.y;
+      z += v.z;
+    }
+    const n = p.vertices.length;
+    return [x / n, y / n, z / n];
+  });
+  const extent = [0, 1, 2].map((k) => {
+    let lo = Infinity, hi = -Infinity;
+    for (const c of centres) {
+      lo = Math.min(lo, c[k]);
+      hi = Math.max(hi, c[k]);
+    }
+    return hi - lo;
+  });
+  const axis = extent.indexOf(Math.max(...extent));
+  const at = centres.map((c) => c[axis]).sort((a, b) => a - b)[list.length >> 1];
+  const plane = new Plane(new Vec3(+(axis === 0), +(axis === 1), +(axis === 2)), -at);
+  const front = [], back = [], on = [];
+  for (const p of list) splitPolygon(p, plane, on, on, front, back, eps);
+  if (on.length || Math.max(front.length, back.length) > list.length * 0.8) return null;
+  return { plane, front, back };
 }
-function cloneNode(node) {
-  if (!node) return null;
-  return {
-    plane: node.plane,
-    front: cloneNode(node.front),
-    back: cloneNode(node.back),
-    coplanarFront: [...node.coplanarFront],
-    coplanarBack: [...node.coplanarBack]
-  };
-}
-function invertNode(node) {
-  if (!node) return;
-  for (let i = 0; i < node.coplanarFront.length; i++) {
-    node.coplanarFront[i] = flipPolygon(node.coplanarFront[i]);
+function eachNode(root, visit) {
+  const stack = root ? [root] : [];
+  while (stack.length) {
+    const node = stack.pop();
+    if (node.back) stack.push(node.back);
+    if (node.front) stack.push(node.front);
+    visit(node);
   }
-  for (let i = 0; i < node.coplanarBack.length; i++) {
-    node.coplanarBack[i] = flipPolygon(node.coplanarBack[i]);
-  }
-  const tmp = node.coplanarFront;
-  node.coplanarFront = node.coplanarBack;
-  node.coplanarBack = tmp;
-  node.plane = node.plane.flipped();
-  const tmpChild = node.front;
-  node.front = node.back;
-  node.back = tmpChild;
-  invertNode(node.front);
-  invertNode(node.back);
 }
-function clipPolygons(node, polygons) {
-  if (!node) return [...polygons];
-  let front = [];
-  let back = [];
-  const coF = [];
-  const coB = [];
-  for (const p of polygons) {
-    splitPolygon(p, node.plane, coF, coB, front, back);
-  }
-  front = front.concat(coF);
-  back = back.concat(coB);
-  front = clipPolygons(node.front, front);
-  back = node.back ? clipPolygons(node.back, back) : [];
-  return front.concat(back);
+function allPolygons(root) {
+  const out = [];
+  eachNode(root, (node) => {
+    for (const p of node.coplanarFront) out.push(p);
+    for (const p of node.coplanarBack) out.push(p);
+  });
+  return out;
 }
-function clipTo(a, b) {
-  if (!a || !b) return;
-  a.coplanarFront = clipPolygons(b, a.coplanarFront);
-  a.coplanarBack = clipPolygons(b, a.coplanarBack);
-  clipTo(a.front, b);
-  clipTo(a.back, b);
+function cloneNode(root) {
+  const copies = /* @__PURE__ */ new Map();
+  eachNode(root, (n) => copies.set(n, { ...n, coplanarFront: [...n.coplanarFront], coplanarBack: [...n.coplanarBack] }));
+  for (const c of copies.values()) {
+    if (c.front) c.front = copies.get(c.front);
+    if (c.back) c.back = copies.get(c.back);
+  }
+  return root && copies.get(root);
+}
+function invertNode(root) {
+  eachNode(root, (node) => {
+    const { front, coplanarFront } = node;
+    node.plane = node.plane.flipped();
+    node.coplanarFront = node.coplanarBack.map(flipPolygon);
+    node.coplanarBack = coplanarFront.map(flipPolygon);
+    node.front = node.back;
+    node.back = front;
+  });
+}
+function clip2(node, polygon, side, keep, out, eps) {
+  if (!node) return keep === "outside" && (out.push(polygon), true);
+  const coF = [], coB = [], front = [], back = [];
+  splitPolygon(polygon, node.plane, coF, coB, front, back, eps);
+  if (coF.length) (side === "front" ? front : back).push(polygon);
+  if (coB.length) (side === "front" ? back : front).push(polygon);
+  const mark = out.length;
+  let whole = true;
+  if (front.length) {
+    if (node.front) whole = clip2(node.front, front[0], side, keep, out, eps) && whole;
+    else if (keep === "outside") out.push(front[0]);
+    else whole = false;
+  }
+  if (back.length) {
+    if (node.back) whole = clip2(node.back, back[0], side, keep, out, eps) && whole;
+    else if (keep === "inside") out.push(back[0]);
+    else whole = false;
+  }
+  if (!whole) return false;
+  out.length = mark;
+  out.push(polygon);
+  return true;
+}
+function clipAll(polygons, tree, side, keep) {
+  const out = [];
+  const eps = Math.max(toleranceOf(polygons), toleranceOf(tree.toPolygons()));
+  for (const p of polygons) clip2(tree.root, p, side, keep, out, eps);
+  return out;
 }
 function classifyPointNode(node, point) {
-  if (!node) return "outside";
-  const d = node.plane.distToPoint(point);
-  if (d > EPS) return classifyPointNode(node.front, point);
-  if (d < -EPS) {
-    return node.back ? classifyPointNode(node.back, point) : "inside";
+  let inside2 = false;
+  while (node) {
+    const d = node.plane.distToPoint(point);
+    if (d > EPS) {
+      inside2 = false;
+      node = node.front;
+      continue;
+    }
+    if (d < -EPS) {
+      inside2 = true;
+      node = node.back;
+      continue;
+    }
+    for (const poly of node.coplanarFront) if (pointInConvexPolygon(point, poly)) return "on";
+    for (const poly of node.coplanarBack) if (pointInConvexPolygon(point, poly)) return "on";
+    const front = classifyPointNode(node.front, point);
+    if (front !== "outside") return front;
+    inside2 = false;
+    node = node.back;
   }
-  for (const poly of node.coplanarFront) {
-    if (pointInConvexPolygon(point, poly)) return "on";
-  }
-  for (const poly of node.coplanarBack) {
-    if (pointInConvexPolygon(point, poly)) return "on";
-  }
-  const fc = classifyPointNode(node.front, point);
-  if (fc === "inside") return "inside";
-  return classifyPointNode(node.back, point);
+  return inside2 ? "inside" : "outside";
 }
 function pointInConvexPolygon(point, poly) {
   const verts = poly.vertices;
@@ -5957,120 +6183,225 @@ function pointInConvexPolygon(point, poly) {
   }
   return true;
 }
-function traverseFTB(node, eye, visit) {
-  if (!node) return;
-  const d = node.plane.distToPoint(eye);
-  if (d > 0) {
-    traverseFTB(node.front, eye, visit);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    traverseFTB(node.back, eye, visit);
-  } else {
-    traverseFTB(node.back, eye, visit);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    traverseFTB(node.front, eye, visit);
-  }
-}
-function traverseBTF(node, eye, visit) {
-  if (!node) return;
-  const d = node.plane.distToPoint(eye);
-  if (d > 0) {
-    traverseBTF(node.back, eye, visit);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    traverseBTF(node.front, eye, visit);
-  } else {
-    traverseBTF(node.front, eye, visit);
-    if (node.coplanarFront.length) visit(node.coplanarFront);
-    if (node.coplanarBack.length) visit(node.coplanarBack);
-    traverseBTF(node.back, eye, visit);
-  }
-}
-function polygonsFromMesh(positions, indices) {
-  const nVerts = positions.length / 3;
-  let cx = 0, cy = 0, cz = 0;
-  for (let i = 0; i < positions.length; i += 3) {
-    cx += positions[i];
-    cy += positions[i + 1];
-    cz += positions[i + 2];
-  }
-  cx /= nVerts;
-  cy /= nVerts;
-  cz /= nVerts;
-  const polys = [];
-  const nTri = indices.length / 3;
-  for (let i = 0; i < nTri; i++) {
-    const i0 = indices[i * 3] * 3;
-    const i1 = indices[i * 3 + 1] * 3;
-    const i2 = indices[i * 3 + 2] * 3;
-    let a = new Vec3(positions[i0], positions[i0 + 1], positions[i0 + 2]);
-    let b = new Vec3(positions[i1], positions[i1 + 1], positions[i1 + 2]);
-    let c = new Vec3(positions[i2], positions[i2 + 1], positions[i2 + 2]);
-    const cross = b.sub(a).cross(c.sub(a));
-    if (cross.len() < EPS) continue;
-    const triCenter = new Vec3(
-      (a.x + b.x + c.x) / 3,
-      (a.y + b.y + c.y) / 3,
-      (a.z + b.z + c.z) / 3
-    );
-    const outward = new Vec3(triCenter.x - cx, triCenter.y - cy, triCenter.z - cz);
-    if (cross.dot(outward) < 0) {
-      const tmp = b;
-      b = c;
-      c = tmp;
+function traverse(root, inFront, near, visit) {
+  const stack = root ? [{ node: root, own: false }] : [];
+  while (stack.length) {
+    const { node, own } = stack.pop();
+    const frontFirst = inFront(node.plane) === near;
+    if (own) {
+      const [a, b] = frontFirst ? [node.coplanarFront, node.coplanarBack] : [node.coplanarBack, node.coplanarFront];
+      if (a.length) visit(a);
+      if (b.length) visit(b);
+      continue;
     }
-    polys.push(polygonFromVertices([a, b, c]));
+    const [first, last] = frontFirst ? [node.front, node.back] : [node.back, node.front];
+    if (last) stack.push({ node: last, own: false });
+    stack.push({ node, own: true });
+    if (first) stack.push({ node: first, own: false });
   }
-  return polys;
+}
+function weldTolerance(polys) {
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of polys) for (const v of p.vertices) {
+    lo = [Math.min(lo[0], v.x), Math.min(lo[1], v.y), Math.min(lo[2], v.z)];
+    hi = [Math.max(hi[0], v.x), Math.max(hi[1], v.y), Math.max(hi[2], v.z)];
+  }
+  const size = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  const far = Math.max(...lo.map(Math.abs), ...hi.map(Math.abs));
+  return Math.max(1e-5 * Math.min(1, size || 1), far * 1e-6);
+}
+var Welder = class {
+  constructor(tol) {
+    this.tol = tol;
+    this.points = [];
+    this.cells = /* @__PURE__ */ new Map();
+  }
+  add(v) {
+    const c = this.tol * 4, x = v.x / c, y = v.y / c, z = v.z / c;
+    const [fx, fy, fz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
+    const near = (t, f) => t - f < 0.25 ? [f, f - 1] : t - f > 0.75 ? [f, f + 1] : [f];
+    for (const i of near(x, fx)) for (const j of near(y, fy)) for (const k of near(z, fz)) {
+      for (const n of this.cells.get(`${i}:${j}:${k}`) ?? []) if (this.points[n].distTo(v) <= this.tol) return n;
+    }
+    const key = `${fx}:${fy}:${fz}`, id = this.points.length;
+    const cell = this.cells.get(key);
+    if (cell) cell.push(id);
+    else this.cells.set(key, [id]);
+    this.points.push(v);
+    return id;
+  }
+};
+function polygonsFromMesh(positions, indices) {
+  const at = (i) => new Vec3(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+  let tris = [];
+  for (let i = 0; i + 2 < indices.length; i += 3) tris.push([at(indices[i]), at(indices[i + 1]), at(indices[i + 2])]);
+  const welder = new Welder(weldTolerance(tris.map((vertices) => ({ vertices }))));
+  const directed = /* @__PURE__ */ new Map();
+  let volume = 0;
+  for (const [a, b, c] of tris) {
+    const ids = [welder.add(a), welder.add(b), welder.add(c)];
+    if (ids[0] === ids[1] || ids[1] === ids[2] || ids[2] === ids[0]) continue;
+    for (let k = 0; k < 3; k++) {
+      const e = `${ids[k]}>${ids[(k + 1) % 3]}`;
+      directed.set(e, (directed.get(e) ?? 0) + 1);
+    }
+    volume += a.dot(b.cross(c));
+  }
+  let closed = directed.size > 0;
+  for (const [e, n] of directed) {
+    const [a, b] = e.split(">");
+    if (directed.get(`${b}>${a}`) !== n) {
+      closed = false;
+      break;
+    }
+  }
+  if (closed) {
+    if (volume < 0) tris = tris.map(([a, b, c]) => [a, c, b]);
+  } else {
+    let centre = Vec3.zero();
+    for (let i = 0; i < positions.length / 3; i++) centre = centre.add(at(i));
+    centre = centre.mul(3 / positions.length);
+    tris = tris.map(([a, b, c]) => {
+      const outward = a.add(b).add(c).mul(1 / 3).sub(centre);
+      return b.sub(a).cross(c.sub(a)).dot(outward) < 0 ? [a, c, b] : [a, b, c];
+    });
+  }
+  return tris.filter(([a, b, c]) => b.sub(a).cross(c.sub(a)).len() > 1e-14).map((t) => polygonFromVertices(t));
 }
 function polygonsToMesh(polys) {
-  const QUANT = 1e5;
-  const vertMap = /* @__PURE__ */ new Map();
-  const verts = [];
-  const idxs = [];
-  function addVert(v) {
-    const key = `${Math.round(v.x * QUANT)}:${Math.round(v.y * QUANT)}:${Math.round(v.z * QUANT)}`;
-    let idx = vertMap.get(key);
-    if (idx !== void 0) return idx;
-    idx = verts.length / 3;
-    vertMap.set(key, idx);
-    verts.push(v.x, v.y, v.z);
-    return idx;
-  }
+  const tol = weldTolerance(polys);
+  const welder = new Welder(tol);
+  const loops = [];
   for (const p of polys) {
-    const vs = p.vertices;
-    if (vs.length < 3) continue;
-    const i0 = addVert(vs[0]);
-    for (let j = 1; j < vs.length - 1; j++) {
-      idxs.push(i0, addVert(vs[j]), addVert(vs[j + 1]));
+    const ids = p.vertices.map((v) => welder.add(v)).filter((id, i, all) => id !== all[(i + 1) % all.length]);
+    if (ids.length >= 3 && width(ids, welder.points) > tol * 1e-3) loops.push(ids);
+  }
+  closeTJunctions(loops, welder.points, tol);
+  const positions = new Float32Array(welder.points.length * 3);
+  welder.points.forEach((v, i) => positions.set([v.x, v.y, v.z], i * 3));
+  const indices = [];
+  for (const loop of loops) triangulateConvex(loop, welder.points, indices);
+  return { positions, indices: new Uint32Array(indices) };
+}
+function closeTJunctions(loops, points, tol) {
+  for (const reach of [tol * 0.01, tol * 0.1, tol, tol * 2, tol * 2]) {
+    const walked = /* @__PURE__ */ new Map();
+    for (const loop of loops) loop.forEach((a, i) => {
+      const e = `${a}>${loop[(i + 1) % loop.length]}`;
+      walked.set(e, (walked.get(e) ?? 0) + 1);
+    });
+    const open = (a, b) => (walked.get(`${b}>${a}`) ?? 0) < walked.get(`${a}>${b}`) || (walked.get(`${b}>${a}`) ?? 0) > walked.get(`${a}>${b}`);
+    const corners = /* @__PURE__ */ new Set();
+    for (const loop of loops) loop.forEach((a, i) => {
+      const b = loop[(i + 1) % loop.length];
+      if (open(a, b)) {
+        corners.add(a);
+        corners.add(b);
+      }
+    });
+    if (!corners.size) return;
+    const sorted = ["x", "y", "z"].map((k) => ({ k, ids: [...corners].sort((a, b) => points[a][k] - points[b][k]) }));
+    loops.forEach((loop, n) => {
+      const out = [];
+      loop.forEach((a, i) => {
+        out.push(a);
+        const b = loop[(i + 1) % loop.length];
+        if (!open(a, b)) return;
+        const p = points[a], d = points[b].sub(p), len = d.len();
+        let best = null;
+        for (const { k, ids } of sorted) {
+          const from = lowerBound(ids, (id) => points[id][k], Math.min(p[k], p[k] + d[k]) - tol);
+          const to = lowerBound(ids, (id) => points[id][k], Math.max(p[k], p[k] + d[k]) + tol);
+          if (!best || to - from < best.to - best.from) best = { ids, from, to };
+        }
+        const between2 = [];
+        for (let j = best.from; j < best.to; j++) {
+          const id = best.ids[j];
+          if (loop.includes(id) || out.includes(id)) continue;
+          const t = points[id].sub(p).dot(d) / len;
+          if (t > 0 && t < len && points[id].distTo(p.add(d.mul(t / len))) <= reach) between2.push({ id, t });
+        }
+        between2.sort((u, v) => u.t - v.t);
+        for (const { id } of between2) out.push(id);
+      });
+      if (out.length > loop.length) loops[n] = out;
+    });
+  }
+}
+function lowerBound(ids, key, value) {
+  let lo = 0, hi = ids.length;
+  while (lo < hi) {
+    const mid = lo + hi >> 1;
+    if (key(ids[mid]) < value) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+function triangulateConvex(loop, points, out) {
+  const ring = [...loop];
+  const shape = (a, b, c) => {
+    const p = points[a], q = points[b], r = points[c];
+    const longest = Math.max(p.distTo(q), q.distTo(r), r.distTo(p));
+    return q.sub(p).cross(r.sub(p)).len() / (longest * longest || 1);
+  };
+  while (ring.length > 3) {
+    const n = ring.length;
+    let best = 0, bestScore = -1;
+    for (let i = 0; i < n; i++) {
+      const a = ring[(i + n - 1) % n], b = ring[i], c = ring[(i + 1) % n];
+      let score = shape(a, b, c);
+      if (n === 4) score = Math.min(score, shape(a, c, ring[(i + 2) % n]));
+      else if (score > bestScore && width(ring.filter((_, j) => j !== i), points) < 1e-9) score = 0;
+      if (score > bestScore) {
+        best = i;
+        bestScore = score;
+      }
+    }
+    out.push(ring[(best + n - 1) % n], ring[best], ring[(best + 1) % n]);
+    ring.splice(best, 1);
+  }
+  out.push(ring[0], ring[1], ring[2]);
+}
+function width(ids, points) {
+  const o = points[ids[0]];
+  let far = o, length = 0;
+  for (const id of ids) {
+    const d = points[id].distTo(o);
+    if (d > length) {
+      length = d;
+      far = points[id];
     }
   }
-  return {
-    positions: new Float32Array(verts),
-    indices: new Uint32Array(idxs)
-  };
+  const dir = far.sub(o);
+  let w = 0;
+  for (const id of ids) w = Math.max(w, dir.cross(points[id].sub(o)).len() / (length || 1));
+  return w;
 }
 var BspTree = class _BspTree {
   constructor(root) {
     this.root = root;
+    /** The surface as it was given or as the last operation left it, not cut by the tree's planes. */
+    this.surface = null;
   }
   // ── Construction ──
   /** Build a BSP tree from polygons. */
   static fromPolygons(polys) {
-    return new _BspTree(buildNode(polys));
+    const tree = new _BspTree(buildNode(polys, true, toleranceOf(polys)));
+    tree.surface = [...polys];
+    return tree;
   }
-  /** Build a BSP tree from an indexed triangle mesh. */
+  /** Build a BSP tree from an indexed triangle mesh: a closed one, wound one way (see `Mesh.validate`). */
   static fromMesh(positions, indices) {
     return _BspTree.fromPolygons(polygonsFromMesh(positions, indices));
   }
   // ── Queries ──
-  /** Collect all polygons in the tree. */
+  /** The polygons of the surface. The tree's own planes don't cut them; the traversals visit the pieces they do cut. */
   toPolygons() {
-    return allPolygons(this.root);
+    return this.surface ? [...this.surface] : allPolygons(this.root);
   }
   /**
    * Triangulate all polygons and return them as typed arrays (shared vertices) — not a `Mesh`.
+   * Corners that lie on a neighbour's edge are put into that edge, so a solid comes back closed.
    * For a `Mesh`: `const { positions, indices } = tree.toMesh(); Mesh.fromArrays(positions, indices)`.
    */
   toMesh() {
@@ -6122,11 +6453,14 @@ var BspTree = class _BspTree {
   }
   /** Deep clone. */
   clone() {
-    return new _BspTree(cloneNode(this.root));
+    const copy = new _BspTree(cloneNode(this.root));
+    copy.surface = this.surface && [...this.surface];
+    return copy;
   }
   /** Flip solid inside/outside. */
   invert() {
     invertNode(this.root);
+    this.surface = this.surface && this.surface.map(flipPolygon);
     return this;
   }
   /** Classify a point relative to the solid. */
@@ -6136,50 +6470,32 @@ var BspTree = class _BspTree {
   // ── Traversal ──
   /** Visit polygons front-to-back from the given eye position. */
   traverseFrontToBack(eye, visit) {
-    traverseFTB(this.root, eye, visit);
+    traverse(this.root, (plane) => plane.distToPoint(eye) > 0, true, visit);
   }
   /** Visit polygons back-to-front from the given eye position (painter's order). */
   traverseBackToFront(eye, visit) {
-    traverseBTF(this.root, eye, visit);
+    traverse(this.root, (plane) => plane.distToPoint(eye) > 0, false, visit);
   }
   // ── CSG operations (return new trees, inputs unchanged) ──
+  // Each keeps the parts of a's surface and of b's that bound the result. Where the two surfaces
+  // coincide only a's part may stay, once: a is asked on one side of its polygons, b on both.
   /** Return a new tree representing the union of a and b. */
   static union(a, b) {
-    const ac = a.clone();
-    const bc = b.clone();
-    clipTo(ac.root, bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    return _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
+    const fromA = clipAll(a.toPolygons(), b, "front", "outside");
+    const fromB = clipAll(clipAll(b.toPolygons(), a, "front", "outside"), a, "back", "outside");
+    return _BspTree.fromPolygons([...fromA, ...fromB]);
   }
   /** Return a new tree representing a with b subtracted. */
   static subtract(a, b) {
-    const ac = a.clone();
-    const bc = b.clone();
-    invertNode(ac.root);
-    clipTo(ac.root, bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    const result = _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
-    result.invert();
-    return result;
+    const fromA = clipAll(a.toPolygons(), b, "back", "outside");
+    const fromB = clipAll(clipAll(b.toPolygons(), a, "front", "inside"), a, "back", "inside");
+    return _BspTree.fromPolygons([...fromA, ...fromB.map(flipPolygon)]);
   }
   /** Return a new tree representing the intersection of a and b. */
   static intersect(a, b) {
-    const ac = a.clone();
-    const bc = b.clone();
-    invertNode(ac.root);
-    clipTo(bc.root, ac.root);
-    invertNode(bc.root);
-    clipTo(ac.root, bc.root);
-    clipTo(bc.root, ac.root);
-    invertNode(ac.root);
-    invertNode(bc.root);
-    return _BspTree.fromPolygons([...allPolygons(ac.root), ...allPolygons(bc.root)]);
+    const fromA = clipAll(a.toPolygons(), b, "back", "inside");
+    const fromB = clipAll(clipAll(b.toPolygons(), a, "front", "inside"), a, "back", "inside");
+    return _BspTree.fromPolygons([...fromA, ...fromB]);
   }
 };
 var DepthOrder = class {
@@ -6192,7 +6508,7 @@ var DepthOrder = class {
       sources.push({ points: item.points, normal: (item.normal ?? own).normalize(), data: item.data });
       polys.push({ vertices: [...item.points], plane: Plane.fromPointNormal(item.points[0], own), shared: sources.length - 1 });
     }
-    this.tree = BspTree.fromPolygons(polys);
+    this.tree = new BspTree(buildNode(polys, false));
     let count = 0;
     for (const pg of allPolygons(this.tree.root)) {
       const src = sources[pg.shared];
@@ -6206,25 +6522,20 @@ var DepthOrder = class {
   }
   /** The pieces from the farthest to the nearest, as seen from a point (a perspective). */
   from(eye) {
-    const out = [];
-    walkFarToNear(this.tree.root, (plane) => plane.distToPoint(eye), out);
-    return out;
+    return this.farToNear((plane) => plane.distToPoint(eye) > 0);
   }
   /** The pieces from the farthest to the nearest for a parallel view that looks along `forward` (into the drawing). */
   along(forward) {
+    return this.farToNear((plane) => plane.normal.dot(forward) < 0);
+  }
+  farToNear(inFront) {
     const out = [];
-    walkFarToNear(this.tree.root, (plane) => -plane.normal.dot(forward), out);
+    traverse(this.tree.root, inFront, false, (polygons) => {
+      for (const pg of polygons) out.push(pg.shared);
+    });
     return out;
   }
 };
-function walkFarToNear(node, side, out) {
-  if (!node) return;
-  const front = side(node.plane) > 0;
-  walkFarToNear(front ? node.back : node.front, side, out);
-  for (const pg of front ? node.coplanarBack : node.coplanarFront) out.push(pg.shared);
-  for (const pg of front ? node.coplanarFront : node.coplanarBack) out.push(pg.shared);
-  walkFarToNear(front ? node.front : node.back, side, out);
-}
 function onOneEdge(poly, a, b) {
   const TOL = 1e-4;
   const near = (q, p0, p1) => {
@@ -6321,8 +6632,8 @@ var Axonometric = class _Axonometric {
    * around them: `{ scale, x, y }`, a point (u, v) drawn at (`x + u * scale`, `y - v * scale`).
    * `maxScale` caps the scale (a small model is not blown up).
    */
-  fit(points, width, height, margin = 16, maxScale = Infinity) {
-    if (!points.length) return { scale: 1, x: width / 2, y: height / 2 };
+  fit(points, width2, height, margin = 16, maxScale = Infinity) {
+    if (!points.length) return { scale: 1, x: width2 / 2, y: height / 2 };
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const p of points) {
       x0 = Math.min(x0, p.x);
@@ -6331,8 +6642,8 @@ var Axonometric = class _Axonometric {
       y1 = Math.max(y1, p.y);
     }
     const bw = Math.max(x1 - x0, 1e-9), bh = Math.max(y1 - y0, 1e-9);
-    const scale = Math.min(maxScale, Math.max(1e-9, Math.min((width - 2 * margin) / bw, (height - 2 * margin) / bh)));
-    return { scale, x: width / 2 - (x0 + x1) / 2 * scale, y: height / 2 + (y0 + y1) / 2 * scale };
+    const scale = Math.min(maxScale, Math.max(1e-9, Math.min((width2 - 2 * margin) / bw, (height - 2 * margin) / bh)));
+    return { scale, x: width2 / 2 - (x0 + x1) / 2 * scale, y: height / 2 + (y0 + y1) / 2 * scale };
   }
   /** The projection for a Sheet's view (`sheet.view(name, { project: axo.sheetProjection() })`). */
   sheetProjection() {
@@ -6432,9 +6743,9 @@ var Perspective = class {
    * `{ scale, x, y }`, a point (u, v) of the sensor drawn at (`x + u * scale`, `y - v * scale`).
    * `scale` is pixels per mm of sensor.
    */
-  fit(width, height, margin = 0) {
-    const scale = Math.max(1e-9, Math.min((width - 2 * margin) / this.sensorWidth, (height - 2 * margin) / this.sensorHeight));
-    return { scale, x: width / 2, y: height / 2 };
+  fit(width2, height, margin = 0) {
+    const scale = Math.max(1e-9, Math.min((width2 - 2 * margin) / this.sensorWidth, (height - 2 * margin) / this.sensorHeight));
+    return { scale, x: width2 / 2, y: height / 2 };
   }
   onSensor(c) {
     return new Vec2(this.focalLength * c.x / c.z, this.focalLength * c.y / c.z - this.shift);
@@ -6538,7 +6849,7 @@ var LSystem = {
     let L = side.sub(H.mul(side.dot(H))).normalize();
     if (L.len() === 0) throw new Error("LSystem.turtle: left must not be parallel to the heading");
     let P2 = opts.position ?? new Vec3(0, 0, 0);
-    let len = opts.length ?? 1, width = opts.width ?? 1, depth = 0;
+    let len = opts.length ?? 1, width2 = opts.width ?? 1, depth = 0;
     const stack = [];
     const segments = [], marks = [];
     for (let i = 0; i < commands.length; i++) {
@@ -6557,7 +6868,7 @@ var LSystem = {
             L = l.len() > 1e-9 ? l.normalize() : L;
           }
           const Q = P2.add(H.mul(len));
-          if (c !== "f") segments.push({ a: P2, b: Q, width, depth });
+          if (c !== "f") segments.push({ a: P2, b: Q, width: width2, depth });
           P2 = Q;
           break;
         }
@@ -6599,16 +6910,16 @@ var LSystem = {
             while (open && ++i < commands.length) open += commands[i] === "[" ? 1 : commands[i] === "]" ? -1 : 0;
             break;
           }
-          stack.push({ P: P2, H, L, len, width });
+          stack.push({ P: P2, H, L, len, width: width2 });
           len *= ls * (lj ? 1 + (random() * 2 - 1) * lj : 1);
-          width *= ws;
+          width2 *= ws;
           depth++;
           break;
         }
         case "]": {
           const st = stack.pop();
           if (!st) throw new Error(`LSystem.turtle: "]" without a "[" at position ${i}`);
-          ({ P: P2, H, L, len, width } = st);
+          ({ P: P2, H, L, len, width: width2 } = st);
           depth--;
           break;
         }
@@ -6617,7 +6928,7 @@ var LSystem = {
         case "	":
           break;
         default:
-          marks.push({ symbol: c, position: P2, heading: H, depth, length: len, width });
+          marks.push({ symbol: c, position: P2, heading: H, depth, length: len, width: width2 });
       }
     }
     return { segments, marks };
@@ -6628,12 +6939,12 @@ var LSystem = {
 var FONT = "Helvetica, Arial, sans-serif";
 var MIN_PEN_PX = 0.75;
 var HIGHLIGHT = "#1e88e5";
-function fitSheet(bounds, width, height, margin = 24) {
-  if (!bounds) return { scale: 1, x: width / 2, y: height / 2 };
+function fitSheet(bounds, width2, height, margin = 24) {
+  if (!bounds) return { scale: 1, x: width2 / 2, y: height / 2 };
   const bw = Math.max(bounds.max.x - bounds.min.x, 1e-9), bh = Math.max(bounds.max.y - bounds.min.y, 1e-9);
-  const scale = Math.max(1e-9, Math.min((width - 2 * margin) / bw, (height - 2 * margin) / bh));
+  const scale = Math.max(1e-9, Math.min((width2 - 2 * margin) / bw, (height - 2 * margin) / bh));
   const cx = (bounds.min.x + bounds.max.x) / 2, cy = (bounds.min.y + bounds.max.y) / 2;
-  return { scale, x: width / 2 - cx * scale, y: height / 2 + cy * scale };
+  return { scale, x: width2 / 2 - cx * scale, y: height / 2 + cy * scale };
 }
 function drawSheet(ctx, sheet, t, opts = {}) {
   const prims = opts.prims ?? sheet.explode();
@@ -6743,12 +7054,12 @@ var SheetCanvas = class {
     this.redraw();
   }
   fit() {
-    const { width, height } = this.size();
-    if (!this._sheet || !width || !height) {
+    const { width: width2, height } = this.size();
+    if (!this._sheet || !width2 || !height) {
       this.redraw();
       return;
     }
-    this.t = fitSheet(boundsOf(this.prims), width, height, this.opts.margin ?? 24);
+    this.t = fitSheet(boundsOf(this.prims), width2, height, this.opts.margin ?? 24);
     this.fitted = true;
     this.redraw();
   }
@@ -6793,14 +7104,14 @@ var SheetCanvas = class {
   }
   /** Draw now — before reading the canvas back. */
   paint() {
-    const { width, height, dpr } = this.size();
+    const { width: width2, height, dpr } = this.size();
     const ctx = this.ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
+    ctx.clearRect(0, 0, width2, height);
     const bg = this.opts.background ?? "#ffffff";
     if (bg !== "transparent") {
       ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(0, 0, width2, height);
     }
     if (this._sheet) drawSheet(ctx, this._sheet, this.t, { prims: this.prims, highlight: this.highlight, highlightColor: this.opts.highlightColor });
     for (const fn of this.drawFns) {
@@ -6820,9 +7131,9 @@ var SheetCanvas = class {
     return { width: this.canvas.clientWidth, height: this.canvas.clientHeight, dpr };
   }
   resize() {
-    const { width, height, dpr } = this.size();
-    if (!width || !height) return;
-    this.canvas.width = Math.round(width * dpr);
+    const { width: width2, height, dpr } = this.size();
+    if (!width2 || !height) return;
+    this.canvas.width = Math.round(width2 * dpr);
     this.canvas.height = Math.round(height * dpr);
     if (!this.fitted && this._sheet) this.fit();
     else this.paint();

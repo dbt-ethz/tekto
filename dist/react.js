@@ -310,6 +310,142 @@ var Vec3 = class _Vec3 {
     return new _Vec3(j.x, j.y, j.z);
   }
 };
+var Mat4 = class _Mat4 {
+  /** 16 elements in column-major order */
+  constructor(m = new Float64Array(16)) {
+    this.m = m;
+    if (m.length === 0) {
+      this.m = _Mat4.identity().m;
+    }
+  }
+  static identity() {
+    const m = new Float64Array(16);
+    m[0] = 1;
+    m[5] = 1;
+    m[10] = 1;
+    m[15] = 1;
+    return new _Mat4(m);
+  }
+  static translation(x, y, z) {
+    const m = _Mat4.identity().m.slice();
+    m[12] = x;
+    m[13] = y;
+    m[14] = z;
+    return new _Mat4(new Float64Array(m));
+  }
+  static scaling(x, y, z) {
+    const m = new Float64Array(16);
+    m[0] = x;
+    m[5] = y;
+    m[10] = z;
+    m[15] = 1;
+    return new _Mat4(m);
+  }
+  static rotationX(rad2) {
+    const c = Math.cos(rad2), s = Math.sin(rad2);
+    const m = _Mat4.identity().m.slice();
+    m[5] = c;
+    m[6] = s;
+    m[9] = -s;
+    m[10] = c;
+    return new _Mat4(new Float64Array(m));
+  }
+  static rotationY(rad2) {
+    const c = Math.cos(rad2), s = Math.sin(rad2);
+    const m = _Mat4.identity().m.slice();
+    m[0] = c;
+    m[2] = -s;
+    m[8] = s;
+    m[10] = c;
+    return new _Mat4(new Float64Array(m));
+  }
+  static rotationZ(rad2) {
+    const c = Math.cos(rad2), s = Math.sin(rad2);
+    const m = _Mat4.identity().m.slice();
+    m[0] = c;
+    m[1] = s;
+    m[4] = -s;
+    m[5] = c;
+    return new _Mat4(new Float64Array(m));
+  }
+  static lookAt(eye, target, up) {
+    const z = eye.sub(target).normalize();
+    const x = up.cross(z).normalize();
+    const y = z.cross(x);
+    const m = new Float64Array(16);
+    m[0] = x.x;
+    m[1] = y.x;
+    m[2] = z.x;
+    m[3] = 0;
+    m[4] = x.y;
+    m[5] = y.y;
+    m[6] = z.y;
+    m[7] = 0;
+    m[8] = x.z;
+    m[9] = y.z;
+    m[10] = z.z;
+    m[11] = 0;
+    m[12] = -x.dot(eye);
+    m[13] = -y.dot(eye);
+    m[14] = -z.dot(eye);
+    m[15] = 1;
+    return new _Mat4(m);
+  }
+  multiply(b) {
+    const a = this.m, bm = b.m, r = new Float64Array(16);
+    for (let col = 0; col < 4; col++) {
+      for (let row = 0; row < 4; row++) {
+        r[col * 4 + row] = a[row] * bm[col * 4] + a[4 + row] * bm[col * 4 + 1] + a[8 + row] * bm[col * 4 + 2] + a[12 + row] * bm[col * 4 + 3];
+      }
+    }
+    return new _Mat4(r);
+  }
+  transformPoint(v) {
+    const m = this.m;
+    const w = m[3] * v.x + m[7] * v.y + m[11] * v.z + m[15];
+    return new Vec3(
+      (m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12]) / w,
+      (m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13]) / w,
+      (m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14]) / w
+    );
+  }
+  transformDirection(v) {
+    const m = this.m;
+    return new Vec3(
+      m[0] * v.x + m[4] * v.y + m[8] * v.z,
+      m[1] * v.x + m[5] * v.y + m[9] * v.z,
+      m[2] * v.x + m[6] * v.y + m[10] * v.z
+    );
+  }
+  invert() {
+    const m = this.m, r = new Float64Array(16);
+    const a00 = m[0], a01 = m[1], a02 = m[2], a03 = m[3], a10 = m[4], a11 = m[5], a12 = m[6], a13 = m[7], a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11], a30 = m[12], a31 = m[13], a32 = m[14], a33 = m[15];
+    const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11, b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12, b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30, b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+    let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+    if (Math.abs(det) < 1e-12) return _Mat4.identity();
+    det = 1 / det;
+    r[0] = (a11 * b11 - a12 * b10 + a13 * b09) * det;
+    r[1] = (a02 * b10 - a01 * b11 - a03 * b09) * det;
+    r[2] = (a31 * b05 - a32 * b04 + a33 * b03) * det;
+    r[3] = (a22 * b04 - a21 * b05 - a23 * b03) * det;
+    r[4] = (a12 * b08 - a10 * b11 - a13 * b07) * det;
+    r[5] = (a00 * b11 - a02 * b08 + a03 * b07) * det;
+    r[6] = (a32 * b02 - a30 * b05 - a33 * b01) * det;
+    r[7] = (a20 * b05 - a22 * b02 + a23 * b01) * det;
+    r[8] = (a10 * b10 - a11 * b08 + a13 * b06) * det;
+    r[9] = (a01 * b08 - a00 * b10 - a03 * b06) * det;
+    r[10] = (a30 * b04 - a31 * b02 + a33 * b00) * det;
+    r[11] = (a21 * b02 - a20 * b04 - a23 * b00) * det;
+    r[12] = (a11 * b07 - a10 * b09 - a12 * b06) * det;
+    r[13] = (a00 * b09 - a01 * b07 + a02 * b06) * det;
+    r[14] = (a31 * b01 - a30 * b03 - a32 * b00) * det;
+    r[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det;
+    return new _Mat4(r);
+  }
+  toArray() {
+    return Array.from(this.m);
+  }
+};
 
 // src/kernel/geometry/AABB.ts
 var AABB = class _AABB {
@@ -490,6 +626,116 @@ var Triangle = class {
   }
 };
 
+// src/kernel/geometry/earClip.ts
+function clipEars(x, y, pick) {
+  const n = x.length;
+  const area = (a, b, c) => (x[b] - x[a]) * (y[c] - y[a]) - (y[b] - y[a]) * (x[c] - x[a]);
+  const same = (a, b) => x[a] === x[b] && y[a] === y[b];
+  let size = 0;
+  for (let i = 1; i + 1 < n; i++) size += area(0, i, i + 1);
+  if (!(size > 0)) return null;
+  const eps = 1e-12 * size;
+  const left = Array.from({ length: n }, (_, i) => i), out = [];
+  const before = (j) => left[(j + left.length - 1) % left.length], after = (j) => left[(j + 1) % left.length];
+  const ear = (j, touch) => {
+    const a = before(j), b = left[j], c = after(j), twice = area(a, b, c);
+    if (Math.abs(twice) <= eps && (x[b] - x[a]) * (x[c] - x[b]) + (y[b] - y[a]) * (y[c] - y[b]) <= 0) return Infinity;
+    if (!(twice > eps)) return 0;
+    for (let i = 0; i < left.length; i++) {
+      const p = left[i];
+      if (p === a || p === b || p === c) continue;
+      const ca = area(c, a, p);
+      if (ca < -eps) continue;
+      const ab = area(a, b, p), bc = area(b, c, p);
+      if (ab < -eps || bc < -eps) continue;
+      if (ab > eps && bc > eps && ca > eps) return 0;
+      if (!touch && !same(p, a) && !same(p, b) && !same(p, c)) return 0;
+      for (const q of [before(i), after(i)]) {
+        if ((ab > eps || area(a, b, q) > eps) && (bc > eps || area(b, c, q) > eps) && (ca > eps || area(c, a, q) > eps)) return 0;
+      }
+    }
+    return pick === "first" ? 1 : twice / ((x[b] - x[a]) ** 2 + (y[b] - y[a]) ** 2 + (x[c] - x[b]) ** 2 + (y[c] - y[b]) ** 2 + (x[a] - x[c]) ** 2 + (y[a] - y[c]) ** 2);
+  };
+  const shape = left.map((_, j) => ear(j, false));
+  const choose = () => {
+    let best = -1;
+    for (let j = 0; j < left.length; j++) if (shape[j] > (best < 0 ? 0 : shape[best])) best = j;
+    return best;
+  };
+  while (left.length > 3) {
+    let j = choose();
+    if (j < 0) {
+      for (let i = 0; i < left.length; i++) shape[i] = ear(i, true);
+      j = choose();
+      if (j < 0) j = left.findIndex((b, i) => Math.abs(area(before(i), b, after(i))) <= eps);
+      if (j < 0) return null;
+    }
+    out.push(before(j), left[j], after(j));
+    left.splice(j, 1);
+    shape.splice(j, 1);
+    const next = j % left.length, prev = (j + left.length - 1) % left.length;
+    shape[prev] = ear(prev, false);
+    shape[next] = ear(next, false);
+  }
+  if (area(left[0], left[1], left[2]) < -eps) return null;
+  out.push(left[0], left[1], left[2]);
+  return out;
+}
+
+// src/kernel/geometry/mesh/cutFace.ts
+function fanFolds(pos, corners, start, n) {
+  const o = corners[start] * 3, ox = pos[o], oy = pos[o + 1], oz = pos[o + 2];
+  if (n === 4) {
+    const b = corners[start + 1] * 3, c = corners[start + 2] * 3, d = corners[start + 3] * 3;
+    const bx = pos[b] - ox, by = pos[b + 1] - oy, bz = pos[b + 2] - oz;
+    const cx = pos[c] - ox, cy = pos[c + 1] - oy, cz = pos[c + 2] - oz;
+    const dx = pos[d] - ox, dy = pos[d + 1] - oy, dz = pos[d + 2] - oz;
+    const ux = by * cz - bz * cy, uy = bz * cx - bx * cz, uz = bx * cy - by * cx;
+    const vx = cy * dz - cz * dy, vy = cz * dx - cx * dz, vz = cx * dy - cy * dx;
+    const uv = ux * vx + uy * vy + uz * vz;
+    if (uv >= 0) return false;
+    const uu = ux * ux + uy * uy + uz * uz, vv = vx * vx + vy * vy + vz * vz;
+    return Math.min(uu, vv) + uv < -FOLD * (uu + vv + 2 * uv);
+  }
+  let nx = 0, ny = 0, nz = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    const limit = -FOLD * (nx * nx + ny * ny + nz * nz);
+    const p = corners[start + 1] * 3;
+    let bx = pos[p] - ox, by = pos[p + 1] - oy, bz = pos[p + 2] - oz;
+    for (let i = 2; i < n; i++) {
+      const q = corners[start + i] * 3;
+      const cx = pos[q] - ox, cy = pos[q + 1] - oy, cz = pos[q + 2] - oz;
+      const ux = by * cz - bz * cy, uy = bz * cx - bx * cz, uz = bx * cy - by * cx;
+      if (pass === 0) {
+        nx += ux;
+        ny += uy;
+        nz += uz;
+      } else if (ux * nx + uy * ny + uz * nz < limit) return true;
+      bx = cx;
+      by = cy;
+      bz = cz;
+    }
+  }
+  return false;
+}
+var FOLD = 1e-7;
+function cutRing(pos, ring) {
+  const n = ring.length, o = ring[0] * 3;
+  const N = [0, 0, 0], at = (i, d) => pos[ring[i % n] * 3 + d] - pos[o + d];
+  for (let i = 0; i < n; i++) for (let d = 0; d < 3; d++) {
+    const u = (d + 1) % 3, v = (d + 2) % 3;
+    N[d] += (at(i, u) - at(i + 1, u)) * (at(i, v) + at(i + 1, v));
+  }
+  const drop = [0, 1, 2].reduce((m, d) => Math.abs(N[d]) > Math.abs(N[m]) ? d : m);
+  const s = N[drop] > 0 ? 1 : -1;
+  const x = new Float64Array(n), y = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    x[i] = at(i, (drop + 1) % 3);
+    y[i] = s * at(i, (drop + 2) % 3);
+  }
+  return clipEars(x, y, "best")?.map((i) => ring[i]) ?? null;
+}
+
 // src/kernel/geometry/mesh/Mesh.ts
 var NodeView = class {
   constructor(m, id) {
@@ -562,6 +808,7 @@ function grow(a, len, fill = 0) {
 }
 var NONE = -1;
 var Mesh = class _Mesh {
+  // positions changed since _tri: concave faces may be others now
   /**
    * `new Mesh()` is empty. `new Mesh(positions, indices, normals?, uvs?, colors?)`
    * loads flat triangle arrays (the former flat-mesh constructor).
@@ -606,7 +853,7 @@ var Mesh = class _Mesh {
     this._cNextInEdge = new Int32Array(64);
     this._cornerN = 0;
     this._triCount = 0;
-    // live triangles after fan-triangulation
+    // live triangles: n − 2 per face
     // side tables, allocated on first use
     this._nodeData = null;
     this._edgeData = null;
@@ -614,6 +861,9 @@ var Mesh = class _Mesh {
     // caches
     this._bounds = null;
     this._tri = null;
+    this._triCut = false;
+    // a concave face in _tri is cut otherwise than by its fan
+    this._triStale = false;
     if (positions) this._load(positions, indices ?? [], normals, uvs, colors);
   }
   // ── Counts ──
@@ -633,7 +883,7 @@ var Mesh = class _Mesh {
   get vertexCount() {
     return this._nodeN;
   }
-  /** Triangles after fan-triangulating the live faces. */
+  /** Triangles in `indices`: n − 2 for every live face of n corners. */
   get triangleCount() {
     return this._triCount;
   }
@@ -643,7 +893,7 @@ var Mesh = class _Mesh {
   }
   // ── Flat views (the GPU side) ──
   /** xyz per vertex slot. A view into the mesh: edits are live, but call
-   *  `markPositionsChanged()` afterwards so normals and bounds are recomputed. */
+   *  `markPositionsChanged()` afterwards so normals, bounds and `indices` are recomputed. */
   get positions() {
     return this._pos.subarray(0, this._nodeN * 3);
   }
@@ -652,13 +902,31 @@ var Mesh = class _Mesh {
     if (!this._nrm || this._nrmN !== this._nodeN) this.computeVertexNormals();
     return this._nrm.subarray(0, this._nodeN * 3);
   }
-  /** Triangle index over the live faces (fan-triangulated). Cached; a plain view of
-   *  the corner array when the mesh is all triangles with nothing removed. */
+  /**
+   * Triangle index over the live faces, in id order, n − 2 triangles for a face of n
+   * corners: its fan from the first corner, or for a concave face that the fan would fold
+   * over, a cut that stays inside it. (An outline that crosses itself keeps the fan.)
+   * Cached; a plain view of the corner array when the mesh is all triangles with nothing
+   * removed. Read it again after moving nodes: the cut of a polygon face depends on them.
+   */
   get indices() {
-    if (this._tri) return this._tri;
-    if (this._faceLive === this._faceN && this._triCount * 3 === this._cornerN) {
-      return this._tri = this._cVert.subarray(0, this._cornerN);
+    const flat = this._triCount === this._faceLive;
+    if (this._tri && (flat || !this._triStale)) return this._tri;
+    this._triStale = false;
+    if (flat && this._faceLive === this._faceN) return this._tri = this._cVert.subarray(0, this._cornerN);
+    const cuts = [];
+    if (!flat) {
+      for (let f = 0, k2 = 0; f < this._faceN; f++) {
+        if (!this._faceAlive[f]) continue;
+        const s = this._faceStart[f], n = this._faceStart[f + 1] - s;
+        if (n > 3 && fanFolds(this._pos, this._cVert, s, n)) {
+          const cut = cutRing(this._pos, this._cVert.subarray(s, s + n));
+          if (cut) cuts.push([k2, cut]);
+        }
+        k2 += (n - 2) * 3;
+      }
     }
+    if (this._tri && !this._triCut && !cuts.length) return this._tri;
     const out = new Uint32Array(this._triCount * 3);
     let k = 0;
     for (let f = 0; f < this._faceN; f++) {
@@ -670,6 +938,8 @@ var Mesh = class _Mesh {
         out[k++] = this._cVert[c + 1];
       }
     }
+    for (const [at, cut] of cuts) out.set(cut, at);
+    this._triCut = cuts.length > 0;
     return this._tri = out;
   }
   get uvs() {
@@ -701,6 +971,7 @@ var Mesh = class _Mesh {
     this._bounds = null;
     this._nrmN = 0;
     this._faceNrmN = 0;
+    this._triStale = true;
   }
   // ── Nodes ──
   getPosition(id) {
@@ -716,6 +987,7 @@ var Mesh = class _Mesh {
     this._pos[o + 1] = p.y;
     this._pos[o + 2] = p.z;
     this._bounds = null;
+    this._triStale = true;
   }
   /** Vertex normal, computing all of them if they are stale. */
   getNormal(id) {
@@ -1315,9 +1587,10 @@ var Mesh = class _Mesh {
    * non-finite positions, faces that reference missing nodes or repeat one, degenerate
    * (zero-area) faces, non-manifold edges, faces wound against their neighbours, and a
    * closed mesh that is inside-out. `issues` is empty when the mesh is sound; open
-   * (boundary) edges are counted but are not an issue — plenty of good meshes are open.
+   * (boundary) edges are counted but are not an issue — plenty of good meshes are open. Where the
+   * mesh must be a solid (a boolean, a volume, a print), pass `{ solid: true }`: then they are.
    */
-  validate() {
+  validate(options = {}) {
     const issues = [];
     const first = {};
     const note = (k, s) => {
@@ -1373,8 +1646,10 @@ var Mesh = class _Mesh {
     for (let e = 0; e < this._edgeN; e++) {
       if (!this._edgeAlive[e]) continue;
       const k = this._edgeCornerCount(e);
-      if (k === 1) boundary++;
-      else if (k > 2) {
+      if (k === 1) {
+        boundary++;
+        note("boundary", `edge ${e} (${this._edgeA[e]}\u2013${this._edgeB[e]})`);
+      } else if (k > 2) {
         nonManifold++;
         note("nonManifold", `edge ${e} (${this._edgeA[e]}\u2013${this._edgeB[e]}, ${k} faces)`);
       } else if (k === 2) {
@@ -1403,6 +1678,10 @@ var Mesh = class _Mesh {
     say(badRefs, "faces referencing missing nodes", "badRefs");
     say(repeated, "faces repeating a node", "repeated");
     say(degenerate, "degenerate (zero-area) faces", "degenerate");
+    if (options.solid) {
+      say(boundary, "open edges: not a solid", "boundary");
+      if (!this._faceLive) issues.push("no faces: not a solid");
+    }
     say(nonManifold, "non-manifold edges", "nonManifold");
     say(inconsistent, "edges between faces wound against each other", "inconsistent");
     if (signedVolume !== void 0 && signedVolume < 0 && inconsistent === 0) {
@@ -2128,6 +2407,41 @@ var Scene = class _Scene {
     }
     return { positions, normals, uvs: [], faces, groups, materials: [...materials.values()] };
   }
+  /**
+   * The visible meshes one by one (what `toMeshData` merges: not `noExport`; a segment with a
+   * `tubeRadius` as its tube), each with its name (`style.label`, else its `key`, else its id),
+   * layer and look: the input of the writers that keep objects apart. An object's `transform`
+   * is applied.
+   *
+   *   download(GlbFile.serialize(scene.toMeshParts(), { up: "z" }), "model.glb");
+   */
+  toMeshParts() {
+    const parts = [];
+    for (const obj of this.objects.values()) {
+      const { style } = obj;
+      if (!style.visible || style.noExport) continue;
+      let mesh = obj.mesh ?? (obj.flatMeshData ? Mesh.fromMeshData(obj.flatMeshData) : void 0);
+      if (!mesh && obj.type === "segment" && obj.start && obj.end && style.tubeRadius) {
+        const positions = [], faces = [];
+        _Scene._addTubeMesh(positions, [], faces, obj.start, obj.end, style.tubeRadius, 6);
+        mesh = Mesh.fromFaces(positions, faces);
+      }
+      if (!mesh || mesh.faceCount === 0) continue;
+      if (obj.transform) mesh = transformed(mesh, obj.transform);
+      parts.push({
+        mesh,
+        name: style.label || obj.key || obj.id,
+        color: style.color,
+        opacity: style.opacity,
+        ...style.layer ? { layer: style.layer } : {},
+        ...style.metalness !== void 0 ? { metalness: style.metalness } : {},
+        ...style.roughness !== void 0 ? { roughness: style.roughness } : {},
+        ...style.flatShading ? { flatShading: true } : {},
+        ...style.doubleSided ? { doubleSided: true } : {}
+      });
+    }
+    return parts;
+  }
   /** Generate a cylinder tube mesh between two points. */
   static _addTubeMesh(positions, normals, faces, a, b, radius, segs) {
     const dir = b.sub(a);
@@ -2196,6 +2510,17 @@ var Scene = class _Scene {
     return scene;
   }
 };
+function transformed(mesh, t) {
+  const p = t.position ?? new Vec3(0, 0, 0), r = t.rotation ?? new Vec3(0, 0, 0), s = t.scale ?? new Vec3(1, 1, 1);
+  const m = Mat4.translation(p.x, p.y, p.z).multiply(Mat4.rotationX(r.x)).multiply(Mat4.rotationY(r.y)).multiply(Mat4.rotationZ(r.z)).multiply(Mat4.scaling(s.x, s.y, s.z));
+  const out = mesh.clone();
+  out.mapPositions((x, y, z) => {
+    const q = m.transformPoint(new Vec3(x, y, z));
+    return [q.x, q.y, q.z];
+  });
+  if (s.x * s.y * s.z < 0) for (const f of out.facesArray()) out.reverseFace(f.id);
+  return out;
+}
 
 // src/react/components.tsx
 var import_jsx_runtime = require("react/jsx-runtime");

@@ -1,7 +1,7 @@
-import { b as SectionRequest, c as StandardView, S as Scene, V as Vec3, P as Plane } from './Plane-BWvqz3DG.mjs';
+import { b as SectionRequest, c as StandardView, S as Scene, V as Vec3, P as Plane } from './Plane-DBeDXFjz.mjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { S as SunPreset, d as SunSite, e as SkyName, C as CameraState, V as ViewState, D as Doc } from './Doc-D2r-S8ET.mjs';
+import { S as SunPreset, d as SunSite, e as SkyName, C as CameraState, V as ViewState, D as Doc } from './Doc-Dr4i6MA3.mjs';
 import { S as ShadingBarPlacement, V as ViewerTools, T as Theme } from './ShadingBar-BeVqla2r.mjs';
 
 /**
@@ -427,7 +427,7 @@ declare class Callouts {
 }
 
 /**
- * Ambient occlusion over a ThreeRenderer's frame, with three's GTAO: darkening where
+ * Ambient occlusion over a ThreeRenderer's frame (GTAO, `GtaoPass.ts`): darkening where
  * surfaces meet and close in (corners, reveals, under decks and steps). The frame is drawn
  * as the renderer draws it, its tone mapping, background, grid, antialiasing and section as
  * they are, and the occlusion is then computed and multiplied over it; running the frame

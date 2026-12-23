@@ -2,11 +2,13 @@ import {
   AABB,
   ACI,
   HMath,
+  Mat4,
   Plane,
   Vec2,
   Vec3,
+  clipEars,
   closestPointOnSegment
-} from "./chunk-4DND2MYF.mjs";
+} from "./chunk-3KUH25UN.mjs";
 
 // src/kernel/geometry/Triangle.ts
 var Triangle = class {
@@ -65,6 +67,71 @@ var Triangle = class {
     return { a: this.a.toJSON(), b: this.b.toJSON(), c: this.c.toJSON() };
   }
 };
+
+// src/kernel/geometry/mesh/cutFace.ts
+function fanFolds(pos, corners, start, n) {
+  const o = corners[start] * 3, ox = pos[o], oy = pos[o + 1], oz = pos[o + 2];
+  if (n === 4) {
+    const b = corners[start + 1] * 3, c = corners[start + 2] * 3, d = corners[start + 3] * 3;
+    const bx = pos[b] - ox, by = pos[b + 1] - oy, bz = pos[b + 2] - oz;
+    const cx = pos[c] - ox, cy = pos[c + 1] - oy, cz = pos[c + 2] - oz;
+    const dx = pos[d] - ox, dy = pos[d + 1] - oy, dz = pos[d + 2] - oz;
+    const ux = by * cz - bz * cy, uy = bz * cx - bx * cz, uz = bx * cy - by * cx;
+    const vx = cy * dz - cz * dy, vy = cz * dx - cx * dz, vz = cx * dy - cy * dx;
+    const uv = ux * vx + uy * vy + uz * vz;
+    if (uv >= 0) return false;
+    const uu = ux * ux + uy * uy + uz * uz, vv = vx * vx + vy * vy + vz * vz;
+    return Math.min(uu, vv) + uv < -FOLD * (uu + vv + 2 * uv);
+  }
+  let nx = 0, ny = 0, nz = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    const limit = -FOLD * (nx * nx + ny * ny + nz * nz);
+    const p = corners[start + 1] * 3;
+    let bx = pos[p] - ox, by = pos[p + 1] - oy, bz = pos[p + 2] - oz;
+    for (let i = 2; i < n; i++) {
+      const q = corners[start + i] * 3;
+      const cx = pos[q] - ox, cy = pos[q + 1] - oy, cz = pos[q + 2] - oz;
+      const ux = by * cz - bz * cy, uy = bz * cx - bx * cz, uz = bx * cy - by * cx;
+      if (pass === 0) {
+        nx += ux;
+        ny += uy;
+        nz += uz;
+      } else if (ux * nx + uy * ny + uz * nz < limit) return true;
+      bx = cx;
+      by = cy;
+      bz = cz;
+    }
+  }
+  return false;
+}
+var FOLD = 1e-7;
+function cutRing(pos, ring) {
+  const n = ring.length, o = ring[0] * 3;
+  const N = [0, 0, 0], at = (i, d) => pos[ring[i % n] * 3 + d] - pos[o + d];
+  for (let i = 0; i < n; i++) for (let d = 0; d < 3; d++) {
+    const u = (d + 1) % 3, v = (d + 2) % 3;
+    N[d] += (at(i, u) - at(i + 1, u)) * (at(i, v) + at(i + 1, v));
+  }
+  const drop = [0, 1, 2].reduce((m, d) => Math.abs(N[d]) > Math.abs(N[m]) ? d : m);
+  const s = N[drop] > 0 ? 1 : -1;
+  const x = new Float64Array(n), y = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    x[i] = at(i, (drop + 1) % 3);
+    y[i] = s * at(i, (drop + 2) % 3);
+  }
+  return clipEars(x, y, "best")?.map((i) => ring[i]) ?? null;
+}
+function trianglesOfFace(mesh, face) {
+  return trianglesOfRing(mesh.positions, mesh.faceNodes(face));
+}
+function trianglesOfRing(pos, ring) {
+  const n = ring.length, cut = n > 3 && fanFolds(pos, ring, 0, n) ? cutRing(pos, ring) : null;
+  const out = [];
+  for (let i = 0; i + 2 < n; i++) {
+    out.push(cut ? [cut[i * 3], cut[i * 3 + 1], cut[i * 3 + 2]] : [ring[0], ring[i + 1], ring[i + 2]]);
+  }
+  return out;
+}
 
 // src/kernel/geometry/mesh/Mesh.ts
 var NodeView = class {
@@ -138,6 +205,7 @@ function grow(a, len, fill = 0) {
 }
 var NONE = -1;
 var Mesh = class _Mesh {
+  // positions changed since _tri: concave faces may be others now
   /**
    * `new Mesh()` is empty. `new Mesh(positions, indices, normals?, uvs?, colors?)`
    * loads flat triangle arrays (the former flat-mesh constructor).
@@ -182,7 +250,7 @@ var Mesh = class _Mesh {
     this._cNextInEdge = new Int32Array(64);
     this._cornerN = 0;
     this._triCount = 0;
-    // live triangles after fan-triangulation
+    // live triangles: n − 2 per face
     // side tables, allocated on first use
     this._nodeData = null;
     this._edgeData = null;
@@ -190,6 +258,9 @@ var Mesh = class _Mesh {
     // caches
     this._bounds = null;
     this._tri = null;
+    this._triCut = false;
+    // a concave face in _tri is cut otherwise than by its fan
+    this._triStale = false;
     if (positions) this._load(positions, indices ?? [], normals, uvs, colors);
   }
   // ── Counts ──
@@ -209,7 +280,7 @@ var Mesh = class _Mesh {
   get vertexCount() {
     return this._nodeN;
   }
-  /** Triangles after fan-triangulating the live faces. */
+  /** Triangles in `indices`: n − 2 for every live face of n corners. */
   get triangleCount() {
     return this._triCount;
   }
@@ -219,7 +290,7 @@ var Mesh = class _Mesh {
   }
   // ── Flat views (the GPU side) ──
   /** xyz per vertex slot. A view into the mesh: edits are live, but call
-   *  `markPositionsChanged()` afterwards so normals and bounds are recomputed. */
+   *  `markPositionsChanged()` afterwards so normals, bounds and `indices` are recomputed. */
   get positions() {
     return this._pos.subarray(0, this._nodeN * 3);
   }
@@ -228,13 +299,31 @@ var Mesh = class _Mesh {
     if (!this._nrm || this._nrmN !== this._nodeN) this.computeVertexNormals();
     return this._nrm.subarray(0, this._nodeN * 3);
   }
-  /** Triangle index over the live faces (fan-triangulated). Cached; a plain view of
-   *  the corner array when the mesh is all triangles with nothing removed. */
+  /**
+   * Triangle index over the live faces, in id order, n − 2 triangles for a face of n
+   * corners: its fan from the first corner, or for a concave face that the fan would fold
+   * over, a cut that stays inside it. (An outline that crosses itself keeps the fan.)
+   * Cached; a plain view of the corner array when the mesh is all triangles with nothing
+   * removed. Read it again after moving nodes: the cut of a polygon face depends on them.
+   */
   get indices() {
-    if (this._tri) return this._tri;
-    if (this._faceLive === this._faceN && this._triCount * 3 === this._cornerN) {
-      return this._tri = this._cVert.subarray(0, this._cornerN);
+    const flat = this._triCount === this._faceLive;
+    if (this._tri && (flat || !this._triStale)) return this._tri;
+    this._triStale = false;
+    if (flat && this._faceLive === this._faceN) return this._tri = this._cVert.subarray(0, this._cornerN);
+    const cuts = [];
+    if (!flat) {
+      for (let f2 = 0, k2 = 0; f2 < this._faceN; f2++) {
+        if (!this._faceAlive[f2]) continue;
+        const s = this._faceStart[f2], n = this._faceStart[f2 + 1] - s;
+        if (n > 3 && fanFolds(this._pos, this._cVert, s, n)) {
+          const cut = cutRing(this._pos, this._cVert.subarray(s, s + n));
+          if (cut) cuts.push([k2, cut]);
+        }
+        k2 += (n - 2) * 3;
+      }
     }
+    if (this._tri && !this._triCut && !cuts.length) return this._tri;
     const out = new Uint32Array(this._triCount * 3);
     let k = 0;
     for (let f2 = 0; f2 < this._faceN; f2++) {
@@ -246,6 +335,8 @@ var Mesh = class _Mesh {
         out[k++] = this._cVert[c + 1];
       }
     }
+    for (const [at, cut] of cuts) out.set(cut, at);
+    this._triCut = cuts.length > 0;
     return this._tri = out;
   }
   get uvs() {
@@ -277,6 +368,7 @@ var Mesh = class _Mesh {
     this._bounds = null;
     this._nrmN = 0;
     this._faceNrmN = 0;
+    this._triStale = true;
   }
   // ── Nodes ──
   getPosition(id) {
@@ -292,6 +384,7 @@ var Mesh = class _Mesh {
     this._pos[o + 1] = p.y;
     this._pos[o + 2] = p.z;
     this._bounds = null;
+    this._triStale = true;
   }
   /** Vertex normal, computing all of them if they are stale. */
   getNormal(id) {
@@ -891,9 +984,10 @@ var Mesh = class _Mesh {
    * non-finite positions, faces that reference missing nodes or repeat one, degenerate
    * (zero-area) faces, non-manifold edges, faces wound against their neighbours, and a
    * closed mesh that is inside-out. `issues` is empty when the mesh is sound; open
-   * (boundary) edges are counted but are not an issue — plenty of good meshes are open.
+   * (boundary) edges are counted but are not an issue — plenty of good meshes are open. Where the
+   * mesh must be a solid (a boolean, a volume, a print), pass `{ solid: true }`: then they are.
    */
-  validate() {
+  validate(options = {}) {
     const issues = [];
     const first = {};
     const note = (k, s) => {
@@ -949,8 +1043,10 @@ var Mesh = class _Mesh {
     for (let e = 0; e < this._edgeN; e++) {
       if (!this._edgeAlive[e]) continue;
       const k = this._edgeCornerCount(e);
-      if (k === 1) boundary++;
-      else if (k > 2) {
+      if (k === 1) {
+        boundary++;
+        note("boundary", `edge ${e} (${this._edgeA[e]}\u2013${this._edgeB[e]})`);
+      } else if (k > 2) {
         nonManifold++;
         note("nonManifold", `edge ${e} (${this._edgeA[e]}\u2013${this._edgeB[e]}, ${k} faces)`);
       } else if (k === 2) {
@@ -979,6 +1075,10 @@ var Mesh = class _Mesh {
     say(badRefs, "faces referencing missing nodes", "badRefs");
     say(repeated, "faces repeating a node", "repeated");
     say(degenerate, "degenerate (zero-area) faces", "degenerate");
+    if (options.solid) {
+      say(boundary, "open edges: not a solid", "boundary");
+      if (!this._faceLive) issues.push("no faces: not a solid");
+    }
     say(nonManifold, "non-manifold edges", "nonManifold");
     say(inconsistent, "edges between faces wound against each other", "inconsistent");
     if (signedVolume !== void 0 && signedVolume < 0 && inconsistent === 0) {
@@ -2323,6 +2423,41 @@ var Scene = class _Scene {
     }
     return { positions, normals, uvs: [], faces, groups, materials: [...materials.values()] };
   }
+  /**
+   * The visible meshes one by one (what `toMeshData` merges: not `noExport`; a segment with a
+   * `tubeRadius` as its tube), each with its name (`style.label`, else its `key`, else its id),
+   * layer and look: the input of the writers that keep objects apart. An object's `transform`
+   * is applied.
+   *
+   *   download(GlbFile.serialize(scene.toMeshParts(), { up: "z" }), "model.glb");
+   */
+  toMeshParts() {
+    const parts = [];
+    for (const obj of this.objects.values()) {
+      const { style } = obj;
+      if (!style.visible || style.noExport) continue;
+      let mesh = obj.mesh ?? (obj.flatMeshData ? Mesh.fromMeshData(obj.flatMeshData) : void 0);
+      if (!mesh && obj.type === "segment" && obj.start && obj.end && style.tubeRadius) {
+        const positions = [], faces = [];
+        _Scene._addTubeMesh(positions, [], faces, obj.start, obj.end, style.tubeRadius, 6);
+        mesh = Mesh.fromFaces(positions, faces);
+      }
+      if (!mesh || mesh.faceCount === 0) continue;
+      if (obj.transform) mesh = transformed(mesh, obj.transform);
+      parts.push({
+        mesh,
+        name: style.label || obj.key || obj.id,
+        color: style.color,
+        opacity: style.opacity,
+        ...style.layer ? { layer: style.layer } : {},
+        ...style.metalness !== void 0 ? { metalness: style.metalness } : {},
+        ...style.roughness !== void 0 ? { roughness: style.roughness } : {},
+        ...style.flatShading ? { flatShading: true } : {},
+        ...style.doubleSided ? { doubleSided: true } : {}
+      });
+    }
+    return parts;
+  }
   /** Generate a cylinder tube mesh between two points. */
   static _addTubeMesh(positions, normals, faces, a, b, radius, segs) {
     const dir = b.sub(a);
@@ -2391,12 +2526,26 @@ var Scene = class _Scene {
     return scene;
   }
 };
+function transformed(mesh, t) {
+  const p = t.position ?? new Vec3(0, 0, 0), r = t.rotation ?? new Vec3(0, 0, 0), s = t.scale ?? new Vec3(1, 1, 1);
+  const m = Mat4.translation(p.x, p.y, p.z).multiply(Mat4.rotationX(r.x)).multiply(Mat4.rotationY(r.y)).multiply(Mat4.rotationZ(r.z)).multiply(Mat4.scaling(s.x, s.y, s.z));
+  const out = mesh.clone();
+  out.mapPositions((x, y, z) => {
+    const q = m.transformPoint(new Vec3(x, y, z));
+    return [q.x, q.y, q.z];
+  });
+  if (s.x * s.y * s.z < 0) for (const f2 of out.facesArray()) out.reverseFace(f2.id);
+  return out;
+}
 
 export {
   Triangle,
+  trianglesOfFace,
+  trianglesOfRing,
   Mesh,
   SunPosition,
   writePdf2D,
   ObjFile,
+  colorMaterial,
   Scene
 };

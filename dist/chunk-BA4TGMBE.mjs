@@ -5,17 +5,17 @@ import {
   createRandom,
   noise,
   pickPrim
-} from "./chunk-CRTE54YD.mjs";
+} from "./chunk-DHXVQDTE.mjs";
 import {
   escapeHtml,
   getTheme,
   installAgentBridge,
   plainBundle
-} from "./chunk-JZVDYZMA.mjs";
+} from "./chunk-K6TRNMUB.mjs";
 import {
   MathUtils,
   Vec2
-} from "./chunk-4DND2MYF.mjs";
+} from "./chunk-3KUH25UN.mjs";
 
 // src/ui/ControlPanel.ts
 var DEFAULT_GROUP = "Parameters";
@@ -78,6 +78,10 @@ var ControlPanel = class {
     this.unsubStore();
     document.removeEventListener("click", this.docClick);
     this.el.innerHTML = "";
+  }
+  /** The controls it shows now, as given to `render`: to add some, render these and yours. */
+  get controls() {
+    return this.items;
   }
   /** Rebuild the panel DOM for a new control structure. */
   render(items, customRows = [], extraTabs = []) {

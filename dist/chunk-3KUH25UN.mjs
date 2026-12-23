@@ -1614,6 +1614,10 @@ var MIME = {
   txt: "text/plain",
   png: "image/png",
   stl: "model/stl",
+  glb: "model/gltf-binary",
+  "3dm": "model/vnd.3dm",
+  step: "model/step",
+  stp: "model/step",
   pdf: "application/pdf"
 };
 function download(data, fileName, opts = {}) {
@@ -2251,6 +2255,10 @@ function segmentSegmentClosest(a1, a2, b1, b2) {
 function _sanLayer(s) {
   return s.trim().replace(/[^A-Za-z0-9$_-]/g, "_").slice(0, 31) || "LAYER0";
 }
+function _dxfText(s) {
+  const code = { "\xD8": "%%c", "\u2300": "%%c", "\xB1": "%%p", "\xB0": "%%d" };
+  return s.replace(/[\r\n]+/g, " ").replace(/[^\x20-\x7e]/g, (ch) => code[ch] ?? `\\U+${ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
+}
 function _real(n) {
   if (!Number.isFinite(n) || Math.abs(n) < 1e-9) return "0";
   let s = n.toFixed(9);
@@ -2547,7 +2555,7 @@ function writeDxf2D(content, opts = {}) {
       "40",
       v(t.height),
       "1",
-      t.text.replace(/[\r\n]+/g, " "),
+      _dxfText(t.text),
       "50",
       _real(t.rotationDeg ?? 0)
     );
@@ -2649,6 +2657,62 @@ var Plane = class _Plane {
   }
 };
 
+// src/kernel/geometry/earClip.ts
+function clipEars(x, y, pick) {
+  const n = x.length;
+  const area = (a, b, c) => (x[b] - x[a]) * (y[c] - y[a]) - (y[b] - y[a]) * (x[c] - x[a]);
+  const same2 = (a, b) => x[a] === x[b] && y[a] === y[b];
+  let size = 0;
+  for (let i = 1; i + 1 < n; i++) size += area(0, i, i + 1);
+  if (!(size > 0)) return null;
+  const eps = 1e-12 * size;
+  const left = Array.from({ length: n }, (_, i) => i), out = [];
+  const before = (j) => left[(j + left.length - 1) % left.length], after = (j) => left[(j + 1) % left.length];
+  const ear = (j, touch) => {
+    const a = before(j), b = left[j], c = after(j), twice = area(a, b, c);
+    if (Math.abs(twice) <= eps && (x[b] - x[a]) * (x[c] - x[b]) + (y[b] - y[a]) * (y[c] - y[b]) <= 0) return Infinity;
+    if (!(twice > eps)) return 0;
+    for (let i = 0; i < left.length; i++) {
+      const p = left[i];
+      if (p === a || p === b || p === c) continue;
+      const ca = area(c, a, p);
+      if (ca < -eps) continue;
+      const ab = area(a, b, p), bc = area(b, c, p);
+      if (ab < -eps || bc < -eps) continue;
+      if (ab > eps && bc > eps && ca > eps) return 0;
+      if (!touch && !same2(p, a) && !same2(p, b) && !same2(p, c)) return 0;
+      for (const q of [before(i), after(i)]) {
+        if ((ab > eps || area(a, b, q) > eps) && (bc > eps || area(b, c, q) > eps) && (ca > eps || area(c, a, q) > eps)) return 0;
+      }
+    }
+    return pick === "first" ? 1 : twice / ((x[b] - x[a]) ** 2 + (y[b] - y[a]) ** 2 + (x[c] - x[b]) ** 2 + (y[c] - y[b]) ** 2 + (x[a] - x[c]) ** 2 + (y[a] - y[c]) ** 2);
+  };
+  const shape = left.map((_, j) => ear(j, false));
+  const choose = () => {
+    let best = -1;
+    for (let j = 0; j < left.length; j++) if (shape[j] > (best < 0 ? 0 : shape[best])) best = j;
+    return best;
+  };
+  while (left.length > 3) {
+    let j = choose();
+    if (j < 0) {
+      for (let i = 0; i < left.length; i++) shape[i] = ear(i, true);
+      j = choose();
+      if (j < 0) j = left.findIndex((b, i) => Math.abs(area(before(i), b, after(i))) <= eps);
+      if (j < 0) return null;
+    }
+    out.push(before(j), left[j], after(j));
+    left.splice(j, 1);
+    shape.splice(j, 1);
+    const next = j % left.length, prev = (j + left.length - 1) % left.length;
+    shape[prev] = ear(prev, false);
+    shape[next] = ear(next, false);
+  }
+  if (area(left[0], left[1], left[2]) < -eps) return null;
+  out.push(left[0], left[1], left[2]);
+  return out;
+}
+
 export {
   HMath,
   MathUtils,
@@ -2679,6 +2743,7 @@ export {
   stampName,
   download,
   VecMath,
+  clipEars,
   AABB,
   Segment,
   closestPointOnSegment,

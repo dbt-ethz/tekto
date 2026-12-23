@@ -1,4 +1,4 @@
-import { M as Mesh, V as Vec3, t as Vec2, A as AABB, P as Plane } from './Plane-BWvqz3DG.mjs';
+import { M as Mesh, V as Vec3, d as Vec2, A as AABB, P as Plane } from './Plane-DBeDXFjz.mjs';
 
 /**
  * Tekto HMath — Scalar math utilities.
@@ -67,6 +67,11 @@ declare const MeshFactory: {
      * seen from the tip of `direction` first.
      */
     extrude(polygon: Vec3[], direction: Vec3, cap?: boolean): Mesh;
+    /**
+     * Turns a profile (x: the distance from the axis, y: along it) around the Y axis. A profile
+     * that encloses a solid, both ends on the axis or a closed ring, faces outward whichever way
+     * it is drawn; an open one faces away from the axis when drawn in the direction of +Y.
+     */
     revolve(profile: Vec2[], segments?: number, angleRange?: number): Mesh;
     loft(profiles: Vec3[][], closedProfile?: boolean): Mesh;
     box(width?: number, height?: number, depth?: number): Mesh;
@@ -283,11 +288,15 @@ declare const Polygon2D: {
     triangulate2D(polygon: Vec2[]): [number, number, number][];
     /**
      * Triangles covering a polygon with holes, as indices into `[outer, ...holes].flat()`,
-     * counter-clockwise. Rings may be open or closed and wound either way. Each hole is
-     * bridged into the outer ring and the result ear-clipped: for simple rings, holes inside
-     * the outer ring and apart from each other.
+     * counter-clockwise. Rings may be open or closed and wound either way. For simple rings,
+     * holes inside the outer ring and apart from each other; they may touch. Rings that cross,
+     * and holes outside the outer ring or in each other, throw: there are no triangles that
+     * cover such a region (clean it first with `PolygonBool`). Rings without area are left out.
      */
-    triangulateWithHoles<P extends XY>(outer: readonly P[], holes?: readonly (readonly P[])[]): [number, number, number][];
+    triangulateWithHoles<P extends {
+        readonly x: number;
+        readonly y: number;
+    }>(outer: readonly P[], holes?: readonly (readonly P[])[]): [number, number, number][];
     /** Minimum enclosing circle (Welzl's algorithm, randomized). */
     minEnclosingCircle(points: Vec2[]): {
         center: Vec2;
@@ -298,10 +307,6 @@ declare const Polygon2D: {
      * Uses convex hull + edge-projection. O(n log n) total.
      */
     minAreaRect(points: Vec2[]): OBB2D;
-};
-type XY = {
-    readonly x: number;
-    readonly y: number;
 };
 /**
  * Compute the intersection of two simple polygons using Greiner-Hormann.
@@ -847,7 +852,7 @@ declare class SheetView {
     /** @internal — views come from `sheet.view(name)`. */
     constructor(sheet: Sheet, name: string, opts: ViewOptions);
     get options(): Readonly<ViewOptions>;
-    /** Lines through points; `closed` shuts the ring, `fill` colours its inside. Accepts 2D
+    /** Lines through points; `closed` shuts the ring, `fill` colours its inside (under all lines, see `fill`). Accepts 2D
      *  points, or `Vec3` when the view has `project`. */
     polyline(points: readonly (PtIn | Vec3)[], opts?: DrawOptions & {
         closed?: boolean;
@@ -861,7 +866,8 @@ declare class SheetView {
     circle(center: PtIn | Vec3, radius: number, opts?: DrawOptions): this;
     /** Counter-clockwise arc from `startDeg` to `endDeg`. */
     arc(center: PtIn | Vec3, radius: number, startDeg: number, endDeg: number, opts?: DrawOptions): this;
-    /** A solid fill (poché): one ring, or [outer, ...holes]. */
+    /** A solid fill (poché): one ring, or [outer, ...holes]. All fills of a sheet lie under all its
+     *  lines and texts, so a fill hides nothing: leave out the lines behind what is cut. */
     fill(rings: readonly (PtIn | Vec3)[] | readonly (readonly (PtIn | Vec3)[])[], opts?: DrawOptions & {
         color?: string;
     }): this;
@@ -962,8 +968,9 @@ declare function pickPrim(prims: readonly SheetPrim[], p: Pt, tolerance: number)
  * BSP (Binary Space Partition) Tree.
  *
  * Supports:
- *  - Autopartition BSP construction from convex polygons
- *  - CSG operations: union, subtract, intersect
+ *  - BSP construction from convex polygons
+ *  - CSG operations: union, subtract, intersect; a polygon the other solid does not touch comes
+ *    back uncut, and `toMesh` closes the T-junctions along the cuts
  *  - Point classification: inside / outside / on
  *  - Front-to-back / back-to-front traversal for painter's algorithm
  *  - Mesh I/O: fromMesh / toMesh
@@ -994,18 +1001,25 @@ type TraversalCallback = (polygons: BspPolygon[]) => void;
  * A BSP tree of convex polygons, for CSG on closed solids: build with `fromPolygons`/`fromMesh`,
  * combine with `union`/`subtract`/`intersect` (new trees, inputs unchanged), read back with `toMesh()`
  * (indexed typed arrays, not a `Mesh`; `Mesh.fromArrays(positions, indices)` makes one). Also classifies points and walks polygons in depth order.
+ *
+ * Its limits: points a few micrometres apart (in a model in metres) count as one, so faces that
+ * nearly coincide can leave a few open edges, more often far from the origin or above some
+ * 20,000 triangles. Check a result that must be a solid with `mesh.validate({ solid: true })`.
  */
 declare class BspTree {
     root: BspNode | null;
+    /** The surface as it was given or as the last operation left it, not cut by the tree's planes. */
+    private surface;
     constructor(root: BspNode | null);
     /** Build a BSP tree from polygons. */
     static fromPolygons(polys: BspPolygon[]): BspTree;
-    /** Build a BSP tree from an indexed triangle mesh. */
+    /** Build a BSP tree from an indexed triangle mesh: a closed one, wound one way (see `Mesh.validate`). */
     static fromMesh(positions: Float32Array, indices: Uint32Array): BspTree;
-    /** Collect all polygons in the tree. */
+    /** The polygons of the surface. The tree's own planes don't cut them; the traversals visit the pieces they do cut. */
     toPolygons(): BspPolygon[];
     /**
      * Triangulate all polygons and return them as typed arrays (shared vertices) — not a `Mesh`.
+     * Corners that lie on a neighbour's edge are put into that edge, so a solid comes back closed.
      * For a `Mesh`: `const { positions, indices } = tree.toMesh(); Mesh.fromArrays(positions, indices)`.
      */
     toMesh(): {
@@ -1075,6 +1089,7 @@ declare class DepthOrder<T = undefined> {
     from(eye: Vec3): DepthPiece<T>[];
     /** The pieces from the farthest to the nearest for a parallel view that looks along `forward` (into the drawing). */
     along(forward: Vec3): DepthPiece<T>[];
+    private farToNear;
 }
 
 /**

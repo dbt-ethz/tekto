@@ -2,11 +2,11 @@
  * tekto — API index for agents: ../llms.txt (start here: names, "use Y, not Z", five rules),
  * ../llms-full.txt (every export with its one-line doc), ../CHANGELOG.md (what changed per release).
  */
-import { P as ParamStore, a as ParamLayout, b as ParamSchema, c as ParamValues } from './Doc-D2r-S8ET.mjs';
-import * as React from 'react';
-import React__default, { ReactNode, CSSProperties, SVGProps } from 'react';
-import { S as Scene, a as SceneObject, R as RenderMode } from './Plane-BWvqz3DG.mjs';
-import { T as ThreeRenderer, a as TopBarOptions, M as MarkupRenderer, N as NotesLayer } from './Markup-DJRHZwuX.mjs';
+import { P as ParamStore, a as ParamLayout, b as ParamSchema, c as ParamValues } from './Doc-Dr4i6MA3.mjs';
+import * as react_jsx_runtime from 'react/jsx-runtime';
+import { ReactNode, CSSProperties, SVGProps } from 'react';
+import { S as Scene, a as SceneObject, R as RenderMode } from './Plane-DBeDXFjz.mjs';
+import { T as ThreeRenderer, a as TopBarOptions, M as MarkupRenderer, N as NotesLayer } from './Markup-kORZCKVk.mjs';
 import { T as Theme } from './ShadingBar-BeVqla2r.mjs';
 import 'three';
 import 'three/examples/jsm/controls/OrbitControls.js';
@@ -25,7 +25,7 @@ declare function useScene(): Scene;
 declare function TektoApp({ scene: extScene, children, }: {
     scene?: Scene;
     children: ReactNode;
-}): React__default.JSX.Element;
+}): react_jsx_runtime.JSX.Element;
 /**
  * Reactively watch all scene objects
  *
@@ -67,7 +67,7 @@ interface ParamPanelProps {
  *
  * @experimental No app uses this yet; it may still change.
  */
-declare function ParamPanel({ store, layout, title, style, className }: ParamPanelProps): React__default.JSX.Element;
+declare function ParamPanel({ store, layout, title, style, className }: ParamPanelProps): react_jsx_runtime.JSX.Element;
 /**
  * A list of the scene's objects (type, id, label); clicking one toggles its selection and calls `onSelect`.
  *
@@ -77,7 +77,7 @@ declare function InspectorPanel({ style, className, onSelect, }: {
     style?: CSSProperties;
     className?: string;
     onSelect?: (id: string) => void;
-}): React__default.JSX.Element;
+}): react_jsx_runtime.JSX.Element;
 /**
  * One `Toolbar` button: label, optional icon, click handler, `active` highlight and `group`; `shortcut` only appears in the tooltip.
  *
@@ -101,7 +101,7 @@ declare function Toolbar({ actions, style, className, }: {
     actions: ToolbarAction[];
     style?: CSSProperties;
     className?: string;
-}): React__default.JSX.Element;
+}): react_jsx_runtime.JSX.Element;
 /**
  * One section of an AccordionColumn.
  *
@@ -170,7 +170,7 @@ interface AccordionColumnProps {
  * own; from then on it is a section like the others, which is what makes a
  * boundary stay where it was put.
  */
-declare function AccordionColumn({ sections, storageKey, className, style, classes, }: AccordionColumnProps): React__default.JSX.Element;
+declare function AccordionColumn({ sections, storageKey, className, style, classes, }: AccordionColumnProps): react_jsx_runtime.JSX.Element;
 /**
  * A small circled i that explains something on hover or focus.
  *
@@ -189,12 +189,12 @@ declare function InfoHint({ text, className, boxClassName, label }: {
     className?: string;
     boxClassName?: string;
     label?: string;
-}): React__default.JSX.Element;
+}): react_jsx_runtime.JSX.Element;
 
 /** A cube drawn the way a render mode draws (solid, ghost, hidden line, wireframe), in `currentColor`: `<ViewModeIcon mode="ghost" width={16} />`. */
 declare function ViewModeIcon({ mode, ...props }: {
     mode: RenderMode;
-} & SVGProps<SVGSVGElement>): React.JSX.Element;
+} & SVGProps<SVGSVGElement>): react_jsx_runtime.JSX.Element;
 
 /** The viewer toolbar (`viewerToolbar`) as a component: `<ViewerToolbar scene={scene} renderer={renderer} options={{ cut: false }} />`. */
 declare function ViewerToolbar({ scene, renderer, options, theme, className, style }: {
@@ -204,7 +204,7 @@ declare function ViewerToolbar({ scene, renderer, options, theme, className, sty
     theme?: Theme;
     className?: string;
     style?: CSSProperties;
-}): React.JSX.Element;
+}): react_jsx_runtime.JSX.Element;
 
 /** ✎ Markup over a renderer's view while mounted (`markup()`): `<Markup scene={scene} renderer={renderer} title="7DHouse" />`; pass `notes` (a `notesLayer`) to offer "Pin notes to the model". */
 declare function Markup({ scene, renderer, title, context, notes, author }: {

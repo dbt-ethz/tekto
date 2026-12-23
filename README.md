@@ -49,6 +49,7 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | make a parametric study | `sketch` | — |
 | make an app people edit, select and save | `appShell` + `Doc` + `bindScene` + `selectOnClick` (see the Site Editor page) | `sketch` (it rebuilds everything each run) |
 | run geometry in Node, a worker or a test | `import … from "tekto/core"` | `"tekto"` (pulls in three.js) |
+| keep the page live while slow geometry computes | `serveTask` in a worker file, `WorkerTask` → `task.latest(…)` in the sketch (see the Worker page) | a message protocol of your own; a slider that sticks |
 | build a mesh | `MeshFactory.box(…)` etc., or `new Mesh()` + `mesh.addNode` / `mesh.addFace` | hand-filled typed arrays |
 | measure or smooth a mesh | `mesh.volume()`, `mesh.smooth()` | the older `MeshAnalysis` / `Algo` wrappers |
 | check a mesh | `mesh.validate()` | judging a double-sided render |
@@ -161,7 +162,8 @@ src/
 │   ├── math/           ← Vec2, Vec3, Vec4, Mat4, ColorRamp
 │   ├── geometry/       ← Ray, Plane, Triangle, AABB, Sphere, polygons, curves, surfaces, mesh/ (Mesh + MeshFactory + ops)
 │   ├── graph/ voxel/ sdf/
-│   └── algo/           ← BSP tree, convex hull, triangulation
+│   ├── algo/           ← BSP tree, convex hull, triangulation
+│   └── worker/         ← WorkerTask: a slow function in a Web Worker
 ├── environment/        ← What is around a model: sun position and site, sample skies, people (figure/)
 ├── analysis/           ← What a form is measured by: curvature, streamlines, visibility
 ├── simulation/         ← Springs, rigid bodies, particles
@@ -776,6 +778,7 @@ Or use IDE autocomplete on the import line — every export is typed, and the co
 - **BIM**: `WallType`, `Wall`, `WallSystem`, `BalloonFrame`, `HolzrahmenBau`, `WallJoint`, `SlabType`, `Slab`, `JoistedSlab`, `StairType`, `Stair` (straight, L, U with a landing; solid, concrete, timber or steel; `footprint`, `slabOpening`, `parts`), `Roof`, `IfcWriter`. A building as data: `realizeBuilding` / `bindBuilding` build plain records (`BUILDING_SCHEMA`: storeys, walls, openings, slabs, spaces) into those elements, `Building.check()` reports issues by record (what a room needs by its use: `BuildingSpaceType`); `checkRecord` validates any record against a JSON Schema.
 - **Views for a 2D canvas**: `Axonometric` (a parallel view: culled, far first, fitted), `Perspective` (a camera with a lens: focal length, tilt or shift), `DepthOrder` (an exact painter's order from a `BspTree`, for faces that overlap), `Photo` (angle of view, depth of field, blur, exposure).
 - **Growth**: `LSystem` (`rewrite` a string by rules; `turtle` reads it in three dimensions into segments and marks).
+- **Off the main thread** ([src/kernel/worker/](src/kernel/worker/)): `serveTask` turns a function into a Web Worker's job, `WorkerTask` calls it from the page with tekto's own types in and out (`Mesh`, vectors, `Plane`, plain data). `task.latest(args, onReady)` is for sketches: the newest result at once, `pending` while the next is computed, and a dragged slider never queues; `task.run(…)` gives a promise. In `tekto/core`.
 - **3D printing** ([src/fabrication/print3d/](src/fabrication/print3d/)): `printSpiral` (the path a nozzle travels round an outline: a vase-mode spiral, or a ring per layer with a seam), `beadMesh` (the bead a path leaves, as a closed mesh: flat where layers touch, round at the sides, mitred at corners, with a width and a colour per point) `printStats` (metres of bead, volume, kilograms, print time), and a slicer for a form given as a mesh: `sliceMesh` (its outlines layer by layer, closed or open) and `printSlices` (the nozzle's path through them as beads: one spiral where every layer has one outline, else layer by layer with travels; `inset` puts the print's outside on the form's surface). In `tekto/core`.
 - **Solar**: `SunPosition` (date + lat/lon → altitude / azimuth / direction).
 - **People** (shaped as a wooden lay figure, a Gliederpuppe): `figureMesh` (a person as one mesh, standing or mid-stride, for scale in a scene, a drawing or an export) and `Figure` (a person who walks in a 3D view: place it, tell it how far it came, and the stride follows, so a foot on the ground does not slide; matte or glossy `finish: "plastic"`). Both as a woman or a man (`sex: "female"`). Underneath, in `tekto/core`: `figureBody` (proportions for a height and a sex, type `FigureSex`), `figureStride` (stride length for a speed), `figurePose` (the joints for a moment of the stride) and `figureParts` (the body's solids: balls, and capsules, tapered rounds with domed ends, whose outline is `capsuleOutline`). What is built on the skeleton is a figure model, plain data: `figureModels` (the lay figure, the default, and the earlier versions: `layFigureHair`, `jointed`, `abstract`), `writeFigureModel` / `readFigureModel` to save one as JSON, edit it and read it back (`model` on `figureMesh`, `Figure` and `figureBody`; `figure.setModel`).

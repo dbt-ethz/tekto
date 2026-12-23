@@ -6,6 +6,13 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **`WorkerTask` and `serveTask`: slow geometry off the page's main thread.** A function in its
+  own file, wrapped in `serveTask`, runs in a Web Worker; the sketch asks for its result with
+  `task.latest([…], () => lab.invalidate())` and gets the newest one at once, `pending` while
+  the next is computed. One call runs and at most one waits, so a dragged slider never queues.
+  `Mesh`, vectors, `Mat4`, `Plane` and plain data go both ways; `task.run(…)` gives a promise.
+  Playground page *Worker*, docs under *Slow geometry in a worker*.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

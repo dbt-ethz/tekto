@@ -1,5 +1,5 @@
 /**
- * Ambient occlusion over a ThreeRenderer's frame, with three's GTAO: darkening where
+ * Ambient occlusion over a ThreeRenderer's frame (GTAO, `GtaoPass.ts`): darkening where
  * surfaces meet and close in (corners, reveals, under decks and steps). The frame is drawn
  * as the renderer draws it, its tone mapping, background, grid, antialiasing and section as
  * they are, and the occlusion is then computed and multiplied over it; running the frame
@@ -8,17 +8,16 @@
  * without. Built on first use.
  */
 import * as THREE from "three";
-import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+import { GtaoPass } from "./GtaoPass";
 import type { RendererCore } from "./RendererCore";
 
 /** How far occlusion reaches (m) and how dark it gets (0..1). */
 export interface AmbientOcclusionOptions { radius?: number; intensity?: number }
 
 export class AmbientOcclusion {
-  private gtao: GTAOPass | null = null;
+  private gtao: GtaoPass | null = null;
   private quad: FullScreenQuad | null = null;
-  private target: THREE.WebGLRenderTarget | null = null;   // GTAO's output, which it never writes (Off)
   private size = new THREE.Vector2();
   private last = new THREE.Vector2();
   private ratio = 0;
@@ -37,7 +36,7 @@ export class AmbientOcclusion {
         this.radius = on.radius;
       }
       if (on.intensity !== undefined) this.intensity = Math.min(1, Math.max(0, on.intensity));
-      this.gtao?.updateGtaoMaterial({ radius: this.radius });
+      this.gtao?.setRadius(this.radius);
     }
     this.core.requestRender();
   }
@@ -52,12 +51,9 @@ export class AmbientOcclusion {
     if (gl.getRenderTarget() !== null) return;
     gl.getSize(this.size);
     if (!this.gtao) {
-      this.gtao = new GTAOPass(this.core.threeScene, camera, this.size.x, this.size.y);
-      this.gtao.updateGtaoMaterial({ radius: this.radius, distanceExponent: 1.5, thickness: 1, scale: 1, samples: 16 });
-      this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
-      this.gtao.output = GTAOPass.OUTPUT.Off;               // compute only: the frame is drawn already
+      this.gtao = new GtaoPass(this.core.threeScene, this.size.x, this.size.y);
+      this.gtao.setRadius(this.radius);
       this.quad = new FullScreenQuad(this.gtao.blendMaterial);
-      this.target = new THREE.WebGLRenderTarget(1, 1);
     }
     const g = this.gtao;
     if (!this.size.equals(this.last) || gl.getPixelRatio() !== this.ratio) {
@@ -71,10 +67,8 @@ export class AmbientOcclusion {
       g.normalMaterial.clippingPlanes = clip ? [clip] : null;
       g.normalMaterial.needsUpdate = true;
     }
-    g.camera = camera;
-    g.render(gl, this.target!, this.target!, 0, false);
+    g.render(gl, camera as THREE.PerspectiveCamera);
     gl.setRenderTarget(null);
-    g.blendMaterial.uniforms.tDiffuse.value = g.gtaoMap;
     g.blendMaterial.uniforms.intensity.value = this.intensity;
     const clear = gl.autoClear;
     gl.autoClear = false;
@@ -84,7 +78,6 @@ export class AmbientOcclusion {
 
   dispose(): void {
     this.quad?.dispose();
-    this.target?.dispose();
     this.gtao?.dispose();
     this.gtao = null;
   }

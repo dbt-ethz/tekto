@@ -951,9 +951,10 @@ export class Mesh {
    * non-finite positions, faces that reference missing nodes or repeat one, degenerate
    * (zero-area) faces, non-manifold edges, faces wound against their neighbours, and a
    * closed mesh that is inside-out. `issues` is empty when the mesh is sound; open
-   * (boundary) edges are counted but are not an issue — plenty of good meshes are open.
+   * (boundary) edges are counted but are not an issue — plenty of good meshes are open. Where the
+   * mesh must be a solid (a boolean, a volume, a print), pass `{ solid: true }`: then they are.
    */
-  validate(): MeshValidation {
+  validate(options: { solid?: boolean } = {}): MeshValidation {
     const issues: string[] = [];
     const first: Record<string, string> = {};
     const note = (k: string, s: string) => { if (!(k in first)) first[k] = s; };
@@ -991,7 +992,7 @@ export class Mesh {
     for (let e = 0; e < this._edgeN; e++) {
       if (!this._edgeAlive[e]) continue;
       const k = this._edgeCornerCount(e);
-      if (k === 1) boundary++;
+      if (k === 1) { boundary++; note("boundary", `edge ${e} (${this._edgeA[e]}–${this._edgeB[e]})`); }
       else if (k > 2) { nonManifold++; note("nonManifold", `edge ${e} (${this._edgeA[e]}–${this._edgeB[e]}, ${k} faces)`); }
       else if (k === 2) {
         // Two consistently wound faces walk a shared edge in opposite directions.
@@ -1017,6 +1018,10 @@ export class Mesh {
     say(badRefs, "faces referencing missing nodes", "badRefs");
     say(repeated, "faces repeating a node", "repeated");
     say(degenerate, "degenerate (zero-area) faces", "degenerate");
+    if (options.solid) {
+      say(boundary, "open edges: not a solid", "boundary");
+      if (!this._faceLive) issues.push("no faces: not a solid");
+    }
     say(nonManifold, "non-manifold edges", "nonManifold");
     say(inconsistent, "edges between faces wound against each other", "inconsistent");
     if (signedVolume !== undefined && signedVolume < 0 && inconsistent === 0) {

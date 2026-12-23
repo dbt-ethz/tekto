@@ -6,6 +6,15 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **NURBS intersections, trims and nearest points** (in `tekto/core`). `NurbsIntersect` has
+  `curvePlane`, `curveCurve`, `curveSurface` (points, with how they meet: crossing, touching or
+  overlapping), `surfacePlane` and `surfaceSurface` (polylines whose points lie on the exact
+  curve, with their parameters). `TrimmedSurface` keeps part of a surface, with holes, and meshes
+  it along the exact cut. `NurbsCurve` and `NurbsSurface` get `closestPoint(p)` (the nearest of
+  all, not the nearest to a guess), exact `derivatives` and `curvature`. Surfaces that only touch
+  are found but not traced, and surfaces that lie on each other throw. Playground page *NURBS
+  Intersections*, docs under *NURBS intersections*.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

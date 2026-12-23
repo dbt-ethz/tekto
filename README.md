@@ -53,6 +53,7 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | measure or smooth a mesh | `mesh.volume()`, `mesh.smooth()` | the older `MeshAnalysis` / `Algo` wrappers |
 | check a mesh | `mesh.validate()` | judging a double-sided render |
 | 2D booleans, with holes | `PolygonBool` | `polygonIntersection` (two simple rings only) |
+| cut NURBS with a plane, a curve or each other; the nearest point on one | `NurbsIntersect.surfaceSurface(a, b)` etc., `surface.closestPoint(p)`; a hole along the cut with `TrimmedSurface` | intersecting their meshes, or sampling points |
 | 3D booleans (CSG) of closed solids | `BspTree.fromMesh(a)` → `BspTree.union` / `.subtract` / `.intersect` → `toMesh()` → `Mesh.fromArrays(positions, indices)` | `PolygonBool` (2D only) |
 | contours, isolines of a 2D field | `MarchingSquares.contours(…)` (polylines, closed or open) | tracing grid cells by hand |
 | blobs, distance fields, lattices | `SdfSphere`, `SdfOps.blend` … → `VoxelGrid.fillFromSdf` → `MarchingCubes` (a `Mesh`) | — |
@@ -771,7 +772,7 @@ Or use IDE autocomplete on the import line — every export is typed, and the co
 
 - **Math + primitives**: `Vec2`, `Vec3`, `Vec4`, `Mat4`, `MathUtils`, `Ray`, `Plane`, `Triangle`, `AABB`, `Sphere`, `Polygon2D`, `Intersections`.
 - **Meshes**: `Mesh` (the one class: id-based editing, connectivity, typed arrays), `MeshFactory` (primitives + extrude + revolve + loft + pipe + subdivide), `MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`.
-- **Curves + surfaces**: `LineCurve`, `ArcCurve`, `HelixCurve`, `NurbsCurve`, `CubicBezierCurve`, `NurbsSurface`.
+- **Curves + surfaces**: `LineCurve`, `ArcCurve`, `HelixCurve`, `NurbsCurve`, `CubicBezierCurve`, `NurbsSurface`; exact `derivatives`, `curvature` and `closestPoint` on NURBS; `NurbsIntersect` (points where a curve meets a plane, a curve or a surface; curves where a surface meets a plane or a surface, with their parameters) and `TrimmedSurface` (an outline and holes in (u, v), meshed).
 - **Algorithms**: `Algo` (convex hull, triangulation, point-in-polygon, …), `PolygonBool` (boolean ops with holes), `NoFitPolygon` (Minkowski / NFP / inner-fit for nesting), `perpVisibility` (collimated edge-visibility polygons), `Curvature` (Taubin), `StreamlineTracer`, `BspTree` (CSG), `PlanarGraph` (DCEL), `Delaunay2D`, `Voronoi2D` (its dual: Voronoi and power diagrams clipped to any ring, with the neighbour across every cell edge).
 - **BIM**: `WallType`, `Wall`, `WallSystem`, `BalloonFrame`, `HolzrahmenBau`, `WallJoint`, `SlabType`, `Slab`, `JoistedSlab`, `StairType`, `Stair` (straight, L, U with a landing; solid, concrete, timber or steel; `footprint`, `slabOpening`, `parts`), `Roof`, `IfcWriter`. A building as data: `realizeBuilding` / `bindBuilding` build plain records (`BUILDING_SCHEMA`: storeys, walls, openings, slabs, spaces) into those elements, `Building.check()` reports issues by record (what a room needs by its use: `BuildingSpaceType`); `checkRecord` validates any record against a JSON Schema.
 - **Views for a 2D canvas**: `Axonometric` (a parallel view: culled, far first, fitted), `Perspective` (a camera with a lens: focal length, tilt or shift), `DepthOrder` (an exact painter's order from a `BspTree`, for faces that overlap), `Photo` (angle of view, depth of field, blur, exposure).

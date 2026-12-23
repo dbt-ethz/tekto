@@ -67,6 +67,7 @@ const GROUPS: PageGroup[] = [
     { slug: "mesh-factory",   label: "MeshFactory",     docs: "geometry/mesh-factory", load: () => import("./pages/mesh-factory") },
     { slug: "curves",         label: "Curves",          docs: "curves/curves", load: () => import("./pages/curves") },
     { slug: "nurbs-surfaces", label: "NURBS Surfaces",  docs: "curves/nurbs", load: () => import("./pages/nurbs-surfaces") },
+    { slug: "nurbs-intersect", label: "NURBS Intersections (trims, sections)", docs: "curves/nurbs-intersections", load: () => import("./pages/nurbs-intersect") },
     { slug: "mesh-ops",       label: "Mesh Operations", docs: "geometry/mesh", load: () => import("./pages/mesh-ops") },
     { slug: "curvature",      label: "Curvature (Taubin)", docs: "curves/streamlines", load: () => import("./pages/curvature") },
     { slug: "streamlines",    label: "Streamlines",     docs: "curves/streamlines", load: () => import("./pages/streamlines") },

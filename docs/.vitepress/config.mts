@@ -107,6 +107,7 @@ export default defineConfig({
         items: [
           { text: "Curves", link: "/curves/curves" },
           { text: "NURBS", link: "/curves/nurbs" },
+          { text: "NURBS intersections", link: "/curves/nurbs-intersections" },
           { text: "Curvature and streamlines", link: "/curves/streamlines" },
         ],
       },

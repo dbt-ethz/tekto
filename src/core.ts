@@ -73,6 +73,13 @@ export type { ICurve, IMetricCurve } from "./kernel/geometry/curves";
 
 // Surfaces (NURBS tensor-product)
 export { NurbsSurface, clampedUniformKnots } from "./kernel/geometry/surfaces";
+export type { SurfaceCurvature } from "./kernel/geometry/surfaces";
+export { NurbsIntersect } from "./kernel/geometry/nurbs/NurbsIntersect";
+export type {
+  NurbsContact, CurvePlaneHit, CurveCurveHit, CurveSurfaceHit, SurfaceCurveOptions, SurfacePlaneCurve, SurfaceSurfaceCurve,
+} from "./kernel/geometry/nurbs/NurbsIntersect";
+export { TrimmedSurface } from "./kernel/geometry/nurbs/TrimmedSurface";
+export type { TrimLoops } from "./kernel/geometry/nurbs/TrimmedSurface";
 
 // Solar
 export { SunPosition } from "./environment/SunPosition";

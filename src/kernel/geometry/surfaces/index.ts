@@ -13,6 +13,26 @@ import { Vec3 } from "../../math/vectors";
 import { HMath } from "../../math/HMath";
 import { NurbsCurve } from "../curves";
 import { Mesh } from "../mesh/Mesh";
+import { SurfaceEval, vec } from "../nurbs/bezier";
+import { closestOnSurface } from "../nurbs/closest";
+
+/** Curvature of a surface at one point, from `NurbsSurface.curvature`: named and signed as `VertexCurvature` is on a mesh. */
+export interface SurfaceCurvature {
+  /** Unit normal, du × dv. */
+  normal: Vec3;
+  /** The larger principal curvature; positive where the surface bends away from the normal (a sphere with its normal outwards: 1 / r). */
+  kMax: number;
+  /** The smaller one. */
+  kMin: number;
+  /** Unit direction kMax is measured in; any direction where both are equal. */
+  dirMax: Vec3;
+  /** Unit direction kMin is measured in, across `dirMax`. */
+  dirMin: Vec3;
+  /** (kMax + kMin) / 2 */
+  meanCurvature: number;
+  /** kMax · kMin */
+  gaussCurvature: number;
+}
 
 // ─── Helpers ─────────────────────────────────
 
@@ -130,6 +150,46 @@ export class NurbsSurface {
     const du = this.getPoint(u1, v).sub(p).mul(signU);
     const dv = this.getPoint(u, v1).sub(p).mul(signV);
     return du.cross(dv).normalize();
+  }
+
+  /**
+   * The point and its first and second derivatives by u and v, exactly. On a knot line where the
+   * surface has a crease, those of the patch that begins there.
+   */
+  derivatives(u: number, v: number): { point: Vec3; du: Vec3; dv: Vec3; duu: Vec3; duv: Vec3; dvv: Vec3 } {
+    const e = new SurfaceEval(this).at(HMath.clamp(u, 0, 1), HMath.clamp(v, 0, 1), 2);
+    return { point: vec(e.p), du: vec(e.du), dv: vec(e.dv), duu: vec(e.duu), duv: vec(e.duv), dvv: vec(e.dvv) };
+  }
+
+  /**
+   * Principal, mean and Gaussian curvature at (u, v), exactly, with the principal directions. Null
+   * where the surface has no normal: at a pole, where a whole edge of the parameters is one point.
+   */
+  curvature(u: number, v: number): SurfaceCurvature | null {
+    const { du, dv, duu, duv, dvv } = this.derivatives(u, v), cross = du.cross(dv);
+    if (!(cross.len() > 1e-9 * du.len() * dv.len()) || cross.len() === 0) return null;
+    const normal = cross.normalize();
+    // The second fundamental form in an orthonormal frame of the tangent plane: a symmetric 2 × 2 matrix.
+    const x = du.normalize(), y = normal.cross(x);
+    const a = du.len(), b = dv.dot(x), c = dv.dot(y);             // du = a·x, dv = b·x + c·y
+    const L = -normal.dot(duu), M = -normal.dot(duv), N = -normal.dot(dvv);
+    const xx = L / (a * a), xy = (M / a - b * xx) / c, yy = (N - 2 * b * c * xy - b * b * xx) / (c * c);
+    const mean = (xx + yy) / 2, half = Math.hypot((xx - yy) / 2, xy);
+    const angle = half > 0 ? Math.atan2(2 * xy, xx - yy) / 2 : 0;
+    const dirMax = x.mul(Math.cos(angle)).add(y.mul(Math.sin(angle)));
+    return {
+      normal, kMax: mean + half, kMin: mean - half, dirMax, dirMin: normal.cross(dirMax),
+      meanCurvature: mean, gaussCurvature: xx * yy - xy * xy,
+    };
+  }
+
+  /**
+   * The nearest point of the surface to p, with its parameters: the nearest of all, not of the
+   * ones round a first guess. Needs positive weights. Allow it a tenth of a millisecond or a few.
+   */
+  closestPoint(p: Vec3): { u: number; v: number; point: Vec3; distance: number } {
+    const { u, v, distance } = closestOnSurface(this, p.x, p.y, p.z);
+    return { u, v, point: this.getPoint(u, v), distance };
   }
 
   /**

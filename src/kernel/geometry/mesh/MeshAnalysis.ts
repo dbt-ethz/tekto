@@ -10,7 +10,7 @@ import { Mesh } from "./Mesh";
 /** Measurements on a `Mesh` (volume, area, centroid), Laplacian smoothing, and a 3D convex hull of points. */
 export const MeshAnalysis = {
 
-  /** Mesh volume (closed, consistently wound; polygons are fan-triangulated). */
+  /** Mesh volume (closed, consistently wound). */
   meshVolume(mesh: Mesh): number { return mesh.volume(); },
 
   /** Mesh surface area. */

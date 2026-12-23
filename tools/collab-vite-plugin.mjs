@@ -10,9 +10,10 @@
  * MCP server), may call it: see dev-guard.mjs.
  *
  * Endpoints (under /__tekto/collab):
- *   GET  /records?doc=…              all records
+ *   GET  /records?doc=…              all records (`&prefix=values/`: only the keys that start so)
  *   POST /put        {doc,key,value,by}    store one (the server stamps `at`), sent to all
- *   GET  /events?doc=…&session=…     server-sent events: record / presence / broadcast
+ *   GET  /events?doc=…&session=…     server-sent events: record / presence / broadcast (`&prefix=…`
+ *                                    as above, for a script that only wants to hear its sliders)
  *   POST /presence   {doc,presence}  a client's presence (sent again on change; dropped when its
  *                                    event stream closes)
  *   POST /broadcast  {doc,from,event,payload}   a transient message to the other clients
@@ -27,7 +28,7 @@ import { refuse, readBody } from "./dev-guard.mjs";
 
 export default function tektoCollab(opts = {}) {
   const dir = path.resolve(opts.dir ?? ".tekto/collab");
-  const docs = new Map();      // doc → { records: Map<key, {key,value,by,at}>, clients: Map<session, res>, presence: Map<session, p> }
+  const docs = new Map();      // doc → { records: Map<key, {key,value,by,at}>, clients: Map<session, { res, prefix }>, presence: Map<session, p> }
   let clock = 0;
   const now = () => (clock = Math.max(clock + 1, Date.now()));
   const fileOf = (doc) => path.join(dir, `${doc.replace(/[^\w.-]/g, "_")}.json`);
@@ -74,7 +75,9 @@ export default function tektoCollab(opts = {}) {
   };
   const send = (d, event, data, except) => {
     const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-    for (const [session, res] of d.clients) if (session !== except) res.write(msg);
+    for (const [session, { res, prefix }] of d.clients) {
+      if (session !== except && (event !== "record" || data.key.startsWith(prefix))) res.write(msg);
+    }
   };
   const sendPresence = (d) => send(d, "presence", [...d.presence.values()]);
   const json = (res, data) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(data)); };
@@ -88,16 +91,17 @@ export default function tektoCollab(opts = {}) {
       server.middlewares.use("/__tekto/collab", async (req, res) => {
         if (refuse(req, res, server)) return;
         const url = new URL(req.url ?? "/", "http://x");
+        const prefix = url.searchParams.get("prefix") ?? "";
         try {
           if (req.method === "GET" && url.pathname === "/records") {
-            return json(res, [...docOf(url.searchParams.get("doc") ?? "default").records.values()]);
+            return json(res, [...docOf(url.searchParams.get("doc") ?? "default").records.values()].filter((r) => r.key.startsWith(prefix)));
           }
           if (req.method === "GET" && url.pathname === "/events") {
             const d = docOf(url.searchParams.get("doc") ?? "default");
             const session = url.searchParams.get("session") ?? Math.random().toString(36).slice(2);
             res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" });
             res.write(": connected\n\n");
-            d.clients.set(session, res);
+            d.clients.set(session, { res, prefix });
             res.write(`event: presence\ndata: ${JSON.stringify([...d.presence.values()])}\n\n`);
             const ping = setInterval(() => res.write(": ping\n\n"), 20000);
             req.on("close", () => {

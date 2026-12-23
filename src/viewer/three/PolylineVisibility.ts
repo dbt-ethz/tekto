@@ -139,23 +139,15 @@ export function extractVisiblePolylines(
   let minV = Infinity, maxV = -Infinity;
   let minD = Infinity, maxD = -Infinity;
 
-  // Triangulate the mesh while computing bounds — we'll feed the same vertices
-  // to the GPU below.
+  // The mesh's triangles, projected: the same vertices go to the GPU below.
   const verts: number[] = [];
-  for (const face of mesh.faces()) {
-    if (face.nodes.length < 3) continue;
-    const ps = face.nodes.map(id => mesh.node(id)!.position);
-    const p0 = ps[0];
-    for (let i = 1; i < ps.length - 1; i++) {
-      const a = p0, b = ps[i], c = ps[i + 1];
-      for (const p of [a, b, c]) {
-        const pr = proj(p.x, p.y, p.z);
-        verts.push(pr.u, pr.v, pr.d);
-        if (pr.u < minU) minU = pr.u; if (pr.u > maxU) maxU = pr.u;
-        if (pr.v < minV) minV = pr.v; if (pr.v > maxV) maxV = pr.v;
-        if (pr.d < minD) minD = pr.d; if (pr.d > maxD) maxD = pr.d;
-      }
-    }
+  const pos = mesh.positions;
+  for (const id of mesh.indices) {
+    const pr = proj(pos[id * 3], pos[id * 3 + 1], pos[id * 3 + 2]);
+    verts.push(pr.u, pr.v, pr.d);
+    if (pr.u < minU) minU = pr.u; if (pr.u > maxU) maxU = pr.u;
+    if (pr.v < minV) minV = pr.v; if (pr.v > maxV) maxV = pr.v;
+    if (pr.d < minD) minD = pr.d; if (pr.d > maxD) maxD = pr.d;
   }
 
   if (verts.length === 0) {

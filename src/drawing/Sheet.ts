@@ -25,8 +25,9 @@
  * and `titleBlock` adds the title block (Plankopf) — office, project, drawing, plan number,
  * dates, revisions, notes. Colour is for meaning, sparingly: `DRAWING_PALETTE`.
  */
-import type { Vec3 } from "../kernel/math/vectors";
+import { Vec2, type Vec3 } from "../kernel/math/vectors";
 import { Polygon2D } from "../kernel/geometry/Polygon2D";
+import { PolygonBool, type MultiPoly2 } from "../kernel/geometry/PolygonBool";
 import { writeDxf2D, aciFromHex, type Dxf2DContent, type DxfLayerDef } from "./DxfWriter";
 import { sheetToPNG, type SheetRasterOptions } from "./sheetRaster";
 
@@ -226,7 +227,7 @@ export class SheetView {
 
   get options(): Readonly<ViewOptions> { return this.opts; }
 
-  /** Lines through points; `closed` shuts the ring, `fill` colours its inside. Accepts 2D
+  /** Lines through points; `closed` shuts the ring, `fill` colours its inside (under all lines, see `fill`). Accepts 2D
    *  points, or `Vec3` when the view has `project`. */
   polyline(points: readonly (PtIn | Vec3)[], opts: DrawOptions & { closed?: boolean; fill?: string } = {}): this {
     const pts = points.map(p => this.local(p));
@@ -247,7 +248,8 @@ export class SheetView {
     this.entities.push({ t: "arc", c: this.local(center), r: radius, a0: startDeg, a1: endDeg, o: opts });
     return this;
   }
-  /** A solid fill (poché): one ring, or [outer, ...holes]. */
+  /** A solid fill (poché): one ring, or [outer, ...holes]. All fills of a sheet lie under all its
+   *  lines and texts, so a fill hides nothing: leave out the lines behind what is cut. */
   fill(rings: readonly (PtIn | Vec3)[] | readonly (readonly (PtIn | Vec3)[])[], opts: DrawOptions & { color?: string } = {}): this {
     const nested = Array.isArray(rings[0]) && (rings[0] as unknown[]).length > 0 && typeof (rings[0] as unknown[])[0] === "object";
     const list = (nested ? rings : [rings]) as readonly (readonly (PtIn | Vec3)[])[];
@@ -770,8 +772,12 @@ function sheetToDXF(sheet: Sheet, opts: { units?: "mm" | "m" }): string {
   return writeDxf2D({ ...c, layers }, { scale: units === "mm" ? 1000 : 1, linetypeScale: sheet.scale * (units === "mm" ? 1 : 0.001) });
 }
 
-/** Triangles covering rings ([outer, …holes]), as points: see `Polygon2D.triangulateWithHoles`. */
+/** Triangles covering rings ([outer, …holes]), as points. Rings that cross are filled as in SVG and PNG: where an odd number of them lie. */
 function triangulateRings(rings: Pt[][]): Pt[][] {
-  const all = rings.flat();
-  return Polygon2D.triangulateWithHoles(rings[0], rings.slice(1)).map((t) => t.map((i) => all[i]));
+  const fill = (rs: Pt[][]) => { const all = rs.flat(); return Polygon2D.triangulateWithHoles(rs[0], rs.slice(1)).map((t) => t.map((i) => all[i])); };
+  try { return fill(rings); } catch {
+    const odd = rings.map((r) => PolygonBool.fromRing(r.map((p) => new Vec2(p.x, p.y))))
+      .reduce((a: MultiPoly2, b) => PolygonBool.union(PolygonBool.difference(a, b), PolygonBool.difference(b, a)), []);
+    return odd.flatMap(fill);
+  }
 }

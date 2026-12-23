@@ -7,6 +7,7 @@
 
 import { Vec3 } from "../kernel/math/vectors";
 import { Mesh } from "../kernel/geometry/mesh/Mesh";
+import { trianglesOfFace } from "../kernel/geometry/mesh/cutFace";
 import { Plane } from "../kernel/geometry/Plane";
 
 // ─── Spring ──────────────────────────────────
@@ -132,10 +133,8 @@ export class SpringSystem3D {
     const normals = new Array<Vec3>(nodes.length).fill(Vec3.zero());
 
     for (const face of mesh.faces()) {
-      if (face.nodes.length < 3) continue;
-      const pA = mesh.node(face.nodes[0])!.position;
-      const pB = mesh.node(face.nodes[1])!.position;
-      const pC = mesh.node(face.nodes[2])!.position;
+      // Of a triangle inside the face: its first three corners may turn inwards.
+      const [pA, pB, pC] = trianglesOfFace(mesh, face.id)[0].map((id) => mesh.getPosition(id));
       const n = pB.sub(pA).cross(pC.sub(pA)).normalize();
 
       for (const nid of face.nodes) {

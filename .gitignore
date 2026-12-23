@@ -13,6 +13,11 @@ node_modules/.vite/
 # Markup / snap bundles (tools/markup-vite-plugin.mjs) — local handoff to an agent, not source
 .tekto/
 
+# Python (python/)
+__pycache__/
+*.egg-info/
+python/build/
+
 # Playwright
 test-results/
 playwright-report/

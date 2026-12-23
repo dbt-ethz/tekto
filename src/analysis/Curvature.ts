@@ -16,6 +16,7 @@
  */
 import { Vec3 } from "../kernel/math/vectors";
 import type { Mesh } from "../kernel/geometry/mesh/Mesh";
+import { trianglesOfFace } from "../kernel/geometry/mesh/cutFace";
 
 /** Principal curvatures and directions at one mesh node, as estimated by `Curvature.taubin` (positive = convex w.r.t. the outward normal). */
 export interface VertexCurvature {
@@ -90,16 +91,11 @@ export const Curvature = {
         const eLenSq = e.lenSq();
         if (eLenSq < 1e-20) continue;
 
-        // Edge weight: sum of incident triangle areas (Taubin weighting).
-        // For polygonal (quad) faces we fan-triangulate from face.nodes[0].
+        // Edge weight: sum of the areas of the faces beside it (Taubin weighting).
         let w = 0;
         for (const fid of edge.faces) {
-          const face = mesh.face(fid);
-          if (!face || face.nodes.length < 3) continue;
-          const fn = face.nodes;
-          const p0 = mesh.node(fn[0])!.position;
-          for (let i = 1; i < fn.length - 1; i++) {
-            w += triangleArea(p0, mesh.node(fn[i])!.position, mesh.node(fn[i + 1])!.position);
+          for (const [a, b, c] of trianglesOfFace(mesh, fid)) {
+            w += triangleArea(mesh.getPosition(a), mesh.getPosition(b), mesh.getPosition(c));
           }
         }
         if (w < 1e-20) continue;

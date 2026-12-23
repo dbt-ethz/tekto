@@ -70,13 +70,13 @@ jobs:
   # optional); then a current one with it. The browser tests below run it against a real page.
   python:
     name: python ${{ matrix.python }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { python: "3.9", extra: "" }
-          - { python: "3.x", extra: numpy }
+          - { python: "3.9", extra: "", os: ubuntu-22.04 }   # newer images have no 3.9
+          - { python: "3.x", extra: numpy, os: ubuntu-latest }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

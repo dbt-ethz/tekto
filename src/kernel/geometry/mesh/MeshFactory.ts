@@ -115,11 +115,26 @@ export const MeshFactory = {
     return mesh;
   },
 
+  /**
+   * Turns a profile (x: the distance from the axis, y: along it) around the Y axis. A profile
+   * that encloses a solid, both ends on the axis or a closed ring, faces outward whichever way
+   * it is drawn; an open one faces away from the axis when drawn in the direction of +Y.
+   */
   revolve(profile: Vec2[], segments: number = 32, angleRange = Math.PI * 2): Mesh {
     need(profile.length >= 2, `revolve: the profile needs at least 2 points, got ${profile.length}`);
     need(isCount(segments, 1), `revolve: segments must be a whole number ≥ 1, got ${segments}`);
     const mesh = new Mesh();
     const n = profile.length;
+    const ends = [profile[0], profile[n - 1]];
+    if (ends.every((p) => Math.abs(p.x) < 1e-9) || Math.hypot(ends[0].x - ends[1].x, ends[0].y - ends[1].y) < 1e-9) {
+      // The solid's volume over 2π/6, with the profile's direction as its sign.
+      let volume = 0;
+      for (let i = 0; i < n - 1; i++) {
+        const { x: a, y: ya } = profile[i], { x: b, y: yb } = profile[i + 1];
+        volume += (a * a + a * b + b * b) * (yb - ya);
+      }
+      if (volume < 0) profile = [...profile].reverse();
+    }
     const ids: number[][] = [];
     const isClosed = Math.abs(angleRange - Math.PI * 2) < 1e-6;
     const slices = isClosed ? segments : segments + 1;

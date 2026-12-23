@@ -85,3 +85,9 @@ describe("stampName", () => {
     expect(stampName("README", d)).toBe("README-20261013-1542");
   });
 });
+
+it("texts are ASCII: AutoCAD's codes for the drawing signs, \\U+ for the rest", () => {
+  const dxf = writeDxf2D({ texts: [{ text: "Ø 80 ±0.00 45° Tür 12 m² 50%", at: { x: 0, y: 0 }, height: 2, layer: "t" }] });
+  expect(/^[\x00-\x7f]*$/.test(dxf)).toBe(true);
+  expect(dxf).toContain("%%c 80 %%p0.00 45%%d T\\U+00FCr 12 m\\U+00B2 50%");
+});

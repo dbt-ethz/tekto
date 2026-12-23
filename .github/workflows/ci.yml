@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Mondays: three.js releases without asking us. r188 dropped a file tekto loaded, and every new
+  # install was broken until someone tried one; now the "newest" job below finds it.
+  schedule:
+    - cron: "0 5 * * 1"
 
 jobs:
   check:
@@ -82,15 +86,16 @@ jobs:
       - run: python -m unittest discover -s tests -t .
         working-directory: python
 
-  # Twice: on the three.js the lockfile pins, and on the oldest one package.json's peer range
-  # allows. Apps bring their own three; the range is only true while its low end is run.
+  # Three times: on the three.js the lockfile pins, on the oldest one package.json's peer range
+  # allows, and on the newest one published, which is what `npm install … three` gives a new app.
+  # Apps bring their own three; the range is only true while both its ends are run.
   ui:
     name: browser tests (three ${{ matrix.three }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        three: [locked, oldest]
+        three: [locked, oldest, newest]
     steps:
       - uses: actions/checkout@v4
 
@@ -106,6 +111,11 @@ jobs:
           floor=$(node -p "require('./package.json').peerDependencies.three.replace(/^>=/, '')")
           npm install --no-save "three@$floor"
           node -e "const v = JSON.parse(require('fs').readFileSync('node_modules/three/package.json', 'utf8')).version; console.log('three', v); if (v !== '$floor') process.exit(1)"
+      - name: install the newest three.js
+        if: matrix.three == 'newest'
+        run: |
+          npm install --no-save three@latest
+          node -e "console.log('three', JSON.parse(require('fs').readFileSync('node_modules/three/package.json', 'utf8')).version)"
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
 

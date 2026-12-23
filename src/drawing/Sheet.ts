@@ -226,7 +226,7 @@ export class SheetView {
 
   get options(): Readonly<ViewOptions> { return this.opts; }
 
-  /** Lines through points; `closed` shuts the ring, `fill` colours its inside. Accepts 2D
+  /** Lines through points; `closed` shuts the ring, `fill` colours its inside (under all lines, see `fill`). Accepts 2D
    *  points, or `Vec3` when the view has `project`. */
   polyline(points: readonly (PtIn | Vec3)[], opts: DrawOptions & { closed?: boolean; fill?: string } = {}): this {
     const pts = points.map(p => this.local(p));
@@ -247,7 +247,8 @@ export class SheetView {
     this.entities.push({ t: "arc", c: this.local(center), r: radius, a0: startDeg, a1: endDeg, o: opts });
     return this;
   }
-  /** A solid fill (poché): one ring, or [outer, ...holes]. */
+  /** A solid fill (poché): one ring, or [outer, ...holes]. All fills of a sheet lie under all its
+   *  lines and texts, so a fill hides nothing: leave out the lines behind what is cut. */
   fill(rings: readonly (PtIn | Vec3)[] | readonly (readonly (PtIn | Vec3)[])[], opts: DrawOptions & { color?: string } = {}): this {
     const nested = Array.isArray(rings[0]) && (rings[0] as unknown[]).length > 0 && typeof (rings[0] as unknown[])[0] === "object";
     const list = (nested ? rings : [rings]) as readonly (readonly (PtIn | Vec3)[])[];

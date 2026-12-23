@@ -154,6 +154,7 @@ export default defineConfig({
         items: [
           { text: "Shared editing", link: "/collaboration/shared-editing" },
           { text: "Markup and notes", link: "/collaboration/notes" },
+          { text: "From Python and Rhino", link: "/collaboration/python" },
         ],
       },
       {

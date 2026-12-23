@@ -11,7 +11,7 @@ const PAGES = [
   "primitives", "transforms", "lines-points", "shape-modes", "colors", "color-ramps", "layers",
   "mesh-factory", "curves", "nurbs-surfaces", "mesh-ops", "curvature", "streamlines", "bsp-csg", "print-path", "slicer",
   "sdf", "graph", "planar-graph", "voronoi", "voxel-2d",
-  "particles", "circle-packing", "camera", "gizmo", "figures", "skies",
+  "particles", "circle-packing", "camera", "gizmo", "figures", "skies", "python",
   "app-shell", "site-editor", "drawing-sheet", "sketch-drawing",
   "pointer-2d", "panel-tabs", "axonometric",
   "timber", "framed-wall", "framed-floor", "roofs", "custom-viewer", "dxf-test", "dxf-3d",

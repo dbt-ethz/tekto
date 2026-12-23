@@ -6,6 +6,16 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **From Python, live: the `tekto` package in `python/` and `bindScript(doc, app)`.** A script
+  sends meshes, polylines and points to a view that is open in the browser and gets the sliders
+  it asked for back: `view = tekto.connect()`, `view.mesh("roof", vertices, faces)`,
+  `for values in view.changes(): …`. It takes lists, numpy arrays, COMPAS and trimesh meshes and
+  `Rhino.Geometry.Mesh`; Python 3.9 or newer (Rhino 8's), no dependencies. Script and page share a
+  document on the dev server (`tektoCollab()`), like two people do. Playground page *From
+  Python*, docs under *From Python and Rhino*.
+- `scriptMesh` makes a `Mesh` of such a record; `ControlPanel.controls` lists what a panel shows.
+  The collab plugin's `/records` and `/events` take a `prefix`, to hear only some keys.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

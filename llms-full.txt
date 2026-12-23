@@ -364,6 +364,7 @@ Types: `AddWallSystemOptions`, `Adjacency`, `AdjacencyOptions`, `Axis`, `Axonome
 - `activateLayer` (function): The state changes that make `id` the active layer, as in Rhino: it and its parents turn on and unlock.
 - `agentDoc` (function): Share a document with agents: `window.__tekto.doc` reads its records and applies patches (`{ set, update, remove }` by `"collection/id"`) as one undo step — checked against `schema` first, answered…
 - `appShell` (function): A persistent app ("retained" model): params declared once as a schema, geometry built in `onBuild`, restyled in `onDisplay`, objects added to a `Scene` the app owns and keeps.
+- `bindScript` (function): Show what a script sends to a shared document in an app, and send it the sliders.
 - `Callouts` (class): The DOM layer: labels, leaders, and clicks.
   members: setItems(), setList(), setHighlight(), setLabelWidth(), objectsOf(), groupsOf(), sideOf(), fans(), ids, update(), setVisible(), dispose()
 - `colorLegend` (function, experimental): A small legend panel for a corner of the 3D view or a panel row: a continuous bar with ticks (`ramp`, `min`, `max`) or labelled swatches (`items`), styled from the theme.
@@ -372,7 +373,7 @@ Types: `AddWallSystemOptions`, `Adjacency`, `AdjacencyOptions`, `Axis`, `Axonome
 - `computeEffectiveLock` (function): The lock counterpart of `computeEffectiveVisibility`: a node is effectively locked when it OR any of its ancestors is locked.
 - `computeEffectiveVisibility` (function): Traverse a layer tree and return a map of id → effective visibility, where a node is effectively visible only when it AND all its ancestors are individually visible.
 - `ControlPanel` (class): The panel every tekto GUI uses (`sketch`, `sketch2d`, `appShell`): sliders, toggles, selects, colours, text, buttons, menus, tabs and accordion groups for the values in a `ParamStore`.
-  members: el, footer, dispose(), render(), preferredWidth(), applyValue(), getActiveTab()
+  members: el, footer, dispose(), controls, render(), preferredWidth(), applyValue(), getActiveTab()
 - `DEFAULT_BACKGROUND` (const): The page shaded and hidden-line are drawn on, when the host names none.
 - `download` (function): Download `data` as `fileName`.
 - `drawSheet` (function): Draw the sheet's primitives with `t`; the canvas transform (e.g.
@@ -419,6 +420,7 @@ Types: `AddWallSystemOptions`, `Adjacency`, `AdjacencyOptions`, `Axis`, `Axonome
 - `processWorkerRequest` (function): Run hidden-line DXF computation — intended to be called from a Web Worker.
 - `ProposalBar` (class): The review bar of a document's proposals.
   members: el, destroy(), render()
+- `scriptMesh` (function): The `Mesh` of a script's mesh record; an error says what does not fit together.
 - `sectionAppearance` (function): How a cut face is drawn.
 - `sectionPlane` (function): The clipping plane for a section, in the frame `axisWorld` was given in (the content's axis turned into the scene's).
 - `SheetCanvas` (class): A sheet in a container: fills it, fits the drawing, zooms with the wheel (about the cursor), pans by dragging, fits again on double-click.
@@ -449,7 +451,7 @@ Types: `AddWallSystemOptions`, `Adjacency`, `AdjacencyOptions`, `Axis`, `Axonome
 - `viewModeIconShapes` (function): What to draw for a render mode, back to front.
 - `viewModeIconSvg` (function): A render mode's icon as SVG markup, for a DOM app: `button.innerHTML = viewModeIconSvg("ghost")`.
 
-Types: `AgentDocApi`, `AgentDocOptions`, `AgentIssue`, `AgentNotes`, `AmbientOcclusionOptions`, `AnimateFn`, `Appearance`, `AppShellConfig`, `AppShellInstance`, `CalloutItem`, `CalloutOptions`, `ColorLegend`, `ColorLegendOptions`, `Command`, `CommandInfo`, `ControlItem`, `ControlPanelConfig`, `CustomRow`, `DragHandle2DOpts`, `DrawFn`, `DrawSheetOptions`, `DxfEdgeOptions`, `DxfMeshOptions`, `DxfSegment`, `DxfView`, `DxfWorkerRequest`, `DxfWriteOptions`, `ExportRegistration`, `ExtraTab`, `FigureOptions`, `FlatLighting`, `IconShape`, `IdBufferOptions`, `ImportRegistration`, `Lab`, `Lab2D`, `LayerColumns`, `LayerMap`, `LayerNode`, `LayerState`, `LayerTree`, `LayoutOptions`, `LineHandle`, `MarkKind`, `MarkupBundle`, `MarkupCaptureOptions`, `MarkupObjectRef`, `MarkupRenderer`, `MenuBarOptions`, `MeshHandle`, `NavGizmoOptions`, `Note`, `NoteInfo`, `NoteReply`, `NotesRenderer`, `PanelButton`, `PickInfo`, `Placement`, `Pointer2D`, `PointerFn`, `PointHandle`, `PresenceBarOptions`, `ProjectedSegment`, `ProposalBarOptions`, `Reactive`, `SelectOpts`, `ShadingBarCorner`, `ShadingBarPlacement`, `ShapeHandle`, `ShapeMode`, `SheetCanvasOptions`, `SheetTransform`, `Sketch2DConfig`, `Sketch2DFn`, `SketchConfig`, `SkyName`, `SliderOpts`, `StepMark`, `StepsPanelOptions`, `StudioLighting`, `SunPlace`, `SunPreset`, `SunSite`, `SVGOptions`, `SVGRendererConfig`, `Theme`, `ThreeAccess`, `ThreeRendererConfig`, `TopBarOptions`, `UiStyle`, `View2D`, `ViewControl`, `ViewerTools`, `ViewMode`, `VisibilityOptions`, `VisibilityResult`, `VisibilityView`
+Types: `AgentDocApi`, `AgentDocOptions`, `AgentIssue`, `AgentNotes`, `AmbientOcclusionOptions`, `AnimateFn`, `Appearance`, `AppShellConfig`, `AppShellInstance`, `BindScriptOptions`, `CalloutItem`, `CalloutOptions`, `ColorLegend`, `ColorLegendOptions`, `Command`, `CommandInfo`, `ControlItem`, `ControlPanelConfig`, `CustomRow`, `DragHandle2DOpts`, `DrawFn`, `DrawSheetOptions`, `DxfEdgeOptions`, `DxfMeshOptions`, `DxfSegment`, `DxfView`, `DxfWorkerRequest`, `DxfWriteOptions`, `ExportRegistration`, `ExtraTab`, `FigureOptions`, `FlatLighting`, `IconShape`, `IdBufferOptions`, `ImportRegistration`, `Lab`, `Lab2D`, `LayerColumns`, `LayerMap`, `LayerNode`, `LayerState`, `LayerTree`, `LayoutOptions`, `LineHandle`, `MarkKind`, `MarkupBundle`, `MarkupCaptureOptions`, `MarkupObjectRef`, `MarkupRenderer`, `MenuBarOptions`, `MeshHandle`, `NavGizmoOptions`, `Note`, `NoteInfo`, `NoteReply`, `NotesRenderer`, `PanelButton`, `PickInfo`, `Placement`, `Pointer2D`, `PointerFn`, `PointHandle`, `PresenceBarOptions`, `ProjectedSegment`, `ProposalBarOptions`, `Reactive`, `ScriptBinding`, `ScriptControl`, `ScriptObject`, `ScriptRecords`, `SelectOpts`, `ShadingBarCorner`, `ShadingBarPlacement`, `ShapeHandle`, `ShapeMode`, `SheetCanvasOptions`, `SheetTransform`, `Sketch2DConfig`, `Sketch2DFn`, `SketchConfig`, `SkyName`, `SliderOpts`, `StepMark`, `StepsPanelOptions`, `StudioLighting`, `SunPlace`, `SunPreset`, `SunSite`, `SVGOptions`, `SVGRendererConfig`, `Theme`, `ThreeAccess`, `ThreeRendererConfig`, `TopBarOptions`, `UiStyle`, `View2D`, `ViewControl`, `ViewerTools`, `ViewMode`, `VisibilityOptions`, `VisibilityResult`, `VisibilityView`
 
 ## tekto/2d — sketch2d and the 2D geometry a first sketch needs — no three.js
 

@@ -31,7 +31,7 @@ Typical uses: laying a pattern onto a scan, clearances and collisions, visibilit
 ## What to know
 
 - **It is a snapshot.** Edit or move the mesh and the tree still answers for the old one: build a new one. In a `sketch()`, keep it in module scope or rebuild it only when the mesh changes.
-- **Faces are named by id**, the ids of `mesh.face(id)`. A polygon is searched as the triangles tekto draws it with.
+- **Faces are named by id**, the ids of `mesh.face(id)`. A polygon, concave or not, is searched as the area it covers.
 - **Distances are lengths**, whatever the length of the ray's direction.
 - **A ray does not slip through** where faces share an edge or a corner. `raycastAll` counts such a point once.
 - **Inside is meant for closed meshes** (`mesh.validate().closed`). A cavity whose faces point into it is outside. A mesh with small gaps still gets an answer, by `windingNumber(p)`: 1 inside, 0 outside, in between near a gap.

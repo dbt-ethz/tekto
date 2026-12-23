@@ -114,6 +114,10 @@ export type { Particles2DSpring } from "./simulation/Particles2D";
 
 // IO
 export { ObjFile } from "./io";
+export { StlFile } from "./io/StlFile";
+export { GlbFile } from "./io/GlbFile";
+export type { GlbOptions } from "./io/GlbFile";
+export type { MeshPart, MeshPartInput } from "./io/MeshPart";
 export type { MeshData as ObjMeshData, ObjMaterial } from "./io";
 export { writeDxf3D, writeDxf2D, aciFromHex } from "./drawing/DxfWriter";
 export { writePdf2D } from "./drawing/PdfWriter";

@@ -168,6 +168,7 @@ export default defineConfig({
         text: "Import and export",
         items: [
           { text: "OBJ", link: "/io/obj" },
+          { text: "STL and GLB", link: "/io/mesh-files" },
           { text: "IFC", link: "/io/ifc" },
           { text: "DXF", link: "/io/dxf" },
           { text: "PDF", link: "/io/pdf" },

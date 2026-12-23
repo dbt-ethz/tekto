@@ -58,6 +58,15 @@ export function _sanLayer(s: string): string {
   return s.trim().replace(/[^A-Za-z0-9$_-]/g, '_').slice(0, 31) || 'LAYER0';
 }
 
+/** A text's string for an R12 file, which holds ASCII: AutoCAD reads other bytes in the code page of
+ *  the computer it runs on, so "Ø 80" or "Tür" would come out as two wrong letters each. Its own
+ *  codes say the same in ASCII: %%c, %%p, %%d for Ø, ±, °, and \U+XXXX for any other character. */
+export function _dxfText(s: string): string {
+  const code: Record<string, string> = { "Ø": "%%c", "⌀": "%%c", "±": "%%p", "°": "%%d" };
+  // By UTF-16 unit: \U+ takes four digits.
+  return s.replace(/[\r\n]+/g, " ").replace(/[^\x20-\x7e]/g, (ch) => code[ch] ?? `\\U+${ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`);
+}
+
 /** Format a DXF real as a plain decimal — never exponential ("1e-7" is rejected by AutoCAD). Snaps
  *  float noise below 1e-9 to 0 and strips trailing zeros. */
 export function _real(n: number): string {
@@ -318,7 +327,7 @@ export function writeDxf2D(content: Dxf2DContent, opts: { scale?: number; linety
     const h = t.align === "center" ? 1 : t.align === "right" ? 2 : 0;
     const vj = t.valign === "bottom" ? 1 : t.valign === "middle" ? 2 : t.valign === "top" ? 3 : 0;
     lines.push('0', 'TEXT', '8', _sanLayer(t.layer), ...(t.color !== undefined ? ['62', String(t.color)] : []), ...xy(t.at), '40', v(t.height),
-      '1', t.text.replace(/[\r\n]+/g, ' '), '50', _real(t.rotationDeg ?? 0));
+      '1', _dxfText(t.text), '50', _real(t.rotationDeg ?? 0));
     if (h || vj) lines.push('72', String(h), '11', v(t.at.x), '21', v(t.at.y), '31', '0', '73', String(vj));
   }
   lines.push('0', 'ENDSEC', '0', 'EOF');

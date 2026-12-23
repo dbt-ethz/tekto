@@ -58,16 +58,16 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | blobs, distance fields, lattices | `SdfSphere`, `SdfOps.blend` … → `VoxelGrid.fillFromSdf` → `MarchingCubes` (a `Mesh`) | — |
 | a figure of 3D geometry on a 2D canvas | `Axonometric` (parallel) or `Perspective` (a camera with a lens); faces that overlap in an exact order with `DepthOrder` | sorting faces by distance yourself |
 | hidden-line drawings of meshes | on screen `scene.setRenderMode("hiddenline")`; as lines `DxfExporter`; polylines in front of a mesh `extractVisiblePolylines` | drawing every edge |
-| draw plans, elevations, details — dimensioned, to scale — and export them | `Sheet` (`sheet.toDXF()`, `sheet.toSVG()`) + `download`; on screen `SheetCanvas` (see the Drawing Sheet page) | a second export path that repeats the screen's transforms; a hand-written DXF or Blob |
+| draw plans, elevations, details — dimensioned, to scale — and export them | `Sheet` (`sheet.toDXF()`, `sheet.toSVG()`; `sheet.toPNG()` to look at one, also in Node) + `download`; on screen `SheetCanvas` (see the Drawing Sheet page) | a second export path that repeats the screen's transforms; a hand-written DXF or Blob |
 | export 3D lines / views of meshes / BIM | `writeDxf3D` / `DxfExporter` / `IfcWriter` | — |
 | set a control from code | `handle.set(value)` on any control | clicking the panel's DOM |
 | save and reopen a design | parametric: `getParams()` / `setParams()`; edited: `doc.toJSON()` / `doc.load()` | `localStorage` + reload |
 | undo | `doc.undo()` — `doc.transact(…)` makes one step, `{ coalesce: "h" }` one drag | snapshots of app state you keep yourself |
-| see what your change did | `npm run snap -- <url>`: exit code, `view.png`, `markup.json` | assuming it worked |
+| see what your change did | `npm run snap -- <url>`: exit code, `page.png`, `view.png`, `markup.json`; `--press "Export DXF"` tries a button and keeps the file | assuming it worked |
 
 Five rules that catch agents out:
 1. **Rebuilt or retained — decide first.** `sketch` re-creates every object on each change (ids are positional); a retained app keeps a `Doc` whose record ids live until removed, and `bindScene` derives the scene from it. Selection, undo and save need the second.
-2. **Two coordinate conventions.** `sketch` and the `MeshFactory` primitives are Y-up; `appShell`, BIM, DXF and sun are Z-up. Pass `up: "z"` to `sketch` for CAD content.
+2. **Two coordinate conventions.** `sketch` and the `MeshFactory` primitives are Y-up; `appShell`, BIM, DXF and sun are Z-up. Pass `up: "z"` to `sketch` for CAD content; the primitives still stand along Y then: `MeshTransform.swapAxes(mesh, "y", "z")`.
 3. **The sketch function runs again on every change.** Put one-shot work in `lab.button` callbacks and caches in module scope.
 4. **One name per concept.** `Mesh` is the only mesh (edit by id, read as arrays); `face.nodes` is a snapshot — reverse a face with `mesh.reverseFace(id)`.
 5. **Look before you claim.** `npm run snap` exits 1 if the page logged an error; an error from `Mesh`, `MeshFactory` or `writeDxf3D` names the call and the bad value — fix the input, don't catch it.
@@ -500,7 +500,7 @@ An agent can take the same capture itself, without marks, to look at its own res
 
 ```bash
 npm run snap -- "http://localhost:5173/testbench.html?page=mesh-factory" \
-  [--params '{"Subdivision Levels":2}'] [--camera 8,6,10,0,0,0] [--size 1400x900]
+  [--params '{"Subdivision Levels":2}'] [--camera 8,6,10,0,0,0] [--size 1400x900] [--press "Export OBJ"]
 ```
 
 `snap` drives headless Chrome over the DevTools protocol (no extra dependency) and writes to `.tekto/markup/<stamp>-snap/`. It works on every kind of app — `sketch()`, `sketch2d()` and `appShell()` all install `window.__tekto` — prints the app's `lab.log` lines, and **exits 1 when the page threw or logged an error** (`--allow-errors` accepts that), so a broken page is never taken for a finished one. `markup.json` carries the params, the log lines, those errors and the app's commands; in the page, `window.__tekto.schema()` lists every control with its range and value, and `window.__tekto.commands()` / `__tekto.run("edit.undo")` list and run what the app can do, the way a person would by key. `--params` names controls by their label (case-insensitive), or `"Group:Label"` when two share a label; a name that matches nothing fails the run and lists the page's controls, so a change that didn't apply is never photographed as if it had.

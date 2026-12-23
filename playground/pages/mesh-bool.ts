@@ -23,7 +23,7 @@ export default function (container: HTMLElement): SketchInstance {
     let slab = MeshFactory.box(10, 2, 10);
     if (!bool) {
       void MeshBool.load({ wasmUrl }).then((b) => { bool = b; lab.invalidate(); });
-      lab.mesh(slab).color("#d8d2c4");
+      lab.flatMesh(slab.toMeshData(), { flatShading: true }).color("#d8d2c4");
       lab.log("MeshBool", "loading…");
       return;
     }
@@ -46,8 +46,9 @@ export default function (container: HTMLElement): SketchInstance {
     const halves = bool.split(slab, Plane.fromPointNormal(new Vec3(cut.value, 0, 0), Vec3.unitX()));
     const ms = performance.now() - t0;
 
-    lab.mesh(halves.back).color("#d8d2c4").layer("solid");
-    if (back.value && halves.front.faceCount) lab.mesh(halves.front).color("#d8d2c4").opacity(0.25).layer("other half");
+    // Flat shading: the triangles share corners, and a normal averaged over a sharp edge looks smeared.
+    lab.flatMesh(halves.back.toMeshData(), { flatShading: true }).color("#d8d2c4").layer("solid");
+    if (back.value && halves.front.faceCount) lab.flatMesh(halves.front.toMeshData(), { flatShading: true }).color("#d8d2c4").opacity(0.25).layer("other half");
 
     const check = slab.validate();
     lab.log("Solids subtracted", holes.length);

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tekto"
+version = "0.1.0"
+description = "Send meshes, lines, points and sliders from a Python script to a live tekto view in the browser"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+
+[project.urls]
+Documentation = "https://dbt-ethz.github.io/tekto/collaboration/python"
+Source = "https://github.com/dbt-ethz/tekto/tree/main/python"
+
+[tool.setuptools]
+packages = ["tekto"]

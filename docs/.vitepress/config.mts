@@ -28,7 +28,8 @@ async function buildPlayground(outDir: string, base: string) {
       outDir: out,
       emptyOutDir: true,
       chunkSizeWarningLimit: 4000,
-      rollupOptions: { input: join(root, "testbench.html") },
+      // StepFile.parse's CAD kernel (LGPL) is an app's own choice: no page here reads STEP, so it is not published.
+      rollupOptions: { input: join(root, "testbench.html"), external: ["occt-import-js"] },
     },
   });
   renameSync(join(out, "testbench.html"), join(out, "index.html"));
@@ -89,6 +90,7 @@ export default defineConfig({
           { text: "sketch: a 3D study", link: "/apps/sketch" },
           { text: "sketch2d: a 2D canvas", link: "/apps/sketch2d" },
           { text: "appShell: an app people edit", link: "/apps/app-shell" },
+          { text: "Slow geometry in a worker", link: "/apps/worker" },
         ],
       },
       {
@@ -155,6 +157,7 @@ export default defineConfig({
         items: [
           { text: "Shared editing", link: "/collaboration/shared-editing" },
           { text: "Markup and notes", link: "/collaboration/notes" },
+          { text: "From Python and Rhino", link: "/collaboration/python" },
         ],
       },
       {
@@ -169,6 +172,8 @@ export default defineConfig({
         text: "Import and export",
         items: [
           { text: "OBJ", link: "/io/obj" },
+          { text: "Rhino and STEP", link: "/io/cad-files" },
+          { text: "STL and GLB", link: "/io/mesh-files" },
           { text: "IFC", link: "/io/ifc" },
           { text: "DXF", link: "/io/dxf" },
           { text: "PDF", link: "/io/pdf" },

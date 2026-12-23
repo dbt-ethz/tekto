@@ -9,8 +9,156 @@ before 1.0, breaking changes bump the minor version. See
 - **A stable core.** 36 names (`sketch`, `appShell`, `Mesh`, `Doc`, `Sheet` …, listed in
   `tools/stable-api.json`) do not break before 1 August 2027, and CI holds it. See
   CONTRIBUTING, *The stable core*.
+
+## 0.13.0 — 2026-12-23
+
+tekto starts on today's three.js again, a new project is one line, and models go to and from
+Rhino, STEP, DXF, STL, GLB and Python. New geometry: booleans that stay solid, a search tree for
+meshes, remeshing, NURBS intersections. **Breaking:** `MarchingCubes.extract` turns its faces
+outward (they pointed inward), and `Polygon2D.triangulateWithHoles` throws for rings that cross;
+the first section says what to look at. Nothing is renamed or removed; an app that uses neither
+needs no change. Three new *optional* peer dependencies, none installed by itself: `manifold-3d`
+(booleans), `rhino3dm` 8 (.3dm), `occt-import-js` (reading STEP).
+
+### What to check in an app you have
+
+- **Fixed, and it can change existing apps: `MarchingCubes.extract` turns its faces outward** for a
+  signed distance (negative inside). They pointed inward. An app that turned the result itself
+  (`MeshTransform.flipFaces`, swapped indices) or negated its field for this has to stop doing so.
+  A density grid (high inside), which came out right by accident, now comes out inside-out and
+  needs `MeshTransform.flipFaces(mesh)`. Drawn double-sided nothing looks different, but normals,
+  offsets, booleans and exports follow the new side.
+- **Fixed: concave polygon faces are cut into triangles inside their outline.** `Mesh.indices`
+  fanned every face from its first corner, so the cap of an L-shaped extrusion was drawn, measured
+  and exported with triangles outside it (`surfaceArea()` of an L 0.5 thick: 20 instead of 16).
+  Faces whose fan folds over are now cut by ear clipping. All other faces keep exactly their
+  triangles, and the order and count (n − 2 per face) stay. On a mesh with polygon faces the index
+  now also depends on the positions: read `indices` again after moving nodes. The same holds for
+  `MeshFactory.triangulate`, `Curvature`, `StreamlineTracer`, the plotter's hidden lines, Doo–Sabin
+  and the cloth's normals. 200,000 quads: 3 ms instead of 1 to build; triangle meshes cost nothing.
+- **Fixed: `Polygon2D.triangulateWithHoles` covers the region exactly, or throws.** With several
+  holes, or a spiky outline, the cut to a hole could run through another hole or a corner, and
+  triangles were missing or lay over each other: slabs with two or more openings, DXF fills. Rings may
+  now also touch. Rings that cross, or a hole that is not inside, throw instead of giving part
+  of the triangles. `Slab.toMesh()` cuts openings that overlap as one hole, and
+  `Sheet.toDXF()` fills crossing rings as the SVG does (even-odd).
+- **`BspTree` booleans give closed solids.** The union of two spheres of 960
+  triangles had 1,993 open edges, of 6,240 took 10 s, and of 9,024 overflowed the stack. Now all
+  three are closed, and the last takes 0.4 s. The tree is balanced; a face the other solid does
+  not touch comes back uncut (`toPolygons()` gives the surface's polygons, not the tree's pieces);
+  and `toMesh()` puts a corner that lies on a neighbour's edge into that edge.
+  A result can still have a few open edges where faces nearly coincide (one, for two spheres of
+  25,000 triangles) or far from the origin: check one that goes on with `validate({ solid: true })`.
+- **`BspTree.fromMesh` keeps a closed mesh's own winding.** It turned every triangle away from the
+  mesh's centre, which is wrong for anything that is not roughly convex: the inside of a torus
+  came out reversed, and a boolean with it. A closed mesh that is inside-out is turned as a whole.
+- `MeshFactory.revolve`: a profile that encloses a solid faces outward whichever way it is drawn.
+  Drawn from the top down it was inside out, with a negative volume.
+
+### Starting, and working with Claude
+
+- **A new project in one line: `npx github:dbt-ethz/tekto new my-project`.** Four apps to start
+  from (a study, an editable model, a drawing, a view for a Python script), with what Claude
+  Code needs: a `CLAUDE.md`, a tekto skill that looks names up in the installed version, and
+  the MCP server. tekto is pinned to its release and three.js to the version it was tested
+  on. In a project that has tekto,
+  `npx tekto agent` adds the skill and the server; `npx tekto snap <url>` and `npx tekto mcp`
+  run the tools. CI makes a new project from the package and looks at every app in it.
+- The package carries `playground/pages/`: the examples `llms.txt` points at.
 - `llms-full.txt` lists what `lab` and the app shell can do (`Lab`, `Lab2D`, `AppShellInstance`
   with their members), so an agent can look up `lab.slider` as it looks up `Mesh.volume`.
+- **`snap` shows the whole page** (`page.png`, beside `view.png`), and `--press "Export DXF"`
+  presses a button or runs a command first, and keeps the file it downloads.
+- `Command.run` may return anything, so `run: () => doc.undo()` type-checks.
+- **Docs:** *Getting started* says what `snap` needs in an app of your own.
+
+### Files in and out
+
+- **Rhino and STEP.** `RhinoFile.serialize` and `RhinoFile.parse` write and read .3dm: meshes,
+  points, polylines, NURBS curves and surfaces (exact), nested layers, names, colours, units;
+  blocks are placed, polysurfaces come as their saved render meshes, and what is left out is named
+  in `warnings`. `StepFile.serialize` writes closed meshes as STEP solids (open ones as surfaces),
+  with names, colours and layers, and throws where a mesh is no valid B-rep; `StepFile.parse` reads
+  STEP as meshes. Two new **optional** peer dependencies, imported only when used: `rhino3dm` 8 (for
+  .3dm) and `occt-import-js` (to read STEP); writing STEP needs neither. Playground page
+  *CAD Files*, docs *Rhino and STEP*.
+- **`readDxf`: DXF comes in, too.** Reads ASCII DXF from R12 to today's into polylines, lines,
+  arcs, circles, splines (exact `NurbsCurve`s), points, texts, solids and meshes by layer, in
+  metres. Blocks are placed (turned, scaled, mirrored, in rows, nested), bulges and tilted planes
+  resolved, old code pages decoded; hatches, ACIS solids and paper space are left out and counted
+  in `warnings`. What `writeDxf3D` wrote comes back, and `writeDxf3D` takes the result. No new
+  dependency, in `tekto/core`. Playground *DXF 3D Writer* ▸ Import DXF, docs *DXF*.
+- **STL and GLB, in and out.** `StlFile.parse` reads binary and ASCII STL into a `Mesh` with
+  shared nodes, `StlFile.serialize` writes binary STL. `GlbFile.serialize` writes binary glTF 2.0
+  for Blender, viewers and game engines, with names, layers (as nodes), colours, opacity,
+  metalness, roughness, normals, uvs and vertex colours; `GlbFile.parse` reads such files back as
+  parts and lists what it left out (textures, lines, animations); compressed files throw. Both GLB
+  functions take `up`, your model's up axis, since glTF is Y-up. `scene.toMeshParts()` gives a
+  scene's visible meshes one by one, as `MeshPart`s, for these writers. No new dependency, all in
+  `tekto/core`. Playground page *Mesh Files*, docs *STL and GLB*.
+- **DXF texts are ASCII, as R12 wants.** `Ø`, `±` and `°` are written as AutoCAD's `%%c`, `%%p`
+  and `%%d`, every other character (`ä`, `²`, `é`) as `\U+00E4`. They went out as UTF-8, which
+  AutoCAD reads in the computer's own code page: two wrong letters each.
+- `sheet.toPNG()` has the signs `± Ø ⌀ ø ³ ≤ ≥ ≈ €`; they were empty boxes.
+
+### Geometry
+
+- **`MeshBool`: booleans of solids that stay solids.** `const bool = await MeshBool.load({ wasmUrl })`
+  once, then `bool.union(…)`, `bool.subtract(slab, ...holes)`, `bool.intersect(…)` and
+  `bool.split(mesh, plane)`: `Mesh` in, closed `Mesh` out, 0.3 s for two spheres of 100,000
+  triangles each. A mesh that is not a solid throws, naming it and what is wrong. It wraps
+  Manifold; an app that uses it installs `manifold-3d` (a new *optional* peer dependency), any
+  other app is unchanged. New playground page *Solid Booleans*.
+- **`MeshBvh`** (in `tekto/core`): a search tree over a mesh, for questions that would otherwise
+  loop over every face. `closestPoint(p)`, `raycast(ray)` and `raycastAll(ray)` (a ray through
+  an edge does not slip between the faces), `contains(p)` and `windingNumber(p)` (inside or
+  outside, also for a mesh with small gaps), `signedDistance(p)`, `facesWithin(p, radius)` and
+  `facesInBox(box)`. A million triangles: 0.8 s to build, 60 MB, then 3 to 30 µs a query.
+  Playground page *Mesh Queries*, docs under *Mesh queries*.
+- **`MeshRemesh`** (in `tekto/core`): new triangles for an old form. `isotropic(mesh, { length })`
+  gives even triangles of one edge length, their nodes on the input, with creases, open rims and
+  corners kept (`creaseAngleDeg`). `simplify(mesh, { faces })` or `{ maxError }` gives as few
+  triangles as still show the form (quadric error). A closed solid stays a closed solid of the
+  same genus; input that is not a manifold surface throws and names the place. 200,000 triangles:
+  about 3 s to even out, 0.6 s to bring down to 20,000. Playground page *Remesh & Simplify*, docs
+  under *Remesh and simplify*.
+- **NURBS intersections, trims and nearest points** (in `tekto/core`). `NurbsIntersect` has
+  `curvePlane`, `curveCurve`, `curveSurface` (points, with how they meet: crossing, touching or
+  overlapping), `surfacePlane` and `surfaceSurface` (polylines whose points lie on the exact
+  curve, with their parameters). `TrimmedSurface` keeps part of a surface, with holes, and meshes
+  it along the exact cut. `NurbsCurve` and `NurbsSurface` get `closestPoint(p)` (the nearest of
+  all, not the nearest to a guess), exact `derivatives` and `curvature`. Surfaces that only touch
+  are found but not traced, and surfaces that lie on each other throw. Playground page *NURBS
+  Intersections*, docs under *NURBS intersections*.
+- **`mesh.validate({ solid: true })`** also lists open edges as an issue, for a mesh that must be a
+  solid. `validate()` alone counts them (`counts.boundaryEdges`, `closed`) and passes, as before.
+
+### Python, and slow geometry
+
+- **From Python, live: the `tekto` package in `python/` and `bindScript(doc, app)`.** A script
+  sends meshes, polylines and points to a view that is open in the browser and gets the sliders
+  it asked for back: `view = tekto.connect()`, `view.mesh("roof", vertices, faces)`,
+  `for values in view.changes(): …`. It takes lists, numpy arrays, COMPAS and trimesh meshes and
+  `Rhino.Geometry.Mesh`; Python 3.9 or newer (Rhino 8's), no dependencies. Script and page share a
+  document on the dev server (`tektoCollab()`), like two people do. Playground page *From
+  Python*, docs under *From Python and Rhino*.
+- `scriptMesh` makes a `Mesh` of such a record; `ControlPanel.controls` lists what a panel shows.
+  The collab plugin's `/records` and `/events` take a `prefix`, to hear only some keys.
+- **`WorkerTask` and `serveTask`: slow geometry off the page's main thread.** A function in its
+  own file, wrapped in `serveTask`, runs in a Web Worker; the sketch asks for its result with
+  `task.latest([…], () => lab.invalidate())` and gets the newest one at once, `pending` while
+  the next is computed. One call runs and at most one waits, so a dragged slider never queues.
+  `Mesh`, vectors, `Mat4`, `Plane` and plain data go both ways; `task.run(…)` gives a promise.
+  Playground page *Worker*, docs under *Slow geometry in a worker*.
+
+### three.js
+
+- **tekto loads on three.js r188 again.** three.js took `GTAOPass` out of its examples in r188
+  (2026-12-21), and tekto imported it: a new `npm install github:dbt-ethz/tekto three` gave an
+  app that did not start. Ambient occlusion now runs on tekto's own copy of the pass, so it no
+  longer depends on the three.js an app brings. Its noise is seeded: the same view gives the
+  same picture. CI also runs the browser tests on the newest three.js, and every Monday. On
+  0.12.2 or older, install `three@0.187`.
 
 ## 0.12.2 — 2026-12-22
 

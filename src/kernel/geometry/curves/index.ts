@@ -4,6 +4,8 @@
  * Mirrors HDGEO.Core.Curves.
  */
 
+import { CurveEval, vec } from "../nurbs/bezier";
+import { closestOnCurve } from "../nurbs/closest";
 import { Vec2, Vec3 } from "../../math/vectors";
 import { HMath } from "../../math/HMath";
 
@@ -295,6 +297,30 @@ export class NurbsCurve implements IMetricCurve {
     const t0 = HMath.clamp(t - eps, 0, 1);
     const t1 = HMath.clamp(t + eps, 0, 1);
     return this.getPoint(t1).sub(this.getPoint(t0)).normalize();
+  }
+
+  /**
+   * The point and the first derivatives by t, exactly: `[C(t), C′(t), C″(t)]`, up to `order` (at
+   * most 2). At a knot where the curve has a corner, those of the piece that begins there.
+   */
+  derivatives(t: number, order: 1 | 2 = 2): Vec3[] {
+    const e = new CurveEval(this).at(HMath.clamp(t, 0, 1), order);
+    return order === 1 ? [vec(e.p), vec(e.d1)] : [vec(e.p), vec(e.d1), vec(e.d2)];
+  }
+
+  /** Curvature at t, exactly: 1 / the radius of the circle that fits there; 0 on a straight stretch. */
+  curvature(t: number): number {
+    const [, d1, d2] = this.derivatives(t);
+    return d1.cross(d2).len() / d1.len() ** 3;
+  }
+
+  /**
+   * The nearest point of the curve to p, with its parameter: the nearest of all, not of the ones
+   * round a first guess. Needs positive weights.
+   */
+  closestPoint(p: Vec3): { t: number; point: Vec3; distance: number } {
+    const { t, distance } = closestOnCurve(this, p.x, p.y, p.z);
+    return { t, point: this.getPoint(t), distance };
   }
 
   get length(): number { return this.cache.totalLength; }

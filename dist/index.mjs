@@ -14,7 +14,7 @@ import {
   panelFrame,
   sketch2d,
   viewCommands
-} from "./chunk-BIOTIU3Z.mjs";
+} from "./chunk-BA4TGMBE.mjs";
 import {
   Algo,
   ArcCurve,
@@ -34,6 +34,7 @@ import {
   DistanceTransform,
   ExtrudedRibbon,
   FloodFill,
+  GlbFile,
   Graph,
   GridGraph,
   HelixCurve,
@@ -49,12 +50,16 @@ import {
   MarchingCubes,
   MarchingSquares,
   MeshAnalysis,
+  MeshBool,
+  MeshBvh,
   MeshCleanup,
   MeshFactory,
+  MeshRemesh,
   MeshSubdivide,
   MeshTransform,
   NoFitPolygon,
   NurbsCurve,
+  NurbsIntersect,
   NurbsSurface,
   OpeningType,
   PGFace,
@@ -67,6 +72,7 @@ import {
   PlanarGraphRepair,
   PolylineCurve,
   Ray,
+  RhinoFile,
   RibbonEndTrim,
   RibbonFrame,
   RibbonJoint,
@@ -116,8 +122,11 @@ import {
   SpringSystem3D,
   Stair,
   StairType,
+  StepFile,
   StepTrace,
+  StlFile,
   StreamlineTracer,
+  TrimmedSurface,
   Voronoi2D,
   VoxelGrid,
   VoxelGrid2D,
@@ -126,6 +135,7 @@ import {
   WallOpening,
   WallSystem,
   WallType,
+  WorkerTask,
   beadMesh,
   bindBuilding,
   boundingWalls,
@@ -160,16 +170,18 @@ import {
   printSlices,
   printSpiral,
   printStats,
+  readDxf,
   readFigureModel,
   realize,
   realizeBuilding,
   realizeSlab,
   repelBodies,
   reverse,
+  serveTask,
   sliceMesh,
   validateBuilding,
   writeFigureModel
-} from "./chunk-3QZ6GDRH.mjs";
+} from "./chunk-ZM32WNOP.mjs";
 import {
   Axonometric,
   BspTree,
@@ -196,7 +208,7 @@ import {
   rasterizeSheet,
   setClipSnap,
   sheetToPNG
-} from "./chunk-CRTE54YD.mjs";
+} from "./chunk-DHXVQDTE.mjs";
 import {
   MarkupOverlay,
   VIEW_MODE_ICON_CORNERS,
@@ -205,7 +217,7 @@ import {
   viewModeIconShapes,
   viewModeIconSvg,
   viewerToolbar
-} from "./chunk-2CJ37SBZ.mjs";
+} from "./chunk-AQVUG7ZS.mjs";
 import {
   VIEW_BG_DARK,
   addOverlay,
@@ -219,7 +231,7 @@ import {
   plainBundle,
   sceneSummary,
   snapshotWithOverlays
-} from "./chunk-JZVDYZMA.mjs";
+} from "./chunk-K6TRNMUB.mjs";
 import {
   Mesh,
   ObjFile,
@@ -227,7 +239,7 @@ import {
   SunPosition,
   Triangle,
   writePdf2D
-} from "./chunk-76TIXRYJ.mjs";
+} from "./chunk-GWYK52SE.mjs";
 import {
   AABB,
   Doc,
@@ -269,7 +281,7 @@ import {
   supabaseAdapter,
   writeDxf2D,
   writeDxf3D
-} from "./chunk-4DND2MYF.mjs";
+} from "./chunk-3KUH25UN.mjs";
 
 // src/viewer/three/IdBufferHiddenLine.ts
 import * as THREE from "three";
@@ -1630,23 +1642,16 @@ function extractVisiblePolylines(mesh, polylines, view, options) {
   let minV = Infinity, maxV = -Infinity;
   let minD = Infinity, maxD = -Infinity;
   const verts = [];
-  for (const face of mesh.faces()) {
-    if (face.nodes.length < 3) continue;
-    const ps = face.nodes.map((id) => mesh.node(id).position);
-    const p0 = ps[0];
-    for (let i = 1; i < ps.length - 1; i++) {
-      const a = p0, b = ps[i], c = ps[i + 1];
-      for (const p of [a, b, c]) {
-        const pr = proj(p.x, p.y, p.z);
-        verts.push(pr.u, pr.v, pr.d);
-        if (pr.u < minU) minU = pr.u;
-        if (pr.u > maxU) maxU = pr.u;
-        if (pr.v < minV) minV = pr.v;
-        if (pr.v > maxV) maxV = pr.v;
-        if (pr.d < minD) minD = pr.d;
-        if (pr.d > maxD) maxD = pr.d;
-      }
-    }
+  const pos = mesh.positions;
+  for (const id of mesh.indices) {
+    const pr = proj(pos[id * 3], pos[id * 3 + 1], pos[id * 3 + 2]);
+    verts.push(pr.u, pr.v, pr.d);
+    if (pr.u < minU) minU = pr.u;
+    if (pr.u > maxU) maxU = pr.u;
+    if (pr.v < minV) minV = pr.v;
+    if (pr.v > maxV) maxV = pr.v;
+    if (pr.d < minD) minD = pr.d;
+    if (pr.d > maxD) maxD = pr.d;
   }
   if (verts.length === 0) {
     return { segments: [], bounds: { minU: 0, maxU: 0, minV: 0, maxV: 0 } };
@@ -1932,7 +1937,7 @@ function withAlpha(color, a) {
 }
 
 // src/viewer/three/ThreeRenderer.ts
-import * as THREE12 from "three";
+import * as THREE13 from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 // src/viewer/three/ObjectBuilder.ts
@@ -5977,18 +5982,597 @@ function escapeHtml2(s) {
 }
 
 // src/viewer/three/AmbientOcclusion.ts
+import * as THREE12 from "three";
+import { FullScreenQuad as FullScreenQuad2 } from "three/examples/jsm/postprocessing/Pass.js";
+
+// src/viewer/three/GtaoPass.ts
 import * as THREE11 from "three";
-import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
+
+// src/viewer/three/gtaoShaders.ts
+var FULLSCREEN_VERTEX = (
+  /* glsl */
+  `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+}`
+);
+var GTAO_FRAGMENT = (
+  /* glsl */
+  `
+varying vec2 vUv;
+uniform highp sampler2D tNormal;
+uniform highp sampler2D tDepth;
+uniform sampler2D tNoise;
+uniform vec2 resolution;
+uniform float cameraNear;
+uniform float cameraFar;
+uniform mat4 cameraProjectionMatrix;
+uniform mat4 cameraProjectionMatrixInverse;
+uniform mat4 cameraWorldMatrix;
+uniform float radius;
+uniform float distanceExponent;
+uniform float thickness;
+uniform float distanceFallOff;
+uniform float scale;
+#if SCENE_CLIP_BOX == 1
+  uniform vec3 sceneBoxMin;
+  uniform vec3 sceneBoxMax;
+#endif
+
+#include <common>
+#include <packing>
+
+#ifndef FRAGMENT_OUTPUT
+#define FRAGMENT_OUTPUT vec4(vec3(ao), 1.)
+#endif
+
+vec3 getViewPosition( const in vec2 screenPosition, const in float depth ) {
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    vec4 clipSpacePosition = vec4( vec2( screenPosition ) * 2.0 - 1.0, depth, 1.0 );
+  #else
+    vec4 clipSpacePosition = vec4( vec3( screenPosition, depth ) * 2.0 - 1.0, 1.0 );
+  #endif
+  vec4 viewSpacePosition = cameraProjectionMatrixInverse * clipSpacePosition;
+  return viewSpacePosition.xyz / viewSpacePosition.w;
+}
+
+float getDepth(const vec2 uv) {
+  return textureLod(tDepth, uv.xy, 0.0).DEPTH_SWIZZLING;
+}
+
+float fetchDepth(const ivec2 uv) {
+  return texelFetch(tDepth, uv.xy, 0).DEPTH_SWIZZLING;
+}
+
+float getViewZ(const in float depth) {
+  #if PERSPECTIVE_CAMERA == 1
+    return perspectiveDepthToViewZ(depth, cameraNear, cameraFar);
+  #else
+    return orthographicDepthToViewZ(depth, cameraNear, cameraFar);
+  #endif
+}
+
+vec3 computeNormalFromDepth(const vec2 uv) {
+  vec2 size = vec2(textureSize(tDepth, 0));
+  ivec2 p = ivec2(uv * size);
+  float c0 = fetchDepth(p);
+  float l2 = fetchDepth(p - ivec2(2, 0));
+  float l1 = fetchDepth(p - ivec2(1, 0));
+  float r1 = fetchDepth(p + ivec2(1, 0));
+  float r2 = fetchDepth(p + ivec2(2, 0));
+  float b2 = fetchDepth(p - ivec2(0, 2));
+  float b1 = fetchDepth(p - ivec2(0, 1));
+  float t1 = fetchDepth(p + ivec2(0, 1));
+  float t2 = fetchDepth(p + ivec2(0, 2));
+  float dl = abs((2.0 * l1 - l2) - c0);
+  float dr = abs((2.0 * r1 - r2) - c0);
+  float db = abs((2.0 * b1 - b2) - c0);
+  float dt = abs((2.0 * t1 - t2) - c0);
+  vec3 ce = getViewPosition(uv, c0).xyz;
+  vec3 dpdx = (dl < dr) ? ce - getViewPosition((uv - vec2(1.0 / size.x, 0.0)), l1).xyz : -ce + getViewPosition((uv + vec2(1.0 / size.x, 0.0)), r1).xyz;
+  vec3 dpdy = (db < dt) ? ce - getViewPosition((uv - vec2(0.0, 1.0 / size.y)), b1).xyz : -ce + getViewPosition((uv + vec2(0.0, 1.0 / size.y)), t1).xyz;
+  return normalize(cross(dpdx, dpdy));
+}
+
+vec3 getViewNormal(const vec2 uv) {
+  #if NORMAL_VECTOR_TYPE == 2
+    return normalize(textureLod(tNormal, uv, 0.).rgb);
+  #elif NORMAL_VECTOR_TYPE == 1
+    return unpackRGBToNormal(textureLod(tNormal, uv, 0.).rgb);
+  #else
+    return computeNormalFromDepth(uv);
+  #endif
+}
+
+vec3 getSceneUvAndDepth(vec3 sampleViewPos) {
+  vec4 sampleClipPos = cameraProjectionMatrix * vec4(sampleViewPos, 1.);
+  vec2 sampleUv = sampleClipPos.xy / sampleClipPos.w * 0.5 + 0.5;
+  float sampleSceneDepth = getDepth(sampleUv);
+  return vec3(sampleUv, sampleSceneDepth);
+}
+
+void main() {
+  float depth = getDepth(vUv.xy);
+
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    if (depth <= 0.0) {
+      discard;
+      return;
+    }
+  #else
+    if (depth >= 1.0) {
+      discard;
+      return;
+    }
+  #endif
+
+  vec3 viewPos = getViewPosition(vUv, depth);
+  vec3 viewNormal = getViewNormal(vUv);
+
+  float radiusToUse = radius;
+  float distanceFalloffToUse = thickness;
+  #if SCREEN_SPACE_RADIUS == 1
+    float radiusScale = getViewPosition(vec2(0.5 + float(SCREEN_SPACE_RADIUS_SCALE) / resolution.x, 0.0), depth).x;
+    radiusToUse *= radiusScale;
+    distanceFalloffToUse *= radiusScale;
+  #endif
+
+  #if SCENE_CLIP_BOX == 1
+    vec3 worldPos = (cameraWorldMatrix * vec4(viewPos, 1.0)).xyz;
+    float boxDistance = length(max(vec3(0.0), max(sceneBoxMin - worldPos, worldPos - sceneBoxMax)));
+    if (boxDistance > radiusToUse) {
+      discard;
+      return;
+    }
+  #endif
+
+  vec2 noiseResolution = vec2(textureSize(tNoise, 0));
+  vec2 noiseUv = vUv * resolution / noiseResolution;
+  vec4 noiseTexel = textureLod(tNoise, noiseUv, 0.0);
+  vec3 randomVec = noiseTexel.xyz * 2.0 - 1.0;
+  vec3 tangent = normalize(vec3(randomVec.xy, 0.));
+  vec3 bitangent = vec3(-tangent.y, tangent.x, 0.);
+  mat3 kernelMatrix = mat3(tangent, bitangent, vec3(0., 0., 1.));
+
+  const int DIRECTIONS = SAMPLES < 30 ? 3 : 5;
+  const int STEPS = (SAMPLES + DIRECTIONS - 1) / DIRECTIONS;
+  float ao = 0.0;
+  for (int i = 0; i < DIRECTIONS; ++i) {
+
+    float angle = float(i) / float(DIRECTIONS) * PI;
+    vec4 sampleDir = vec4(cos(angle), sin(angle), 0., 0.5 + 0.5 * noiseTexel.w);
+    sampleDir.xyz = normalize(kernelMatrix * sampleDir.xyz);
+
+    vec3 viewDir = normalize(-viewPos.xyz);
+    vec3 sliceBitangent = normalize(cross(sampleDir.xyz, viewDir));
+    vec3 sliceTangent = cross(sliceBitangent, viewDir);
+    vec3 normalInSlice = normalize(viewNormal - sliceBitangent * dot(viewNormal, sliceBitangent));
+
+    vec3 tangentToNormalInSlice = cross(normalInSlice, sliceBitangent);
+    vec2 cosHorizons = vec2(dot(viewDir, tangentToNormalInSlice), dot(viewDir, -tangentToNormalInSlice));
+
+    for (int j = 0; j < STEPS; ++j) {
+      vec3 sampleViewOffset = sampleDir.xyz * radiusToUse * sampleDir.w * pow(float(j + 1) / float(STEPS), distanceExponent);
+
+      vec3 sampleSceneUvDepth = getSceneUvAndDepth(viewPos + sampleViewOffset);
+      vec3 sampleSceneViewPos = getViewPosition(sampleSceneUvDepth.xy, sampleSceneUvDepth.z);
+      vec3 viewDelta = sampleSceneViewPos - viewPos;
+      if (abs(viewDelta.z) < thickness) {
+        float sampleCosHorizon = dot(viewDir, normalize(viewDelta));
+        cosHorizons.x += max(0., (sampleCosHorizon - cosHorizons.x) * mix(1., 2. / float(j + 2), distanceFallOff));
+      }
+
+      sampleSceneUvDepth = getSceneUvAndDepth(viewPos - sampleViewOffset);
+      sampleSceneViewPos = getViewPosition(sampleSceneUvDepth.xy, sampleSceneUvDepth.z);
+      viewDelta = sampleSceneViewPos - viewPos;
+      if (abs(viewDelta.z) < thickness) {
+        float sampleCosHorizon = dot(viewDir, normalize(viewDelta));
+        cosHorizons.y += max(0., (sampleCosHorizon - cosHorizons.y) * mix(1., 2. / float(j + 2), distanceFallOff));
+      }
+    }
+
+    vec2 sinHorizons = sqrt(1. - cosHorizons * cosHorizons);
+    float nx = dot(normalInSlice, sliceTangent);
+    float ny = dot(normalInSlice, viewDir);
+    float nxb = 1. / 2. * (acos(cosHorizons.y) - acos(cosHorizons.x) + sinHorizons.x * cosHorizons.x - sinHorizons.y * cosHorizons.y);
+    float nyb = 1. / 2. * (2. - cosHorizons.x * cosHorizons.x - cosHorizons.y * cosHorizons.y);
+    float occlusion = nx * nxb + ny * nyb;
+    ao += occlusion;
+  }
+
+  ao = clamp(ao / float(DIRECTIONS), 0., 1.);
+#if SCENE_CLIP_BOX == 1
+  ao = mix(ao, 1., smoothstep(0., radiusToUse, boxDistance));
+#endif
+  ao = pow(ao, scale);
+
+  gl_FragColor = FRAGMENT_OUTPUT;
+}`
+);
+var DENOISE_FRAGMENT = (
+  /* glsl */
+  `
+varying vec2 vUv;
+
+uniform sampler2D tDiffuse;
+uniform sampler2D tNormal;
+uniform sampler2D tDepth;
+uniform sampler2D tNoise;
+uniform vec2 resolution;
+uniform mat4 cameraProjectionMatrixInverse;
+uniform float lumaPhi;
+uniform float depthPhi;
+uniform float normalPhi;
+uniform float radius;
+uniform int index;
+
+#include <common>
+#include <packing>
+
+#ifndef SAMPLE_LUMINANCE
+#define SAMPLE_LUMINANCE dot(vec3(0.2125, 0.7154, 0.0721), a)
+#endif
+
+#ifndef FRAGMENT_OUTPUT
+#define FRAGMENT_OUTPUT vec4(denoised, 1.)
+#endif
+
+float getLuminance(const in vec3 a) {
+  return SAMPLE_LUMINANCE;
+}
+
+const vec3 poissonDisk[SAMPLES] = SAMPLE_VECTORS;
+
+vec3 getViewPosition( const in vec2 screenPosition, const in float depth ) {
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+    vec4 clipSpacePosition = vec4( vec2( screenPosition ) * 2.0 - 1.0, depth, 1.0 );
+  #else
+    vec4 clipSpacePosition = vec4( vec3( screenPosition, depth ) * 2.0 - 1.0, 1.0 );
+  #endif
+  vec4 viewSpacePosition = cameraProjectionMatrixInverse * clipSpacePosition;
+  return viewSpacePosition.xyz / viewSpacePosition.w;
+}
+
+float getDepth(const vec2 uv) {
+#if DEPTH_VALUE_SOURCE == 1
+  return textureLod(tDepth, uv.xy, 0.0).a;
+#else
+  return textureLod(tDepth, uv.xy, 0.0).r;
+#endif
+}
+
+float fetchDepth(const ivec2 uv) {
+  #if DEPTH_VALUE_SOURCE == 1
+    return texelFetch(tDepth, uv.xy, 0).a;
+  #else
+    return texelFetch(tDepth, uv.xy, 0).r;
+  #endif
+}
+
+vec3 computeNormalFromDepth(const vec2 uv) {
+  vec2 size = vec2(textureSize(tDepth, 0));
+  ivec2 p = ivec2(uv * size);
+  float c0 = fetchDepth(p);
+  float l2 = fetchDepth(p - ivec2(2, 0));
+  float l1 = fetchDepth(p - ivec2(1, 0));
+  float r1 = fetchDepth(p + ivec2(1, 0));
+  float r2 = fetchDepth(p + ivec2(2, 0));
+  float b2 = fetchDepth(p - ivec2(0, 2));
+  float b1 = fetchDepth(p - ivec2(0, 1));
+  float t1 = fetchDepth(p + ivec2(0, 1));
+  float t2 = fetchDepth(p + ivec2(0, 2));
+  float dl = abs((2.0 * l1 - l2) - c0);
+  float dr = abs((2.0 * r1 - r2) - c0);
+  float db = abs((2.0 * b1 - b2) - c0);
+  float dt = abs((2.0 * t1 - t2) - c0);
+  vec3 ce = getViewPosition(uv, c0).xyz;
+  vec3 dpdx = (dl < dr) ?  ce - getViewPosition((uv - vec2(1.0 / size.x, 0.0)), l1).xyz
+              : -ce + getViewPosition((uv + vec2(1.0 / size.x, 0.0)), r1).xyz;
+  vec3 dpdy = (db < dt) ?  ce - getViewPosition((uv - vec2(0.0, 1.0 / size.y)), b1).xyz
+              : -ce + getViewPosition((uv + vec2(0.0, 1.0 / size.y)), t1).xyz;
+  return normalize(cross(dpdx, dpdy));
+}
+
+vec3 getViewNormal(const vec2 uv) {
+#if NORMAL_VECTOR_TYPE == 2
+  return normalize(textureLod(tNormal, uv, 0.).rgb);
+#elif NORMAL_VECTOR_TYPE == 1
+  return unpackRGBToNormal(textureLod(tNormal, uv, 0.).rgb);
+#else
+  return computeNormalFromDepth(uv);
+#endif
+}
+
+void denoiseSample(in vec3 center, in vec3 viewNormal, in vec3 viewPos, in vec2 sampleUv, inout vec3 denoised, inout float totalWeight) {
+  vec4 sampleTexel = textureLod(tDiffuse, sampleUv, 0.0);
+  float sampleDepth = getDepth(sampleUv);
+  vec3 sampleNormal = getViewNormal(sampleUv);
+  vec3 neighborColor = sampleTexel.rgb;
+  vec3 viewPosSample = getViewPosition(sampleUv, sampleDepth);
+
+  float normalDiff = dot(viewNormal, sampleNormal);
+  float normalSimilarity = pow(max(normalDiff, 0.), normalPhi);
+  float lumaDiff = abs(getLuminance(neighborColor) - getLuminance(center));
+  float lumaSimilarity = max(1.0 - lumaDiff / lumaPhi, 0.0);
+  float depthDiff = abs(dot(viewPos - viewPosSample, viewNormal));
+  float depthSimilarity = max(1. - depthDiff / depthPhi, 0.);
+  float w = lumaSimilarity * depthSimilarity * normalSimilarity;
+
+  denoised += w * neighborColor;
+  totalWeight += w;
+}
+
+void main() {
+  float depth = getDepth(vUv.xy);
+  vec3 viewNormal = getViewNormal(vUv);
+  if (depth == 1. || dot(viewNormal, viewNormal) == 0.) {
+    discard;
+    return;
+  }
+  vec4 texel = textureLod(tDiffuse, vUv, 0.0);
+  vec3 center = texel.rgb;
+  vec3 viewPos = getViewPosition(vUv, depth);
+
+  vec2 noiseResolution = vec2(textureSize(tNoise, 0));
+  vec2 noiseUv = vUv * resolution / noiseResolution;
+  vec4 noiseTexel = textureLod(tNoise, noiseUv, 0.0);
+          vec2 noiseVec = vec2(sin(noiseTexel[index % 4] * 2. * PI), cos(noiseTexel[index % 4] * 2. * PI));
+        mat2 rotationMatrix = mat2(noiseVec.x, -noiseVec.y, noiseVec.x, noiseVec.y);
+
+  float totalWeight = 1.0;
+  vec3 denoised = texel.rgb;
+  for (int i = 0; i < SAMPLES; i++) {
+    vec3 sampleDir = poissonDisk[i];
+    vec2 offset = rotationMatrix * (sampleDir.xy * (1. + sampleDir.z * (radius - 1.)) / resolution);
+    vec2 sampleUv = vUv + offset;
+    denoiseSample(center, viewNormal, viewPos, sampleUv, denoised, totalWeight);
+  }
+
+  if (totalWeight > 0.) {
+    denoised /= totalWeight;
+  }
+  gl_FragColor = FRAGMENT_OUTPUT;
+}`
+);
+var BLEND_FRAGMENT = (
+  /* glsl */
+  `
+uniform float intensity;
+uniform sampler2D tDiffuse;
+varying vec2 vUv;
+
+void main() {
+  vec4 texel = texture2D( tDiffuse, vUv );
+  gl_FragColor = vec4(mix(vec3(1.), texel.rgb, intensity), texel.a);
+}`
+);
+
+// src/viewer/three/GtaoPass.ts
+var AO_SAMPLES = 16;
+var DENOISE_SAMPLES = 16;
+var DENOISE_RINGS = 2;
+var GtaoPass = class {
+  constructor(scene, width, height) {
+    this.scene = scene;
+    /** Draws the normals; its clipping planes are the section's. */
+    this.normalMaterial = new THREE11.MeshNormalMaterial({ blending: THREE11.NoBlending });
+    this.magicSquare = magicSquareNoise(5);
+    this.noise = denoiseNoise(64);
+    this.quad = new FullScreenQuad();
+    this.hidden = [];
+    this.clearColor = new THREE11.Color();
+    const depth = new THREE11.DepthTexture(width, height);
+    depth.format = THREE11.DepthStencilFormat;
+    depth.type = THREE11.UnsignedInt248Type;
+    this.normals = new THREE11.WebGLRenderTarget(width, height, {
+      minFilter: THREE11.NearestFilter,
+      magFilter: THREE11.NearestFilter,
+      type: THREE11.HalfFloatType,
+      depthTexture: depth
+    });
+    this.ao = new THREE11.WebGLRenderTarget(width, height, { type: THREE11.HalfFloatType, depthBuffer: false });
+    this.denoised = this.ao.clone();
+    this.aoMaterial = new THREE11.ShaderMaterial({
+      defines: {
+        PERSPECTIVE_CAMERA: 1,
+        SAMPLES: AO_SAMPLES,
+        NORMAL_VECTOR_TYPE: 1,
+        DEPTH_SWIZZLING: "x",
+        SCREEN_SPACE_RADIUS: 0,
+        SCREEN_SPACE_RADIUS_SCALE: "100.0",
+        SCENE_CLIP_BOX: 0
+      },
+      uniforms: {
+        tNormal: { value: this.normals.texture },
+        tDepth: { value: depth },
+        tNoise: { value: this.magicSquare },
+        resolution: { value: new THREE11.Vector2(width, height) },
+        cameraNear: { value: 0 },
+        cameraFar: { value: 0 },
+        cameraProjectionMatrix: { value: new THREE11.Matrix4() },
+        cameraProjectionMatrixInverse: { value: new THREE11.Matrix4() },
+        cameraWorldMatrix: { value: new THREE11.Matrix4() },
+        radius: { value: 0.25 },
+        distanceExponent: { value: 1.5 },
+        thickness: { value: 1 },
+        distanceFallOff: { value: 1 },
+        scale: { value: 1 }
+      },
+      vertexShader: FULLSCREEN_VERTEX,
+      fragmentShader: GTAO_FRAGMENT,
+      blending: THREE11.NoBlending,
+      depthTest: false,
+      depthWrite: false
+    });
+    this.denoiseMaterial = new THREE11.ShaderMaterial({
+      defines: {
+        SAMPLES: DENOISE_SAMPLES,
+        SAMPLE_VECTORS: poissonDisk(DENOISE_SAMPLES, DENOISE_RINGS),
+        NORMAL_VECTOR_TYPE: 1,
+        DEPTH_VALUE_SOURCE: 0
+      },
+      uniforms: {
+        tDiffuse: { value: this.ao.texture },
+        tNormal: { value: this.normals.texture },
+        tDepth: { value: depth },
+        tNoise: { value: this.noise },
+        resolution: { value: new THREE11.Vector2(width, height) },
+        cameraProjectionMatrixInverse: { value: new THREE11.Matrix4() },
+        lumaPhi: { value: 10 },
+        depthPhi: { value: 2 },
+        normalPhi: { value: 3 },
+        radius: { value: 6 },
+        index: { value: 0 }
+      },
+      vertexShader: FULLSCREEN_VERTEX,
+      fragmentShader: DENOISE_FRAGMENT,
+      depthTest: false,
+      depthWrite: false
+    });
+    this.blendMaterial = new THREE11.ShaderMaterial({
+      uniforms: { tDiffuse: { value: this.denoised.texture }, intensity: { value: 1 } },
+      vertexShader: FULLSCREEN_VERTEX,
+      fragmentShader: BLEND_FRAGMENT,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE11.CustomBlending,
+      blendEquation: THREE11.AddEquation,
+      blendEquationAlpha: THREE11.AddEquation,
+      blendSrc: THREE11.DstColorFactor,
+      blendDst: THREE11.ZeroFactor,
+      blendSrcAlpha: THREE11.DstAlphaFactor,
+      blendDstAlpha: THREE11.ZeroFactor
+    });
+  }
+  /** How far the occlusion reaches, in the scene's units. */
+  setRadius(radius) {
+    this.aoMaterial.uniforms.radius.value = radius;
+  }
+  /** In device pixels. */
+  setSize(width, height) {
+    for (const t of [this.normals, this.ao, this.denoised]) t.setSize(width, height);
+    this.aoMaterial.uniforms.resolution.value.set(width, height);
+    this.denoiseMaterial.uniforms.resolution.value.set(width, height);
+  }
+  /** Computes the occlusion seen by a perspective camera, into `blendMaterial`'s texture. */
+  render(gl, camera) {
+    this.scene.traverse((o) => {
+      const kind = o;
+      if ((kind.isPoints || kind.isLine || kind.isLine2) && o.visible) {
+        o.visible = false;
+        this.hidden.push(o);
+      }
+    });
+    const override = this.scene.overrideMaterial;
+    this.scene.overrideMaterial = this.normalMaterial;
+    this.into(gl, this.normals, 7829503, () => gl.render(this.scene, camera));
+    this.scene.overrideMaterial = override;
+    for (const o of this.hidden) o.visible = true;
+    this.hidden.length = 0;
+    const u = this.aoMaterial.uniforms;
+    u.cameraNear.value = camera.near;
+    u.cameraFar.value = camera.far;
+    u.cameraProjectionMatrix.value.copy(camera.projectionMatrix);
+    u.cameraProjectionMatrixInverse.value.copy(camera.projectionMatrixInverse);
+    u.cameraWorldMatrix.value.copy(camera.matrixWorld);
+    this.fill(gl, this.aoMaterial, this.ao);
+    this.denoiseMaterial.uniforms.cameraProjectionMatrixInverse.value.copy(camera.projectionMatrixInverse);
+    this.fill(gl, this.denoiseMaterial, this.denoised);
+  }
+  dispose() {
+    for (const d of [
+      this.normals,
+      this.ao,
+      this.denoised,
+      this.magicSquare,
+      this.noise,
+      this.normalMaterial,
+      this.aoMaterial,
+      this.denoiseMaterial,
+      this.blendMaterial,
+      this.quad
+    ]) d.dispose();
+  }
+  fill(gl, material, target) {
+    this.quad.material = material;
+    this.into(gl, target, 16777215, () => this.quad.render(gl));
+  }
+  /** Clears a target and draws into it; the renderer's clear state is as before afterwards. */
+  into(gl, target, clear, draw2) {
+    gl.getClearColor(this.clearColor);
+    const alpha = gl.getClearAlpha(), autoClear = gl.autoClear;
+    gl.setRenderTarget(target);
+    gl.autoClear = false;
+    gl.setClearColor(clear, 1);
+    gl.clear();
+    draw2();
+    gl.autoClear = autoClear;
+    gl.setClearColor(this.clearColor, alpha);
+  }
+};
+function poissonDisk(samples, rings) {
+  const v = [];
+  for (let i = 0; i < samples; i++) {
+    const angle = 2 * Math.PI * rings * i / samples;
+    const f = (x) => x.toFixed(9);
+    v.push(`vec3(${f(Math.cos(angle))}, ${f(Math.sin(angle))}, ${f((i / (samples - 1)) ** 2)})`);
+  }
+  return `vec3[SAMPLES](${v.join(",")})`;
+}
+function magicSquareNoise(size) {
+  const square = magicSquare(size);
+  const data = new Uint8Array(square.length * 4);
+  square.forEach((n, i) => {
+    const angle = 2 * Math.PI * n / square.length;
+    data.set([(Math.cos(angle) * 0.5 + 0.5) * 255, (Math.sin(angle) * 0.5 + 0.5) * 255, 127, 255], i * 4);
+  });
+  return repeating(data, size);
+}
+function magicSquare(size) {
+  const square = new Array(size * size).fill(0);
+  let i = Math.floor(size / 2), j = size - 1;
+  for (let n = 1; n <= size * size; ) {
+    if (i === -1 && j === size) {
+      j = size - 2;
+      i = 0;
+    } else {
+      if (j === size) j = 0;
+      if (i < 0) i = size - 1;
+    }
+    if (square[i * size + j] !== 0) {
+      j -= 2;
+      i++;
+      continue;
+    }
+    square[i * size + j] = n++;
+    j++;
+    i--;
+  }
+  return square;
+}
+function denoiseNoise(size) {
+  const { random } = createRandom(1);
+  return repeating(Uint8Array.from({ length: size * size * 4 }, () => random() * 255), size);
+}
+function repeating(data, size) {
+  const texture = new THREE11.DataTexture(data, size, size);
+  texture.wrapS = texture.wrapT = THREE11.RepeatWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// src/viewer/three/AmbientOcclusion.ts
 var AmbientOcclusion = class {
   constructor(core) {
     this.core = core;
     this.gtao = null;
     this.quad = null;
-    this.target = null;
-    // GTAO's output, which it never writes (Off)
-    this.size = new THREE11.Vector2();
-    this.last = new THREE11.Vector2();
+    this.size = new THREE12.Vector2();
+    this.last = new THREE12.Vector2();
     this.ratio = 0;
     this.clip = null;
     this.enabled = false;
@@ -6004,7 +6588,7 @@ var AmbientOcclusion = class {
         this.radius = on.radius;
       }
       if (on.intensity !== void 0) this.intensity = Math.min(1, Math.max(0, on.intensity));
-      this.gtao?.updateGtaoMaterial({ radius: this.radius });
+      this.gtao?.setRadius(this.radius);
     }
     this.core.requestRender();
   }
@@ -6016,12 +6600,9 @@ var AmbientOcclusion = class {
     if (gl.getRenderTarget() !== null) return;
     gl.getSize(this.size);
     if (!this.gtao) {
-      this.gtao = new GTAOPass(this.core.threeScene, camera, this.size.x, this.size.y);
-      this.gtao.updateGtaoMaterial({ radius: this.radius, distanceExponent: 1.5, thickness: 1, scale: 1, samples: 16 });
-      this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
-      this.gtao.output = GTAOPass.OUTPUT.Off;
-      this.quad = new FullScreenQuad(this.gtao.blendMaterial);
-      this.target = new THREE11.WebGLRenderTarget(1, 1);
+      this.gtao = new GtaoPass(this.core.threeScene, this.size.x, this.size.y);
+      this.gtao.setRadius(this.radius);
+      this.quad = new FullScreenQuad2(this.gtao.blendMaterial);
     }
     const g = this.gtao;
     if (!this.size.equals(this.last) || gl.getPixelRatio() !== this.ratio) {
@@ -6034,10 +6615,8 @@ var AmbientOcclusion = class {
       g.normalMaterial.clippingPlanes = clip ? [clip] : null;
       g.normalMaterial.needsUpdate = true;
     }
-    g.camera = camera;
-    g.render(gl, this.target, this.target, 0, false);
+    g.render(gl, camera);
     gl.setRenderTarget(null);
-    g.blendMaterial.uniforms.tDiffuse.value = g.gtaoMap;
     g.blendMaterial.uniforms.intensity.value = this.intensity;
     const clear = gl.autoClear;
     gl.autoClear = false;
@@ -6046,7 +6625,6 @@ var AmbientOcclusion = class {
   }
   dispose() {
     this.quad?.dispose();
-    this.target?.dispose();
     this.gtao?.dispose();
     this.gtao = null;
   }
@@ -6109,18 +6687,18 @@ var ThreeRenderer = class {
     this.config = { ...DEFAULTS, ...config };
     this.isZUp = this.config.up === "z";
     const cfg = this.config;
-    this.threeScene = new THREE12.Scene();
-    this.threeScene.background = new THREE12.Color(cfg.backgroundColor);
+    this.threeScene = new THREE13.Scene();
+    this.threeScene.background = new THREE13.Color(cfg.backgroundColor);
     const aspect = container.clientWidth / container.clientHeight || 1;
-    this.camera = new THREE12.PerspectiveCamera(cfg.fov, aspect, 0.1, 1e3);
+    this.camera = new THREE13.PerspectiveCamera(cfg.fov, aspect, 0.1, 1e3);
     if (this.isZUp) this.camera.up.set(0, 0, 1);
     this.camera.position.set(...cfg.cameraPosition);
     this.camera.lookAt(...cfg.cameraTarget);
-    const orthoCam = new THREE12.OrthographicCamera(-10, 10, 10, -10, 0.01, 2e3);
+    const orthoCam = new THREE13.OrthographicCamera(-10, 10, 10, -10, 0.01, 2e3);
     if (this.isZUp) orthoCam.up.set(0, 0, 1);
     orthoCam.position.set(...cfg.cameraPosition);
     orthoCam.lookAt(...cfg.cameraTarget);
-    this.renderer = new THREE12.WebGLRenderer({ antialias: cfg.antialias });
+    this.renderer = new THREE13.WebGLRenderer({ antialias: cfg.antialias });
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(this.renderer.domElement);
@@ -6160,7 +6738,7 @@ var ThreeRenderer = class {
       this.buildLineGrid(this.pageColor());
     }
     if (cfg.showAxes) {
-      this.axesHelper = new THREE12.AxesHelper(cfg.axesSize);
+      this.axesHelper = new THREE13.AxesHelper(cfg.axesSize);
       this.threeScene.add(this.axesHelper);
     }
     this.syncPage();
@@ -6263,7 +6841,7 @@ var ThreeRenderer = class {
     if (this.lighting.currentLighting === "studio") {
       const cast = this.gScene.renderMode !== "ghost";
       t.traverse((child) => {
-        if (child instanceof THREE12.Mesh) {
+        if (child instanceof THREE13.Mesh) {
           child.castShadow = cast;
           child.receiveShadow = true;
         }
@@ -6355,7 +6933,7 @@ var ThreeRenderer = class {
   // ── The page ──
   /** The colour behind the model now: the background, or in hidden line the drawing's page. */
   pageColor() {
-    const background = new THREE12.Color(this.config.backgroundColor).getHex();
+    const background = new THREE13.Color(this.config.backgroundColor).getHex();
     return this.gScene.renderMode === "hiddenline" ? hiddenLinePage(background, this.config.hiddenLineInverse) : background;
   }
   /** Put the page behind the model and rule the grid for it. True if the page changed. */
@@ -6378,8 +6956,8 @@ var ThreeRenderer = class {
   }
   /** The grid of lines, ruled for the page it lies on: dark greys on a dark page, pale ones on paper. */
   buildLineGrid(page) {
-    const [major, minor] = luminance(page) > 0.5 && page !== new THREE12.Color(this.config.backgroundColor).getHex() ? [11842740, 14342874] : [3815994, 2500134];
-    const grid = new THREE12.GridHelper(this.config.gridSize, this.config.gridDivisions, major, minor);
+    const [major, minor] = luminance(page) > 0.5 && page !== new THREE13.Color(this.config.backgroundColor).getHex() ? [11842740, 14342874] : [3815994, 2500134];
+    const grid = new THREE13.GridHelper(this.config.gridSize, this.config.gridDivisions, major, minor);
     if (this.isZUp) grid.rotation.x = Math.PI / 2;
     this.gridHelper = grid;
     this.threeScene.add(grid);
@@ -6502,9 +7080,9 @@ var ThreeRenderer = class {
    *  selected: this box (world coordinates) instead of everything shown, say the model without
    *  its site. `null`: everything shown again. */
   setFrameBounds(bounds) {
-    this.frameBounds = bounds && new THREE12.Box3(
-      new THREE12.Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
-      new THREE12.Vector3(bounds.max.x, bounds.max.y, bounds.max.z)
+    this.frameBounds = bounds && new THREE13.Box3(
+      new THREE13.Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
+      new THREE13.Vector3(bounds.max.x, bounds.max.y, bounds.max.z)
     );
   }
   /** Save the view as a PNG, as a person sees it (with notes and drawings over it), named
@@ -6516,7 +7094,7 @@ var ThreeRenderer = class {
   objectBounds(id) {
     const t = this.objectMap.get(id);
     if (!t) return null;
-    const b = new THREE12.Box3().setFromObject(t);
+    const b = new THREE13.Box3().setFromObject(t);
     if (b.isEmpty()) return null;
     return { min: new Vec3(b.min.x, b.min.y, b.min.z), max: new Vec3(b.max.x, b.max.y, b.max.z) };
   }
@@ -6534,7 +7112,7 @@ var ThreeRenderer = class {
   }
   /** Bounds of what the scene shows. */
   contentBox() {
-    const box = new THREE12.Box3();
+    const box = new THREE13.Box3();
     for (const t of this.objectMap.values()) if (t.visible) box.expandByObject(t);
     return box;
   }
@@ -6551,7 +7129,7 @@ var ThreeRenderer = class {
     if (this.gridDirty && this.fadingGrid) {
       this.gridDirty = false;
       const box = this.contentBox();
-      this.fadingGrid.fit(box.isEmpty() ? new THREE12.Sphere(new THREE12.Vector3(), 10) : box.getBoundingSphere(new THREE12.Sphere()));
+      this.fadingGrid.fit(box.isEmpty() ? new THREE13.Sphere(new THREE13.Vector3(), 10) : box.getBoundingSphere(new THREE13.Sphere()));
     }
     this.marks.followOutlines();
     this.renderer.render(this.threeScene, this.activeCamera);
@@ -7172,15 +7750,15 @@ var ThreeRenderer = class {
 };
 
 // src/viewer/three/Figure.ts
-import * as THREE13 from "three";
+import * as THREE14 from "three";
 var sphere = null;
 var capsules = /* @__PURE__ */ new Map();
 function solidFor(part) {
-  if (part.solid === "sphere") return sphere ?? (sphere = new THREE13.SphereGeometry(1, 20, 14));
+  if (part.solid === "sphere") return sphere ?? (sphere = new THREE14.SphereGeometry(1, 20, 14));
   const key = [part.ratio, ...part.ends].map((v) => v.toFixed(2)).join(" ");
   let g = capsules.get(key);
   if (!g) {
-    g = new THREE13.LatheGeometry(capsuleOutline(part, 6).map(([r, y]) => new THREE13.Vector2(r, y)), 18);
+    g = new THREE14.LatheGeometry(capsuleOutline(part, 6).map(([r, y]) => new THREE14.Vector2(r, y)), 18);
     capsules.set(key, g);
   }
   return g;
@@ -7188,14 +7766,14 @@ function solidFor(part) {
 var Figure = class {
   constructor(opts = {}) {
     /** On the ground under the body, Z up, +X the way the figure faces. Place and turn this. */
-    this.root = new THREE13.Group();
+    this.root = new THREE14.Group();
     /** Where in the stride the figure is, 0–1. `advance` moves it on. */
     this.phase = 0;
     this.solids = [];
     this.last = { speed: 0 };
     this._body = figureBody(opts.height, opts.sex, opts.model);
     const color = opts.color ?? 13224393;
-    this.material = opts.finish === "plastic" ? new THREE13.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE13.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
+    this.material = opts.finish === "plastic" ? new THREE14.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE14.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
     this.root.name = "figure";
     this.update({ speed: 0 });
   }
@@ -7240,7 +7818,7 @@ var Figure = class {
       const p = parts[i];
       let mesh = this.solids[i];
       if (!mesh) {
-        mesh = new THREE13.Mesh(solidFor(p), this.material);
+        mesh = new THREE14.Mesh(solidFor(p), this.material);
         mesh.name = p.name;
         mesh.matrixAutoUpdate = false;
         mesh.castShadow = true;
@@ -8172,8 +8750,8 @@ function lineHandle(scene, a, b) {
   };
   return handle;
 }
-function polylineHandle(scene, points) {
-  const obj = scene.addPolyline(points);
+function polylineHandle(scene, points2) {
+  const obj = scene.addPolyline(points2);
   const handle = {
     get id() {
       return obj.id;
@@ -9259,8 +9837,8 @@ var SketchInstance = class {
       line(x1, y1, z1, x2, y2, z2) {
         return lineHandle(self.scene, new Vec3(x1, y1, z1), new Vec3(x2, y2, z2));
       },
-      polyline(points) {
-        return polylineHandle(self.scene, points);
+      polyline(points2) {
+        return polylineHandle(self.scene, points2);
       },
       polygon(vertices, style) {
         return shapeHandle(self.scene, self.scene.addPolygon(vertices, style));
@@ -10772,6 +11350,185 @@ ${r.rejected.map((x) => `${x.key}: ${x.message}`).join("\n")}`;
     this.el.replaceChildren(...rows);
   }
 };
+
+// src/app/scriptView.ts
+var VALUE_INTERVAL = 40;
+var KEY = "script:";
+function bindScript(doc, app, opts = {}) {
+  const d = doc;
+  const triangles = /* @__PURE__ */ new Map();
+  let fitted = opts.fit === false;
+  const objects = bindScene(d, "objects", app.scene, (o, id) => {
+    triangles.set(id, draw2(o, id));
+  });
+  function draw2(o, id) {
+    const style = {
+      label: id,
+      layer: o.layer ?? "script",
+      ...o.color ? { color: o.color } : {},
+      ...o.opacity !== void 0 ? { opacity: o.opacity } : {}
+    };
+    if (o.type === "mesh") {
+      const mesh = scriptMesh(o);
+      app.scene.addMesh(mesh, { color: "#c9b79c", flatShading: !o.smooth, ...style });
+      return mesh.triangleCount;
+    }
+    const pts = points(o);
+    if (o.type === "polyline") {
+      if (o.closed && pts.length > 2) pts.push(pts[0]);
+      app.scene.addPolyline(pts, style);
+      return 0;
+    }
+    if (o.type !== "points") throw new Error(`unknown type "${String(o.type)}" (mesh, polyline or points)`);
+    if (!pts.length) return 0;
+    app.scene.addMesh(dots(pts, o.size), { color: "#ff6b6b", ...style });
+    return 0;
+  }
+  const own = [...app.panel.controls];
+  let syncing = false;
+  const control = (id, value) => {
+    syncing = true;
+    try {
+      app.params.set(KEY + id, value);
+    } finally {
+      syncing = false;
+    }
+  };
+  const showControls = () => {
+    const wanted = d.all("controls").sort(([, a], [, b]) => (a.order ?? 0) - (b.order ?? 0));
+    const keep = new Set(wanted.map(([id]) => KEY + id));
+    for (const key of app.params.keys()) if (key.startsWith(KEY) && !keep.has(key)) app.params.remove(key);
+    for (const [id, { order: _order, group: _group, ...def }] of wanted) {
+      const key = KEY + id;
+      if (app.params.has(key) && app.params.getDef(key)?.type !== def.type) app.params.remove(key);
+      app.params.define(key, { label: id, ...def, display: true });
+      control(id, d.get("values", id)?.value ?? def.default);
+    }
+    app.panel.render([...own, ...wanted.map(([id, c]) => ({ key: KEY + id, group: c.group }))]);
+  };
+  const waiting = /* @__PURE__ */ new Map();
+  let timer = null;
+  const send = () => {
+    for (const [id, value] of waiting) {
+      if (d.has("values", id)) d.update("values", id, { value }, { undoable: false });
+      else d.add("values", { value }, { id, undoable: false });
+    }
+    timer = waiting.size ? setTimeout(send, VALUE_INTERVAL) : null;
+    waiting.clear();
+  };
+  const offParams = app.params.onChange((key, value) => {
+    if (syncing || !key.startsWith(KEY)) return;
+    waiting.set(key.slice(KEY.length), value);
+    if (!timer) send();
+  });
+  const status = () => {
+    if (opts.status === false) return;
+    const ids = d.ids("objects");
+    const running = d.store.others.find((p) => p.state.script === true);
+    if (!ids.length && !running) {
+      app.status(`Waiting for a script on document "${doc.name}"`);
+      return;
+    }
+    const by = running?.user.name ?? d.store.meta(`objects/${ids[0]}`)?.by ?? "script";
+    let tris = 0;
+    for (const id of ids) tris += triangles.get(id) ?? 0;
+    const n = `${ids.length} object${ids.length === 1 ? "" : "s"}`;
+    app.status(`${by}${running ? " (running)" : ""}
+${n}${tris ? ` \xB7 ${tris.toLocaleString("en")} triangles` : ""}`);
+  };
+  const follow = () => {
+    if (!fitted && app.scene.all().length) {
+      fitted = true;
+      app.renderer.fitAll();
+    }
+    status();
+  };
+  const offDoc = doc.onChange((changes, source) => {
+    if (changes.some((c) => c.collection === "controls")) showControls();
+    else if (source !== "local") {
+      for (const c of changes) {
+        if (c.collection === "values" && !waiting.has(c.id) && app.params.has(KEY + c.id)) {
+          const v = c.value?.value;
+          if (v !== void 0 && v !== app.params.get(KEY + c.id)) control(c.id, v);
+        }
+      }
+    }
+    follow();
+  });
+  const offPresence = d.store.onPresence(status);
+  if (d.count("controls")) showControls();
+  follow();
+  return {
+    objects,
+    dispose() {
+      offDoc();
+      offPresence();
+      offParams();
+      if (timer) {
+        clearTimeout(timer);
+        send();
+        if (timer) clearTimeout(timer);
+      }
+      objects.dispose();
+    }
+  };
+}
+function scriptMesh(o) {
+  const pos = new Float64Array(bytes(o.positions, 24, "positions"));
+  const faces = new Uint32Array(bytes(o.faces ?? "", 4, "faces"));
+  const n = pos.length / 3;
+  for (const i of faces) if (i >= n) throw new Error(`a face names vertex ${i}, the mesh has ${n}`);
+  const corners = o.corners ?? 3;
+  let mesh;
+  if (corners === 3) {
+    if (faces.length % 3) throw new Error(`${faces.length} indices are not whole triangles`);
+    mesh = new Mesh(pos, faces);
+  } else {
+    mesh = new Mesh(pos, []);
+    const sizes = typeof corners === "string" ? new Uint32Array(bytes(corners, 4, "corners")) : null;
+    let at = 0;
+    for (let f = 0; at < faces.length; f++) {
+      const size = sizes ? sizes[f] : corners;
+      if (!(size >= 3) || at + size > faces.length) throw new Error(`face ${f} has ${size} corners, ${faces.length - at} indices are left`);
+      mesh.addFace(faces.subarray(at, at + size));
+      at += size;
+    }
+  }
+  if (o.colors) {
+    const rgba = new Uint8Array(bytes(o.colors, 4, "colors"));
+    if (rgba.length !== n * 4) throw new Error(`${rgba.length / 4} colours for ${n} vertices`);
+    mesh.setColors(Float32Array.from(rgba, (v) => v / 255));
+  }
+  return mesh;
+}
+function points(o) {
+  const pos = new Float64Array(bytes(o.positions, 24, "positions"));
+  return Array.from({ length: pos.length / 3 }, (_, i) => new Vec3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]));
+}
+function dots(pts, size) {
+  let r = size;
+  if (!r) {
+    const at = (f) => pts.reduce(([lo, hi], p) => [Math.min(lo, f(p)), Math.max(hi, f(p))], [Infinity, -Infinity]);
+    const extent = [at((p) => p.x), at((p) => p.y), at((p) => p.z)].map(([lo, hi]) => hi - lo);
+    r = Math.hypot(...extent) / 200 || 0.05;
+  }
+  const ball = pts.length > 2e3 ? MeshFactory.sphere(r, 4, 2) : MeshFactory.sphere(r, 10, 6);
+  const bp = ball.positions, bi = ball.indices, nv = bp.length / 3;
+  const pos = new Float64Array(pts.length * bp.length), idx = new Uint32Array(pts.length * bi.length);
+  pts.forEach((p, k) => {
+    const c = [p.x, p.y, p.z];
+    for (let i = 0; i < bp.length; i++) pos[k * bp.length + i] = bp[i] + c[i % 3];
+    for (let i = 0; i < bi.length; i++) idx[k * bi.length + i] = bi[i] + k * nv;
+  });
+  return new Mesh(pos, idx);
+}
+function bytes(base64, unit, what) {
+  const s = atob(base64);
+  if (s.length % unit) throw new Error(`${what}: ${s.length} bytes are not whole elements of ${unit}`);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out.buffer;
+}
 export {
   AABB,
   Algo,
@@ -10804,6 +11561,7 @@ export {
   ExtrudedRibbon,
   Figure,
   FloodFill,
+  GlbFile,
   Graph,
   GridGraph,
   HMath,
@@ -10825,14 +11583,18 @@ export {
   MathUtils,
   Mesh,
   MeshAnalysis,
+  MeshBool,
+  MeshBvh,
   MeshCleanup,
   MeshFactory,
+  MeshRemesh,
   MeshSubdivide,
   MeshTransform,
   NavGizmo,
   NoFitPolygon,
   NotesLayer,
   NurbsCurve,
+  NurbsIntersect,
   NurbsSurface,
   OBB2D,
   ObjFile,
@@ -10857,6 +11619,7 @@ export {
   PresenceBar,
   ProposalBar,
   Ray,
+  RhinoFile,
   RibbonEndTrim,
   RibbonFrame,
   RibbonJoint,
@@ -10918,12 +11681,15 @@ export {
   SpringSystem3D,
   Stair,
   StairType,
+  StepFile,
   StepTrace,
   StepsPanel,
+  StlFile,
   StreamlineTracer,
   SunPosition,
   ThreeRenderer,
   Triangle,
+  TrimmedSurface,
   VIEW_MODE_ICON_CORNERS,
   VIEW_MODE_ICON_SVG,
   Vec2,
@@ -10938,6 +11704,7 @@ export {
   WallOpening,
   WallSystem,
   WallType,
+  WorkerTask,
   acceptProposal,
   aciFromHex,
   activateLayer,
@@ -10947,6 +11714,7 @@ export {
   beadMesh,
   bindBuilding,
   bindScene,
+  bindScript,
   boundingWalls,
   boxOf,
   buildCutList,
@@ -11030,6 +11798,7 @@ export {
   processWorkerRequest,
   propose,
   rasterizeSheet,
+  readDxf,
   readFigureModel,
   realize,
   realizeBuilding,
@@ -11037,10 +11806,12 @@ export {
   rejectProposal,
   repelBodies,
   reverse as reverseContact,
+  scriptMesh,
   sectionAppearance,
   sectionPlane,
   segmentSegmentClosest,
   selectOnClick,
+  serveTask,
   setClipSnap,
   shareSelection,
   sheetToPNG,

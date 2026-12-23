@@ -2,12 +2,12 @@
  * tekto — API index for agents: ../llms.txt (start here: names, "use Y, not Z", five rules),
  * ../llms-full.txt (every export with its one-line doc), ../CHANGELOG.md (what changed per release).
  */
-import { V as Vec3, t as Vec2, g as Mat4, P as Plane, T as Triangle, A as AABB, M as Mesh, d as MeshData, S as Scene } from './Plane-BWvqz3DG.js';
-export { F as ColoredMeshData, e as LegacyMeshJSON, f as LightSpec, L as LightingMode, h as MeshEdge, i as MeshFace, j as MeshJSON, k as MeshNode, l as MeshValidation, O as ObjFile, m as ObjMaterial, n as ObjMeshData, o as Projection, R as RenderMode, p as SceneEvent, q as SceneEventListener, r as SceneJSON, a as SceneObject, s as SceneObjectType, b as SectionRequest, c as StandardView, u as Vec4, v as VisualStyle } from './Plane-BWvqz3DG.js';
-import { X as Ring2, J as MultiPoly2, Y as SeededRandom, o as Dxf2DContent, Z as Segment, _ as Sheet, a2 as SheetRasterOptions } from './download-CfCo4HqA.js';
-export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as BspNode, e as BspPolygon, B as BspTree, f as DASH_PATTERNS, g as DRAWING_PALETTE, h as Dash, i as DepthOrder, j as DepthPiece, k as DimOptions, l as DrawOptions, m as Dxf2DArc, n as Dxf2DCircle, p as Dxf2DLine, q as Dxf2DLook, r as Dxf2DPoint, s as Dxf2DPolyline, t as Dxf2DSolid, u as Dxf2DText, v as Dxf3DArc, w as Dxf3DCircle, x as Dxf3DContent, y as Dxf3DLine, z as Dxf3DPoint, C as Dxf3DPolyline, D as DxfLayerDef, F as FilletResult, H as HMath, L as LSystem, E as LevelOptions, G as LineStyle, M as MathUtils, I as MeshFactory, O as OBB2D, P as Perspective, K as PerspectiveOptions, N as PerspectivePolygon, Q as Photo, R as PointClassification, S as Poly2, T as Polygon2D, U as PolygonBool, V as Pt, W as ResolvedStyle, $ as SheetOptions, a0 as SheetPrim, a1 as SheetRaster, a3 as SheetView, a4 as TextOptions, a5 as TitleBlockOptions, a6 as TurtleMark, a7 as TurtleOptions, a8 as TurtleSegment, a9 as ViewOptions, aa as aciFromHex, ab as closestPointOnSegment, ac as createRandom, ae as encodePNG, af as noise, ag as pickPrim, ah as polygonFromVertices, ai as polygonIntersection, aj as rasterizeSheet, ak as segmentSegmentClosest, al as setClipSnap, am as sheetToPNG, an as stampName, ao as writeDxf2D, ap as writeDxf3D } from './download-CfCo4HqA.js';
-import { h as DocPatch, D as Doc, R as RecordSchema, i as PatchResult, s as DocJSON } from './Doc-BQGbdsTW.js';
-export { B as BoolParam, j as ButtonParam, C as CameraState, k as CollabAdapter, l as CollabEvents, m as CollabStatus, n as CollabUser, o as ColorParam, p as DocChange, q as DocChangeSource, r as DocEditOptions, t as DocOptions, u as DocSchema, F as FloatParam, I as IntParam, v as ParamDef, w as ParamFolder, a as ParamLayout, b as ParamSchema, P as ParamStore, x as PickingView, g as Presence, y as PresenceView, E as SceneBinding, G as SchemaIssue, H as SelectParam, J as Selection, K as SharedRecord, f as SharedStore, L as SharedStoreOptions, M as StringParam, O as SunPosition, Q as SunPositionInput, T as SunPositionResult, U as SupabaseLike, W as Vec3Param, V as ViewState, X as applyPatch, Y as bindScene, Z as checkRecord, _ as collabColor, $ as createLayout, a0 as createParams, a1 as devServerAdapter, a2 as localAdapter, a3 as memoryAdapter, a4 as selectOnClick, a5 as shareSelection, a7 as supabaseAdapter } from './Doc-BQGbdsTW.js';
+import { V as Vec3, d as Vec2, h as Mat4, P as Plane, T as Triangle, A as AABB, M as Mesh, m as MeshPart, n as MeshPartInput, e as MeshData, S as Scene } from './Plane-DBeDXFjz.js';
+export { F as ColoredMeshData, f as LegacyMeshJSON, g as LightSpec, L as LightingMode, i as MeshEdge, j as MeshFace, k as MeshJSON, l as MeshNode, o as MeshValidation, O as ObjFile, p as ObjMaterial, q as ObjMeshData, r as Projection, R as RenderMode, s as SceneEvent, t as SceneEventListener, u as SceneJSON, a as SceneObject, v as SceneObjectType, b as SectionRequest, c as StandardView, w as Vec4, x as VisualStyle } from './Plane-DBeDXFjz.js';
+import { X as Ring2, J as MultiPoly2, Y as SeededRandom, x as Dxf3DContent, C as Dxf3DPolyline, y as Dxf3DLine, z as Dxf3DPoint, v as Dxf3DArc, w as Dxf3DCircle, D as DxfLayerDef, o as Dxf2DContent, Z as Segment, _ as Sheet, a2 as SheetRasterOptions } from './download-C_2C_8o4.js';
+export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as BspNode, e as BspPolygon, B as BspTree, f as DASH_PATTERNS, g as DRAWING_PALETTE, h as Dash, i as DepthOrder, j as DepthPiece, k as DimOptions, l as DrawOptions, m as Dxf2DArc, n as Dxf2DCircle, p as Dxf2DLine, q as Dxf2DLook, r as Dxf2DPoint, s as Dxf2DPolyline, t as Dxf2DSolid, u as Dxf2DText, F as FilletResult, H as HMath, L as LSystem, E as LevelOptions, G as LineStyle, M as MathUtils, I as MeshFactory, O as OBB2D, P as Perspective, K as PerspectiveOptions, N as PerspectivePolygon, Q as Photo, R as PointClassification, S as Poly2, T as Polygon2D, U as PolygonBool, V as Pt, W as ResolvedStyle, $ as SheetOptions, a0 as SheetPrim, a1 as SheetRaster, a3 as SheetView, a4 as TextOptions, a5 as TitleBlockOptions, a6 as TurtleMark, a7 as TurtleOptions, a8 as TurtleSegment, a9 as ViewOptions, aa as aciFromHex, ab as closestPointOnSegment, ac as createRandom, ae as encodePNG, af as noise, ag as pickPrim, ah as polygonFromVertices, ai as polygonIntersection, aj as rasterizeSheet, ak as segmentSegmentClosest, al as setClipSnap, am as sheetToPNG, an as stampName, ao as writeDxf2D, ap as writeDxf3D } from './download-C_2C_8o4.js';
+import { h as DocPatch, D as Doc, R as RecordSchema, i as PatchResult, u as DocJSON } from './Doc-C4T9B_WM.js';
+export { B as BoolParam, l as ButtonParam, C as CameraState, m as CollabAdapter, n as CollabEvents, o as CollabStatus, p as CollabUser, q as ColorParam, r as DocChange, s as DocChangeSource, t as DocEditOptions, v as DocOptions, w as DocSchema, F as FloatParam, I as IntParam, k as ParamDef, x as ParamFolder, a as ParamLayout, b as ParamSchema, P as ParamStore, y as PickingView, g as Presence, z as PresenceView, j as SceneBinding, G as SchemaIssue, H as SelectParam, J as Selection, K as SharedRecord, f as SharedStore, L as SharedStoreOptions, M as StringParam, O as SunPosition, Q as SunPositionInput, T as SunPositionResult, U as SupabaseLike, W as Vec3Param, V as ViewState, X as applyPatch, Y as bindScene, Z as checkRecord, _ as collabColor, $ as createLayout, a0 as createParams, a1 as devServerAdapter, a2 as localAdapter, a3 as memoryAdapter, a4 as selectOnClick, a5 as shareSelection, a7 as supabaseAdapter } from './Doc-C4T9B_WM.js';
 
 /**
  * Tekto VecMath — Static vector/geometry utility functions.
@@ -507,7 +507,7 @@ declare function edgeOutwardVisibility(ring: Ring2, i: number, obstacles: readon
 
 /** Measurements on a `Mesh` (volume, area, centroid), Laplacian smoothing, and a 3D convex hull of points. */
 declare const MeshAnalysis: {
-    /** Mesh volume (closed, consistently wound; polygons are fan-triangulated). */
+    /** Mesh volume (closed, consistently wound). */
     meshVolume(mesh: Mesh): number;
     /** Mesh surface area. */
     meshSurfaceArea(mesh: Mesh): number;
@@ -564,6 +564,42 @@ declare const MeshTransform: {
     centerAtCentroid(mesh: Mesh): void;
 };
 
+/** Options for `MeshBool.load`. */
+interface MeshBoolOptions {
+    /** The address of `manifold.wasm`. With Vite: `import wasmUrl from "manifold-3d/manifold.wasm?url"`. Not needed in Node. */
+    wasmUrl?: string;
+}
+/**
+ * Booleans of closed meshes, closed results at any size. Needs the optional `manifold-3d`
+ * package: `load()` it once (async), then every call is synchronous, inside a sketch too.
+ * The meshes passed in stay as they are; a mesh that is not a solid throws, saying why.
+ *
+ *   import wasmUrl from "manifold-3d/manifold.wasm?url";
+ *   const bool = await MeshBool.load({ wasmUrl });
+ *   const panel = bool.subtract(slab, ...holes);      // all the holes in one go
+ */
+declare class MeshBool {
+    private wasm;
+    private static loading;
+    private constructor();
+    /** Loads the WebAssembly module; later calls give the same one back, whatever their options. */
+    static load(options?: MeshBoolOptions): Promise<MeshBool>;
+    private static start;
+    /** The space taken by any of the solids, as one mesh. */
+    union(...meshes: Mesh[]): Mesh;
+    /** The first solid without the space taken by any of the others. */
+    subtract(mesh: Mesh, ...cutters: Mesh[]): Mesh;
+    /** The space taken by all of the solids at once; a mesh with no faces if there is none. */
+    intersect(...meshes: Mesh[]): Mesh;
+    /** Cuts a solid along a plane into two solids: the part the plane's normal points to (`front`) and the rest. Either may have no faces. */
+    split(mesh: Mesh, plane: Plane): {
+        front: Mesh;
+        back: Mesh;
+    };
+    private combine;
+    private solid;
+}
+
 /**
  * Tekto MeshSubdivide — Subdivision and refinement operations on Mesh.
  *
@@ -599,6 +635,218 @@ declare const MeshCleanup: {
     /** Merges vertices that are within a certain distance of each other. */
     weldVertices(mesh: Mesh, threshold: number): void;
 };
+
+/**
+ * MeshRemesh — new triangles for an old form: even ones of a chosen size (`isotropic`), or as few
+ * as an error allows (`simplify`).
+ *
+ * Isotropic remeshing after Botsch and Kobbelt (2004): split long edges, collapse short ones,
+ * flip towards six neighbours a node, relax along the surface, and put every node back on the
+ * input. Simplification after Garland and Heckbert (1997): collapse the edge that moves the
+ * surface least, measured by the planes of the faces it replaces.
+ */
+
+/** What `MeshRemesh.isotropic` aims for. */
+interface IsotropicRemeshOptions {
+    /** The edge length to aim for, in the mesh's units; most edges end between 0.8 and 1.33 times it. */
+    length: number;
+    /** Rounds of split, collapse, flip and relax. Default 10. */
+    iterations?: number;
+    /** An edge whose faces turn by more than this, in degrees, is a crease and stays one; so does a corner of a crease or of the rim. Default 40. */
+    creaseAngleDeg?: number;
+}
+/** When `MeshRemesh.simplify` stops: at `faces` triangles, or where every further collapse would exceed `maxError`; with both, at whichever comes first. */
+interface SimplifyOptions {
+    /** Triangles to end with. */
+    faces?: number;
+    /** How far a node may end from the input surface, in the mesh's units; the faces between stay within about as much. */
+    maxError?: number;
+}
+/**
+ * Remeshing of a surface: `isotropic` gives even triangles of one size (for simulation, printing,
+ * a smooth subdivision), `simplify` fewer triangles for the same form (a scan, a preview, an
+ * export). Both take a manifold surface, open or closed, return a new `Mesh` of triangles and
+ * leave the input as it is; a closed surface stays closed. Uvs, colours and face data are not carried over.
+ *
+ *   const even = MeshRemesh.isotropic(mesh, { length: 0.05 });
+ *   const light = MeshRemesh.simplify(scan, { faces: 20000 });
+ */
+declare const MeshRemesh: {
+    /**
+     * Triangles with edges close to `length`, their nodes on the input surface. Creases sharper than
+     * `creaseAngleDeg`, open rims and the corners of both are kept. On a noisy mesh, where every edge
+     * looks like a crease, raise the angle (180 keeps rims only). Throws where the mesh is not a
+     * manifold surface: weld it first (`MeshCleanup.weldVertices`), and see `mesh.validate()`.
+     */
+    isotropic(mesh: Mesh, options: IsotropicRemeshOptions): Mesh;
+    /**
+     * Fewer triangles for the same form: down to `faces`, or as few as keep every node within
+     * `maxError` of the input. Flat parts go first, edges and corners last. Ends with more than
+     * `faces` where no edge is left that can go without folding or tearing the surface. Throws where
+     * the mesh is not a manifold surface, as `isotropic` does.
+     */
+    simplify(mesh: Mesh, options: SimplifyOptions): Mesh;
+};
+
+/**
+ * MeshBvh — fast questions about a mesh in space: the nearest point on it, what a ray hits,
+ * whether a point is inside, which faces are near a point or in a box.
+ *
+ * A bounding-volume hierarchy: the triangles are sorted into a binary tree of boxes, split where
+ * the surface-area heuristic (16 bins on the longest axis) expects the cheapest queries, and a
+ * query visits only the boxes that can hold its answer. Everything is in typed arrays: about
+ * 60 MB for a million triangles, no object per node.
+ *
+ * Inside is decided by the generalized winding number (Jacobson et al. 2013) with the far
+ * parts of the tree summed as one dipole each (Barill et al. 2018): no ray that can slip along
+ * an edge, and a mesh with small gaps still has an inside.
+ */
+
+/** The nearest point on a mesh, from `MeshBvh.closestPoint`. */
+interface MeshNearest {
+    point: Vec3;
+    /** Id of the face the point is on (`mesh.face(id)`). */
+    face: number;
+    distance: number;
+}
+/** Where a ray meets a mesh, from `MeshBvh.raycast` and `raycastAll`. */
+interface MeshRayHit {
+    point: Vec3;
+    /** Id of the face hit (`mesh.face(id)`). */
+    face: number;
+    /** Length from the ray's origin, whatever the length of its direction. */
+    distance: number;
+    /** Unit normal of the face, by its winding. */
+    normal: Vec3;
+    /** True when the ray meets the face from the side its normal points to: going into a solid. */
+    entering: boolean;
+}
+/**
+ * A search tree over the faces of a `Mesh`, for many queries on one mesh. It is a snapshot: after
+ * editing or moving the mesh, build a new one. Polygon faces, concave ones too, are searched as
+ * the triangles they cover, and answers name the face.
+ *
+ *   const bvh = new MeshBvh(mesh);
+ *   bvh.closestPoint(p);                       // { point, face, distance }
+ *   bvh.raycast(new Ray(eye, direction));      // the first hit, or null
+ *   bvh.contains(p);                           // inside the solid?
+ */
+declare class MeshBvh {
+    /** Triangles in the tree. */
+    readonly triangleCount: number;
+    private pos;
+    private tri;
+    private faceOf;
+    private box;
+    private link;
+    private count;
+    private dipole;
+    constructor(mesh: Mesh);
+    /** The point of the mesh nearest to `p`; null if nothing is within `maxDistance` (or the mesh has no faces). */
+    closestPoint(p: Vec3, maxDistance?: number): MeshNearest | null;
+    /** The first face a ray meets, from either side; null if none within `maxDistance`. A ray through an edge or a corner does not slip between the faces. */
+    raycast(ray: Ray, maxDistance?: number): MeshRayHit | null;
+    /**
+     * Every crossing of a ray with the mesh, nearest first. A ray through an edge or a corner meets
+     * its faces at one distance: they count as one crossing for each direction (`entering` or not).
+     */
+    raycastAll(ray: Ray, maxDistance?: number): MeshRayHit[];
+    /**
+     * How often the mesh winds round `p`: 1 inside a closed mesh, 0 outside, in between near the
+     * gaps of an open one; −1 inside a mesh whose faces point inward. Within about 0.05.
+     */
+    windingNumber(p: Vec3): number;
+    /** Is `p` inside? Meant for closed meshes (cavities count as outside); a mesh with gaps answers by its `windingNumber`, over a half. */
+    contains(p: Vec3): boolean;
+    /** Distance to the surface, negative inside: the mesh as a distance field. Infinity for a mesh without faces. */
+    signedDistance(p: Vec3): number;
+    /** Ids of the faces with a point no further than `radius` from `p`, ascending. */
+    facesWithin(p: Vec3, radius: number): number[];
+    /** Ids of the faces that touch a box, ascending: the faces themselves, not their bounds. */
+    facesInBox(box: AABB): number[];
+    private collect;
+    private boxDistSq;
+    /**
+     * Calls `visit(triangle, distance)` for the triangles a ray meets, nearer boxes first; `visit`
+     * returns how far is still of interest. The triangle test is Woop, Benthin and Wald's (2013):
+     * two triangles that share an edge decide on it by the same number, so none lets the ray through.
+     */
+    private walk;
+    private hitAt;
+    /** Per tree node: the sum of its triangles' area vectors, their area-weighted centre, and the radius² round it. */
+    private dipoles;
+}
+
+/** What a `WorkerTask` runs: any function, async too, of data a worker can be sent (see `serveTask`). */
+type TaskFunction = (...args: any[]) => unknown;
+/** What `WorkerTask.latest` has at the moment. */
+interface TaskState<R> {
+    /** The newest result there is: of these arguments, or while `pending` of earlier ones. Undefined until the first. */
+    value: R | undefined;
+    /** Whether the result of these arguments is still being computed. */
+    pending: boolean;
+    /** Why these arguments gave no result. */
+    error?: string;
+    /** How long `value` took in the worker, in ms. */
+    ms?: number;
+}
+/**
+ * In a worker's file: answers a `WorkerTask` with this function. Returns the function, so the file
+ * can export it and the page take its types. Arguments and results may hold `Mesh`, `Vec2`, `Vec3`,
+ * `Vec4`, `Mat4`, `Plane`, numbers, strings, arrays, typed arrays and plain objects of these. A mesh arrives with
+ * its faces, normals, uvs and colours; `data` on its nodes and faces stays behind.
+ *
+ *   // tower.worker.ts
+ *   import { MeshFactory, serveTask } from "tekto/core";
+ *   export default serveTask((floors: number) => MeshFactory.box(4, floors * 3, 4));
+ */
+declare function serveTask<F extends TaskFunction>(fn: F): F;
+/**
+ * On the page: a function served by a worker's file (`serveTask`). Make one per function, outside
+ * the sketch, and ask it in the sketch with `latest`; elsewhere `run` gives a promise.
+ *
+ *   import type tower from "./tower.worker";
+ *   const task = new WorkerTask<typeof tower>(
+ *     () => new Worker(new URL("./tower.worker.ts", import.meta.url), { type: "module" }));
+ *
+ *   sketch((lab) => {
+ *     const floors = lab.slider("Floors", 1, 80, 20, { step: 1 });
+ *     const { value, pending } = task.latest([floors.value], () => lab.invalidate());
+ *     if (value) lab.mesh(value);
+ *     lab.log("Tower", pending ? "computing…" : "done");
+ *   });
+ */
+declare class WorkerTask<F extends TaskFunction> {
+    private create;
+    private worker;
+    private lastId;
+    private running;
+    private waiting;
+    private key;
+    private state;
+    private onReady;
+    /** `create` makes the worker, on the first call. Write the `new Worker(new URL(…), …)` in it in full: that is what a bundler looks for. */
+    constructor(create: () => Worker);
+    /** Whether a call is running. */
+    get busy(): boolean;
+    /**
+     * Calls the function. Resolves with its result, or with null if a newer call took this one's
+     * place before it began; rejects if the function threw.
+     */
+    run(...args: Parameters<F>): Promise<Awaited<ReturnType<F>> | null>;
+    /**
+     * For code that runs again on every change, as a sketch does: gives the newest result at once,
+     * and asks for the one of these arguments if they are not the ones asked for last. `onReady` is
+     * called when that has come (or failed): run again there. Arguments are compared by content.
+     */
+    latest(args: Parameters<F>, onReady: () => void): TaskState<Awaited<ReturnType<F>>>;
+    /** Stops the worker; calls under way resolve with null. The next call starts a new one. */
+    dispose(): void;
+    private ask;
+    private send;
+    private receive;
+    private next;
+}
 
 /**
  * Per-vertex principal curvature estimation via Taubin's tensor method.
@@ -827,6 +1075,22 @@ declare class NurbsCurve implements IMetricCurve {
     constructor(controlPoints: Vec3[], degree: number, knots: number[], weights?: number[] | undefined);
     getPoint(t: number): Vec3;
     getTangent(t: number): Vec3;
+    /**
+     * The point and the first derivatives by t, exactly: `[C(t), C′(t), C″(t)]`, up to `order` (at
+     * most 2). At a knot where the curve has a corner, those of the piece that begins there.
+     */
+    derivatives(t: number, order?: 1 | 2): Vec3[];
+    /** Curvature at t, exactly: 1 / the radius of the circle that fits there; 0 on a straight stretch. */
+    curvature(t: number): number;
+    /**
+     * The nearest point of the curve to p, with its parameter: the nearest of all, not of the ones
+     * round a first guess. Needs positive weights.
+     */
+    closestPoint(p: Vec3): {
+        t: number;
+        point: Vec3;
+        distance: number;
+    };
     get length(): number;
     getTFromDistance(distance: number): number;
     getPointAtDistance(distance: number): Vec3;
@@ -902,6 +1166,23 @@ declare const CurveUtils: {
  * (which need weight = 1/√2 at corner control points) are geometrically exact.
  */
 
+/** Curvature of a surface at one point, from `NurbsSurface.curvature`: named and signed as `VertexCurvature` is on a mesh. */
+interface SurfaceCurvature {
+    /** Unit normal, du × dv. */
+    normal: Vec3;
+    /** The larger principal curvature; positive where the surface bends away from the normal (a sphere with its normal outwards: 1 / r). */
+    kMax: number;
+    /** The smaller one. */
+    kMin: number;
+    /** Unit direction kMax is measured in; any direction where both are equal. */
+    dirMax: Vec3;
+    /** Unit direction kMin is measured in, across `dirMax`. */
+    dirMin: Vec3;
+    /** (kMax + kMin) / 2 */
+    meanCurvature: number;
+    /** kMax · kMin */
+    gaussCurvature: number;
+}
 /** Build a clamped uniform knot vector with `numCtrl` control points and given degree. */
 declare function clampedUniformKnots(numCtrl: number, degree: number): number[];
 /**
@@ -928,6 +1209,33 @@ declare class NurbsSurface {
     getPoint(u: number, v: number): Vec3;
     /** Outward normal at (u, v) via finite differences in parameter space. */
     getNormal(u: number, v: number): Vec3;
+    /**
+     * The point and its first and second derivatives by u and v, exactly. On a knot line where the
+     * surface has a crease, those of the patch that begins there.
+     */
+    derivatives(u: number, v: number): {
+        point: Vec3;
+        du: Vec3;
+        dv: Vec3;
+        duu: Vec3;
+        duv: Vec3;
+        dvv: Vec3;
+    };
+    /**
+     * Principal, mean and Gaussian curvature at (u, v), exactly, with the principal directions. Null
+     * where the surface has no normal: at a pole, where a whole edge of the parameters is one point.
+     */
+    curvature(u: number, v: number): SurfaceCurvature | null;
+    /**
+     * The nearest point of the surface to p, with its parameters: the nearest of all, not of the
+     * ones round a first guess. Needs positive weights. Allow it a tenth of a millisecond or a few.
+     */
+    closestPoint(p: Vec3): {
+        u: number;
+        v: number;
+        point: Vec3;
+        distance: number;
+    };
     /**
      * Tessellate the surface into a Mesh by sampling on a (uDivs × vDivs) grid.
      * `closedU` / `closedV` merge the seam (use closedU=true for surfaces from `revolve`).
@@ -958,6 +1266,172 @@ declare class NurbsSurface {
      */
     static revolve(profile: NurbsCurve, axisOrigin?: Vec3, axisDir?: Vec3): NurbsSurface;
     private evaluate;
+}
+
+/**
+ * Where a NURBS curve meets a plane, another curve or a surface. Internal to `NurbsIntersect`,
+ * which documents the results.
+ */
+
+type Contact$1 = "crossing" | "touching" | "overlap";
+
+/**
+ * NurbsIntersect — where NURBS curves and surfaces meet each other and planes.
+ *
+ * The search is by enclosure: a part is only dropped when its control points show that it cannot
+ * reach the other shape, so crossings are not missed for falling between samples. Points are then
+ * brought to machine precision by Newton's method. How the parts work: `curveContacts.ts` and
+ * `surfaceCurves.ts`.
+ */
+
+/**
+ * How a curve meets something. `"crossing"`: goes through it. `"touching"`: runs along it at that
+ * point without going through. `"overlap"`: lies in it for a stretch; the stretch is given as its
+ * two ends, one after the other.
+ */
+type NurbsContact = Contact$1;
+/** A point where a curve meets a plane, from `NurbsIntersect.curvePlane`. */
+interface CurvePlaneHit {
+    t: number;
+    point: Vec3;
+    contact: NurbsContact;
+}
+/** A point where two curves meet, from `NurbsIntersect.curveCurve`: `tA` on the first, `tB` on the second. */
+interface CurveCurveHit {
+    tA: number;
+    tB: number;
+    point: Vec3;
+    contact: NurbsContact;
+}
+/** A point where a curve meets a surface, from `NurbsIntersect.curveSurface`. */
+interface CurveSurfaceHit {
+    t: number;
+    u: number;
+    v: number;
+    point: Vec3;
+    contact: NurbsContact;
+}
+/** How finely `NurbsIntersect.surfacePlane` and `surfaceSurface` draw their curves. */
+interface SurfaceCurveOptions {
+    /** How far the polyline may stray from the true curve between its points (the points are on it). Default a thousandth of the smaller surface. */
+    chord?: number;
+    /** Distance within which the two count as touching. Default a ten-millionth of the larger one. */
+    tolerance?: number;
+}
+/** One curve of a surface in a plane: a polyline, with the surface parameters of every point. */
+interface SurfacePlaneCurve {
+    points: Vec3[];
+    uv: Vec2[]; /** Ends where it begins; the last point repeats the first. */
+    closed: boolean;
+}
+/** One curve two surfaces have in common: a polyline, with the parameters of every point on the first (`uvA`) and second (`uvB`). */
+interface SurfaceSurfaceCurve {
+    points: Vec3[];
+    uvA: Vec2[];
+    uvB: Vec2[]; /** Ends where it begins; the last point repeats the first. */
+    closed: boolean;
+}
+/**
+ * Intersections of `NurbsCurve`, `NurbsSurface` and `Plane`. Curves give points, in order along
+ * the (first) curve; surfaces give polylines whose points lie on the exact curve. All parameters
+ * are 0 … 1, as `getPoint` takes them. Weights must be positive.
+ *
+ *   NurbsIntersect.curvePlane(rail, Plane.XY());                  // [{ t, point, contact }]
+ *   NurbsIntersect.curveSurface(cable, roof);                     // [{ t, u, v, point, contact }]
+ *   NurbsIntersect.surfacePlane(vase, plane).curves;              // [{ points, uv, closed }]
+ *   NurbsIntersect.surfaceSurface(roof, pipe).curves[0].uvA;      // a hole for new TrimmedSurface(roof, …)
+ *
+ * Where surfaces only touch, the answer is weaker: see `surfacePlane`.
+ */
+declare const NurbsIntersect: {
+    /** Where a curve meets a plane. Complete: all crossings and touching points. `tolerance` is the distance that counts as on the plane (default a millionth of the curve's size). */
+    curvePlane(curve: NurbsCurve, plane: Plane, tolerance?: number): CurvePlaneHit[];
+    /**
+     * Where two curves meet, to within `tolerance` (default a millionth of the larger one's size).
+     * Curves in space mostly miss each other: pass a larger tolerance for "nearly". Contact is taken
+     * as one point as long as they stay within the tolerance, and as an overlap from 3 % of the smaller.
+     */
+    curveCurve(a: NurbsCurve, b: NurbsCurve, tolerance?: number): CurveCurveHit[];
+    /** Where a curve meets a surface. `tolerance` and contact as in `curveCurve`. */
+    curveSurface(curve: NurbsCurve, surface: NurbsSurface, tolerance?: number): CurveSurfaceHit[];
+    /**
+     * The curves in which a surface meets a plane, and the places where it only touches it. A curve
+     * ends at an edge of the surface, which includes the seam of a revolved one: a level cut of a
+     * vase is one curve from u = 0 to 1, closed in space.
+     *
+     * Where the two touch without crossing, `touching` gives one point for each such place, even if
+     * it is a whole line (a plane along a cylinder); close to touching, the points are less exact.
+     * Throws where the surface lies in the plane over an area.
+     *
+     * @experimental No app uses this yet; it may still change.
+     */
+    surfacePlane(surface: NurbsSurface, plane: Plane, options?: SurfaceCurveOptions): {
+        curves: SurfacePlaneCurve[];
+        touching: {
+            u: number;
+            v: number;
+            point: Vec3;
+        }[];
+    };
+    /**
+     * The curves two surfaces have in common, and the places where they only touch. Curves end at the
+     * edges and seams of either surface. Touching, and surfaces lying on each other: as in `surfacePlane`.
+     *
+     * @experimental No app uses this yet; it may still change.
+     */
+    surfaceSurface(a: NurbsSurface, b: NurbsSurface, options?: SurfaceCurveOptions): {
+        curves: SurfaceSurfaceCurve[];
+        touching: {
+            uvA: Vec2;
+            uvB: Vec2;
+            point: Vec3;
+        }[];
+    };
+};
+
+/**
+ * TrimmedSurface — a NURBS surface of which only a part counts: an outline and holes drawn in its
+ * parameters.
+ */
+
+/** The loops of a `TrimmedSurface`, in the surface's parameters: points (u, v) from 0 to 1, open or closed, wound either way. */
+interface TrimLoops {
+    /** What to keep: one simple loop. Default the whole surface. */
+    outer?: Vec2[];
+    /** What to cut out of it: simple loops, apart from each other and inside `outer`. */
+    holes?: Vec2[][];
+}
+/**
+ * A NURBS surface cut to loops in its parameter plane, and meshed so that the cut edges are exact:
+ * the corners of the mesh along a trim lie on the surface, and on the loop.
+ *
+ *   const [cut] = NurbsIntersect.surfaceSurface(roof, pipe).curves;
+ *   const withHole = new TrimmedSurface(roof, { holes: [cut.uvA] });
+ *   const mesh = withHole.toMesh(48, 48);
+ *
+ * A loop is one closed curve in (u, v). One that crosses the seam of a closed surface is two curves
+ * there; close them along the seam into two loops, or turn the surface so that the seam is elsewhere.
+ *
+ * @experimental No app uses this yet; it may still change.
+ */
+declare class TrimmedSurface {
+    readonly surface: NurbsSurface;
+    /** The outline, counter-clockwise in (u, v), its first point not repeated. */
+    readonly outer: Vec2[];
+    /** The holes, clockwise. */
+    readonly holes: Vec2[][];
+    constructor(surface: NurbsSurface, loops?: TrimLoops);
+    /** Whether the point at (u, v) is on the part that is kept. */
+    contains(u: number, v: number): boolean;
+    /**
+     * The mesh, wound like `NurbsSurface.toMesh` (normals along du × dv). As there, `uDivs` and
+     * `vDivs` say how finely: a point per grid crossing inside, and edges no longer than a grid
+     * cell. Along a loop its own points are all kept. Where edges of the surface coincide (the seam
+     * and the poles of a revolved one) the mesh is joined.
+     */
+    toMesh(uDivs?: number, vDivs?: number): Mesh;
+    /** About how long the surface is along u and along v. */
+    private lengths;
 }
 
 /**
@@ -1312,8 +1786,18 @@ declare const MarchingSquares: {
         b: Vec2;
     }[];
 };
-/** Iso-surface of a `VoxelGrid` as a welded triangle `Mesh` (marching cubes). */
+/**
+ * Iso-surface of a `VoxelGrid` as a welded triangle `Mesh` (marching cubes). The faces point to
+ * the higher values: outward for a signed distance (negative inside).
+ */
 declare const MarchingCubes: {
+    /**
+     * The surface where the values are `iso`: the inside is where they are below it, and the faces
+     * point away from there. For signed distances 0 is the surface itself and a positive `iso` a
+     * larger form around it. A density grid (high inside) gives the same surface with its faces
+     * pointing inward: turn them with `MeshTransform.flipFaces(mesh)`. The surface is open where it
+     * meets the edge of the grid.
+     */
     extract(grid: VoxelGrid, iso?: number): Mesh;
 };
 /** In-place flood fill on a voxel grid: from the seed cells, negates every connected cell (4/6-neighbours) whose sign matches `targetSign`. */
@@ -2043,6 +2527,339 @@ declare class Particles2D {
     private forEachOverlap;
     private prepareBoundary;
 }
+
+/** What the CAD formats that carry a unit and need a WASM package (3dm, STEP) share. */
+/** A length unit a CAD file can be written in. */
+type LengthUnit = "mm" | "cm" | "dm" | "m" | "km" | "in" | "ft";
+
+/**
+ * Tekto IO: Rhino's .3dm, through McNeel's own library `rhino3dm` (openNURBS as WASM).
+ *
+ * `rhino3dm` is an optional peer dependency, imported only when a function here runs:
+ *
+ *   npm install rhino3dm@8
+ *
+ * In Node it finds its wasm itself. In a browser the app serves `rhino3dm.wasm`: copy
+ * node_modules/rhino3dm/rhino3dm.wasm to the app's public/ folder (`wasmPath`, default "/"),
+ * or load the module yourself and pass it as `rhino3dm`.
+ */
+
+/** What every object of a Rhino file can have. A `layer` inside another is written `"Outer::Inner"`; without `color` the object shows its layer's. */
+interface RhinoLook {
+    name?: string;
+    layer?: string;
+    color?: string;
+}
+/** A point object. */
+interface RhinoPoint extends RhinoLook {
+    position: Vec3;
+}
+/** A polyline or, with two points, a line; `closed` joins the last point to the first. */
+interface RhinoPolyline extends RhinoLook {
+    points: Vec3[];
+    closed?: boolean;
+}
+/** A NURBS curve, exact (arcs and circles are rational ones). */
+interface RhinoCurve extends RhinoLook {
+    curve: NurbsCurve;
+}
+/** An untrimmed NURBS surface, exact. */
+interface RhinoSurface extends RhinoLook {
+    surface: NurbsSurface;
+}
+/** A layer with its colour. `name` is the full path, `"Outer::Inner"`. */
+interface RhinoLayer {
+    name: string;
+    color?: string;
+    visible?: boolean;
+}
+/** What `RhinoFile.serialize` writes; every list may be left out. Layers that objects name are made for you, `layers` gives them a colour. */
+interface RhinoContent {
+    meshes?: readonly (Mesh | MeshPart)[];
+    points?: readonly RhinoPoint[];
+    polylines?: readonly RhinoPolyline[];
+    curves?: readonly RhinoCurve[];
+    surfaces?: readonly RhinoSurface[];
+    layers?: readonly RhinoLayer[];
+}
+/** What `RhinoFile.parse` gives: the lists of `RhinoContent`, plus what was left out. */
+interface RhinoModel {
+    meshes: MeshPart[];
+    points: RhinoPoint[];
+    polylines: RhinoPolyline[];
+    curves: RhinoCurve[];
+    surfaces: RhinoSurface[];
+    layers: RhinoLayer[];
+    /** The file's own unit, as Rhino names it ("Millimeters"). The coordinates are converted already. */
+    fileUnit: string;
+    /** One line per kind of thing that was left out or simplified. */
+    warnings: string[];
+}
+/** Options both directions share. */
+interface RhinoOptions {
+    /** The unit of your numbers in tekto. Default `"m"`. */
+    modelUnit?: LengthUnit;
+    /** Your model's up axis. Rhino is Z-up: `"z"` (default) keeps the coordinates, `"y"` turns them. */
+    up?: "y" | "z";
+    /** The loaded module (`await rhino3dm()`), if the app loads it itself. */
+    rhino3dm?: object;
+    /** The folder rhino3dm.wasm is served from, with its slash. Default: `"/"` in a browser, the package's own folder in Node. */
+    wasmPath?: string;
+}
+/**
+ * Rhino's .3dm to and from tekto: meshes, points, polylines, NURBS curves and surfaces with
+ * their names, layers, colours and unit. Needs the optional `rhino3dm` package
+ * (`npm install rhino3dm@8`; in a browser serve its rhino3dm.wasm, see `wasmPath`).
+ *
+ *   download(await RhinoFile.serialize({ meshes: scene.toMeshParts(), curves: [{ curve, layer: "axes" }] }), "model.3dm");
+ *   const { meshes, curves, warnings } = await RhinoFile.parse(await file.arrayBuffer());
+ */
+declare const RhinoFile: {
+    /**
+     * Write a .3dm: a `RhinoContent`, or just meshes (a `Mesh`, `MeshPart`s, `scene.toMeshParts()`).
+     * Curves and surfaces stay exact. `unit` is the file's unit (default `"m"`; coordinates are
+     * converted from `modelUnit`), `version` the oldest Rhino that should open it (6, 7 or 8,
+     * default 7). A mesh with `flatShading` gets corners of its own per face, so Rhino shades it
+     * in facets.
+     */
+    serialize(content: RhinoContent | MeshPartInput, options?: RhinoOptions & {
+        unit?: LengthUnit;
+        version?: 6 | 7 | 8;
+    }): Promise<Uint8Array<ArrayBuffer>>;
+    /**
+     * Read a .3dm. Blocks are placed, polysurfaces and extrusions come as the render meshes saved
+     * in the file (a surface that is not trimmed comes as an exact `NurbsSurface`), and what cannot
+     * be read is named in `warnings`. Hidden objects are read too; `layers` says which layers are
+     * off. An object's `color` is its own or its layer's, and unset when that layer is black, Rhino's
+     * default. Coordinates are converted from the file's unit to `modelUnit`.
+     */
+    parse(data: ArrayBuffer | Uint8Array, options?: RhinoOptions): Promise<RhinoModel>;
+};
+
+/** Options of `StepFile.serialize`. */
+interface StepWriteOptions {
+    /** The file's unit. Default `"mm"`, the custom in mechanical CAD. */
+    unit?: "mm" | "cm" | "m" | "in" | "ft";
+    /** The unit of your numbers in tekto. Default `"m"`. */
+    modelUnit?: LengthUnit;
+    /** Your model's up axis. CAD is Z-up: `"z"` (default) keeps the coordinates, `"y"` turns them. */
+    up?: "y" | "z";
+    /** What to do with a mesh that has open edges: write it as a surface (default), or throw, when the file must hold solids only. */
+    open?: "surface" | "throw";
+    /** The product name in the file's header. */
+    name?: string;
+}
+/** Options of `StepFile.parse`. */
+interface StepReadOptions {
+    /** The unit you want the numbers in. Default `"m"`. */
+    modelUnit?: LengthUnit;
+    /** Your model's up axis: `"y"` turns the Z-up file. Default `"z"`. */
+    up?: "y" | "z";
+    /** How far a triangle may lie off a curved face, in `modelUnit`. Default: 0.1 % of the model's size. */
+    deflection?: number;
+    /** The largest angle between neighbouring triangles on a curved face, in degrees. Default 20. */
+    angle?: number;
+    /** The loaded module (`await occtimportjs()`), if the app loads it itself. */
+    occt?: object;
+    /** The folder occt-import-js.wasm is served from, with its slash. Default: `"/"` in a browser, the package's own folder in Node. */
+    wasmPath?: string;
+}
+/**
+ * STEP to and from meshes. `serialize` needs no package: a closed mesh becomes a solid with a
+ * planar face per mesh face, an open one a surface. `parse` reads STEP files as triangle meshes
+ * and needs the optional `occt-import-js` package (`npm install occt-import-js`).
+ *
+ *   download(StepFile.serialize(scene.toMeshParts()), "node.step");
+ *   const { parts } = await StepFile.parse(await file.arrayBuffer());
+ */
+declare const StepFile: {
+    /**
+     * Meshes as a STEP file (AP214), one product per part with its name, colour and layer. Every
+     * closed piece of a mesh is a solid: faces that look inwards are turned, a closed piece inside
+     * another with its faces inwards is a void. Faces stay polygons where they are planar and are
+     * written as triangles where they are not; there are no curved faces, so a sphere is as many
+     * flat ones as its mesh has. Throws where no valid B-rep exists: an edge with three faces or
+     * more, neighbours wound against each other.
+     */
+    serialize(input: MeshPartInput, options?: StepWriteOptions): string;
+    /**
+     * A STEP file (AP203, AP214, AP242) as meshes, one per solid or surface, with name and colour.
+     * Curved faces are cut into triangles, as finely as `deflection` and `angle` say; the exact
+     * surfaces are not kept. `occt-import-js` does not tell layers.
+     */
+    parse(data: ArrayBuffer | Uint8Array | string, options?: StepReadOptions): Promise<{
+        parts: MeshPart[];
+        warnings: string[];
+    }>;
+};
+
+/**
+ * Tekto IO: STL, the triangle format of 3D printing. No names, no colours, no unit.
+ */
+
+/**
+ * STL to and from a `Mesh`: `parse` reads binary and ASCII files, `serialize` writes binary.
+ * STL stores loose triangles, so `parse` joins their corners back into shared nodes; it has no
+ * unit, so say with `scale` what your numbers are (slicers read millimetres).
+ *
+ *   download(StlFile.serialize(mesh, { scale: 1000 }), "part.stl");   // metres → millimetres
+ *   const mesh = StlFile.parse(await file.arrayBuffer(), { scale: 0.001 });
+ */
+declare const StlFile: {
+    /**
+     * An STL file as one `Mesh` with shared nodes. Corners at exactly the same position are
+     * joined, triangles that collapse by it are dropped. All `solid`s of an ASCII file go into the
+     * one mesh. `scale` multiplies the coordinates; the axes stay as in the file (STL is Z-up by
+     * custom).
+     */
+    parse(data: ArrayBuffer | Uint8Array | string, options?: {
+        scale?: number;
+    }): Mesh;
+    /**
+     * A mesh, or several as one, as binary STL. Polygon faces are written as triangles. `scale`
+     * multiplies the coordinates (1000: metres → millimetres). `up` is the model's up axis:
+     * `"z"` (default) writes it as it is, `"y"` stands a Y-up model (a `sketch()`, `MeshFactory`)
+     * upright on a printer's bed.
+     */
+    serialize(input: MeshPartInput, options?: {
+        scale?: number;
+        up?: "y" | "z";
+    }): Uint8Array<ArrayBuffer>;
+};
+
+/**
+ * Which way is up in the model outside the file (`"y"`: a `sketch()`, `MeshFactory`; `"z"`: an
+ * `appShell()`, BIM, CAD), and a factor to its unit: `serialize` multiplies by `scale` to get
+ * metres (0.001 for a model in millimetres), `parse` multiplies the file's metres by it.
+ */
+interface GlbOptions {
+    up: "y" | "z";
+    scale?: number;
+}
+/**
+ * GLB (binary glTF 2.0) to and from mesh parts: names, layers, colours, opacity, metalness and
+ * roughness, normals, uvs and vertex colours both ways. A layer is a node with its parts under it.
+ *
+ *   download(GlbFile.serialize(app.scene.toMeshParts(), { up: "z" }), "model.glb");
+ *   for (const p of GlbFile.parse(bytes, { up: "z" }).parts) scene.addMesh(p.mesh, { color: p.color, layer: p.layer });
+ */
+declare const GlbFile: {
+    /** Meshes as one GLB. Polygon faces are written as triangles; positions as 32-bit floats, so move a model with site coordinates near the origin first. */
+    serialize(input: MeshPartInput, options: GlbOptions): Uint8Array<ArrayBuffer>;
+    /**
+     * The meshes of a GLB as parts, placed as in the file's scene (node transforms applied; one
+     * part per primitive). A part's `layer` is the name of the node above it, when that node holds
+     * no mesh itself. Nodes are kept as in the file: a hard edge has two nodes per corner, so join
+     * them with `MeshCleanup.mergeIdenticalVertices` before editing or measuring a solid.
+     *
+     * Read: triangles, strips and fans, uncompressed. Left out, each named in `warnings`: textures
+     * (a material's plain colour stays), points and lines, skins, morph targets and animations (the
+     * mesh comes in its rest shape). Throws on what it cannot read at all: Draco or meshopt
+     * compression, sparse accessors, data in a second file, a `.gltf` with its `.bin` beside it.
+     */
+    parse(data: ArrayBuffer | Uint8Array, options: GlbOptions): {
+        parts: MeshPart[];
+        warnings: string[];
+    };
+};
+
+/**
+ * Reads ASCII DXF, from R12 to today's, into tekto's own geometry: the counterpart of
+ * `DxfWriter.ts`. No three.js, no DOM.
+ *
+ * What a DXF draws is split over entities in their own coordinate systems, blocks placed by
+ * INSERTs, and arcs hidden in polylines as "bulges"; all of it comes out here in one world space.
+ */
+
+/** Metres per unit of a DXF: what `readDxf` can be told the file's numbers are. */
+declare const METRES: {
+    readonly mm: 0.001;
+    readonly cm: 0.01;
+    readonly dm: 0.1;
+    readonly m: 1;
+    readonly km: 1000;
+    readonly in: 0.0254;
+    readonly ft: 0.3048;
+};
+/** The units `readDxf` can be told a file is in. */
+type DxfUnit = keyof typeof METRES;
+/** An entity's own colour, when it has one: `color` as ACI, `rgb` as CSS hex. Without, it has its layer's. */
+interface DxfLook {
+    color?: number;
+    rgb?: string;
+}
+/** A layer as the file has it; `visible` is false when it is switched off or frozen. */
+interface DxfLayer extends DxfLayerDef {
+    visible: boolean;
+}
+/** Text (TEXT, MTEXT, block attributes) read by `readDxf`: `at` is the point `align` / `valign` name; lines are separated by `\n`. */
+interface DxfText extends DxfLook {
+    layer: string;
+    at: Vec3;
+    text: string;
+    height: number;
+    rotationDeg: number;
+    align: "left" | "center" | "right";
+    valign: "baseline" | "bottom" | "middle" | "top";
+}
+/** A filled triangle or quad (SOLID, TRACE), its corners in order round the outline. */
+interface DxfSolid extends DxfLook {
+    layer: string;
+    points: Vec3[];
+}
+/** A B-spline (SPLINE), exact: a `NurbsCurve` to sample, offset or build on. */
+interface DxfSpline extends DxfLook {
+    layer: string;
+    curve: NurbsCurve;
+    closed: boolean;
+}
+/** A mesh (polyface, polygon mesh, MESH), or all the 3DFACEs of one layer and colour joined. */
+interface DxfMesh extends DxfLook {
+    layer: string;
+    mesh: Mesh;
+}
+/** What `readDxf` gives: `writeDxf3D`'s content (so that takes it as it is), and the rest of the drawing. */
+interface DxfContent extends Dxf3DContent {
+    polylines: (Dxf3DPolyline & DxfLook)[];
+    lines: (Dxf3DLine & DxfLook)[];
+    points: (Dxf3DPoint & DxfLook)[];
+    arcs: (Dxf3DArc & DxfLook)[];
+    circles: (Dxf3DCircle & DxfLook)[];
+    splines: DxfSpline[];
+    texts: DxfText[];
+    solids: DxfSolid[];
+    meshes: DxfMesh[];
+    layers: DxfLayer[];
+    /** What one unit of the file was taken as, in metres. */
+    metresPerUnit: number;
+    /** What was left out or guessed, one line each. */
+    warnings: string[];
+}
+/** Options for `readDxf`. */
+interface ReadDxfOptions {
+    /** What the file's numbers are, over what its header says: for a file without a unit, or with a wrong one. */
+    unit?: DxfUnit;
+    /** Straight pieces per full circle where an arc must become a polyline (a bulge, an ellipse, a tilted arc). Default 72. */
+    segments?: number;
+}
+/**
+ * Read an ASCII DXF (R12 or newer) into polylines, lines, arcs, circles, splines, points, texts,
+ * solids and meshes by layer, in metres and world space (Z-up). Blocks are placed where their
+ * INSERTs put them, nested and in arrays; an entity on layer 0 of a block takes the insert's
+ * layer. Dimensions come as the lines and texts they are drawn with.
+ *
+ * The file's unit ($INSUNITS) is converted to metres; when it names none the numbers are taken as
+ * metres and `warnings` says so: give `unit`. Give the bytes rather than a decoded string, so
+ * that names like "Wände" survive in files older than 2007.
+ *
+ * An arc stays an arc while it lies flat; tilted ones, ellipses and the arcs inside polylines
+ * become polylines. Left out, with a count in `warnings`: hatches, 3D solids (ACIS: 3DSOLID, BODY,
+ * REGION), images and paper space. Throws on a binary DXF, a DWG and a file that is cut off.
+ *
+ *   const plan = readDxf(await file.arrayBuffer(), { unit: "mm" });
+ *   for (const p of plan.polylines) if (p.layer === "WALLS") scene.addPolyline(p.points);
+ */
+declare function readDxf(data: string | ArrayBuffer | Uint8Array, options?: ReadDxfOptions): DxfContent;
 
 /**
  * Vector PDF of a 2D drawing — the same content `writeDxf2D` takes (polylines, lines, circles, arcs,
@@ -5444,4 +6261,4 @@ declare function sliceMesh(mesh: Mesh, opts: {
  */
 declare function printSlices(layers: readonly SliceLayer[], opts?: PrintSlicesOptions): Float64Array[];
 
-export { AABB, type AddWallSystemOptions, type Adjacency, type AdjacencyOptions, ArcCurve, type Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, type BalloonFrameOptions, type BeadOptions, type BindBuildingOptions, BlobDetect, type Box, Building, type BuildingBinding, type BuildingCollection, type BuildingData, type BuildingDetail, type BuildingIssue, type BuildingPlanOptions, type BuildingRecords, BuildingSession, type BuildingSessionOptions, type BuildingSlabType, type BuildingSpaceType, type BuildingSummary, type BuildingTypes, type BuildingWallType, Capsule2D, CltConstruction, type CltOptions, ColorRamp, type ConnectionType, type Contact, CubicBezierCurve, Curvature, CurveUtils, type CutListItem, Delaunay2D, DistanceTransform, Doc, DocJSON, DocPatch, type DoorOperation, Dxf2DContent, ExtrudedRibbon, type ExtrudedRibbonOptions, type FigureBody, type FigureBuild, type FigureFrame, type FigureJointName, type FigureJoints, type FigureMeshOptions, type FigureModel, type FigureModelPart, type FigureMotion, type FigurePart, type FigurePoint, type FigureSex, MeshData as FlatMeshData, FloodFill, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, type HolzrahmenBauOptions, type ICurve, type IMetricCurve, type ISdf, type IfcElementData, IfcFile, IfcModel, type IfcModelData, type IfcParseElementsOptions, type IfcParseOptions, type IfcRelations, type IfcSpatialNode, IfcWriter, type IfcWriterOptions, type Intersect2DResult, Intersections, type JointKind, type JointParticipant, type JointStyle, type JointTrim, type JoistOrientationOptions, JoistedSlab, type JoistedSlabOptions, type LatticeType, type LayerPosition, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, Mat4, type MaterialLayer, Mesh, MeshAnalysis, type MeshBuffers, MeshCleanup, MeshSubdivide, MeshTransform, type MicroPatternType, MultiPoly2, NoFitPolygon, NurbsCurve, NurbsSurface, type OpeningFillPart, type OpeningRecord, OpeningType, type OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, type PartProfile, Particles2D, type Particles2DSpring, PatchResult, type Pdf2DOptions, type PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, Plane, PolylineCurve, type PrintPath, type PrintSlicesOptions, type PrintSpiralOptions, type PrintStats, type PropertyMap, type Proposal, type ProposalChange, type ProposalInfo, type RGB, Ray, type RealizedSlab, type RealizedStorey, type RealizedWall, RecordSchema, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, type RigidBodyConfig, Ring2, Roof, type RoofGable, type RoofKind, type RoofOptions, type RoofPlane, type RoofRecord, Scene, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLine as SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlane as SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, SeededRandom, Segment, Sheet, SheetRasterOptions, Slab, type SlabConstruction, type SlabContext, SlabOpening, type SlabOpeningRecord, type SlabOptions, type SlabPart, type SlabPartRole, type SlabRecord, SlabType, type SlabTypeOptions, type SliceLayer, type SliceLoop, SolidConstruction, SolidSlabConstruction, Space, type SpaceOptions, type SpaceRecord, Sphere, type Spring, Spring2D, type SpringConfig, SpringSystem3D, Stair, type StairFlight, type StairOpeningOptions, type StairOptions, type StairPart, type StairRecord, type StairShape, type StairStructure, StairType, type StairTypeOptions, type StepAnalysis, type StepEdge, type StepInput, type StepRecord, StepTrace, type StepTraceJSON, type StoreyRecord, type StreamlineOptions, StreamlineTracer, Triangle, type UpAxis, Vec2, Vec3, VecMath, type VertexCurvature, Voronoi2D, type VoronoiCell, type VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, type WallConstruction, WallJoint, type WallJointOptions, WallOpening, type WallOptions, type WallPart, type WallPartRole, type WallRecord, WallSystem, WallType, type WindowPartitioning, type XY, acceptProposal, beadMesh, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, capsuleOutline, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, figureBody, figureMesh, figureModels, figureParts, figurePose, figureStride, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, printSlices, printSpiral, printStats, propose, readFigureModel, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverse as reverseContact, sliceMesh, validateBuilding, writeFigureModel, writePdf2D };
+export { AABB, type AddWallSystemOptions, type Adjacency, type AdjacencyOptions, ArcCurve, type Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, type BalloonFrameOptions, type BeadOptions, type BindBuildingOptions, BlobDetect, type Box, Building, type BuildingBinding, type BuildingCollection, type BuildingData, type BuildingDetail, type BuildingIssue, type BuildingPlanOptions, type BuildingRecords, BuildingSession, type BuildingSessionOptions, type BuildingSlabType, type BuildingSpaceType, type BuildingSummary, type BuildingTypes, type BuildingWallType, Capsule2D, CltConstruction, type CltOptions, ColorRamp, type ConnectionType, type Contact, CubicBezierCurve, Curvature, type CurveCurveHit, type CurvePlaneHit, type CurveSurfaceHit, CurveUtils, type CutListItem, Delaunay2D, DistanceTransform, Doc, DocJSON, DocPatch, type DoorOperation, Dxf2DContent, Dxf3DArc, Dxf3DCircle, Dxf3DContent, Dxf3DLine, Dxf3DPoint, Dxf3DPolyline, type DxfContent, type DxfLayer, DxfLayerDef, type DxfLook, type DxfMesh, type DxfSolid, type DxfSpline, type DxfText, type DxfUnit, ExtrudedRibbon, type ExtrudedRibbonOptions, type FigureBody, type FigureBuild, type FigureFrame, type FigureJointName, type FigureJoints, type FigureMeshOptions, type FigureModel, type FigureModelPart, type FigureMotion, type FigurePart, type FigurePoint, type FigureSex, MeshData as FlatMeshData, FloodFill, GlbFile, type GlbOptions, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, type HolzrahmenBauOptions, type ICurve, type IMetricCurve, type ISdf, type IfcElementData, IfcFile, IfcModel, type IfcModelData, type IfcParseElementsOptions, type IfcParseOptions, type IfcRelations, type IfcSpatialNode, IfcWriter, type IfcWriterOptions, type Intersect2DResult, Intersections, type IsotropicRemeshOptions, type JointKind, type JointParticipant, type JointStyle, type JointTrim, type JoistOrientationOptions, JoistedSlab, type JoistedSlabOptions, type LatticeType, type LayerPosition, type LengthUnit, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, Mat4, type MaterialLayer, Mesh, MeshAnalysis, MeshBool, type MeshBoolOptions, type MeshBuffers, MeshBvh, MeshCleanup, type MeshNearest, MeshPart, MeshPartInput, type MeshRayHit, MeshRemesh, MeshSubdivide, MeshTransform, type MicroPatternType, MultiPoly2, NoFitPolygon, type NurbsContact, NurbsCurve, NurbsIntersect, NurbsSurface, type OpeningFillPart, type OpeningRecord, OpeningType, type OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, type PartProfile, Particles2D, type Particles2DSpring, PatchResult, type Pdf2DOptions, type PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, Plane, PolylineCurve, type PrintPath, type PrintSlicesOptions, type PrintSpiralOptions, type PrintStats, type PropertyMap, type Proposal, type ProposalChange, type ProposalInfo, type RGB, Ray, type ReadDxfOptions, type RealizedSlab, type RealizedStorey, type RealizedWall, RecordSchema, type RhinoContent, type RhinoCurve, RhinoFile, type RhinoLayer, type RhinoLook, type RhinoModel, type RhinoOptions, type RhinoPoint, type RhinoPolyline, type RhinoSurface, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, type RigidBodyConfig, Ring2, Roof, type RoofGable, type RoofKind, type RoofOptions, type RoofPlane, type RoofRecord, Scene, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLine as SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlane as SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, SeededRandom, Segment, Sheet, SheetRasterOptions, type SimplifyOptions, Slab, type SlabConstruction, type SlabContext, SlabOpening, type SlabOpeningRecord, type SlabOptions, type SlabPart, type SlabPartRole, type SlabRecord, SlabType, type SlabTypeOptions, type SliceLayer, type SliceLoop, SolidConstruction, SolidSlabConstruction, Space, type SpaceOptions, type SpaceRecord, Sphere, type Spring, Spring2D, type SpringConfig, SpringSystem3D, Stair, type StairFlight, type StairOpeningOptions, type StairOptions, type StairPart, type StairRecord, type StairShape, type StairStructure, StairType, type StairTypeOptions, type StepAnalysis, type StepEdge, StepFile, type StepInput, type StepReadOptions, type StepRecord, StepTrace, type StepTraceJSON, type StepWriteOptions, StlFile, type StoreyRecord, type StreamlineOptions, StreamlineTracer, type SurfaceCurvature, type SurfaceCurveOptions, type SurfacePlaneCurve, type SurfaceSurfaceCurve, type TaskFunction, type TaskState, Triangle, type TrimLoops, TrimmedSurface, type UpAxis, Vec2, Vec3, VecMath, type VertexCurvature, Voronoi2D, type VoronoiCell, type VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, type WallConstruction, WallJoint, type WallJointOptions, WallOpening, type WallOptions, type WallPart, type WallPartRole, type WallRecord, WallSystem, WallType, type WindowPartitioning, WorkerTask, type XY, acceptProposal, beadMesh, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, capsuleOutline, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, figureBody, figureMesh, figureModels, figureParts, figurePose, figureStride, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, printSlices, printSpiral, printStats, propose, readDxf, readFigureModel, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverse as reverseContact, serveTask, sliceMesh, validateBuilding, writeFigureModel, writePdf2D };

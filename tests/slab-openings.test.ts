@@ -41,6 +41,16 @@ describe("Polygon2D.triangulateWithHoles", () => {
 });
 
 describe("Slab openings", () => {
+  it("toMesh takes openings side by side and on the edge, and cuts those that overlap as one", () => {
+    const slab = (...openings: SlabOpening[]) => new Slab({ name: "S1", boundary: RECT_5x4, thickness: 0.2, elevation: 3, openings, joistDirection: new Vec2(1, 0) });
+    expect(volume(slab(new SlabOpening(1, 1, 1, 1), new SlabOpening(3, 2, 1, 1), new SlabOpening(2, 3, 0.6, 0.6)).toMesh())).toBeCloseTo((20 - 2.36) * 0.2, 5);
+    expect(volume(slab(new SlabOpening(2, 2, 1, 1), new SlabOpening(3, 2, 1, 2)).toMesh())).toBeCloseTo((20 - 3) * 0.2, 5);
+    expect(volume(slab(new SlabOpening(2, 2, 1, 1), new SlabOpening(2.5, 2.5, 1, 1)).toMesh())).toBeCloseTo((20 - 1.75) * 0.2, 5);
+    // Four round a square leave it standing alone.
+    const frame = [new SlabOpening(2.5, 0.9, 3, 1), new SlabOpening(2.5, 3.1, 3, 1), new SlabOpening(1.5, 2, 1, 3), new SlabOpening(3.5, 2, 1, 3)];
+    expect(volume(slab(...frame).toMesh())).toBeCloseTo((20 - 3 * 3.2 + 1 * 1.2) * 0.2, 5);
+  });
+
   const well = () => new SlabOpening(3.5, 2, 1, 2.5, "Stair well");
 
   it("toMesh cuts the opening out and walls it, wound outward either way round", () => {

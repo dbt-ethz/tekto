@@ -175,6 +175,9 @@ export class ControlPanel {
     this.el.innerHTML = "";
   }
 
+  /** The controls it shows now, as given to `render`: to add some, render these and yours. */
+  get controls(): readonly ControlItem[] { return this.items; }
+
   /** Rebuild the panel DOM for a new control structure. */
   render(items: ControlItem[], customRows: CustomRow[] = [], extraTabs: ExtraTab[] = []): void {
     this.items = items;

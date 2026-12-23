@@ -674,7 +674,7 @@ The testbench's *Timber + IFC* page is the canonical showcase of the BIM walls/s
 npm install github:dbt-ethz/tekto three
 ```
 
-This builds tekto automatically on install (via its `prepare` hook). Then in any file:
+The built files are in the repository, so nothing is built on install. Then in any file:
 
 ```ts
 import { sketch, Vec3, MeshFactory, SunPosition, IfcWriter } from "tekto";
@@ -698,7 +698,7 @@ In `my-project/package.json`:
 {
   "dependencies": {
     "tekto": "file:../tekto",
-    "three":   "^0.160.0"
+    "three":   "^0.183.0"
   }
 }
 ```

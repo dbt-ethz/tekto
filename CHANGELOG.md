@@ -49,6 +49,12 @@ From the first app a fresh agent built on tekto, a pavilion with a dimensioned p
   0.12.2 or older, install `three@0.187`.
 - **Docs:** *Getting started* says what `snap` needs in an app of your own.
 
+- **`readDxf`: DXF comes in, too.** Reads ASCII DXF from R12 to today's into polylines, lines,
+  arcs, circles, splines (exact `NurbsCurve`s), points, texts, solids and meshes by layer, in
+  metres. Blocks are placed (turned, scaled, mirrored, in rows, nested), bulges and tilted planes
+  resolved, old code pages decoded; hatches, ACIS solids and paper space are left out and counted
+  in `warnings`. What `writeDxf3D` wrote comes back, and `writeDxf3D` takes the result. No new
+  dependency, in `tekto/core`. Playground *DXF 3D Writer* ▸ Import DXF, docs *DXF*.
 - **STL and GLB, in and out.** `StlFile.parse` reads binary and ASCII STL into a `Mesh` with
   shared nodes, `StlFile.serialize` writes binary STL. `GlbFile.serialize` writes binary glTF 2.0
   for Blender, viewers and game engines, with names, layers (as nodes), colours, opacity,

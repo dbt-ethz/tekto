@@ -115,6 +115,17 @@ workspace uses `"file:../tekto"` to develop tekto and an app side by side.
 the same workflow as people: a branch, a PR, green CI and a human review. If an
 agent makes the same mistake twice, add a rule to `CLAUDE.md` in its own PR.
 
+## An app needs something tekto does not do
+
+This is how most of tekto came about, and the project that needs it knows best what is right.
+
+1. Solve it in the app first, in a file of its own.
+2. **Never patch `node_modules/tekto`, a vendored copy or `dist/`.** It works until the next
+   upgrade takes it away, and nobody else gets the fix.
+3. Open an issue with the smallest example that shows it, or a PR from a fork. An agent can
+   write either in the session where the need came up, while the context is there.
+4. When it is released, delete the app's own version.
+
 ## Adding someone to the team
 
 The maintainer adds them as a collaborator (Settings → Collaborators) and, once

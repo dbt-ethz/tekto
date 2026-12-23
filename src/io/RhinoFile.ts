@@ -383,7 +383,8 @@ const mirrors = (m: Matrix) =>
 class Reader {
   private model: RhinoModel = { meshes: [], points: [], polylines: [], curves: [], surfaces: [], layers: [], fileUnit: "", warnings: [] };
   private left = new Map<string, number>();
-  private layerColors: string[] = [];
+  /** By the index objects name their layer with: not its place in the list, where layers were deleted. */
+  private byIndex: { name: string; color: string }[] = [];
   private base: Matrix;
 
   constructor(private rh: any, private doc: any, targetMetres: number, yUp: boolean) {
@@ -401,8 +402,9 @@ class Reader {
     for (let i = 0; i < layers.count; i++) {
       const l = layers.get(i);
       const color = hex(l.color);
-      this.layerColors[l.index >= 0 ? l.index : i] = color;
-      this.model.layers.push({ name: l.fullPath || l.name, color, visible: l.visible });
+      const name = l.fullPath || l.name;
+      this.byIndex[l.index >= 0 ? l.index : i] = { name, color };
+      this.model.layers.push({ name, color, visible: l.visible });
     }
     const objects = this.doc.objects();
     for (let i = 0; i < objects.count; i++) {
@@ -417,10 +419,10 @@ class Reader {
   private skip(what: string): void { this.left.set(what, (this.left.get(what) ?? 0) + 1); }
 
   private look(a: any, parent: RhinoLook): RhinoLook & { opacity?: number } {
-    const { rh, doc } = this, layer = this.model.layers[a.layerIndex];
+    const { rh, doc } = this, layer = this.byIndex[a.layerIndex];
     const material = a.materialSource === rh.ObjectMaterialSource.MaterialFromObject && a.materialIndex >= 0 && a.materialIndex < doc.materials().count
       ? doc.materials().get(a.materialIndex) : null;
-    let color: string | undefined = this.layerColors[a.layerIndex];
+    let color: string | undefined = layer?.color;
     if (color === "#000000") color = undefined;   // a new layer's black says "none chosen"
     if (a.colorSource === rh.ObjectColorSource.ColorFromObject) color = hex(a.objectColor);
     else if (a.colorSource === rh.ObjectColorSource.ColorFromMaterial && material) color = hex(material.diffuseColor);

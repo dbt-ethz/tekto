@@ -28,7 +28,8 @@ async function buildPlayground(outDir: string, base: string) {
       outDir: out,
       emptyOutDir: true,
       chunkSizeWarningLimit: 4000,
-      rollupOptions: { input: join(root, "testbench.html") },
+      // StepFile.parse's CAD kernel (LGPL) is an app's own choice: no page here reads STEP, so it is not published.
+      rollupOptions: { input: join(root, "testbench.html"), external: ["occt-import-js"] },
     },
   });
   renameSync(join(out, "testbench.html"), join(out, "index.html"));

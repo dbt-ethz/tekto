@@ -1,6 +1,6 @@
 # The playground
 
-The playground is tekto's apps in one page: 36 of them, from a single sphere to a house built from records. It is the quickest way to see what tekto does, and the place to try a change before it goes into an app.
+The playground is tekto's apps in one page: more than 50 of them, from a single sphere to a house built from records. It is the quickest way to see what tekto does, and the place to try a change before it goes into an app.
 
 <Live />
 

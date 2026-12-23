@@ -66,6 +66,21 @@ jobs:
             exit 1
           fi
 
+  # What a new team member does on the first day, on the package as this PR builds it: `tekto new`,
+  # install, types, build, and a look at every app.
+  starter:
+    name: a new project works
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node tools/check-starter.mjs
+
   # python/: the package a script or Rhino uses. 3.9 is Rhino 8's Python, without numpy (it is
   # optional); then a current one with it. The browser tests below run it against a real page.
   python:

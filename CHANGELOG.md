@@ -6,6 +6,17 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **A new project in one line: `npx github:dbt-ethz/tekto new my-project`.** Four apps to start
+  from (a study, an editable model, a drawing, a view for a Python script), with what Claude
+  Code needs: a `CLAUDE.md`, a tekto skill that looks names up in the installed version, and
+  the MCP server. tekto is pinned
+  to its release and three.js to the version it was tested on. In a project that has tekto,
+  `npx tekto agent` adds the skill and the server; `npx tekto snap <url>` and `npx tekto mcp`
+  run the tools. CI makes a new project from the package and looks at every app in it.
+- The package carries `playground/pages/`: the examples `llms.txt` points at.
+- `Command.run` may return anything, so `run: () => doc.undo()` type-checks.
+- `llms-full.txt` lists what `lab` and the app shell can do (`Lab`, `Lab2D`, `AppShellInstance`
+  with their members), so an agent can look up `lab.slider` as it looks up `Mesh.volume`.
 - **NURBS intersections, trims and nearest points** (in `tekto/core`). `NurbsIntersect` has
   `curvePlane`, `curveCurve`, `curveSurface` (points, with how they meet: crossing, touching or
   overlapping), `surfacePlane` and `surfaceSurface` (polylines whose points lie on the exact

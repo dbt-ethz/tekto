@@ -2,7 +2,24 @@
 
 **An AI-first platform for online CAD experiments.** Describe a design idea to a coding agent and get a running, interactive CAD app in the browser. Then point at what to change, right in the viewport, and iterate together.
 
-**[Documentation](https://dbt-ethz.github.io/tekto/)** · **[Playground](https://dbt-ethz.github.io/tekto/play/)**: 64 apps, live in the browser, among them the 28 of the lecture *Digital Theory and Culture in Architecture*.
+**[Documentation](https://dbt-ethz.github.io/tekto/)** · **[Playground](https://dbt-ethz.github.io/tekto/play/)**: more than 80 apps, live in the browser, among them the 28 of the lecture *Digital Theory and Culture in Architecture*.
+
+## Start a project
+
+```bash
+npx github:dbt-ethz/tekto new my-project
+cd my-project && npm install && npm run dev      # http://localhost:5173
+```
+
+You get four apps to start from (a parametric study, an editable model, a 2D drawing, a view for a Python script) and what Claude Code needs to work on them: a `CLAUDE.md`, the tekto skill and the MCP server. Open the folder in Claude Code and say what you want to make. In a project that has tekto already, `npx tekto agent` adds the skill and the server.
+
+Three things to try that you won't find elsewhere:
+
+1. **Point instead of describing.** Draw on the view with ✎ Markup and tell Claude *"see the markup"*: it gets the objects you marked and the lines of code that made them.
+2. **Work on one model together.** With the *editor* app open, ask Claude to change *"the model I have open"*. You watch it happen, and each change is one Undo.
+3. **Leave with real files.** [Drawings to scale](#whats-available-from-tekto) as DXF, PDF and SVG, [IFC](#bim-walls-slabs-and-ifc-export) with storeys, walls, openings and layers, and models for [Rhino, STEP](https://dbt-ethz.github.io/tekto/io/cad-files), [Blender and 3D printers](https://dbt-ethz.github.io/tekto/io/mesh-files).
+
+## Why it works with agents
 
 Tekto is designed so that people and AI agents work on the same model:
 

@@ -66,6 +66,11 @@ function membersOf(sym, kind) {
       .filter(Boolean)
       .filter(n => !n.startsWith("_"));
   }
+  if (kind === "interface") {
+    return checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(sym))
+      .filter(p => /^[A-Za-z]/.test(p.name))
+      .map(p => p.name + (p.flags & ts.SymbolFlags.Method ? "()" : ""));
+  }
   return [];
 }
 
@@ -100,7 +105,10 @@ const stale = [...new Set([...startHere.matchAll(/`([A-Za-z_$][A-Za-z0-9_$]*)`/g
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const line = (x) => `- \`${x.name}\` (${x.kind}${x.experimental ? ", experimental" : ""})${x.doc ? ": " + x.doc : ""}${x.members.length ? `\n  members: ${x.members.join(", ")}` : ""}`;
+// The objects an app is written on are interfaces: listed with their members, as the classes are.
+const APP_OBJECTS = new Set(["Lab", "Lab2D", "AppShellInstance"]);
 const VALUE = new Set(["class", "function", "namespace", "const", "value", "enum"]);
+const listed = (x) => VALUE.has(x.kind) || APP_OBJECTS.has(x.name);
 
 const llms = `# tekto
 
@@ -135,7 +143,7 @@ still change — prefer the others when both would do.
 
 ${ENTRIES.map(e => {
   const list = e.spec === "tekto" ? byEntry[e.spec].filter(x => !coreNames.has(x.name)) : byEntry[e.spec];
-  const values = list.filter(x => VALUE.has(x.kind)), types = list.filter(x => !VALUE.has(x.kind));
+  const values = list.filter(x => listed(x)), types = list.filter(x => !listed(x));
   const heading = e.spec === "tekto" ? `${e.spec} — ${e.about} (below: the browser layer only)` : `${e.spec} — ${e.about}`;
   return `## ${heading}\n\n${values.map(line).join("\n")}\n\nTypes: ${types.map(x => `\`${x.name}\`${x.experimental ? " (experimental)" : ""}`).join(", ") || "none"}\n`;
 }).join("\n")}`;

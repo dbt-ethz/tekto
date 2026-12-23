@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tekto": {
+      "command": "node",
+      "args": ["node_modules/tekto/tools/mcp.mjs"]
+    }
+  }
+}

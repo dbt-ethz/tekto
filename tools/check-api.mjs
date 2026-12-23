@@ -9,6 +9,11 @@
  * working tree. If an export or a member is gone, the lines this branch adds to CHANGELOG.md
  * must contain the word "Breaking" (CONTRIBUTING.md → "The public API is a promise"); else it
  * exits 1 and lists the names. A rename counts: the old name is gone. Adding names is free.
+ *
+ * The stable core (stable-api.json) is stricter: until its date, none of its names or their
+ * public members may go, "Breaking" or not. What this cannot see is a changed signature or
+ * behaviour, or a member of an interface
+ * other than `Lab`, `Lab2D` and `AppShellInstance`: the reviewer's part.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -48,6 +53,13 @@ export function removedNames(before, after) {
   return gone.filter((n) => !n.includes(".") || !owners.has(n.slice(0, n.indexOf(".")))).sort();
 }
 
+/** Of the names that are gone, those the stable core promises on `today` (YYYY-MM-DD). */
+export function brokenPromises(gone, stable, today) {
+  if (today >= stable.until) return [];
+  const names = new Set(stable.names);
+  return [...new Set(gone.map((n) => n.split(": ")[1]))].filter((n) => names.has(n.split(".")[0]));
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const base = process.argv[2];
   if (!base) { console.error("usage: check-api.mjs <base-ref>"); process.exit(2); }
@@ -65,6 +77,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   for (const n of gone) { const [entry, name] = n.split(": "); where.set(name, [...(where.get(name) ?? []), entry]); }
   console.log(`${where.size} name(s) left the public API since ${base}:`);
   for (const [name, entries] of where) console.log(`  − ${name}  (${entries.join(", ")})`);
+  const stable = JSON.parse(fs.readFileSync(path.join(root, "tools/stable-api.json"), "utf8"));
+  const broken = brokenPromises(gone, stable, new Date().toISOString().slice(0, 10));
+  if (broken.length) {
+    console.error(`✗ ${broken.join(", ")}: in the stable core, which does not break before ${stable.until}.`);
+    console.error("  Keep the name working and add the new one beside it (CONTRIBUTING.md → \"The stable core\").");
+    process.exit(1);
+  }
   if (said) { console.log("✓ CHANGELOG.md marks this branch as Breaking"); process.exit(0); }
   console.error("✗ Removing or renaming a public name is a breaking change: add a line under Unreleased in");
   console.error("  CHANGELOG.md that says **Breaking** and how to migrate (CONTRIBUTING.md → \"The public API is a promise\").");

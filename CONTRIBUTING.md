@@ -53,6 +53,18 @@ what apps rely on. Deep imports are not allowed.
   `llms-full.txt`, the PR's changelog lines must contain "Breaking"
   (`node tools/check-api.mjs origin/main` runs the same check locally).
 
+### The stable core
+
+The names in [tools/stable-api.json](tools/stable-api.json) (`sketch`, `appShell`, `Mesh`, `Doc`,
+`Sheet` …: what most apps are made of) do not break before the date in that file. Code written
+on them during the semester still runs at its end, whatever is released in between. For these
+names the rule above is turned around: keep the old name or option working, mark it
+`@deprecated` with what to use instead, and remove it after the date, in one release. CI refuses
+a PR that takes one of them, or one of their public members, away. It cannot see a changed
+signature or behaviour, so the reviewer asks: would an app from last month still run?
+
+Everything else may still change between minor versions, with a **Breaking** line.
+
 Every PR that users would notice adds a line under **Unreleased** in
 `CHANGELOG.md`.
 
@@ -64,6 +76,9 @@ match the code and that every name *Start here* cites still exists.
 
 tekto follows [semantic versioning](https://semver.org). Before 1.0, a breaking
 change bumps the **minor** version (0.2 → 0.3), anything else the **patch**.
+
+Releases come every second week at most, so that a team can follow; only a fix for something
+broken goes out at once. Between releases `main` collects.
 
 To release (maintainer):
 
@@ -109,6 +124,25 @@ workspace uses `"file:../tekto"` to develop tekto and an app side by side.
 [CLAUDE.md](CLAUDE.md) holds the rules agents follow in this repo. They follow
 the same workflow as people: a branch, a PR, green CI and a human review. If an
 agent makes the same mistake twice, add a rule to `CLAUDE.md` in its own PR.
+
+## An app needs something tekto does not do
+
+This is how most of tekto came about, and the project that needs it knows best what is right.
+
+1. Solve it in the app first, in a file of its own.
+2. **Never patch `node_modules/tekto`, a vendored copy or `dist/`.** It works until the next
+   upgrade takes it away, and nobody else gets the fix.
+3. Open an issue with the smallest example that shows it, or a PR from a fork. An agent can
+   write either in the session where the need came up, while the context is there.
+4. When it is released, delete the app's own version.
+
+## Owning an area
+
+An area has one person who decides about it: `bim/`, `fabrication/`, `drawing/`, the curves, the
+viewer, Python. They answer its issues, review its PRs first (GitHub asks them, through
+`.github/CODEOWNERS`) and say what it should become. The maintainer still merges. Whoever has
+built an app on an area is the natural owner: a PR that adds yourself to `CODEOWNERS` is a good
+first PR.
 
 ## Adding someone to the team
 

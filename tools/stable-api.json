@@ -1,0 +1,11 @@
+{
+  "until": "2027-08-01",
+  "names": [
+    "sketch", "sketch2d", "appShell", "AppShellInstance", "Lab", "Lab2D",
+    "Vec2", "Vec3", "Mesh", "MeshFactory", "MeshTransform", "Polygon2D", "PolygonBool",
+    "NurbsCurve", "NurbsSurface", "CurveUtils",
+    "Scene", "ParamStore", "Doc", "bindScene", "Selection", "selectOnClick", "SharedStore", "agentDoc",
+    "BUILDING_SCHEMA", "realizeBuilding", "bindBuilding", "IfcWriter",
+    "Sheet", "SheetCanvas", "writeDxf2D", "writeDxf3D", "DxfExporter", "writePdf2D", "ObjFile", "download"
+  ]
+}

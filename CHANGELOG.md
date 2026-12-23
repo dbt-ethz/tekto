@@ -6,6 +6,12 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **A stable core.** 36 names (`sketch`, `appShell`, `Mesh`, `Doc`, `Sheet` …, listed in
+  `tools/stable-api.json`) do not break before 1 August 2027, and CI holds it. See
+  CONTRIBUTING, *The stable core*.
+- `llms-full.txt` lists what `lab` and the app shell can do (`Lab`, `Lab2D`, `AppShellInstance`
+  with their members), so an agent can look up `lab.slider` as it looks up `Mesh.volume`.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

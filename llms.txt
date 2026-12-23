@@ -43,7 +43,7 @@ Five rules that catch agents out:
 ## Entry points
 
 - `import … from "tekto/core"` — geometry and data — no three.js, no DOM; runs in Node, workers and tests (228 values, 260 types)
-- `import … from "tekto"` — everything in tekto/core plus the browser layer: renderers, panels, sketch(), appShell() (298 values, 357 types)
+- `import … from "tekto"` — everything in tekto/core plus the browser layer: renderers, panels, sketch(), appShell() (300 values, 362 types)
 - `import … from "tekto/2d"` — sketch2d and the 2D geometry a first sketch needs — no three.js (25 values, 43 types)
 - `import … from "tekto/react"` — React components (needs react, react-dom)
 

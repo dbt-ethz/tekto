@@ -95,6 +95,7 @@ const GROUPS: PageGroup[] = [
     { slug: "figures",   label: "Figures (people who walk)", docs: "viewer/figures", load: () => import("./pages/figures") },
     { slug: "skies",     label: "Skies (light and backdrop)", docs: "viewer/lighting", load: () => import("./pages/skies") },
     { slug: "shared-editing", label: "Shared Editing", docs: "collaboration/shared-editing", load: () => import("./pages/shared-editing") },
+    { slug: "python", label: "From Python (a script's geometry)", docs: "collaboration/python", load: () => import("./pages/python") },
   ]},
   { name: "App Shell", pages: [
     { slug: "app-shell", label: "App Shell (retained)", docs: "apps/app-shell", load: () => import("./pages/app-shell") },

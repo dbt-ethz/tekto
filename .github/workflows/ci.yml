@@ -66,6 +66,26 @@ jobs:
             exit 1
           fi
 
+  # python/: the package a script or Rhino uses. 3.9 is Rhino 8's Python, without numpy (it is
+  # optional); then a current one with it. The browser tests below run it against a real page.
+  python:
+    name: python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python: "3.9", extra: "", os: ubuntu-22.04 }   # newer images have no 3.9
+          - { python: "3.x", extra: numpy, os: ubuntu-latest }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install ./python ${{ matrix.extra }}
+      - run: python -m unittest discover -s tests -t .
+        working-directory: python
+
   # Three times: on the three.js the lockfile pins, on the oldest one package.json's peer range
   # allows, and on the newest one published, which is what `npm install … three` gives a new app.
   # Apps bring their own three; the range is only true while both its ends are run.

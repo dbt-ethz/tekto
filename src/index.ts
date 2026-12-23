@@ -106,6 +106,8 @@ export { markup } from "./app/Markup";
 // Share an app's document with agents: `window.__tekto.doc`, and through the dev server's relay
 // (tekto/markup-vite) from outside the page — `tools/mcp.mjs` gives an agent these as tools.
 export { agentDoc } from "./app/AgentBridge";
+export { bindScript, scriptMesh } from "./app/scriptView";
+export type { ScriptObject, ScriptControl, ScriptRecords, ScriptBinding, BindScriptOptions } from "./app/scriptView";
 // The steps of a run (`lab.step`, `app.step`) as a graph over a view; sketch() and appShell() mount it.
 export { StepsPanel } from "./app/StepsPanel";
 export type { StepMark, StepsPanelOptions } from "./app/StepsPanel";

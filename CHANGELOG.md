@@ -6,6 +6,17 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+From the first app a fresh agent built on tekto, a pavilion with a dimensioned plan and section:
+
+- **DXF texts are ASCII, as R12 wants.** `Ø`, `±` and `°` are written as AutoCAD's `%%c`, `%%p`
+  and `%%d`, every other character (`ä`, `²`, `é`) as `\U+00E4`. They went out as UTF-8, which
+  AutoCAD reads in the computer's own code page: two wrong letters each.
+- `sheet.toPNG()` has the signs `± Ø ⌀ ø ³ ≤ ≥ ≈ €`; they were empty boxes.
+- `MeshFactory.revolve`: a profile that encloses a solid faces outward whichever way it is drawn.
+  Drawn from the top down it was inside out, with a negative volume.
+- **`snap` shows the whole page** (`page.png`, beside `view.png`), and `--press "Export DXF"`
+  presses a button or runs a command first, and keeps the file it downloads.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

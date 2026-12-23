@@ -45,6 +45,8 @@ console.log(sheet.explode().length, svg.length, dxf.length, png.length);
 ## What to know
 
 - `sheet.paper(mm)` converts paper millimetres to model units at the sheet's scale, for symbols such as grid bubbles.
+- All fills lie under all lines, so a fill hides nothing: leave out the lines behind what is cut.
+- `Ø`, `±`, `²` and umlauts arrive in AutoCAD as written: the DXF carries them in AutoCAD's own codes.
 - A view's own `scale` enlarges a detail: `sheet.view("detail", { scale: 5, … })` on a 1:100 sheet is 1:20.
 - Give primitives a `key` (`"columns/A1"`) and a click in the drawing selects the same record as a click in 3D.
 - A title that names its own scale (`"Section A-A 1:20"`) is kept as written; `titleScale: false` leaves the scale off.

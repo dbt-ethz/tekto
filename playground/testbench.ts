@@ -77,6 +77,7 @@ const GROUPS: PageGroup[] = [
   ]},
   { name: "Fields & Graphs", pages: [
     { slug: "sdf",          label: "SDF + Marching", load: () => import("./pages/sdf") },
+    { slug: "worker",       label: "Worker (off the main thread)", docs: "apps/worker", load: () => import("./pages/worker") },
     { slug: "graph",        label: "Graph",          load: () => import("./pages/graph") },
     { slug: "planar-graph", label: "Planar Graph",   docs: "2d/polygons", load: () => import("./pages/planar-graph") },
     { slug: "voronoi",      label: "Voronoi",        docs: "2d/voronoi", load: () => import("./pages/voronoi") },

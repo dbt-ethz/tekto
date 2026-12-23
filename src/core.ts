@@ -51,6 +51,10 @@ export type { MeshBoolOptions } from "./kernel/geometry/mesh/MeshBool";
 export { MeshSubdivide } from "./kernel/geometry/mesh/MeshSubdivide";
 export { MeshCleanup } from "./kernel/geometry/mesh/MeshCleanup";
 
+// A slow function in a Web Worker: serveTask in the worker's file, WorkerTask on the page.
+export { serveTask, WorkerTask } from "./kernel/worker/WorkerTask";
+export type { TaskFunction, TaskState } from "./kernel/worker/WorkerTask";
+
 // Algorithms (backward-compat)
 export { Algo } from "./kernel/algo/algorithms";
 

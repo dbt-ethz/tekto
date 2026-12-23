@@ -30,9 +30,11 @@ npx tsc --noEmit
 npx tekto snap http://localhost:5173/apps/study/ --params '{"Floors": 30}' --camera 40,-40,30,0,0,15
 ```
 
-`snap` writes `.tekto/markup/latest/view.png` and `markup.json`. Open the picture. Exit code 1 means the page logged an error: the change failed. It needs the dev server running and `tekto/markup-vite` in the Vite config.
+`snap` writes to `.tekto/markup/latest/`: `view.png` (the 3D view), `page.png` (the whole page with its panel) and `markup.json`. Open the pictures. Exit code 1 means the page logged an error: the change failed. "mesh(es) with issues" in the output does not set the exit code: read them, an inside-out or open solid is usually a mistake. It needs the dev server running and `tekto/markup-vite` in the Vite config.
 
-A mesh that looks wrong: `mesh.validate().issues` says why. Wrong numbers are worse than an error: check a volume, an area or a length you can work out by hand.
+`--press "Export DXF"` presses a button (or runs a command) before the picture, and keeps the file it downloads beside it. A scaled drawing is best looked at by itself: `sheet.toPNG()`, also in Node.
+
+A mesh that looks wrong: `mesh.validate().issues` says why; `mesh.validate({ solid: true })` for one that must be closed. Wrong numbers are worse than an error: check a volume, an area or a length you can work out by hand.
 
 ## When a person points
 

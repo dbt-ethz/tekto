@@ -2,7 +2,7 @@
 /**
  * tekto — the command line of the package.
  *
- *   npx github:dbt-ethz/tekto new my-project     a new project: three apps, and what Claude needs
+ *   npx github:dbt-ethz/tekto new my-project     a new project: four apps, and what Claude needs
  *   npx tekto agent                              in a project that has tekto: the skill and the
  *                                                MCP server for Claude Code (again after an upgrade)
  *   npx tekto snap <url> [options]               a picture of a running app, its log and its errors
@@ -85,7 +85,7 @@ else if (command === "snap" || command === "mcp") {
 } else {
   console.log(`tekto ${pkg.version}
 
-  tekto new <folder>      a new project: three apps, and what Claude needs
+  tekto new <folder>      a new project: four apps, and what Claude needs
   tekto agent             the Claude Code skill and MCP server, in a project that has tekto
   tekto snap <url>        a picture of a running app, its log and its errors
   tekto mcp               the MCP server`);

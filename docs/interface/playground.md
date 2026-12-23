@@ -1,6 +1,6 @@
 # The playground
 
-The playground is tekto's apps in one page: 36 of them, from a single sphere to a house built from records. It is the quickest way to see what tekto does, and the place to try a change before it goes into an app.
+The playground is tekto's apps in one page: more than 50 of them, from a single sphere to a house built from records. It is the quickest way to see what tekto does, and the place to try a change before it goes into an app.
 
 <Live />
 
@@ -39,6 +39,7 @@ The left side and the view are the app's own, as in any [tekto app](/interface/t
 | <Live page="steps" label="Steps" link /> | A program shown as the graph of its steps |
 | <Live page="site-editor" label="Site Editor" link /> | A model you edit: select, move, undo, save |
 | `shared-editing` | Two windows editing the same model (from a clone) |
+| `python` | What a Python script sends, with its sliders (from a clone) |
 
 Each page is one file in `playground/pages/`: open it next to the running page to see how it is made.
 

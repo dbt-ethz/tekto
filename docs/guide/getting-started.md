@@ -15,7 +15,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-The project has three apps, each a folder in `apps/`: `study` (a form with sliders), `editor` (a model people edit, select, undo and save) and `drawing` (a 2D canvas). Copy the one closest to your idea. tekto is pinned to a release and three.js to the version that release was tested on.
+The project has four apps, each a folder in `apps/`: `study` (a form with sliders), `editor` (a model people edit, select, undo and save), `drawing` (a 2D canvas) and `python` (a view for a [Python script](/collaboration/python)). Copy the one closest to your idea. tekto is pinned to a release and three.js to the version that release was tested on.
 
 It is also set up for Claude Code. Open the folder in it and it finds:
 
@@ -34,7 +34,7 @@ npm install github:dbt-ethz/tekto three
 # add react react-dom only if you import from "tekto/react"
 ```
 
-To stay on one release, name its tag: `npm install github:dbt-ethz/tekto#v0.10.1 three`.
+To stay on one release, name its tag: `npm install github:dbt-ethz/tekto#v0.12.2 three` (the [changelog](https://github.com/dbt-ethz/tekto/blob/main/CHANGELOG.md) lists them).
 
 For Claude Code, `npx tekto agent` then adds the skill and the MCP server, and says which Vite plugin is missing. Run it again after an upgrade: the skill belongs to the version.
 
@@ -81,11 +81,20 @@ Every feature page in these docs links the playground page that shows it.
 
 ## Look at what you made
 
-With the dev server running, `npm run snap` captures a page as a person sees it:
+`snap` captures a running app as a person sees it. It needs Chrome, and the tekto plugin in the app's `vite.config.mjs`, which saves what it captures:
+
+```js
+import tektoMarkup from "tekto/markup-vite";
+export default { plugins: [tektoMarkup()] };
+```
+
+Then, with `npx vite` running:
 
 ```bash
-npm run snap -- "http://localhost:5173/testbench.html?page=mesh-factory" --params '{"Subdivision Levels":2}'
+node node_modules/tekto/tools/snap.mjs http://localhost:5173/ --params '{"Segments":48}'
 ```
+
+(In a clone of tekto the playground has the plugin, and the command is `npm run snap -- <url>`.)
 
 It writes `.tekto/markup/latest/view.png` and `markup.json` (camera, params, log lines, errors) and exits 1 if the page logged an error. An agent uses it to check its own change; so can you.
 

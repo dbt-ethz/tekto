@@ -5,11 +5,12 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Three apps to start from, each a folder in `apps/`:
+Four apps to start from, each a folder in `apps/`:
 
 - **study**: a parametric form with sliders
 - **editor**: a model people edit, select, undo and save
 - **drawing**: a 2D canvas
+- **python**: a view for a Python script; how to run it is at the top of `apps/python/script.py`
 
 ## With Claude
 

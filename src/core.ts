@@ -46,8 +46,17 @@ export type { MeshNode, MeshEdge, MeshFace, MeshJSON, LegacyMeshJSON, MeshValida
 export { MeshFactory } from "./kernel/geometry/mesh/MeshFactory";
 export { MeshTransform } from "./kernel/geometry/mesh/MeshTransform";
 export type { Axis } from "./kernel/geometry/mesh/MeshTransform";
+export { MeshBool } from "./kernel/geometry/mesh/MeshBool";
+export type { MeshBoolOptions } from "./kernel/geometry/mesh/MeshBool";
 export { MeshSubdivide } from "./kernel/geometry/mesh/MeshSubdivide";
 export { MeshCleanup } from "./kernel/geometry/mesh/MeshCleanup";
+// Questions about a mesh in space: nearest point, ray hits, inside or outside.
+export { MeshBvh } from "./kernel/geometry/mesh/MeshBvh";
+export type { MeshNearest, MeshRayHit } from "./kernel/geometry/mesh/MeshBvh";
+
+// A slow function in a Web Worker: serveTask in the worker's file, WorkerTask on the page.
+export { serveTask, WorkerTask } from "./kernel/worker/WorkerTask";
+export type { TaskFunction, TaskState } from "./kernel/worker/WorkerTask";
 
 // Algorithms (backward-compat)
 export { Algo } from "./kernel/algo/algorithms";
@@ -114,8 +123,19 @@ export type { Particles2DSpring } from "./simulation/Particles2D";
 
 // IO
 export { ObjFile } from "./io";
+export { RhinoFile } from "./io/RhinoFile";
+export type { RhinoContent, RhinoModel, RhinoOptions, RhinoLook, RhinoPoint, RhinoPolyline, RhinoCurve, RhinoSurface, RhinoLayer } from "./io/RhinoFile";
+export { StepFile } from "./io/StepFile";
+export type { StepWriteOptions, StepReadOptions } from "./io/StepFile";
+export type { LengthUnit } from "./io/units";
+export { StlFile } from "./io/StlFile";
+export { GlbFile } from "./io/GlbFile";
+export type { GlbOptions } from "./io/GlbFile";
+export type { MeshPart, MeshPartInput } from "./io/MeshPart";
 export type { MeshData as ObjMeshData, ObjMaterial } from "./io";
 export { writeDxf3D, writeDxf2D, aciFromHex } from "./drawing/DxfWriter";
+export { readDxf } from "./drawing/DxfReader";
+export type { DxfContent, DxfUnit, ReadDxfOptions, DxfLook, DxfLayer, DxfText, DxfSolid, DxfSpline, DxfMesh } from "./drawing/DxfReader";
 export { writePdf2D } from "./drawing/PdfWriter";
 export type { Pdf2DOptions } from "./drawing/PdfWriter";
 export type { DxfLayerDef, Dxf3DContent, Dxf3DPolyline, Dxf3DLine, Dxf3DPoint, Dxf3DArc, Dxf3DCircle } from "./drawing/DxfWriter";

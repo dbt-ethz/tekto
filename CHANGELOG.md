@@ -49,6 +49,15 @@ From the first app a fresh agent built on tekto, a pavilion with a dimensioned p
   0.12.2 or older, install `three@0.187`.
 - **Docs:** *Getting started* says what `snap` needs in an app of your own.
 
+- **STL and GLB, in and out.** `StlFile.parse` reads binary and ASCII STL into a `Mesh` with
+  shared nodes, `StlFile.serialize` writes binary STL. `GlbFile.serialize` writes binary glTF 2.0
+  for Blender, viewers and game engines, with names, layers (as nodes), colours, opacity,
+  metalness, roughness, normals, uvs and vertex colours; `GlbFile.parse` reads such files back as
+  parts and lists what it left out (textures, lines, animations); compressed files throw. Both GLB
+  functions take `up`, your model's up axis, since glTF is Y-up. `scene.toMeshParts()` gives a
+  scene's visible meshes one by one, as `MeshPart`s, for these writers. No new dependency, all in
+  `tekto/core`. Playground page *Mesh Files*, docs *STL and GLB*.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

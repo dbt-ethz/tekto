@@ -16,6 +16,7 @@ import { Vec3 } from "../../math/vectors";
 import type { AABB } from "../AABB";
 import type { Ray } from "../Ray";
 import type { Mesh } from "./Mesh";
+import { faceTriangles } from "./faceTriangles";
 
 /** The nearest point on a mesh, from `MeshBvh.closestPoint`. */
 export interface MeshNearest {
@@ -44,8 +45,8 @@ const FAR = 3;           // a node further than FAR × its radius counts as one 
 
 /**
  * A search tree over the faces of a `Mesh`, for many queries on one mesh. It is a snapshot: after
- * editing or moving the mesh, build a new one. Polygon faces are searched as the triangles the
- * mesh draws (`mesh.indices`), and answers name the face.
+ * editing or moving the mesh, build a new one. Polygon faces, concave ones too, are searched as
+ * the triangles they cover, and answers name the face.
  *
  *   const bvh = new MeshBvh(mesh);
  *   bvh.closestPoint(p);                       // { point, face, distance }
@@ -65,7 +66,7 @@ export class MeshBvh {
   private dipole: Float64Array | null = null;   // per tree node: area vector, centre, radius² (built by the first inside test)
 
   constructor(mesh: Mesh) {
-    const index = mesh.indices, n = index.length / 3;
+    const index = faceTriangles(mesh), n = index.length / 3;
     this.triangleCount = n;
     this.pos = Float64Array.from(mesh.positions);
     const pos = this.pos;

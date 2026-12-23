@@ -167,6 +167,15 @@ describe("MeshBvh and the mesh it was built on", () => {
     expect(m.isFaceAlive(floor.face)).toBe(true);
   });
 
+  it("sees a concave face as it is, not the fan that reaches past its outline", () => {
+    const outline = [[0, 3], [0, 0], [3, 0], [3, 1], [1, 1], [1, 3]].map(([x, y]) => new Vec3(x, y, 0));
+    const bvh = new MeshBvh(MeshFactory.extrude(outline, new Vec3(0, 0, 0.5)));
+    const down = (x: number, y: number) => bvh.raycastAll(new Ray(new Vec3(x, y, 5), new Vec3(0, 0, -1))).length;
+    expect([down(1.4, 1.3), down(0.4, 2.2), down(2.2, 0.4)]).toEqual([0, 2, 2]);
+    expect(bvh.closestPoint(new Vec3(1.4, 1.3, 0.5))!.distance).toBeCloseTo(0.3, 12);
+    expect([bvh.contains(new Vec3(1.4, 1.3, 0.25)), bvh.contains(new Vec3(0.5, 0.5, 0.25))]).toEqual([false, true]);
+  });
+
   it("is a snapshot; many equal faces and an empty mesh are fine; bad input is named", () => {
     const m = MeshFactory.box(2, 2, 2), bvh = new MeshBvh(m);
     m.translate(100, 0, 0);

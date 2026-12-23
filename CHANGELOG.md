@@ -24,6 +24,16 @@ From the first app a fresh agent built on tekto, a pavilion with a dimensioned p
   0.12.2 or older, install `three@0.187`.
 - **Docs:** *Getting started* says what `snap` needs in an app of your own.
 
+- **Rhino and STEP.** `RhinoFile.serialize` and `RhinoFile.parse` write and read .3dm: meshes,
+  points, polylines, NURBS curves and surfaces (exact), nested layers, names, colours, units;
+  blocks are placed, polysurfaces come as their saved render meshes, and what is left out is named
+  in `warnings`. `StepFile.serialize` writes closed meshes as STEP solids (open ones as surfaces),
+  with names, colours and layers, and throws where a mesh is no valid B-rep; `StepFile.parse` reads
+  STEP as meshes. Two new **optional** peer dependencies, imported only when used: `rhino3dm` 8 (for
+  .3dm) and `occt-import-js` (to read STEP); writing STEP needs neither. `scene.toMeshParts()`
+  gives a scene's visible meshes one by one, as `MeshPart`s, for these writers. Playground page
+  *CAD Files*, docs *Rhino and STEP*.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

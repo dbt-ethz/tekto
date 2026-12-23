@@ -114,6 +114,12 @@ export type { Particles2DSpring } from "./simulation/Particles2D";
 
 // IO
 export { ObjFile } from "./io";
+export { RhinoFile } from "./io/RhinoFile";
+export type { RhinoContent, RhinoModel, RhinoOptions, RhinoLook, RhinoPoint, RhinoPolyline, RhinoCurve, RhinoSurface, RhinoLayer } from "./io/RhinoFile";
+export { StepFile } from "./io/StepFile";
+export type { StepWriteOptions, StepReadOptions } from "./io/StepFile";
+export type { LengthUnit } from "./io/units";
+export type { MeshPart, MeshPartInput } from "./io/MeshPart";
 export type { MeshData as ObjMeshData, ObjMaterial } from "./io";
 export { writeDxf3D, writeDxf2D, aciFromHex } from "./drawing/DxfWriter";
 export { writePdf2D } from "./drawing/PdfWriter";

@@ -8,9 +8,10 @@
  *   - Serialization
  */
 
-import { Vec3 } from "../kernel/math/vectors";
+import { Mat4, Vec3 } from "../kernel/math/vectors";
 import { Mesh } from "../kernel/geometry/mesh/Mesh";
 import { colorMaterial, type MeshData, type ObjMaterial } from "../io";
+import type { MeshPart } from "../io/MeshPart";
 import type { MeshData as RenderMeshData } from "../kernel/geometry/mesh/Mesh";
 
 // ─── Scene Object ────────────────────────────
@@ -584,6 +585,39 @@ export class Scene {
     return { positions, normals, uvs: [], faces, groups, materials: [...materials.values()] };
   }
 
+  /**
+   * The visible meshes one by one (what `toMeshData` merges: not `noExport`; a segment with a
+   * `tubeRadius` as its tube), each with its name (`style.label`, else its `key`, else its id),
+   * layer and look: the input of the writers that keep objects apart. An object's `transform`
+   * is applied.
+   *
+   *   download(GlbFile.serialize(scene.toMeshParts(), { up: "z" }), "model.glb");
+   */
+  toMeshParts(): MeshPart[] {
+    const parts: MeshPart[] = [];
+    for (const obj of this.objects.values()) {
+      const { style } = obj;
+      if (!style.visible || style.noExport) continue;
+      let mesh = obj.mesh ?? (obj.flatMeshData ? Mesh.fromMeshData(obj.flatMeshData) : undefined);
+      if (!mesh && obj.type === "segment" && obj.start && obj.end && style.tubeRadius) {
+        const positions: Vec3[] = [], faces: number[][] = [];
+        Scene._addTubeMesh(positions, [], faces, obj.start, obj.end, style.tubeRadius, 6);
+        mesh = Mesh.fromFaces(positions, faces);
+      }
+      if (!mesh || mesh.faceCount === 0) continue;
+      if (obj.transform) mesh = transformed(mesh, obj.transform);
+      parts.push({
+        mesh, name: style.label || obj.key || obj.id, color: style.color, opacity: style.opacity,
+        ...(style.layer ? { layer: style.layer } : {}),
+        ...(style.metalness !== undefined ? { metalness: style.metalness } : {}),
+        ...(style.roughness !== undefined ? { roughness: style.roughness } : {}),
+        ...(style.flatShading ? { flatShading: true } : {}),
+        ...(style.doubleSided ? { doubleSided: true } : {}),
+      });
+    }
+    return parts;
+  }
+
   /** Generate a cylinder tube mesh between two points. */
   private static _addTubeMesh(
     positions: Vec3[], normals: Vec3[], faces: number[][],
@@ -664,6 +698,17 @@ export class Scene {
     }
     return scene;
   }
+}
+
+/** A copy of the mesh with an object's transform baked in; faces turned round when it mirrors. */
+function transformed(mesh: Mesh, t: SceneTransform): Mesh {
+  const p = t.position ?? new Vec3(0, 0, 0), r = t.rotation ?? new Vec3(0, 0, 0), s = t.scale ?? new Vec3(1, 1, 1);
+  const m = Mat4.translation(p.x, p.y, p.z).multiply(Mat4.rotationX(r.x)).multiply(Mat4.rotationY(r.y))
+    .multiply(Mat4.rotationZ(r.z)).multiply(Mat4.scaling(s.x, s.y, s.z));
+  const out = mesh.clone();
+  out.mapPositions((x, y, z) => { const q = m.transformPoint(new Vec3(x, y, z)); return [q.x, q.y, q.z]; });
+  if (s.x * s.y * s.z < 0) for (const f of out.facesArray()) out.reverseFace(f.id);
+  return out;
 }
 
 /** What `scene.toJSON()` writes and `Scene.fromJSON` reads: the objects, with vectors and meshes as plain JSON. */

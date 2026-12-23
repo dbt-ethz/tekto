@@ -48,6 +48,9 @@ export { MeshTransform } from "./kernel/geometry/mesh/MeshTransform";
 export type { Axis } from "./kernel/geometry/mesh/MeshTransform";
 export { MeshSubdivide } from "./kernel/geometry/mesh/MeshSubdivide";
 export { MeshCleanup } from "./kernel/geometry/mesh/MeshCleanup";
+// Questions about a mesh in space: nearest point, ray hits, inside or outside.
+export { MeshBvh } from "./kernel/geometry/mesh/MeshBvh";
+export type { MeshNearest, MeshRayHit } from "./kernel/geometry/mesh/MeshBvh";
 
 // Algorithms (backward-compat)
 export { Algo } from "./kernel/algo/algorithms";

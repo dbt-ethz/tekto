@@ -51,6 +51,7 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | run geometry in Node, a worker or a test | `import … from "tekto/core"` | `"tekto"` (pulls in three.js) |
 | build a mesh | `MeshFactory.box(…)` etc., or `new Mesh()` + `mesh.addNode` / `mesh.addFace` | hand-filled typed arrays |
 | measure or smooth a mesh | `mesh.volume()`, `mesh.smooth()` | the older `MeshAnalysis` / `Algo` wrappers |
+| ask a mesh where it is: nearest point, ray hits, inside or outside, distance | `new MeshBvh(mesh)`, once, then `.closestPoint` / `.raycast` / `.contains` / `.signedDistance` | a loop over all faces |
 | check a mesh | `mesh.validate()` | judging a double-sided render |
 | 2D booleans, with holes | `PolygonBool` | `polygonIntersection` (two simple rings only) |
 | 3D booleans (CSG) of closed solids | `BspTree.fromMesh(a)` → `BspTree.union` / `.subtract` / `.intersect` → `toMesh()` → `Mesh.fromArrays(positions, indices)` | `PolygonBool` (2D only) |
@@ -770,7 +771,7 @@ console.log(Object.keys(G).sort());
 Or use IDE autocomplete on the import line — every export is typed, and the core ones carry JSDoc. The big buckets:
 
 - **Math + primitives**: `Vec2`, `Vec3`, `Vec4`, `Mat4`, `MathUtils`, `Ray`, `Plane`, `Triangle`, `AABB`, `Sphere`, `Polygon2D`, `Intersections`.
-- **Meshes**: `Mesh` (the one class: id-based editing, connectivity, typed arrays), `MeshFactory` (primitives + extrude + revolve + loft + pipe + subdivide), `MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`.
+- **Meshes**: `Mesh` (the one class: id-based editing, connectivity, typed arrays), `MeshFactory` (primitives + extrude + revolve + loft + pipe + subdivide), `MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`, `MeshBvh` (a search tree over a mesh: nearest point, ray hits, inside or outside, signed distance, faces within a radius or in a box; types `MeshNearest`, `MeshRayHit`).
 - **Curves + surfaces**: `LineCurve`, `ArcCurve`, `HelixCurve`, `NurbsCurve`, `CubicBezierCurve`, `NurbsSurface`.
 - **Algorithms**: `Algo` (convex hull, triangulation, point-in-polygon, …), `PolygonBool` (boolean ops with holes), `NoFitPolygon` (Minkowski / NFP / inner-fit for nesting), `perpVisibility` (collimated edge-visibility polygons), `Curvature` (Taubin), `StreamlineTracer`, `BspTree` (CSG), `PlanarGraph` (DCEL), `Delaunay2D`, `Voronoi2D` (its dual: Voronoi and power diagrams clipped to any ring, with the neighbour across every cell edge).
 - **BIM**: `WallType`, `Wall`, `WallSystem`, `BalloonFrame`, `HolzrahmenBau`, `WallJoint`, `SlabType`, `Slab`, `JoistedSlab`, `StairType`, `Stair` (straight, L, U with a landing; solid, concrete, timber or steel; `footprint`, `slabOpening`, `parts`), `Roof`, `IfcWriter`. A building as data: `realizeBuilding` / `bindBuilding` build plain records (`BUILDING_SCHEMA`: storeys, walls, openings, slabs, spaces) into those elements, `Building.check()` reports issues by record (what a room needs by its use: `BuildingSpaceType`); `checkRecord` validates any record against a JSON Schema.

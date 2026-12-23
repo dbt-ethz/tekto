@@ -6,6 +6,13 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **`MeshBvh`** (in `tekto/core`): a search tree over a mesh, for questions that would otherwise
+  loop over every face. `closestPoint(p)`, `raycast(ray)` and `raycastAll(ray)` (a ray through
+  an edge does not slip between the faces), `contains(p)` and `windingNumber(p)` (inside or
+  outside, also for a mesh with small gaps), `signedDistance(p)`, `facesWithin(p, radius)` and
+  `facesInBox(box)`. A million triangles: 0.8 s to build, 60 MB, then 3 to 30 µs a query.
+  Playground page *Mesh Queries*, docs under *Mesh queries*.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

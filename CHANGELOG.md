@@ -6,6 +6,14 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **tekto loads on three.js r188 again.** three.js took `GTAOPass` out of its examples in r188
+  (2026-12-21), and tekto imported it: a new `npm install github:dbt-ethz/tekto three` gave an
+  app that did not start. Ambient occlusion now runs on tekto's own copy of the pass, so it no
+  longer depends on the three.js an app brings. Its noise is seeded: the same view gives the
+  same picture. CI also runs the browser tests on the newest three.js, and every Monday. On
+  0.12.2 or older, install `three@0.187`.
+- **Docs:** *Getting started* says what `snap` needs in an app of your own.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

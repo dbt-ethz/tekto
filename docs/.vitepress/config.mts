@@ -100,6 +100,7 @@ export default defineConfig({
           { text: "Mesh", link: "/geometry/mesh" },
           { text: "MeshFactory", link: "/geometry/mesh-factory" },
           { text: "MeshTransform", link: "/geometry/mesh-transform" },
+          { text: "Remesh and simplify", link: "/geometry/remesh" },
           { text: "Mesh queries", link: "/geometry/mesh-queries" },
           { text: "Booleans", link: "/geometry/booleans" },
           { text: "Print paths", link: "/geometry/print-path" },

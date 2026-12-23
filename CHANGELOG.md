@@ -6,6 +6,13 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **`MeshRemesh`** (in `tekto/core`): new triangles for an old form. `isotropic(mesh, { length })`
+  gives even triangles of one edge length, their nodes on the input, with creases, open rims and
+  corners kept (`creaseAngleDeg`). `simplify(mesh, { faces })` or `{ maxError }` gives as few
+  triangles as still show the form (quadric error). A closed solid stays a closed solid of the
+  same genus; input that is not a manifold surface throws and names the place. 200,000 triangles:
+  about 3 s to even out, 0.6 s to bring down to 20,000. Playground page *Remesh & Simplify*, docs
+  under *Remesh and simplify*.
 - **`MeshBvh`** (in `tekto/core`): a search tree over a mesh, for questions that would otherwise
   loop over every face. `closestPoint(p)`, `raycast(ray)` and `raycastAll(ray)` (a ray through
   an edge does not slip between the faces), `contains(p)` and `windingNumber(p)` (inside or

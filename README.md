@@ -49,11 +49,12 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | make a parametric study | `sketch` | — |
 | make an app people edit, select and save | `appShell` + `Doc` + `bindScene` + `selectOnClick` (see the Site Editor page) | `sketch` (it rebuilds everything each run) |
 | run geometry in Node, a worker or a test | `import … from "tekto/core"` | `"tekto"` (pulls in three.js) |
+| keep the page live while slow geometry computes | `serveTask` in a worker file, `WorkerTask` → `task.latest(…)` in the sketch (see the Worker page) | a message protocol of your own; a slider that sticks |
 | build a mesh | `MeshFactory.box(…)` etc., or `new Mesh()` + `mesh.addNode` / `mesh.addFace` | hand-filled typed arrays |
 | measure or smooth a mesh | `mesh.volume()`, `mesh.smooth()` | the older `MeshAnalysis` / `Algo` wrappers |
-| check a mesh | `mesh.validate()` | judging a double-sided render |
+| check a mesh | `mesh.validate()`; one that must be a solid: `mesh.validate({ solid: true })` | judging a double-sided render |
 | 2D booleans, with holes | `PolygonBool` | `polygonIntersection` (two simple rings only) |
-| 3D booleans (CSG) of closed solids | `BspTree.fromMesh(a)` → `BspTree.union` / `.subtract` / `.intersect` → `toMesh()` → `Mesh.fromArrays(positions, indices)` | `PolygonBool` (2D only) |
+| 3D booleans (CSG) of closed solids | `const bool = await MeshBool.load({ wasmUrl })` once (needs `npm install manifold-3d`), then `bool.subtract(slab, ...holes)` / `.union` / `.intersect` / `.split(mesh, plane)`: `Mesh` in, closed `Mesh` out | `BspTree` for large or many solids (it needs no package: `BspTree.fromMesh(a)` → `.subtract` → `toMesh()`, some thousand triangles); `PolygonBool` (2D only) |
 | contours, isolines of a 2D field | `MarchingSquares.contours(…)` (polylines, closed or open) | tracing grid cells by hand |
 | blobs, distance fields, lattices | `SdfSphere`, `SdfOps.blend` … → `VoxelGrid.fillFromSdf` → `MarchingCubes` (a `Mesh`) | — |
 | a figure of 3D geometry on a 2D canvas | `Axonometric` (parallel) or `Perspective` (a camera with a lens); faces that overlap in an exact order with `DepthOrder` | sorting faces by distance yourself |
@@ -162,7 +163,8 @@ src/
 │   ├── math/           ← Vec2, Vec3, Vec4, Mat4, ColorRamp
 │   ├── geometry/       ← Ray, Plane, Triangle, AABB, Sphere, polygons, curves, surfaces, mesh/ (Mesh + MeshFactory + ops)
 │   ├── graph/ voxel/ sdf/
-│   └── algo/           ← BSP tree, convex hull, triangulation
+│   ├── algo/           ← BSP tree, convex hull, triangulation
+│   └── worker/         ← WorkerTask: a slow function in a Web Worker
 ├── environment/        ← What is around a model: sun position and site, sample skies, people (figure/)
 ├── analysis/           ← What a form is measured by: curvature, streamlines, visibility
 ├── simulation/         ← Springs, rigid bodies, particles
@@ -201,7 +203,7 @@ lists that every edit maintains incrementally. Both old APIs live on it.
 | Ids | are indices and stay valid across other edits; removal leaves a tombstone, `compact()` renumbers |
 | Cost | 200k triangles: 31 ms to build with edges, ~45 MB; 1M triangles from arrays: 83 ms, ~72 MB. Catmull-Clark on 40k quads: 0.33 s. 5,000 edge splits: 9 ms |
 | Watch out | `face.nodes` / `node.edges` are snapshots (reverse a face with `reverseFace`); in hot loops read `positions`/`faceVerts`, not views |
-| Check | `mesh.validate()` lists what silently breaks volumes, culling and exports — NaN positions, bad faces, non-manifold or inconsistently wound edges, an inside-out solid. Certain bugs throw where they happen (a face on a missing node, a NaN position, a loft over mismatched profiles) |
+| Check | `mesh.validate()` lists what silently breaks volumes, culling and exports — NaN positions, bad faces, non-manifold or inconsistently wound edges, an inside-out solid; with `{ solid: true }` open edges too. Certain bugs throw where they happen (a face on a missing node, a NaN position, a loft over mismatched profiles) |
 
 ### Three access levels
 
@@ -771,12 +773,13 @@ console.log(Object.keys(G).sort());
 Or use IDE autocomplete on the import line — every export is typed, and the core ones carry JSDoc. The big buckets:
 
 - **Math + primitives**: `Vec2`, `Vec3`, `Vec4`, `Mat4`, `MathUtils`, `Ray`, `Plane`, `Triangle`, `AABB`, `Sphere`, `Polygon2D`, `Intersections`.
-- **Meshes**: `Mesh` (the one class: id-based editing, connectivity, typed arrays), `MeshFactory` (primitives + extrude + revolve + loft + pipe + subdivide), `MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`.
+- **Meshes**: `Mesh` (the one class: id-based editing, connectivity, typed arrays), `MeshFactory` (primitives + extrude + revolve + loft + pipe + subdivide), `MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`, `MeshBool` (booleans of solids, with the optional package `manifold-3d`).
 - **Curves + surfaces**: `LineCurve`, `ArcCurve`, `HelixCurve`, `NurbsCurve`, `CubicBezierCurve`, `NurbsSurface`.
 - **Algorithms**: `Algo` (convex hull, triangulation, point-in-polygon, …), `PolygonBool` (boolean ops with holes), `NoFitPolygon` (Minkowski / NFP / inner-fit for nesting), `perpVisibility` (collimated edge-visibility polygons), `Curvature` (Taubin), `StreamlineTracer`, `BspTree` (CSG), `PlanarGraph` (DCEL), `Delaunay2D`, `Voronoi2D` (its dual: Voronoi and power diagrams clipped to any ring, with the neighbour across every cell edge).
 - **BIM**: `WallType`, `Wall`, `WallSystem`, `BalloonFrame`, `HolzrahmenBau`, `WallJoint`, `SlabType`, `Slab`, `JoistedSlab`, `StairType`, `Stair` (straight, L, U with a landing; solid, concrete, timber or steel; `footprint`, `slabOpening`, `parts`), `Roof`, `IfcWriter`. A building as data: `realizeBuilding` / `bindBuilding` build plain records (`BUILDING_SCHEMA`: storeys, walls, openings, slabs, spaces) into those elements, `Building.check()` reports issues by record (what a room needs by its use: `BuildingSpaceType`); `checkRecord` validates any record against a JSON Schema.
 - **Views for a 2D canvas**: `Axonometric` (a parallel view: culled, far first, fitted), `Perspective` (a camera with a lens: focal length, tilt or shift), `DepthOrder` (an exact painter's order from a `BspTree`, for faces that overlap), `Photo` (angle of view, depth of field, blur, exposure).
 - **Growth**: `LSystem` (`rewrite` a string by rules; `turtle` reads it in three dimensions into segments and marks).
+- **Off the main thread** ([src/kernel/worker/](src/kernel/worker/)): `serveTask` turns a function into a Web Worker's job, `WorkerTask` calls it from the page with tekto's own types in and out (`Mesh`, vectors, `Plane`, plain data). `task.latest(args, onReady)` is for sketches: the newest result at once, `pending` while the next is computed, and a dragged slider never queues; `task.run(…)` gives a promise. In `tekto/core`.
 - **3D printing** ([src/fabrication/print3d/](src/fabrication/print3d/)): `printSpiral` (the path a nozzle travels round an outline: a vase-mode spiral, or a ring per layer with a seam), `beadMesh` (the bead a path leaves, as a closed mesh: flat where layers touch, round at the sides, mitred at corners, with a width and a colour per point) `printStats` (metres of bead, volume, kilograms, print time), and a slicer for a form given as a mesh: `sliceMesh` (its outlines layer by layer, closed or open) and `printSlices` (the nozzle's path through them as beads: one spiral where every layer has one outline, else layer by layer with travels; `inset` puts the print's outside on the form's surface). In `tekto/core`.
 - **Solar**: `SunPosition` (date + lat/lon → altitude / azimuth / direction).
 - **People** (shaped as a wooden lay figure, a Gliederpuppe): `figureMesh` (a person as one mesh, standing or mid-stride, for scale in a scene, a drawing or an export) and `Figure` (a person who walks in a 3D view: place it, tell it how far it came, and the stride follows, so a foot on the ground does not slide; matte or glossy `finish: "plastic"`). Both as a woman or a man (`sex: "female"`). Underneath, in `tekto/core`: `figureBody` (proportions for a height and a sex, type `FigureSex`), `figureStride` (stride length for a speed), `figurePose` (the joints for a moment of the stride) and `figureParts` (the body's solids: balls, and capsules, tapered rounds with domed ends, whose outline is `capsuleOutline`). What is built on the skeleton is a figure model, plain data: `figureModels` (the lay figure, the default, and the earlier versions: `layFigureHair`, `jointed`, `abstract`), `writeFigureModel` / `readFigureModel` to save one as JSON, edit it and read it back (`model` on `figureMesh`, `Figure` and `figureBody`; `figure.setModel`).

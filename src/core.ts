@@ -46,8 +46,14 @@ export type { MeshNode, MeshEdge, MeshFace, MeshJSON, LegacyMeshJSON, MeshValida
 export { MeshFactory } from "./kernel/geometry/mesh/MeshFactory";
 export { MeshTransform } from "./kernel/geometry/mesh/MeshTransform";
 export type { Axis } from "./kernel/geometry/mesh/MeshTransform";
+export { MeshBool } from "./kernel/geometry/mesh/MeshBool";
+export type { MeshBoolOptions } from "./kernel/geometry/mesh/MeshBool";
 export { MeshSubdivide } from "./kernel/geometry/mesh/MeshSubdivide";
 export { MeshCleanup } from "./kernel/geometry/mesh/MeshCleanup";
+
+// A slow function in a Web Worker: serveTask in the worker's file, WorkerTask on the page.
+export { serveTask, WorkerTask } from "./kernel/worker/WorkerTask";
+export type { TaskFunction, TaskState } from "./kernel/worker/WorkerTask";
 
 // Algorithms (backward-compat)
 export { Algo } from "./kernel/algo/algorithms";

@@ -70,6 +70,7 @@ const GROUPS: PageGroup[] = [
     { slug: "mesh-ops",       label: "Mesh Operations", docs: "geometry/mesh", load: () => import("./pages/mesh-ops") },
     { slug: "curvature",      label: "Curvature (Taubin)", docs: "curves/streamlines", load: () => import("./pages/curvature") },
     { slug: "streamlines",    label: "Streamlines",     docs: "curves/streamlines", load: () => import("./pages/streamlines") },
+    { slug: "mesh-bool",      label: "Solid Booleans",  docs: "geometry/booleans", load: () => import("./pages/mesh-bool") },
     { slug: "bsp-csg",        label: "BSP & CSG",       docs: "geometry/booleans", load: () => import("./pages/bsp-csg") },
     { slug: "print-path",     label: "Print Path (3D printing)", docs: "geometry/print-path", load: () => import("./pages/print-path") },
     { slug: "slicer",         label: "Slicer (3D printing)",     docs: "geometry/print-path#slicing-a-form", load: () => import("./pages/slicer") },
@@ -77,6 +78,7 @@ const GROUPS: PageGroup[] = [
   ]},
   { name: "Fields & Graphs", pages: [
     { slug: "sdf",          label: "SDF + Marching", load: () => import("./pages/sdf") },
+    { slug: "worker",       label: "Worker (off the main thread)", docs: "apps/worker", load: () => import("./pages/worker") },
     { slug: "graph",        label: "Graph",          load: () => import("./pages/graph") },
     { slug: "planar-graph", label: "Planar Graph",   docs: "2d/polygons", load: () => import("./pages/planar-graph") },
     { slug: "voronoi",      label: "Voronoi",        docs: "2d/voronoi", load: () => import("./pages/voronoi") },

@@ -89,6 +89,7 @@ export default defineConfig({
           { text: "sketch: a 3D study", link: "/apps/sketch" },
           { text: "sketch2d: a 2D canvas", link: "/apps/sketch2d" },
           { text: "appShell: an app people edit", link: "/apps/app-shell" },
+          { text: "Slow geometry in a worker", link: "/apps/worker" },
         ],
       },
       {

@@ -16,7 +16,6 @@ import { Vec3 } from "../../math/vectors";
 import type { AABB } from "../AABB";
 import type { Ray } from "../Ray";
 import type { Mesh } from "./Mesh";
-import { faceTriangles } from "./faceTriangles";
 
 /** The nearest point on a mesh, from `MeshBvh.closestPoint`. */
 export interface MeshNearest {
@@ -66,7 +65,7 @@ export class MeshBvh {
   private dipole: Float64Array | null = null;   // per tree node: area vector, centre, radius² (built by the first inside test)
 
   constructor(mesh: Mesh) {
-    const index = faceTriangles(mesh), n = index.length / 3;
+    const index = mesh.indices, n = index.length / 3;
     this.triangleCount = n;
     this.pos = Float64Array.from(mesh.positions);
     const pos = this.pos;

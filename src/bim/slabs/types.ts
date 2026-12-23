@@ -19,6 +19,7 @@
 
 import { Vec2 } from "../../kernel/math/vectors";
 import { Polygon2D } from "../../kernel/geometry/Polygon2D";
+import { PolygonBool } from "../../kernel/geometry/PolygonBool";
 import { Mesh } from "../../kernel/geometry/mesh/Mesh";
 import { joistDirectionFromBounds } from "./orientation";
 import type {
@@ -288,45 +289,57 @@ export class Slab {
     // The outside counter-clockwise and the openings clockwise: an edge's right-hand normal
     // then points out of the slab on every ring.
     const wound = (r: Vec2[], ccw: boolean) => (Polygon2D.signedArea(r) > 0) === ccw ? r : r.slice().reverse();
-    const rings = [wound(outer, true), ...this.openingRings().map((r) => wound(r, false))];
-    const all = rings.flat();
-    const tris = Polygon2D.triangulateWithHoles(rings[0], rings.slice(1));
+    const openings = this.openingRings();
+    const cut = (outline: Vec2[], holes: Vec2[][]) => {
+      const rings = [wound(outline, true), ...holes.map((r) => wound(r, false))];
+      return { rings, all: rings.flat(), tris: Polygon2D.triangulateWithHoles(rings[0], rings.slice(1)) };
+    };
+    let regions: ReturnType<typeof cut>[];
+    try { regions = [cut(outer, openings)]; } catch {
+      // Openings that overlap are one hole together; they may leave the slab in pieces.
+      try {
+        const left = openings.reduce((rest, r) => PolygonBool.difference(rest, PolygonBool.fromRing(r)), PolygonBool.fromRing(outer));
+        regions = left.map(([outline, ...holes]) => cut(Polygon2D.openRing(outline), holes.map((h) => Polygon2D.openRing(h))));
+      } catch { throw new Error(`Slab "${this.name ?? "slab"}": its boundary crosses itself.`); }
+    }
 
     const positions: number[] = [];
     const normals:   number[] = [];
     const indices:   number[] = [];
 
-    // ── Top + bottom caps (each gets its own vertex set to keep normals clean) ──
-    const topBase = positions.length / 3;
-    for (const p of all) {
-      positions.push(p.x, p.y, zTop);
-      normals.push(0, 0, 1);
-    }
-    for (const [a, b2, c] of tris) indices.push(topBase + a, topBase + b2, topBase + c);
+    for (const { rings, all, tris } of regions) {
+      // ── Top + bottom caps (each gets its own vertex set to keep normals clean) ──
+      const topBase = positions.length / 3;
+      for (const p of all) {
+        positions.push(p.x, p.y, zTop);
+        normals.push(0, 0, 1);
+      }
+      for (const [a, b2, c] of tris) indices.push(topBase + a, topBase + b2, topBase + c);
 
-    // Bottom: outward normal = −Z, reverse winding
-    const botBase = positions.length / 3;
-    for (const p of all) {
-      positions.push(p.x, p.y, zBot);
-      normals.push(0, 0, -1);
-    }
-    for (const [a, b2, c] of tris) indices.push(botBase + c, botBase + b2, botBase + a);
+      // Bottom: outward normal = −Z, reverse winding
+      const botBase = positions.length / 3;
+      for (const p of all) {
+        positions.push(p.x, p.y, zBot);
+        normals.push(0, 0, -1);
+      }
+      for (const [a, b2, c] of tris) indices.push(botBase + c, botBase + b2, botBase + a);
 
-    // ── Side quads: the outside edge and each opening's sides ──
-    for (const ring of rings) {
-      const n = ring.length;
-      for (let i = 0; i < n; i++) {
-        const p0 = ring[i];
-        const p1 = ring[(i + 1) % n];
-        const dx = p1.x - p0.x;
-        const dy = p1.y - p0.y;
-        const len = Math.hypot(dx, dy);
-        if (len < 1e-9) continue;
-        const nx = dy / len, ny = -dx / len;
-        const base = positions.length / 3;
-        positions.push(p0.x, p0.y, zBot, p1.x, p1.y, zBot, p1.x, p1.y, zTop, p0.x, p0.y, zTop);
-        for (let k = 0; k < 4; k++) normals.push(nx, ny, 0);
-        indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      // ── Side quads: the outside edge and each opening's sides ──
+      for (const ring of rings) {
+        const n = ring.length;
+        for (let i = 0; i < n; i++) {
+          const p0 = ring[i];
+          const p1 = ring[(i + 1) % n];
+          const dx = p1.x - p0.x;
+          const dy = p1.y - p0.y;
+          const len = Math.hypot(dx, dy);
+          if (len < 1e-9) continue;
+          const nx = dy / len, ny = -dx / len;
+          const base = positions.length / 3;
+          positions.push(p0.x, p0.y, zBot, p1.x, p1.y, zBot, p1.x, p1.y, zTop, p0.x, p0.y, zTop);
+          for (let k = 0; k < 4; k++) normals.push(nx, ny, 0);
+          indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
       }
     }
 

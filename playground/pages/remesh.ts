@@ -9,7 +9,7 @@
  * The slider values are in metres and triangles; the log gives what each mesh ended up with.
  */
 import {
-  sketch, SketchInstance, MarchingCubes, Mesh, MeshCleanup, MeshFactory, MeshRemesh, MeshTransform, SdfOps, SdfSphere, SdfTorus, Vec3, VoxelGrid,
+  sketch, SketchInstance, MarchingCubes, Mesh, MeshCleanup, MeshFactory, MeshRemesh, SdfOps, SdfSphere, SdfTorus, Vec3, VoxelGrid,
 } from "../../src";
 
 const FORMS: Record<string, () => Mesh> = {
@@ -18,7 +18,6 @@ const FORMS: Record<string, () => Mesh> = {
     grid.fillFromSdf(SdfOps.blend(new SdfTorus(1, 0.28), new SdfSphere(0.55, new Vec3(1, 0, 0)), 0.3));
     const mesh = MarchingCubes.extract(grid, 0);
     MeshCleanup.weldVertices(mesh, 1e-5);
-    MeshTransform.flipFaces(mesh);             // marching cubes winds them inward
     return mesh;
   },
   "Bracket": () => MeshFactory.extrude(
@@ -52,7 +51,7 @@ export default function (container: HTMLElement): SketchInstance {
       lab.mesh(placed).color("#3a3a3a").wireframe(true);
       lab.point(x, -1.9, 0).size(0.01).color("#888888").label(`${name}: ${mesh.triangleCount}`);
     };
-    show(input, -GAP, "As it came");         // drawn as mesh.indices has it: a concave cap fans past its outline
+    show(input, -GAP, "As it came");
     show(even.mesh, 0, "Even");
     show(few.mesh, GAP, "Few");
 

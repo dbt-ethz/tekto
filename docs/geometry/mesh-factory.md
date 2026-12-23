@@ -41,7 +41,7 @@ console.log(ball.faceCount, cone, terrain, prism, vase, tower, smooth, tube);
 | `loft(profiles)` | a skin through cross-sections |
 | `pipe(path, radius, sides)` | a tube along a 3D polyline |
 | `subdivide(mesh)` | Catmull-Clark, with creases and pinned nodes |
-| `midpointSubdivide(mesh)`, `triangulate(mesh)` | 1→4 triangle refinement, fan triangulation |
+| `midpointSubdivide(mesh)`, `triangulate(mesh)` | 1→4 triangle refinement, every polygon cut into triangles |
 
 ## What to know
 

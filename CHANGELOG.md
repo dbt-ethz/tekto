@@ -13,6 +13,26 @@ before 1.0, breaking changes bump the minor version. See
   same genus; input that is not a manifold surface throws and names the place. 200,000 triangles:
   about 3 s to even out, 0.6 s to bring down to 20,000. Playground page *Remesh & Simplify*, docs
   under *Remesh and simplify*.
+- **Fixed: concave polygon faces are cut into triangles inside their outline.** `Mesh.indices`
+  fanned every face from its first corner, so the cap of an L-shaped extrusion was drawn, measured
+  and exported with triangles outside it (`surfaceArea()` of an L 0.5 thick: 20 instead of 16).
+  Faces whose fan folds over are now cut by ear clipping. All other faces keep exactly their
+  triangles, and the order and count (n − 2 per face) stay. On a mesh with polygon faces the index
+  now also depends on the positions: read `indices` again after moving nodes. The same holds for
+  `MeshFactory.triangulate`, `Curvature`, `StreamlineTracer`, the plotter's hidden lines, Doo–Sabin
+  and the cloth's normals. 200,000 quads: 3 ms instead of 1 to build; triangle meshes cost nothing.
+- **Fixed, and it can change existing apps: `MarchingCubes.extract` turns its faces outward** for a
+  signed distance (negative inside). They pointed inward. An app that turned the result itself
+  (`MeshTransform.flipFaces`, swapped indices) or negated its field for this has to stop doing so.
+  A density grid (high inside), which came out right by accident, now comes out inside-out and
+  needs `MeshTransform.flipFaces(mesh)`. Drawn double-sided nothing looks different, but normals,
+  offsets, booleans and exports follow the new side.
+- **Fixed: `Polygon2D.triangulateWithHoles` covers the region exactly, or throws.** With several
+  holes, or a spiky outline, the cut to a hole could run through another hole or a corner, and
+  triangles were missing or lay over each other: slabs with two or more openings, DXF fills. Rings may
+  now also touch. Rings that cross, or a hole that is not inside, throw instead of giving part
+  of the triangles: `Slab.toMesh()` cuts openings that overlap as one hole, and
+  `Sheet.toDXF()` fills crossing rings as the SVG does (even-odd).
 - **`MeshBvh`** (in `tekto/core`): a search tree over a mesh, for questions that would otherwise
   loop over every face. `closestPoint(p)`, `raycast(ray)` and `raycastAll(ray)` (a ray through
   an edge does not slip between the faces), `contains(p)` and `windingNumber(p)` (inside or

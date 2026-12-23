@@ -203,7 +203,7 @@ lists that every edit maintains incrementally. Both old APIs live on it.
 |---|---|
 | Edit by id | `addNode` / `addEdge` / `addFace` / `removeFace` / `splitEdge` / `collapseEdge` / `reverseFace`; `node(id)`, `edge(id)`, `face(id)` are views that read and write through (`node.position = p`) |
 | Query | `nodeNeighbors`, `findEdge`, `isBoundaryEdge`, `boundaryEdges`, `faceVerts(id)` (zero-copy) |
-| Arrays | `positions` (Float64), `normals`, `indices` (fan-triangulated, cached), `toMeshData()` (Float32 for the GPU / IO), `new Mesh(positions, indices)` |
+| Arrays | `positions` (Float64), `normals`, `indices` (triangles, concave faces too; cached), `toMeshData()` (Float32 for the GPU / IO), `new Mesh(positions, indices)` |
 | Ids | are indices and stay valid across other edits; removal leaves a tombstone, `compact()` renumbers |
 | Cost | 200k triangles: 31 ms to build with edges, ~45 MB; 1M triangles from arrays: 83 ms, ~72 MB. Catmull-Clark on 40k quads: 0.33 s. 5,000 edge splits: 9 ms |
 | Watch out | `face.nodes` / `node.edges` are snapshots (reverse a face with `reverseFace`); in hot loops read `positions`/`faceVerts`, not views |

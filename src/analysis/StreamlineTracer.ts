@@ -21,6 +21,7 @@
  */
 import { Vec3 } from "../kernel/math/vectors";
 import type { Mesh } from "../kernel/geometry/mesh/Mesh";
+import { trianglesOfFace } from "../kernel/geometry/mesh/cutFace";
 import { closestPointOnSegment } from "../kernel/geometry/Segment";
 
 /** Tuning for `StreamlineTracer.trace`: step budget, seed density, step size and lift off the surface. */
@@ -144,9 +145,9 @@ function buildFaceCache(mesh: Mesh): FaceCache {
   const normals = new Map<number, Vec3>();
   const centers = new Map<number, Vec3>();
   for (const f of mesh.faces()) {
-    const a = mesh.node(f.nodes[0])!.position;
-    const b = mesh.node(f.nodes[1])!.position;
-    const c = mesh.node(f.nodes[2])!.position;
+    // Of a triangle inside the face: its first three corners may turn inwards.
+    const tris = trianglesOfFace(mesh, f.id);
+    const [a, b, c] = tris[0].map((id) => mesh.getPosition(id));
     normals.set(f.id, f.normal ?? b.sub(a).cross(c.sub(a)).normalize());
 
     let sx = 0, sy = 0, sz = 0;
@@ -155,23 +156,24 @@ function buildFaceCache(mesh: Mesh): FaceCache {
       sx += p.x; sy += p.y; sz += p.z;
     }
     const inv = 1 / f.nodes.length;
-    centers.set(f.id, new Vec3(sx * inv, sy * inv, sz * inv));
+    let center = new Vec3(sx * inv, sy * inv, sz * inv);
+    // The mean of the corners of an L lies outside it: a streamline starts in the largest triangle then.
+    if (tris.length > 1 && !isPointInFace(mesh, f.id, center)) {
+      let most = -1;
+      for (const [p, q, r] of tris.map((t) => t.map((id) => mesh.getPosition(id)))) {
+        const area = q.sub(p).cross(r.sub(p)).len();
+        if (area > most) { most = area; center = p.add(q).add(r).div(3); }
+      }
+    }
+    centers.set(f.id, center);
   }
   return { normals, centers };
 }
 
 /** Returns true if `p` lies inside (or on) the polygon `face` (assumed roughly planar). */
 function isPointInFace(mesh: Mesh, faceId: number, p: Vec3): boolean {
-  const f = mesh.face(faceId)!;
-  const n = f.nodes;
-  // Fan-triangulate from node[0]; the point is inside the face iff it lies in any tri.
-  const p0 = mesh.node(n[0])!.position;
-  for (let i = 1; i < n.length - 1; i++) {
-    const p1 = mesh.node(n[i])!.position;
-    const p2 = mesh.node(n[i + 1])!.position;
-    if (pointInTriangle(p, p0, p1, p2)) return true;
-  }
-  return false;
+  return trianglesOfFace(mesh, faceId).some(([a, b, c]) =>
+    pointInTriangle(p, mesh.getPosition(a), mesh.getPosition(b), mesh.getPosition(c)));
 }
 
 function pointInTriangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3): boolean {

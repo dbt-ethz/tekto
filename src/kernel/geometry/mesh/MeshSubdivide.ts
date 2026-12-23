@@ -8,6 +8,7 @@
 import { Vec3 } from "../../math/vectors";
 import { Mesh, MeshNode } from "./Mesh";
 import { MeshTransform } from "./MeshTransform";
+import { trianglesOfRing } from "./cutFace";
 
 /** In-place refinement of a `Mesh`: split long edges, refine to a target edge length, Doo-Sabin. Catmull-Clark is `MeshFactory.subdivide`. */
 export const MeshSubdivide = {
@@ -159,6 +160,7 @@ export const MeshSubdivide = {
     }
 
     // --- 4. V-faces: one n-gon per original interior vertex ---
+    let flat: Float64Array | null = null;
     for (const node of allNodes) {
       if (mesh.isBoundaryNode(node.id)) continue;
 
@@ -175,13 +177,12 @@ export const MeshSubdivide = {
       // Reverse: V-face winding opposes the face ring traversal direction
       vFaceVerts.reverse();
 
-      // Fan-triangulate n-gons with n > 4
+      // Cut n-gons with n > 4 into triangles
       if (vFaceVerts.length <= 4) {
         newFaces.push(vFaceVerts);
       } else {
-        for (let i = 1; i < vFaceVerts.length - 1; i++) {
-          newFaces.push([vFaceVerts[0], vFaceVerts[i], vFaceVerts[i + 1]]);
-        }
+        flat ??= Float64Array.from(newPositions.flatMap((p) => [p.x, p.y, p.z]));
+        newFaces.push(...trianglesOfRing(flat, vFaceVerts));
       }
     }
 

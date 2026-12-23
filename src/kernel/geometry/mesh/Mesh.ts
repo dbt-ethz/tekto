@@ -12,8 +12,9 @@
  *   - Ids are indices. Removal tombstones the element; `nodeCount`/`edgeCount`/
  *     `faceCount` count the live ones, `vertexCount` counts vertex slots (what
  *     `positions.length / 3` is). `compact()` drops the tombstones and renumbers.
- *   - Faces are polygons (triangles, quads, n-gons); `indices` fan-triangulates
- *     on demand for the GPU and is cached until the topology changes.
+ *   - Faces are polygons (triangles, quads, n-gons); `indices` cuts them into
+ *     triangles on demand for the GPU, concave ones too, and is cached until the
+ *     topology changes, or the positions of a mesh with polygon faces.
  *   - `node(id)` / `edge(id)` / `face(id)` return small views (`MeshNode` …) that
  *     read and write through to the arrays: `node.position = p` works, and
  *     `face.nodes` is a snapshot array — to reverse a face use `reverseFace(id)`.
@@ -30,6 +31,7 @@
 import { Vec3 } from "../../math/vectors";
 import { AABB } from "../AABB";
 import { Triangle } from "../Triangle";
+import { cutRing, fanFolds } from "./cutFace";
 
 // ─── Interchange types ─────────────────────────────────────────
 
@@ -193,7 +195,7 @@ export class Mesh {
   private _cNextInNode = new Int32Array(64);
   private _cNextInEdge = new Int32Array(64);
   private _cornerN = 0;
-  private _triCount = 0;   // live triangles after fan-triangulation
+  private _triCount = 0;   // live triangles: n − 2 per face
 
   // side tables, allocated on first use
   private _nodeData: Map<number, Record<string, any>> | null = null;
@@ -203,6 +205,8 @@ export class Mesh {
   // caches
   private _bounds: AABB | null = null;
   private _tri: Uint32Array | null = null;
+  private _triCut = false;     // a concave face in _tri is cut otherwise than by its fan
+  private _triStale = false;   // positions changed since _tri: concave faces may be others now
 
   /**
    * `new Mesh()` is empty. `new Mesh(positions, indices, normals?, uvs?, colors?)`
@@ -228,7 +232,7 @@ export class Mesh {
   get faceCount(): number { return this._faceLive; }
   /** Vertex slots — `positions.length / 3`. Equals `nodeCount` unless nodes were removed. */
   get vertexCount(): number { return this._nodeN; }
-  /** Triangles after fan-triangulating the live faces. */
+  /** Triangles in `indices`: n − 2 for every live face of n corners. */
   get triangleCount(): number { return this._triCount; }
   /** True if any element was removed and not yet compacted. */
   get hasTombstones(): boolean {
@@ -238,20 +242,41 @@ export class Mesh {
   // ── Flat views (the GPU side) ──
 
   /** xyz per vertex slot. A view into the mesh: edits are live, but call
-   *  `markPositionsChanged()` afterwards so normals and bounds are recomputed. */
+   *  `markPositionsChanged()` afterwards so normals, bounds and `indices` are recomputed. */
   get positions(): Float64Array { return this._pos.subarray(0, this._nodeN * 3); }
   /** Vertex normals, computed on first use. */
   get normals(): Float32Array {
     if (!this._nrm || this._nrmN !== this._nodeN) this.computeVertexNormals();
     return this._nrm!.subarray(0, this._nodeN * 3);
   }
-  /** Triangle index over the live faces (fan-triangulated). Cached; a plain view of
-   *  the corner array when the mesh is all triangles with nothing removed. */
+  /**
+   * Triangle index over the live faces, in id order, n − 2 triangles for a face of n
+   * corners: its fan from the first corner, or for a concave face that the fan would fold
+   * over, a cut that stays inside it. (An outline that crosses itself keeps the fan.)
+   * Cached; a plain view of the corner array when the mesh is all triangles with nothing
+   * removed. Read it again after moving nodes: the cut of a polygon face depends on them.
+   */
   get indices(): Uint32Array {
-    if (this._tri) return this._tri;
-    if (this._faceLive === this._faceN && this._triCount * 3 === this._cornerN) {
-      return (this._tri = this._cVert.subarray(0, this._cornerN));
+    const flat = this._triCount === this._faceLive;   // all triangles: nothing depends on positions
+    if (this._tri && (flat || !this._triStale)) return this._tri;
+    this._triStale = false;
+    if (flat && this._faceLive === this._faceN) return (this._tri = this._cVert.subarray(0, this._cornerN));
+
+    // Where the fan is wrong: [place in the index, the triangles there].
+    const cuts: [number, number[]][] = [];
+    if (!flat) {
+      for (let f = 0, k = 0; f < this._faceN; f++) {
+        if (!this._faceAlive[f]) continue;
+        const s = this._faceStart[f], n = this._faceStart[f + 1] - s;
+        if (n > 3 && fanFolds(this._pos, this._cVert, s, n)) {
+          const cut = cutRing(this._pos, this._cVert.subarray(s, s + n));
+          if (cut) cuts.push([k, cut]);
+        }
+        k += (n - 2) * 3;
+      }
     }
+    // Only positions changed and every fan was right and still is: the same array.
+    if (this._tri && !this._triCut && !cuts.length) return this._tri;
     const out = new Uint32Array(this._triCount * 3);
     let k = 0;
     for (let f = 0; f < this._faceN; f++) {
@@ -261,6 +286,8 @@ export class Mesh {
         out[k++] = this._cVert[s]; out[k++] = this._cVert[c]; out[k++] = this._cVert[c + 1];
       }
     }
+    for (const [at, cut] of cuts) out.set(cut, at);
+    this._triCut = cuts.length > 0;
     return (this._tri = out);
   }
   get uvs(): Float32Array | null { return this._uv ? this._uv.subarray(0, this._nodeN * 2) : null; }
@@ -284,6 +311,7 @@ export class Mesh {
     this._bounds = null;
     this._nrmN = 0;
     this._faceNrmN = 0;
+    this._triStale = true;
   }
 
   // ── Nodes ──
@@ -300,6 +328,7 @@ export class Mesh {
     const o = id * 3;
     this._pos[o] = p.x; this._pos[o + 1] = p.y; this._pos[o + 2] = p.z;
     this._bounds = null;
+    this._triStale = true;
   }
 
   /** Vertex normal, computing all of them if they are stale. */

@@ -1,6 +1,6 @@
-import { c as StandardView, M as Mesh, v as VisualStyle, V as Vec3, F as FlatMeshData, t as Vec2, f as LightSpec, b as SectionRequest, R as RenderMode, L as LightingMode, S as Scene } from './Plane-BWvqz3DG.mjs';
+import { c as StandardView, M as Mesh, x as VisualStyle, V as Vec3, F as FlatMeshData, d as Vec2, g as LightSpec, b as SectionRequest, R as RenderMode, L as LightingMode, S as Scene } from './Plane-DBeDXFjz.mjs';
 import { S as ShadingBarPlacement, V as ViewerTools, U as UiStyle } from './ShadingBar-BeVqla2r.mjs';
-import { A as Algo, I as MeshFactory, M as MathUtils, a0 as SheetPrim, _ as Sheet, V as Pt } from './download-bRJpxVYZ.mjs';
+import { A as Algo, I as MeshFactory, M as MathUtils, a0 as SheetPrim, _ as Sheet, V as Pt } from './download-knCaEWei.mjs';
 
 /**
  * Commands — what a user (or an agent) can do in an app, with the keys that do it.
@@ -31,7 +31,8 @@ interface Command {
     keys?: string | readonly string[];
     /** Where it belongs in a list: `"Edit"`, `"View"`. */
     group?: string;
-    run(): void | Promise<void>;
+    /** Does it. What it returns is ignored, except that a promise is waited for: `() => doc.undo()` is fine. */
+    run(): unknown;
     /** Whether it can run now; keys and `run(id)` skip it when false. */
     enabled?(): boolean;
 }

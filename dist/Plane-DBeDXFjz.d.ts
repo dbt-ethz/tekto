@@ -219,8 +219,9 @@ declare class Triangle {
  *   - Ids are indices. Removal tombstones the element; `nodeCount`/`edgeCount`/
  *     `faceCount` count the live ones, `vertexCount` counts vertex slots (what
  *     `positions.length / 3` is). `compact()` drops the tombstones and renumbers.
- *   - Faces are polygons (triangles, quads, n-gons); `indices` fan-triangulates
- *     on demand for the GPU and is cached until the topology changes.
+ *   - Faces are polygons (triangles, quads, n-gons); `indices` cuts them into
+ *     triangles on demand for the GPU, concave ones too, and is cached until the
+ *     topology changes, or the positions of a mesh with polygon faces.
  *   - `node(id)` / `edge(id)` / `face(id)` return small views (`MeshNode` …) that
  *     read and write through to the arrays: `node.position = p` works, and
  *     `face.nodes` is a snapshot array — to reverse a face use `reverseFace(id)`.
@@ -368,6 +369,8 @@ declare class Mesh {
     private _faceData;
     private _bounds;
     private _tri;
+    private _triCut;
+    private _triStale;
     /**
      * `new Mesh()` is empty. `new Mesh(positions, indices, normals?, uvs?, colors?)`
      * loads flat triangle arrays (the former flat-mesh constructor).
@@ -381,17 +384,22 @@ declare class Mesh {
     get faceCount(): number;
     /** Vertex slots — `positions.length / 3`. Equals `nodeCount` unless nodes were removed. */
     get vertexCount(): number;
-    /** Triangles after fan-triangulating the live faces. */
+    /** Triangles in `indices`: n − 2 for every live face of n corners. */
     get triangleCount(): number;
     /** True if any element was removed and not yet compacted. */
     get hasTombstones(): boolean;
     /** xyz per vertex slot. A view into the mesh: edits are live, but call
-     *  `markPositionsChanged()` afterwards so normals and bounds are recomputed. */
+     *  `markPositionsChanged()` afterwards so normals, bounds and `indices` are recomputed. */
     get positions(): Float64Array;
     /** Vertex normals, computed on first use. */
     get normals(): Float32Array;
-    /** Triangle index over the live faces (fan-triangulated). Cached; a plain view of
-     *  the corner array when the mesh is all triangles with nothing removed. */
+    /**
+     * Triangle index over the live faces, in id order, n − 2 triangles for a face of n
+     * corners: its fan from the first corner, or for a concave face that the fan would fold
+     * over, a cut that stays inside it. (An outline that crosses itself keeps the fan.)
+     * Cached; a plain view of the corner array when the mesh is all triangles with nothing
+     * removed. Read it again after moving nodes: the cut of a polygon face depends on them.
+     */
     get indices(): Uint32Array;
     get uvs(): Float32Array | null;
     get colors(): Float32Array | null;
@@ -509,9 +517,12 @@ declare class Mesh {
      * non-finite positions, faces that reference missing nodes or repeat one, degenerate
      * (zero-area) faces, non-manifold edges, faces wound against their neighbours, and a
      * closed mesh that is inside-out. `issues` is empty when the mesh is sound; open
-     * (boundary) edges are counted but are not an issue — plenty of good meshes are open.
+     * (boundary) edges are counted but are not an issue — plenty of good meshes are open. Where the
+     * mesh must be a solid (a boolean, a volume, a print), pass `{ solid: true }`: then they are.
      */
-    validate(): MeshValidation;
+    validate(options?: {
+        solid?: boolean;
+    }): MeshValidation;
     translate(dx: number, dy: number, dz: number): void;
     scale(s: number): void;
     scaleXYZ(sx: number, sy: number, sz: number): void;
@@ -617,6 +628,30 @@ declare const ObjFile: {
      */
     serializeMtl(materials: ObjMaterial[]): string;
 };
+
+/**
+ * A named, coloured mesh on a layer: what the mesh formats that keep objects apart (GLB, 3dm,
+ * STEP) write and read, and what `scene.toMeshParts()` gives.
+ */
+
+/**
+ * One object of a mesh file: a `Mesh` with the name, layer and look it has there. Everything but
+ * `mesh` is optional. `color` is CSS hex; `opacity`, `metalness` and `roughness` are 0..1.
+ */
+interface MeshPart {
+    mesh: Mesh;
+    name?: string;
+    layer?: string;
+    color?: string;
+    opacity?: number;
+    metalness?: number;
+    roughness?: number;
+    /** Shaded facet by facet: the file then gets no smoothed normals. */
+    flatShading?: boolean;
+    doubleSided?: boolean;
+}
+/** What the mesh writers take: a mesh, a part, or a list of either. */
+type MeshPartInput = Mesh | MeshPart | readonly (Mesh | MeshPart)[];
 
 /**
  * Tekto Scene
@@ -939,6 +974,15 @@ declare class Scene {
     toMeshData(options?: {
         groupBy?: "object" | "layer";
     }): MeshData;
+    /**
+     * The visible meshes one by one (what `toMeshData` merges: not `noExport`; a segment with a
+     * `tubeRadius` as its tube), each with its name (`style.label`, else its `key`, else its id),
+     * layer and look: the input of the writers that keep objects apart. An object's `transform`
+     * is applied.
+     *
+     *   download(GlbFile.serialize(scene.toMeshParts(), { up: "z" }), "model.glb");
+     */
+    toMeshParts(): MeshPart[];
     /** Generate a cylinder tube mesh between two points. */
     private static _addTubeMesh;
     toJSON(): SceneJSON;
@@ -988,4 +1032,4 @@ declare class Plane {
     };
 }
 
-export { AABB as A, type FlatMeshData as F, type LightingMode as L, Mesh as M, ObjFile as O, Plane as P, type RenderMode as R, Scene as S, Triangle as T, Vec3 as V, type SceneObject as a, type SectionRequest as b, type StandardView as c, type MeshData$1 as d, type LegacyMeshJSON as e, type LightSpec as f, Mat4 as g, type MeshEdge as h, type MeshFace as i, type MeshJSON as j, type MeshNode as k, type MeshValidation as l, type ObjMaterial as m, type MeshData as n, type Projection as o, type SceneEvent as p, type SceneEventListener as q, type SceneJSON as r, type SceneObjectType as s, Vec2 as t, Vec4 as u, type VisualStyle as v };
+export { AABB as A, type FlatMeshData as F, type LightingMode as L, Mesh as M, ObjFile as O, Plane as P, type RenderMode as R, Scene as S, Triangle as T, Vec3 as V, type SceneObject as a, type SectionRequest as b, type StandardView as c, Vec2 as d, type MeshData$1 as e, type LegacyMeshJSON as f, type LightSpec as g, Mat4 as h, type MeshEdge as i, type MeshFace as j, type MeshJSON as k, type MeshNode as l, type MeshPart as m, type MeshPartInput as n, type MeshValidation as o, type ObjMaterial as p, type MeshData as q, type Projection as r, type SceneEvent as s, type SceneEventListener as t, type SceneJSON as u, type SceneObjectType as v, Vec4 as w, type VisualStyle as x };

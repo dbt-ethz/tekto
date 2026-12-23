@@ -50,6 +50,9 @@ export { MeshBool } from "./kernel/geometry/mesh/MeshBool";
 export type { MeshBoolOptions } from "./kernel/geometry/mesh/MeshBool";
 export { MeshSubdivide } from "./kernel/geometry/mesh/MeshSubdivide";
 export { MeshCleanup } from "./kernel/geometry/mesh/MeshCleanup";
+// Questions about a mesh in space: nearest point, ray hits, inside or outside.
+export { MeshBvh } from "./kernel/geometry/mesh/MeshBvh";
+export type { MeshNearest, MeshRayHit } from "./kernel/geometry/mesh/MeshBvh";
 
 // A slow function in a Web Worker: serveTask in the worker's file, WorkerTask on the page.
 export { serveTask, WorkerTask } from "./kernel/worker/WorkerTask";

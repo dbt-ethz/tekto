@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { Vec3 } from "../src/kernel/math/vectors";
-import { BspTree, polygonFromVertices, BspPolygon } from "../src/kernel/algo/BspTree";
+import { BspTree, DepthOrder, polygonFromVertices, BspPolygon } from "../src/kernel/algo/BspTree";
+import { Mesh } from "../src/kernel/geometry/mesh/Mesh";
+import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -220,5 +222,72 @@ describe("traversal order", () => {
   });
   it("back-to-front (painter's order) visits the farther polygon first", () => {
     expect(order("traverseBackToFront")).toEqual(["z0", "z1"]);
+  });
+});
+
+describe("CSG on meshes gives solids", () => {
+  const tree = (m: Mesh) => { const { positions, indices } = m.toMeshData(); return BspTree.fromMesh(positions, indices); };
+  const combine = (op: "union" | "subtract" | "intersect", a: Mesh, b: Mesh) => {
+    const { positions, indices } = BspTree[op](tree(a), tree(b)).toMesh();
+    return new Mesh(positions, indices);
+  };
+  const moved = (m: Mesh, x: number, y = 0, z = 0) => { m.translate(x, y, z); return m; };
+  const solid = (m: Mesh) => expect(m.validate({ solid: true }).issues).toEqual([]);
+
+  it("boxes: a corner, a flush face, side by side", () => {
+    const cases: [Mesh, "union" | "subtract" | "intersect", number][] = [
+      [moved(MeshFactory.box(1, 1, 1), 0.5, 0.5, 0.5), "subtract", 0.875],
+      [MeshFactory.box(0.5, 1, 0.5), "subtract", 0.75],        // through, both ends flush
+      [moved(MeshFactory.box(1, 1, 1), 1), "union", 2],         // one shared face, gone from the result
+      [MeshFactory.box(1, 1, 1), "intersect", 1],               // itself
+      [MeshFactory.box(1, 1, 1), "union", 1],
+    ];
+    for (const [b, op, volume] of cases) {
+      const r = combine(op, MeshFactory.box(1, 1, 1), b);
+      solid(r);
+      expect(r.volume()).toBeCloseTo(volume, 6);
+    }
+    expect(combine("subtract", MeshFactory.box(1, 1, 1), MeshFactory.box(1, 1, 1)).faceCount).toBe(0);
+  });
+
+  // 0.12.2: 1,993 open edges at 960 triangles each; a stack overflow at 9,024.
+  it("two spheres of 960 and of 9,024 triangles: closed, and the volumes add up", () => {
+    for (const s of [32, 96]) {
+      const a = MeshFactory.sphere(0.7, s, s / 2), b = moved(MeshFactory.sphere(0.7, s, s / 2), 0.5, 0.03, 0.02);
+      const ta = tree(a), tb = tree(b);
+      const [u, d, i] = (["union", "subtract", "intersect"] as const).map((op) => {
+        const { positions, indices } = BspTree[op](ta, tb).toMesh();
+        return new Mesh(positions, indices);
+      });
+      for (const m of [u, d, i]) solid(m);
+      expect(u.volume()).toBeCloseTo(2 * a.volume() - i.volume(), 5);
+      expect(d.volume()).toBeCloseTo(a.volume() - i.volume(), 5);
+      expect(u.faceCount).toBeLessThan(a.faceCount * 5);        // cut along the seam, not everywhere
+    }
+  }, 30_000);   // about a second, on a machine with nothing else to do
+
+  // 0.12.2 turned every triangle away from the mesh's centre: the inside of a torus came out reversed.
+  it("a mesh that is not convex keeps its own winding, and one inside-out is turned", () => {
+    const torus = MeshFactory.torus(1, 0.3, 32, 16);
+    const cutter = moved(MeshFactory.box(4, 4, 4), 2);          // half of it
+    const half = combine("subtract", torus, cutter);
+    solid(half);
+    expect(half.volume()).toBeCloseTo(torus.volume() / 2, 5);
+    const { positions, indices } = torus.toMeshData();
+    const reversed = BspTree.fromMesh(positions, Uint32Array.from(indices).reverse());
+    expect(reversed.classifyPoint(new Vec3(1, 0, 0))).toBe(tree(torus).classifyPoint(new Vec3(1, 0, 0)));
+  });
+
+  it("leaves what the other solid does not touch uncut", () => {
+    const a = MeshFactory.sphere(0.7, 32, 16);
+    expect(combine("subtract", a, moved(MeshFactory.box(1, 1, 1), 5)).faceCount).toBe(tree(a).toPolygons().length);
+  });
+
+  it("a drawing order of many faces does not overflow the stack", () => {
+    const { positions: p, indices: ix } = MeshFactory.sphere(1, 90, 60).toMeshData();
+    const at = (i: number) => new Vec3(p[ix[i] * 3], p[ix[i] * 3 + 1], p[ix[i] * 3 + 2]);
+    const faces = Array.from({ length: ix.length / 3 }, (_, t) => ({ points: [at(t * 3), at(t * 3 + 1), at(t * 3 + 2)] }));
+    const order = new DepthOrder(faces);
+    expect(order.from(new Vec3(5, 0, 0)).length).toBe(order.count);
   });
 });

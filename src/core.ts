@@ -116,6 +116,8 @@ export type { Particles2DSpring } from "./simulation/Particles2D";
 export { ObjFile } from "./io";
 export type { MeshData as ObjMeshData, ObjMaterial } from "./io";
 export { writeDxf3D, writeDxf2D, aciFromHex } from "./drawing/DxfWriter";
+export { readDxf } from "./drawing/DxfReader";
+export type { DxfContent, DxfUnit, ReadDxfOptions, DxfLook, DxfLayer, DxfText, DxfSolid, DxfSpline, DxfMesh } from "./drawing/DxfReader";
 export { writePdf2D } from "./drawing/PdfWriter";
 export type { Pdf2DOptions } from "./drawing/PdfWriter";
 export type { DxfLayerDef, Dxf3DContent, Dxf3DPolyline, Dxf3DLine, Dxf3DPoint, Dxf3DArc, Dxf3DCircle } from "./drawing/DxfWriter";

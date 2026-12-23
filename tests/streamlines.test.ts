@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { Mesh } from "../src/kernel/geometry/mesh/Mesh";
 import { MeshFactory } from "../src/kernel/geometry/mesh/MeshFactory";
 import { Curvature } from "../src/analysis/Curvature";
 import { StreamlineTracer } from "../src/analysis/StreamlineTracer";
@@ -111,5 +112,22 @@ describe("StreamlineTracer", () => {
     }
     expect(reachedBoundary).toBeGreaterThan(lines.length * 0.3);
     void Vec3;
+  });
+});
+
+describe("StreamlineTracer.trace on a concave face", () => {
+  it("starts inside the face and stops at its outline", () => {
+    // An L whose mean of corners, and whose fan from the first corner, lie outside it.
+    const m = new Mesh();
+    m.addFace([[0, 9], [0, 0], [9, 0], [9, 1], [1, 1], [1, 9]].map(([x, y]) => m.addNode(new Vec3(x, y, 0))));
+    const f = m.faceIds()[0];
+    for (const [dir, end] of [[new Vec3(1, 0, 0), 9], [new Vec3(0, 1, 0), 9]] as const) {
+      const lines = StreamlineTracer.trace(m, new Map([[f, dir]]));
+      expect(lines.length).toBeGreaterThan(0);
+      for (const p of lines.flat()) {
+        expect(p.x > -1e-6 && p.y > -1e-6 && Math.max(p.x, p.y) < end + 1e-6 && Math.min(p.x, p.y) < 1 + 1e-6).toBe(true);
+        expect(p.z).toBeGreaterThan(0);          // lifted to the side the face looks to
+      }
+    }
   });
 });

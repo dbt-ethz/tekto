@@ -100,6 +100,7 @@ export default defineConfig({
           { text: "Mesh", link: "/geometry/mesh" },
           { text: "MeshFactory", link: "/geometry/mesh-factory" },
           { text: "MeshTransform", link: "/geometry/mesh-transform" },
+          { text: "Remesh and simplify", link: "/geometry/remesh" },
           { text: "Mesh queries", link: "/geometry/mesh-queries" },
           { text: "Booleans", link: "/geometry/booleans" },
           { text: "Print paths", link: "/geometry/print-path" },
@@ -110,6 +111,7 @@ export default defineConfig({
         items: [
           { text: "Curves", link: "/curves/curves" },
           { text: "NURBS", link: "/curves/nurbs" },
+          { text: "NURBS intersections", link: "/curves/nurbs-intersections" },
           { text: "Curvature and streamlines", link: "/curves/streamlines" },
         ],
       },

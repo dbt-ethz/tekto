@@ -572,8 +572,18 @@ const MS_EDGE_TABLE = new Int8Array([
 // MarchingCubes
 // ═════════════════════════════════════════════
 
-/** Iso-surface of a `VoxelGrid` as a welded triangle `Mesh` (marching cubes). */
+/**
+ * Iso-surface of a `VoxelGrid` as a welded triangle `Mesh` (marching cubes). The faces point to
+ * the higher values: outward for a signed distance (negative inside).
+ */
 export const MarchingCubes = {
+  /**
+   * The surface where the values are `iso`: the inside is where they are below it, and the faces
+   * point away from there. For signed distances 0 is the surface itself and a positive `iso` a
+   * larger form around it. A density grid (high inside) gives the same surface with its faces
+   * pointing inward: turn them with `MeshTransform.flipFaces(mesh)`. The surface is open where it
+   * meets the edge of the grid.
+   */
   extract(grid: VoxelGrid, iso = 0): Mesh {
     const { nx, ny, nz, x1, y1, z1, cellSize, values } = grid;
     const nyz = ny * nz;
@@ -622,7 +632,8 @@ export const MarchingCubes = {
           for (let i = offset; i < offset + 15; i += 3) {
             if (MC_TRI_TABLE[i] < 0) break;
 
-            for (let j = i; j < i + 3; j++) {
+            // The table is for cases counted from the corners inside, ours from those outside: turned round.
+            for (const j of [i, i + 2, i + 1]) {
               let vx: number, vy: number, vz: number;
               switch (MC_TRI_TABLE[j]) {
                 case 0:  vx = x + mcInterp(n[0], n[1], iso); vy = y + 1; vz = z; break;

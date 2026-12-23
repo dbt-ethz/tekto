@@ -17,7 +17,7 @@ Three things to try that you won't find elsewhere:
 
 1. **Point instead of describing.** Draw on the view with ✎ Markup and tell Claude *"see the markup"*: it gets the objects you marked and the lines of code that made them.
 2. **Work on one model together.** With the *editor* app open, ask Claude to change *"the model I have open"*. You watch it happen, and each change is one Undo.
-3. **Leave with real files.** [Drawings to scale](#whats-available-from-tekto) as DXF, PDF and SVG, and [IFC](#bim-walls-slabs-and-ifc-export) with storeys, walls, openings and layers.
+3. **Leave with real files.** [Drawings to scale](#whats-available-from-tekto) as DXF, PDF and SVG, [IFC](#bim-walls-slabs-and-ifc-export) with storeys, walls, openings and layers, and models for [Rhino, STEP](https://dbt-ethz.github.io/tekto/io/cad-files), [Blender and 3D printers](https://dbt-ethz.github.io/tekto/io/mesh-files).
 
 ## Why it works with agents
 
@@ -69,9 +69,11 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | keep the page live while slow geometry computes | `serveTask` in a worker file, `WorkerTask` → `task.latest(…)` in the sketch (see the Worker page) | a message protocol of your own; a slider that sticks |
 | build a mesh | `MeshFactory.box(…)` etc., or `new Mesh()` + `mesh.addNode` / `mesh.addFace` | hand-filled typed arrays |
 | measure or smooth a mesh | `mesh.volume()`, `mesh.smooth()` | the older `MeshAnalysis` / `Algo` wrappers |
+| even out a mesh's triangles, or have fewer of them | `MeshRemesh.isotropic(mesh, { length })`, `MeshRemesh.simplify(mesh, { faces })` | `MeshSubdivide`, which only adds |
 | ask a mesh where it is: nearest point, ray hits, inside or outside, distance | `new MeshBvh(mesh)`, once, then `.closestPoint` / `.raycast` / `.contains` / `.signedDistance` | a loop over all faces |
 | check a mesh | `mesh.validate()`; one that must be a solid: `mesh.validate({ solid: true })` | judging a double-sided render |
 | 2D booleans, with holes | `PolygonBool` | `polygonIntersection` (two simple rings only) |
+| cut NURBS with a plane, a curve or each other; the nearest point on one | `NurbsIntersect.surfaceSurface(a, b)` etc., `surface.closestPoint(p)`; a hole along the cut with `TrimmedSurface` | intersecting their meshes, or sampling points |
 | 3D booleans (CSG) of closed solids | `const bool = await MeshBool.load({ wasmUrl })` once (needs `npm install manifold-3d`), then `bool.subtract(slab, ...holes)` / `.union` / `.intersect` / `.split(mesh, plane)`: `Mesh` in, closed `Mesh` out | `BspTree` for large or many solids (it needs no package: `BspTree.fromMesh(a)` → `.subtract` → `toMesh()`, some thousand triangles); `PolygonBool` (2D only) |
 | contours, isolines of a 2D field | `MarchingSquares.contours(…)` (polylines, closed or open) | tracing grid cells by hand |
 | blobs, distance fields, lattices | `SdfSphere`, `SdfOps.blend` … → `VoxelGrid.fillFromSdf` → `MarchingCubes` (a `Mesh`) | — |
@@ -219,7 +221,7 @@ lists that every edit maintains incrementally. Both old APIs live on it.
 |---|---|
 | Edit by id | `addNode` / `addEdge` / `addFace` / `removeFace` / `splitEdge` / `collapseEdge` / `reverseFace`; `node(id)`, `edge(id)`, `face(id)` are views that read and write through (`node.position = p`) |
 | Query | `nodeNeighbors`, `findEdge`, `isBoundaryEdge`, `boundaryEdges`, `faceVerts(id)` (zero-copy) |
-| Arrays | `positions` (Float64), `normals`, `indices` (fan-triangulated, cached), `toMeshData()` (Float32 for the GPU / IO), `new Mesh(positions, indices)` |
+| Arrays | `positions` (Float64), `normals`, `indices` (triangles, concave faces too; cached), `toMeshData()` (Float32 for the GPU / IO), `new Mesh(positions, indices)` |
 | Ids | are indices and stay valid across other edits; removal leaves a tombstone, `compact()` renumbers |
 | Cost | 200k triangles: 31 ms to build with edges, ~45 MB; 1M triangles from arrays: 83 ms, ~72 MB. Catmull-Clark on 40k quads: 0.33 s. 5,000 edge splits: 9 ms |
 | Watch out | `face.nodes` / `node.edges` are snapshots (reverse a face with `reverseFace`); in hot loops read `positions`/`faceVerts`, not views |
@@ -793,8 +795,8 @@ console.log(Object.keys(G).sort());
 Or use IDE autocomplete on the import line — every export is typed, and the core ones carry JSDoc. The big buckets:
 
 - **Math + primitives**: `Vec2`, `Vec3`, `Vec4`, `Mat4`, `MathUtils`, `Ray`, `Plane`, `Triangle`, `AABB`, `Sphere`, `Polygon2D`, `Intersections`.
-- **Meshes**: `Mesh` (the one class: id-based editing, connectivity, typed arrays), `MeshFactory` (primitives + extrude + revolve + loft + pipe + subdivide), `MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`, `MeshBvh` (a search tree over a mesh: nearest point, ray hits, inside or outside, signed distance, faces within a radius or in a box; types `MeshNearest`, `MeshRayHit`), `MeshBool` (booleans of solids, with the optional package `manifold-3d`).
-- **Curves + surfaces**: `LineCurve`, `ArcCurve`, `HelixCurve`, `NurbsCurve`, `CubicBezierCurve`, `NurbsSurface`.
+- **Meshes**: `Mesh` (the one class: id-based editing, connectivity, typed arrays), `MeshFactory` (primitives + extrude + revolve + loft + pipe + subdivide), `MeshTransform`, `MeshSubdivide`, `MeshCleanup`, `MeshAnalysis`, `MeshRemesh` (`isotropic`: even triangles of one edge length, creases and rims kept; `simplify`: fewer triangles for the same form, to a count or an error; types `IsotropicRemeshOptions`, `SimplifyOptions`), `MeshBvh` (a search tree over a mesh: nearest point, ray hits, inside or outside, signed distance, faces within a radius or in a box; types `MeshNearest`, `MeshRayHit`), `MeshBool` (booleans of solids, with the optional package `manifold-3d`).
+- **Curves + surfaces**: `LineCurve`, `ArcCurve`, `HelixCurve`, `NurbsCurve`, `CubicBezierCurve`, `NurbsSurface`; exact `derivatives`, `curvature` and `closestPoint` on NURBS; `NurbsIntersect` (points where a curve meets a plane, a curve or a surface; curves where a surface meets a plane or a surface, with their parameters) and `TrimmedSurface` (an outline and holes in (u, v), meshed).
 - **Algorithms**: `Algo` (convex hull, triangulation, point-in-polygon, …), `PolygonBool` (boolean ops with holes), `NoFitPolygon` (Minkowski / NFP / inner-fit for nesting), `perpVisibility` (collimated edge-visibility polygons), `Curvature` (Taubin), `StreamlineTracer`, `BspTree` (CSG), `PlanarGraph` (DCEL), `Delaunay2D`, `Voronoi2D` (its dual: Voronoi and power diagrams clipped to any ring, with the neighbour across every cell edge).
 - **BIM**: `WallType`, `Wall`, `WallSystem`, `BalloonFrame`, `HolzrahmenBau`, `WallJoint`, `SlabType`, `Slab`, `JoistedSlab`, `StairType`, `Stair` (straight, L, U with a landing; solid, concrete, timber or steel; `footprint`, `slabOpening`, `parts`), `Roof`, `IfcWriter`. A building as data: `realizeBuilding` / `bindBuilding` build plain records (`BUILDING_SCHEMA`: storeys, walls, openings, slabs, spaces) into those elements, `Building.check()` reports issues by record (what a room needs by its use: `BuildingSpaceType`); `checkRecord` validates any record against a JSON Schema.
 - **Views for a 2D canvas**: `Axonometric` (a parallel view: culled, far first, fitted), `Perspective` (a camera with a lens: focal length, tilt or shift), `DepthOrder` (an exact painter's order from a `BspTree`, for faces that overlap), `Photo` (angle of view, depth of field, blur, exposure).

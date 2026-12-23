@@ -16,7 +16,8 @@ export function stampName(fileName: string, date = new Date()): string {
 
 const MIME: Record<string, string> = {
   dxf: "application/dxf", svg: "image/svg+xml", json: "application/json", obj: "model/obj", mtl: "model/mtl",
-  ifc: "application/x-step", csv: "text/csv", txt: "text/plain", png: "image/png", stl: "model/stl", "3dm": "model/vnd.3dm", step: "model/step", stp: "model/step", pdf: "application/pdf",
+  ifc: "application/x-step", csv: "text/csv", txt: "text/plain", png: "image/png", stl: "model/stl", glb: "model/gltf-binary",
+  "3dm": "model/vnd.3dm", step: "model/step", stp: "model/step", pdf: "application/pdf",
 };
 
 /**

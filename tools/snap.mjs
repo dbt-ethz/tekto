@@ -7,6 +7,10 @@
  * dev-server plugin as the ✎ Markup button, so it lands in `.tekto/markup/<stamp>-snap/`
  * (and `.tekto/markup/latest/`). Console errors from the page are printed too.
  *
+ *   view.png     the view alone: the model or the drawing
+ *   page.png     the whole page, with the panel, the readouts and the menus
+ *   markup.json  camera, params, log lines, errors, what is in the scene
+ *
  *   node tools/snap.mjs "http://localhost:5173/testbench.html?page=mesh-factory"
  *        [--params '{"Subdivision Levels":2}'] [--camera 8,6,10[,0,0,0]] [--size 1400x900]
  *
@@ -16,6 +20,9 @@
  * The run exits 1 when the page threw or logged an error (--allow-errors accepts that);
  * the app's log lines are printed, and markup.json carries them and the errors.
  *        [--note "after raising the riser"] [--wait 800]
+ *        [--press "Export DXF"]      presses a button of the panel or runs a command (its label or
+ *                                    id), before the capture; several: repeat it. Files the page
+ *                                    then downloads are saved beside the pictures
  *
  * No dependencies: talks to Chrome over the DevTools protocol with Node's WebSocket.
  * Set CHROME=/path/to/chrome if it is not in the usual place.
@@ -30,8 +37,9 @@ const BOOLEAN = new Set(["--allow-errors"]);
 const isFlagValue = (a) => { const i = args.indexOf(a); return i > 0 && args[i - 1].startsWith("--") && !BOOLEAN.has(args[i - 1]); };
 const url = args.find((a) => !a.startsWith("--") && !isFlagValue(a));
 const flag = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
+const presses = args.flatMap((a, i) => (a === "--press" ? [args[i + 1]] : []));
 const allowErrors = args.includes("--allow-errors");
-if (!url) { console.error("usage: snap.mjs <url> [--params json] [--camera x,y,z[,tx,ty,tz]] [--size WxH] [--note text] [--wait ms] [--allow-errors]"); process.exit(2); }
+if (!url) { console.error("usage: snap.mjs <url> [--params json] [--camera x,y,z[,tx,ty,tz]] [--size WxH] [--note text] [--wait ms] [--press label] [--allow-errors]"); process.exit(2); }
 
 const [W, H] = (flag("size") ?? "1400x900").split("x").map(Number);
 const wait = +(flag("wait") ?? 600);
@@ -109,13 +117,47 @@ try {
   }
   await sleep(wait);
 
+  const downloads = path.join(profile, "downloads");
+  if (presses.length) {
+    await cdp.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads, eventsEnabled: true });
+    let pending = 0;
+    cdp.on("Browser.downloadWillBegin", () => { pending++; });
+    cdp.on("Browser.downloadProgress", (p) => { if (p.state !== "inProgress") pending--; });
+    for (const label of presses) {
+      const r = await evaluate(`(async (want) => {
+        const same = (s) => s.trim().toLowerCase() === want.trim().toLowerCase();
+        const commands = window.__tekto.commands?.() ?? [];
+        const command = commands.find((c) => same(c.id) || same(c.label));
+        if (command) return (await window.__tekto.run(command.id)) ? "ok" : "off";
+        const buttons = [...document.querySelectorAll("button")].filter((b) => b.offsetParent && b.textContent.trim());
+        const button = buttons.find((b) => same(b.textContent));
+        if (!button) return [...new Set([...commands.map((c) => c.label), ...buttons.map((b) => b.textContent.trim())])];
+        button.click();
+        return "ok";
+      })(${JSON.stringify(String(label))})`);
+      if (r === "off") throw new Error(`--press: "${label}" cannot run now (it is disabled)`);
+      if (r !== "ok") throw new Error(`--press: nothing here is called "${label}". There is: ${r.join(", ") || "(nothing)"}`);
+      await sleep(Math.max(wait, 300));
+    }
+    for (let i = 0; pending > 0 && i < 50; i++) await sleep(200);
+  }
+
   const out = await evaluate(`window.__tekto.snapshot({ label: "snap", note: ${JSON.stringify(flag("note") ?? "")} })
     .then(b => ({ dir: b.dir, harness: b.markup.harness, scene: b.markup.scene ? { groups: b.markup.scene.groups.length, shown: b.markup.scene.shownObjects,
                     meshesWithIssues: b.markup.scene.meshesWithIssues ?? 0, meshIssues: b.markup.scene.meshIssues ?? [] } : null,
                   logs: b.markup.logs ?? [], errors: b.markup.errors ?? [] }))`);
   if (!out.dir) throw new Error("snapshot was not saved — is tools/markup-vite-plugin.mjs in the dev server's vite config?");
+  // The bundle's folder is relative to the dev server's; beside the pictures only if it is here too.
+  const pagePng = Buffer.from((await cdp.send("Page.captureScreenshot", { format: "png" })).data, "base64");
+  const files = fs.existsSync(downloads) ? fs.readdirSync(downloads) : [];
+  for (const dir of [path.resolve(out.dir), path.resolve(out.dir, "../latest")]) {
+    if (!fs.existsSync(dir)) continue;
+    fs.writeFileSync(path.join(dir, "page.png"), pagePng);
+    for (const f of files) fs.copyFileSync(path.join(downloads, f), path.join(dir, f));
+  }
   const what = out.scene ? `${out.scene.shown} objects in ${out.scene.groups} groups` : "2D canvas";
   console.log(`${out.dir}  (${out.harness ?? "sketch"}: ${what})`);
+  for (const f of files) console.log(`  file ${f}  (${fs.statSync(path.join(downloads, f)).size} bytes)`);
   for (const l of out.logs.slice(0, 20)) console.log(`  log  ${l.label}${l.value ? "  " + l.value : ""}`);
   // Mesh.validate() findings: printed, not fatal — an open or non-manifold mesh can be on purpose.
   if (out.scene?.meshesWithIssues) {

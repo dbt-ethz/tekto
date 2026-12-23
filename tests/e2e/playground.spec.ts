@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const PAGES = [
   "primitives", "transforms", "lines-points", "shape-modes", "colors", "color-ramps", "layers",
-  "mesh-factory", "curves", "nurbs-surfaces", "mesh-ops", "curvature", "streamlines", "bsp-csg", "print-path", "slicer",
+  "mesh-factory", "curves", "nurbs-surfaces", "mesh-ops", "curvature", "streamlines", "mesh-bool", "bsp-csg", "print-path", "slicer",
   "sdf", "graph", "planar-graph", "voronoi", "voxel-2d",
   "particles", "circle-packing", "camera", "gizmo", "figures", "skies",
   "app-shell", "site-editor", "drawing-sheet", "sketch-drawing",

@@ -6,6 +6,13 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **`MeshBool`: booleans of solids that stay solids.** `const bool = await MeshBool.load({ wasmUrl })`
+  once, then `bool.union(…)`, `bool.subtract(slab, ...holes)`, `bool.intersect(…)` and
+  `bool.split(mesh, plane)`: `Mesh` in, closed `Mesh` out, 0.3 s for two spheres of 100,000
+  triangles each. A mesh that is not a solid throws, naming it and what is wrong. It wraps
+  Manifold; an app that uses it installs `manifold-3d` (a new *optional* peer dependency), any
+  other app is unchanged. New playground page *Solid Booleans*.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

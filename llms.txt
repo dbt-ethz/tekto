@@ -17,7 +17,7 @@ About 30 names cover most apps. **Apps:** `sketch` (3D, rebuilt each run), `sket
 | measure or smooth a mesh | `mesh.volume()`, `mesh.smooth()` | the older `MeshAnalysis` / `Algo` wrappers |
 | check a mesh | `mesh.validate()` | judging a double-sided render |
 | 2D booleans, with holes | `PolygonBool` | `polygonIntersection` (two simple rings only) |
-| 3D booleans (CSG) of closed solids | `BspTree.fromMesh(a)` → `BspTree.union` / `.subtract` / `.intersect` → `toMesh()` → `Mesh.fromArrays(positions, indices)` | `PolygonBool` (2D only) |
+| 3D booleans (CSG) of closed solids | `const bool = await MeshBool.load({ wasmUrl })` once (needs `npm install manifold-3d`), then `bool.subtract(slab, ...holes)` / `.union` / `.intersect` / `.split(mesh, plane)`: `Mesh` in, closed `Mesh` out | `BspTree` for anything that must stay closed (no package needed, small shapes only); `PolygonBool` (2D only) |
 | contours, isolines of a 2D field | `MarchingSquares.contours(…)` (polylines, closed or open) | tracing grid cells by hand |
 | blobs, distance fields, lattices | `SdfSphere`, `SdfOps.blend` … → `VoxelGrid.fillFromSdf` → `MarchingCubes` (a `Mesh`) | — |
 | a figure of 3D geometry on a 2D canvas | `Axonometric` (parallel) or `Perspective` (a camera with a lens); faces that overlap in an exact order with `DepthOrder` | sorting faces by distance yourself |
@@ -38,8 +38,8 @@ Five rules that catch agents out:
 
 ## Entry points
 
-- `import … from "tekto/core"` — geometry and data — no three.js, no DOM; runs in Node, workers and tests (220 values, 233 types)
-- `import … from "tekto"` — everything in tekto/core plus the browser layer: renderers, panels, sketch(), appShell() (290 values, 330 types)
+- `import … from "tekto/core"` — geometry and data — no three.js, no DOM; runs in Node, workers and tests (221 values, 234 types)
+- `import … from "tekto"` — everything in tekto/core plus the browser layer: renderers, panels, sketch(), appShell() (291 values, 331 types)
 - `import … from "tekto/2d"` — sketch2d and the 2D geometry a first sketch needs — no three.js (25 values, 43 types)
 - `import … from "tekto/react"` — React components (needs react, react-dom)
 

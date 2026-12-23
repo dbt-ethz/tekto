@@ -38,6 +38,11 @@ If you ran `npm run build` by accident: `git checkout origin/main -- dist`.
   three.js API that moved under us. Add a slug to `PAGES` when you add a page.
   First run: `npx playwright install chromium`.
 
+`node tools/check-starter.mjs` (after `npm run build`) checks a third thing, the package: it makes
+a project from `starter/` as a new team member would, installs it and looks at every app. The
+skill Claude Code gets in such a project is `starter/.claude/skills/tekto/SKILL.md`: when agents
+make the same mistake in two apps, the rule goes there.
+
 ## The public API is a promise
 
 Everything exported from `src/index.ts` (and `src/react.ts` for `tekto/react`) is

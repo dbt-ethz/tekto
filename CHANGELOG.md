@@ -6,6 +6,15 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **A new project in one line: `npx github:dbt-ethz/tekto new my-project`.** Three apps to start
+  from (a study, an editable model, a drawing), with what Claude Code needs: a `CLAUDE.md`, a
+  tekto skill that looks names up in the installed version, and the MCP server. tekto is pinned
+  to its release and three.js to the version it was tested on. In a project that has tekto,
+  `npx tekto agent` adds the skill and the server; `npx tekto snap <url>` and `npx tekto mcp`
+  run the tools. CI makes a new project from the package and looks at every app in it.
+- The package carries `playground/pages/`: the examples `llms.txt` points at.
+- `Command.run` may return anything, so `run: () => doc.undo()` type-checks.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

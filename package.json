@@ -6,10 +6,15 @@
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
   "sideEffects": false,
+  "bin": {
+    "tekto": "tools/cli.mjs"
+  },
   "files": [
     "dist",
     "src",
     "tools",
+    "starter",
+    "playground/pages",
     "llms.txt",
     "llms-full.txt",
     "CHANGELOG.md"

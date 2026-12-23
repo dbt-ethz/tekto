@@ -29,7 +29,8 @@ export interface Command {
   keys?: string | readonly string[];
   /** Where it belongs in a list: `"Edit"`, `"View"`. */
   group?: string;
-  run(): void | Promise<void>;
+  /** Does it. What it returns is ignored, except that a promise is waited for: `() => doc.undo()` is fine. */
+  run(): unknown;
   /** Whether it can run now; keys and `run(id)` skip it when false. */
   enabled?(): boolean;
 }

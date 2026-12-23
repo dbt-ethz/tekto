@@ -6,7 +6,26 @@ tekto is installed straight from GitHub. The built files are in the repository, 
 
 To see what it does first, nothing to install: <Live />
 
-## Install
+## A new project
+
+```bash
+npx github:dbt-ethz/tekto new my-project
+cd my-project
+npm install
+npm run dev          # http://localhost:5173
+```
+
+The project has three apps, each a folder in `apps/`: `study` (a form with sliders), `editor` (a model people edit, select, undo and save) and `drawing` (a 2D canvas). Copy the one closest to your idea. tekto is pinned to a release and three.js to the version that release was tested on.
+
+It is also set up for Claude Code. Open the folder in it and it finds:
+
+- `CLAUDE.md`: how the project runs, with room for your own rules;
+- the **tekto skill** (`.claude/skills/tekto`): look names up in the installed version, pick `sketch` or `appShell`, check the picture before saying it works;
+- the [MCP server](/claude/mcp) (`.mcp.json`): Claude works in the app you have open. Claude Code asks once whether to allow it.
+
+Then say what you want: *"In the study, add a slider for a core and show the floor area without it."*
+
+## In a project you have
 
 In a project that uses [Vite](https://vitejs.dev/) (or any bundler for ES modules):
 
@@ -16,6 +35,8 @@ npm install github:dbt-ethz/tekto three
 ```
 
 To stay on one release, name its tag: `npm install github:dbt-ethz/tekto#v0.10.1 three`.
+
+For Claude Code, `npx tekto agent` then adds the skill and the MCP server, and says which Vite plugin is missing. Run it again after an upgrade: the skill belongs to the version.
 
 ## A first sketch
 

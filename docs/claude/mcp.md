@@ -30,7 +30,7 @@ import tektoMarkup from "tekto/markup-vite";
 export default { plugins: [tektoMarkup()] };
 ```
 
-Then register the server with Claude Code:
+Then register the server with Claude Code. `npx tekto agent` does it for the project (`.mcp.json`), together with the tekto skill; or by hand:
 
 ```bash
 claude mcp add tekto -- node node_modules/tekto/tools/mcp.mjs

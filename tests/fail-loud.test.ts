@@ -77,6 +77,14 @@ describe("Mesh.validate", () => {
     expect(grid.counts.boundaryEdges).toBe(16);
   });
 
+  it("asked for a solid, open edges are an issue", () => {
+    expect(MeshFactory.box(1, 2, 3).validate({ solid: true }).valid).toBe(true);
+    const grid = MeshFactory.grid(2, 2, 4, 4).validate({ solid: true });
+    expect(grid.valid).toBe(false);
+    expect(grid.issues.join()).toMatch(/16 open edges: not a solid \(first: edge/);
+    expect(new Mesh().validate({ solid: true }).valid).toBe(false);
+  });
+
   it("reports a closed mesh that is inside-out", () => {
     const box = MeshFactory.box(1, 1, 1);
     MeshTransform.flipFaces(box);

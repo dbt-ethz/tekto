@@ -6,6 +6,17 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **`BspTree` booleans give closed solids, at any size.** The union of two spheres of 960
+  triangles had 1,993 open edges, of 6,240 took 10 s, and of 9,024 overflowed the stack. Now all
+  three are closed, and the last takes 0.4 s. The tree is balanced; a face the other solid does
+  not touch comes back uncut (`toPolygons()` gives the surface's polygons, not the tree's pieces);
+  and `toMesh()` puts a corner that lies on a neighbour's edge into that edge.
+- **`BspTree.fromMesh` keeps a closed mesh's own winding.** It turned every triangle away from the
+  mesh's centre, which is wrong for anything that is not roughly convex: the inside of a torus
+  came out reversed, and a boolean with it. A closed mesh that is inside-out is turned as a whole.
+- **`mesh.validate({ solid: true })`** also lists open edges as an issue, for a mesh that must be a
+  solid. `validate()` alone counts them (`counts.boundaryEdges`, `closed`) and passes, as before.
+
 ## 0.12.2 — 2026-12-22
 
 A heavy sketch can wait for the release of a drag: `lab.onHandleDrag`. Additive: nothing is

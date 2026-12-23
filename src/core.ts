@@ -120,6 +120,11 @@ export type { Particles2DSpring } from "./simulation/Particles2D";
 
 // IO
 export { ObjFile } from "./io";
+export { RhinoFile } from "./io/RhinoFile";
+export type { RhinoContent, RhinoModel, RhinoOptions, RhinoLook, RhinoPoint, RhinoPolyline, RhinoCurve, RhinoSurface, RhinoLayer } from "./io/RhinoFile";
+export { StepFile } from "./io/StepFile";
+export type { StepWriteOptions, StepReadOptions } from "./io/StepFile";
+export type { LengthUnit } from "./io/units";
 export { StlFile } from "./io/StlFile";
 export { GlbFile } from "./io/GlbFile";
 export type { GlbOptions } from "./io/GlbFile";

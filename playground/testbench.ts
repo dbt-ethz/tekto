@@ -74,6 +74,7 @@ const GROUPS: PageGroup[] = [
     { slug: "bsp-csg",        label: "BSP & CSG",       docs: "geometry/booleans", load: () => import("./pages/bsp-csg") },
     { slug: "print-path",     label: "Print Path (3D printing)", docs: "geometry/print-path", load: () => import("./pages/print-path") },
     { slug: "slicer",         label: "Slicer (3D printing)",     docs: "geometry/print-path#slicing-a-form", load: () => import("./pages/slicer") },
+    { slug: "cad-files",      label: "CAD Files (Rhino, STEP)",  docs: "io/cad-files", load: () => import("./pages/cad-files") },
     { slug: "mesh-files",     label: "Mesh Files (STL, GLB)",    docs: "io/mesh-files", load: () => import("./pages/mesh-files") },
   ]},
   { name: "Fields & Graphs", pages: [

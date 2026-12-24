@@ -6,6 +6,13 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Changed: a control panel that is too long for its height opens one section at a time.** Every
+  heading stays in view; opening a section closes the other, Shift+click keeps it open. A panel
+  whose sections all fit is as before, all open. `sections: "one"` or `"all"` on `sketch`,
+  `sketch2d`, `appShell` and `ControlPanel` fixes it either way; `"auto"` is the default. Section
+  headings can now be reached and pressed from the keyboard.
+- **Fixed: a select with a long option no longer runs out of the panel's right edge.**
+
 ## 0.13.0 — 2026-12-23
 
 tekto starts on today's three.js again, a new project is one line, and models go to and from

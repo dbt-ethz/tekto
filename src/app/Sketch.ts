@@ -379,6 +379,7 @@ export class SketchInstance {
       onAction: () => this.runSketch(),
       onTabChange: (tab) => { this._onTabChange?.(tab); },
       tabs: this.config.tabs,
+      sections: this.config.sections,
       onRender: () => this.panelFrame?.fit(),
     });
     this.panelEl.appendChild(this.panel.el);

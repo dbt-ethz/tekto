@@ -189,6 +189,7 @@ export class ControlPanel {
   dispose(): void {
     this.unsubStore();
     this.sizes?.disconnect();
+    this.sizes = null;
     document.removeEventListener("click", this.docClick);
     this.el.innerHTML = "";
   }
@@ -711,18 +712,18 @@ export class ControlPanel {
   private watchHeight(): void {
     if (typeof ResizeObserver === "undefined" || (this.cfg.sections ?? "auto") !== "auto") return;
     let box: HTMLElement | null = null;
-    this.sizes = new ResizeObserver(() => {
-      if (!box) {
+    const sizes = this.sizes = new ResizeObserver(() => {
+      if (!box && (box = this.scroller())) {
         // Called first when the panel is put into the page. From then on its box is watched and
-        // not the panel itself, whose height changes with every section opened.
-        box = this.scroller();
-        if (!box) return;
-        this.sizes!.disconnect();
-        this.sizes!.observe(box);
+        // not the panel itself, whose height changes with every section opened. (From the next
+        // frame: an outer element taken up in here would be reported as a resize loop.)
+        const outer = box;
+        sizes.disconnect();
+        requestAnimationFrame(() => { if (this.sizes === sizes) sizes.observe(outer); });
       }
-      this.arrange();
+      if (box) this.arrange();
     });
-    this.sizes.observe(this.el);
+    sizes.observe(this.el);
   }
 
   // ── Individual controls ──

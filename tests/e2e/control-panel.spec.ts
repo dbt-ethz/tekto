@@ -54,6 +54,7 @@ test.describe("sections", () => {
   test("a panel too long for its height opens one section at a time", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });   // a resize loop is reported here
     await page.goto("/testbench.html?page=timber");
     await expect(mode(page)).toHaveAttribute("data-tekto-sections", "one", { timeout: 15_000 });
     expect(await open(page)).toEqual(["Wall"]);

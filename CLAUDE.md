@@ -167,7 +167,9 @@ panel's frame (its top row with the panel's name and the fold chevron, level wit
 header; resize by its edge; `panelWidth: "auto"`; no panel at all while it is empty) is
 [src/app/panelFrame.ts](src/app/panelFrame.ts), shared by all three harnesses: never
 give one harness its own collapse button or width logic, and never put an app's control in
-the top row. A second look,
+the top row. Its sections are all open while they fit the panel's height and one at a time when
+they do not (`sections: "auto"`, decided in ControlPanel.ts from the heights alone): group
+controls that are used together, since in a long panel only one group shows. A second look,
 `style: "paper"` (white, one ink, no title bar; `getTheme("paper")`, `theme.plain`), is for 2D
 figures such as the lecture apps; it is a preset of the same components, not a second set.
 

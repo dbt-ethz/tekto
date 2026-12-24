@@ -85,6 +85,12 @@ export interface ControlPanelConfig {
   onRender?: () => void;
   /** Where the tabs are: a bar on top (default), or a list down the panel's left side, which holds more and longer names. */
   tabs?: "top" | "side";
+  /**
+   * How many sections are open. "auto" (default): all of them while they fit the panel's height;
+   * when they do not, one at a time, so every heading stays in view: opening one closes the
+   * other, Shift+click keeps it open. "one": always one at a time. "all": never.
+   */
+  sections?: "auto" | "one" | "all";
 }
 
 const DEFAULT_GROUP = "Parameters";
@@ -139,7 +145,17 @@ export class ControlPanel {
   private theme: Theme;
   private cfg: ControlPanelConfig;
 
+  /** Folded by the person, while all sections may be open. */
   private collapsedGroups = new Set<string>();
+  /** The sections with a heading on show now. */
+  private sections: { name: string; el: HTMLElement; header: HTMLElement; arrow: HTMLElement; body: HTMLElement }[] = [];
+  /** One section open at a time now (see `ControlPanelConfig.sections`). */
+  private oneOpen = false;
+  /** Per tab, while one is open at a time: the open sections (more than one after a Shift+click). */
+  private openIn = new Map<string, Set<string>>();
+  /** Per tab: the section the person opened or used last. */
+  private lastUsed = new Map<string, string>();
+  private sizes: ResizeObserver | null = null;
   private activeTab = "";
   private activeMenu = "";
 
@@ -166,11 +182,13 @@ export class ControlPanel {
     this.docClick = () => this.closeMenus();
     document.addEventListener("click", this.docClick);
     // Widths are measured in the panel's font: measure again once it has loaded.
-    document.fonts?.ready.then(() => { if (this.items.length) { this.fitLabels(); this.cfg.onRender?.(); } });
+    document.fonts?.ready.then(() => { if (this.items.length) { this.fitLabels(); this.arrange(); this.cfg.onRender?.(); } });
+    this.watchHeight();
   }
 
   dispose(): void {
     this.unsubStore();
+    this.sizes?.disconnect();
     document.removeEventListener("click", this.docClick);
     this.el.innerHTML = "";
   }
@@ -184,6 +202,7 @@ export class ControlPanel {
     this.customRows = customRows;
     this.extraTabs = extraTabs;
     this.updaters.clear();
+    this.sections = [];
     this.el.innerHTML = "";
     this.railWidth = 0;
 
@@ -268,6 +287,7 @@ export class ControlPanel {
 
     body.appendChild(this.footer);
     this.fitLabels();
+    this.arrange();
     this.cfg.onRender?.();
   }
 
@@ -550,9 +570,11 @@ export class ControlPanel {
     const t = this.theme;
     const section = document.createElement("div");
     section.style.cssText = `border-bottom:1px solid ${t.border};`;
-    const collapsed = !bare && this.collapsedGroups.has(name);
 
     const header = document.createElement("div");
+    header.dataset.tektoSection = name;
+    header.setAttribute("role", "button");
+    header.tabIndex = 0;
     header.style.cssText = `
       padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:6px;
       user-select:none;transition:background .1s;
@@ -560,14 +582,8 @@ export class ControlPanel {
     header.addEventListener("mouseenter", () => { header.style.background = t.hoverBg; });
     header.addEventListener("mouseleave", () => { header.style.background = "transparent"; });
 
-    // A plain panel shows the arrow only on a folded section: the name alone is the heading.
     const arrow = document.createElement("span");
     arrow.style.cssText = `font-size:8px;color:${t.textFaint};transition:transform .15s;width:10px;`;
-    const paintArrow = (c: boolean) => {
-      arrow.textContent = c ? "▶" : "▼";
-      if (t.plain) arrow.style.display = c ? "" : "none";
-    };
-    paintArrow(collapsed);
     header.appendChild(arrow);
 
     const title = document.createElement("span");
@@ -577,7 +593,7 @@ export class ControlPanel {
     if (!bare) section.appendChild(header);
 
     const body = document.createElement("div");
-    body.style.cssText = `padding:${bare ? 10 : 0}px ${SECTION_PAD}px 10px;${collapsed ? "display:none;" : ""}`;
+    body.style.cssText = `padding:${bare ? 10 : 0}px ${SECTION_PAD}px 10px;`;
 
     for (const it of content.items) {
       const row = this.buildControl(it);
@@ -598,15 +614,115 @@ export class ControlPanel {
     }
     section.appendChild(body);
 
-    header.addEventListener("click", () => {
-      const isCollapsed = this.collapsedGroups.has(name);
-      if (isCollapsed) this.collapsedGroups.delete(name);
-      else this.collapsedGroups.add(name);
-      body.style.display = isCollapsed ? "" : "none";
-      paintArrow(!isCollapsed);
+    // A section without a heading cannot be folded: always open, and not counted.
+    if (bare) return section;
+    this.sections.push({ name, el: section, header, arrow, body });
+    const tab = this.activeTab;
+    const used = () => { this.lastUsed.set(tab, name); };
+    body.addEventListener("pointerdown", used);
+    body.addEventListener("focusin", used);
+    header.addEventListener("click", (e) => this.pressHeading(name, e.shiftKey));
+    header.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      this.pressHeading(name, e.shiftKey);
     });
-
     return section;
+  }
+
+  /** A press on a section's heading. `keep` (Shift): leave the other sections as they are. */
+  private pressHeading(name: string, keep: boolean): void {
+    if (!this.oneOpen) {
+      if (this.collapsedGroups.delete(name)) this.lastUsed.set(this.activeTab, name);
+      else this.collapsedGroups.add(name);
+    } else {
+      const open = this.openSections();
+      if (keep && open.has(name)) {
+        if (open.size > 1) { open.delete(name); this.lastUsed.delete(this.activeTab); }   // one stays open
+      } else {
+        if (!keep) open.clear();
+        open.add(name);
+        this.lastUsed.set(this.activeTab, name);
+      }
+    }
+    this.paintSections();
+    // A section that closed above this one moved it up, possibly out of view.
+    this.sections.find(s => s.name === name)?.header.scrollIntoView({ block: "nearest" });
+  }
+
+  /** The open sections of this tab while one is open at a time: never none. */
+  private openSections(): Set<string> {
+    const names = this.sections.map(s => s.name);
+    let open = this.openIn.get(this.activeTab);
+    if (!open) this.openIn.set(this.activeTab, open = new Set());
+    for (const n of open) if (!names.includes(n)) open.delete(n);
+    // The one the person worked in last stays open when the panel runs out of room.
+    const last = this.lastUsed.get(this.activeTab);
+    if (last && names.includes(last) && !open.has(last)) { open.clear(); open.add(last); }
+    if (!open.size && names.length) open.add(names[0]);
+    return open;
+  }
+
+  private paintSections(): void {
+    const one = this.oneOpen ? this.openSections() : null;
+    this.el.dataset.tektoSections = one ? "one" : "all";
+    for (const s of this.sections) {
+      const open = one ? one.has(s.name) : !this.collapsedGroups.has(s.name);
+      s.body.style.display = open ? "" : "none";
+      s.arrow.textContent = open ? "▼" : "▶";
+      // A plain panel shows the arrow only on a folded section: the name alone is the heading.
+      if (this.theme.plain) s.arrow.style.display = open ? "none" : "";
+      s.header.setAttribute("aria-expanded", String(open));
+      s.header.title = one && !open ? "Shift+click keeps the other sections open" : "";
+    }
+  }
+
+  /** The element the panel scrolls in, if it is in one. */
+  private scroller(): HTMLElement | null {
+    for (let e: HTMLElement | null = this.el; e && e !== document.body; e = e.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(e).overflowY)) return e;
+    }
+    return null;
+  }
+
+  /**
+   * One section open at a time, or all of them? "auto" compares what every section open takes
+   * with the height there is; it depends on nothing else, so it cannot flip back and
+   * forth. The footer (an app's log) does not count: it grows as the app runs.
+   */
+  private arrange(): void {
+    const mode = this.cfg.sections ?? "auto";
+    if (mode !== "auto" || this.sections.length < 2) {
+      this.oneOpen = mode === "one" && this.sections.length > 1;
+    } else {
+      const box = this.scroller();
+      for (const s of this.sections) s.body.style.display = "";
+      // No height: the panel is folded away or not in the page yet. Then it stays as it was.
+      if (box?.clientHeight) {
+        const last = this.sections[this.sections.length - 1].el.getBoundingClientRect().bottom;
+        const needed = last - box.getBoundingClientRect().top + box.scrollTop;
+        this.oneOpen = needed > box.clientHeight + 1;
+      }
+    }
+    this.paintSections();
+  }
+
+  /** Arrange again when the height there is changes: the window, or the panel dragged wider. */
+  private watchHeight(): void {
+    if (typeof ResizeObserver === "undefined" || (this.cfg.sections ?? "auto") !== "auto") return;
+    let box: HTMLElement | null = null;
+    this.sizes = new ResizeObserver(() => {
+      if (!box) {
+        // Called first when the panel is put into the page. From then on its box is watched and
+        // not the panel itself, whose height changes with every section opened.
+        box = this.scroller();
+        if (!box) return;
+        this.sizes!.disconnect();
+        this.sizes!.observe(box);
+      }
+      this.arrange();
+    });
+    this.sizes.observe(this.el);
   }
 
   // ── Individual controls ──
@@ -721,8 +837,9 @@ export class ControlPanel {
 
       case "select": {
         const select = document.createElement("select");
+        // width:0 + flex: a select asks for its longest option, which would run out of the panel
         select.style.cssText = `
-          flex:1;padding:4px 8px;background:${t.fieldBg};
+          flex:1;width:0;min-width:0;text-overflow:ellipsis;padding:4px 8px;background:${t.fieldBg};
           border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
           font-family:inherit;font-size:11px;outline:none;cursor:pointer;
         `;
@@ -765,7 +882,7 @@ export class ControlPanel {
         input.value = (this.store.get(it.key) as string | undefined) ?? "";
         input.placeholder = def.placeholder ?? "";
         input.style.cssText = `
-          flex:1;padding:4px 8px;background:${t.fieldBg};
+          flex:1;width:0;min-width:0;padding:4px 8px;background:${t.fieldBg};
           border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
           font-family:inherit;font-size:11px;outline:none;
         `;

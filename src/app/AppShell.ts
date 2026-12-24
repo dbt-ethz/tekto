@@ -76,6 +76,8 @@ export interface AppShellConfig<S extends ParamSchema = ParamSchema> {
   panelTitle?: string;
   /** Tabs as a bar on top of the panel (default) or as a list down its left side. */
   tabs?: "top" | "side";
+  /** Sections open in the panel: "auto" (default) all while they fit its height, else one at a time (Shift+click keeps others open); "one" or "all": always so. */
+  sections?: "auto" | "one" | "all";
   /** Renderer config overrides */
   renderer?: Partial<ThreeRendererConfig>;
   /** The older text toolbar in the title bar (Light / Mode / Cam / Cut / Sun, the sun for a
@@ -293,7 +295,7 @@ export function appShell<S extends ParamSchema>(config: AppShellConfig<S>): AppS
   let frame: PanelFrame | null = null;
   // Undo for the params (Edit ▸ Undo); an app with a document declares its own `edit.undo` over it.
   const history = new ParamHistory(params);
-  const panel = new ControlPanel({ store: params, theme: t, tabs: config.tabs, onRender: () => frame?.fit(), onCommit: () => history.commit() });
+  const panel = new ControlPanel({ store: params, theme: t, tabs: config.tabs, sections: config.sections, onRender: () => frame?.fit(), onCommit: () => history.commit() });
 
   const groups = config.groups ?? { Parameters: Object.keys(config.params) };
   const items: ControlItem[] = [];

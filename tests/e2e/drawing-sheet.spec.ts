@@ -86,3 +86,36 @@ test("a rebuild keeps the zoom; double-click fits; DXF exports the drawing", asy
   });
   expect(Math.min(...corner)).toBeGreaterThan(240);
 });
+
+test("the drawing's buttons zoom about its middle and fit; two fingers zoom about themselves", async ({ page }) => {
+  await open(page);
+  const scale = () => ds(page, (d) => d.view.transform.scale as number);
+  const fitted = await ds(page, (d) => d.view.transform);
+  const buttons = page.locator("[data-tekto-sheet-buttons]");
+  await buttons.getByRole("button", { name: "Zoom in" }).click();
+  expect(await scale()).toBeCloseTo(fitted.scale * 1.25, 6);
+  await buttons.getByRole("button", { name: "Zoom out" }).click();
+  await buttons.getByRole("button", { name: "Zoom out" }).click();
+  expect(await scale()).toBeCloseTo(fitted.scale / 1.25, 6);
+  await buttons.getByRole("button", { name: "Fit the drawing" }).click();
+  expect(await ds(page, (d) => d.view.transform)).toEqual(fitted);
+
+  // Two fingers 100 px apart around (400, 300) open to 200 px: twice the scale, the point between them stays; no pick.
+  const r = await page.evaluate(() => {
+    const { view, selection } = (window as any).drawingSheet, c = view.canvas as HTMLCanvasElement;
+    const b = c.getBoundingClientRect(), before = view.toSheet(400, 300);
+    let picks = 0;
+    const off = view.onPick(() => picks++);
+    c.setPointerCapture = () => {};
+    const fire = (type: string, id: number, x: number) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: "touch", button: type === "pointermove" ? -1 : 0, clientX: b.left + x, clientY: b.top + 300, bubbles: true }));
+    fire("pointerdown", 1, 350); fire("pointerdown", 2, 450);
+    fire("pointermove", 1, 300); fire("pointermove", 2, 500);
+    fire("pointerup", 1, 300); fire("pointerup", 2, 500);
+    off();
+    const after = view.toSheet(400, 300);
+    return { k: view.transform.scale, dx: after.x - before.x, dy: after.y - before.y, picks, sel: selection.size };
+  });
+  expect(r.k).toBeCloseTo(fitted.scale * 2, 6);
+  expect(Math.hypot(r.dx, r.dy)).toBeLessThan(1e-9);
+  expect(r.picks).toBe(0);
+});

@@ -12,6 +12,7 @@
  * No three.js — this is part of `tekto/2d`.
  */
 import { DASH_PATTERNS, boundsOf, pickPrim, type Pt, type Sheet, type SheetPrim, type ResolvedStyle } from "../drawing/Sheet";
+import { viewButton, viewButtonColumn, ZOOM_ICONS, ZOOM_STEP } from "../ui/viewButtons";
 
 /** Sheet → screen: `scale` CSS pixels per sheet unit, the sheet origin at (`x`, `y`); y up. */
 export interface SheetTransform { scale: number; x: number; y: number; }
@@ -97,7 +98,7 @@ export function drawSheet(ctx: CanvasRenderingContext2D, sheet: Sheet, t: SheetT
   ctx.restore();
 }
 
-/** Options for `new SheetCanvas(...)`: the sheet to show, paper colour, pick tolerance, fit margin and highlight colour. */
+/** Options for `new SheetCanvas(...)`: the sheet to show, paper colour, pick tolerance, fit margin, highlight colour and zoom buttons. */
 export interface SheetCanvasOptions {
   sheet?: Sheet | null;
   /** Paper colour (default white; "transparent" shows what is underneath). */
@@ -107,14 +108,17 @@ export interface SheetCanvasOptions {
   /** Margin when fitting, in CSS pixels (default 24). */
   margin?: number;
   highlightColor?: string;
+  /** The buttons in the top right corner: zoom in, zoom out, fit (default true). */
+  zoomButtons?: boolean;
 }
 
 type Mods = { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean };
 
 /**
  * A sheet in a container: fills it, fits the drawing, zooms with the wheel (about the
- * cursor), pans by dragging, fits again on double-click. A click picks the primitive under
- * it (`onPick` — its `key` names the record); `setHighlight(keys)` shows a selection.
+ * cursor), two fingers or its buttons (as the 3D view's), pans by dragging, fits again on
+ * double-click. A click picks the primitive under it (`onPick` — its `key` names the
+ * record); `setHighlight(keys)` shows a selection.
  * `onDraw` paints on top in screen pixels (handles, markers that keep their size), with
  * `toScreen` / `toSheet` to convert. The canvas is marked `data-tekto-overlay`, so over
  * an `appShell()` viewport (`app.overlay()`) it shows in snapshots.
@@ -133,6 +137,7 @@ export class SheetCanvas {
   private ro: ResizeObserver;
   private off: () => void;
   private opts: SheetCanvasOptions;
+  private buttons: HTMLElement | null = null;
 
   constructor(container: HTMLElement, opts: SheetCanvasOptions = {}) {
     this.opts = opts;
@@ -143,6 +148,15 @@ export class SheetCanvas {
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d")!;
     this.off = this.wire();
+    if (opts.zoomButtons !== false) {
+      this.buttons = viewButtonColumn();
+      this.buttons.dataset.tektoSheetButtons = "";
+      const add = (icon: string, title: string, run: () => void) => this.buttons!.appendChild(viewButton(icon, title, () => false, run).el);
+      add(ZOOM_ICONS.zoomIn, "Zoom in", () => this.zoomBy(ZOOM_STEP));
+      add(ZOOM_ICONS.zoomOut, "Zoom out", () => this.zoomBy(1 / ZOOM_STEP));
+      add(ZOOM_ICONS.frame, "Fit the drawing", () => this.fit());
+      container.appendChild(this.buttons);
+    }
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.resize();
@@ -165,8 +179,18 @@ export class SheetCanvas {
   fit(): void {
     const { width, height } = this.size();
     if (!this._sheet || !width || !height) { this.redraw(); return; }
-    this.t = fitSheet(boundsOf(this.prims), width, height, this.opts.margin ?? 24);
+    const top = this.headerInset();
+    const t = fitSheet(boundsOf(this.prims), width, height - top, this.opts.margin ?? 24);
+    this.t = { ...t, y: t.y + top };
     this.fitted = true;
+    this.redraw();
+  }
+  /** Zoom in (`factor` > 1) or out (< 1) about a point of the canvas (CSS pixels; default: its middle). */
+  zoomBy(factor: number, at?: { x: number; y: number }): void {
+    if (!(factor > 0)) throw new Error(`zoomBy: factor must be > 0 (got ${factor})`);
+    const { width, height } = this.size(), top = this.headerInset();
+    const p = at ?? { x: width / 2, y: top + (height - top) / 2 };
+    this.t = { scale: this.t.scale * factor, x: p.x - (p.x - this.t.x) * factor, y: p.y - (p.y - this.t.y) * factor };
     this.redraw();
   }
 
@@ -213,6 +237,7 @@ export class SheetCanvas {
     cancelAnimationFrame(this.frame);
     this.ro.disconnect();
     this.off();
+    this.buttons?.remove();
     this.canvas.remove();
   }
 
@@ -221,9 +246,20 @@ export class SheetCanvas {
     return { width: this.canvas.clientWidth, height: this.canvas.clientHeight, dpr };
   }
 
+  /** How much of the canvas's top is under an app's view header (laid over a 3D view, it reaches below it). */
+  private headerInset(): number {
+    const c = this.canvas.getBoundingClientRect();
+    for (const h of document.querySelectorAll("[data-tekto-viewer-header]")) {
+      const r = h.getBoundingClientRect();
+      if (r.height && r.left < c.right && r.right > c.left && r.top <= c.top + 1 && r.bottom > c.top && r.bottom < c.bottom) return r.bottom - c.top;
+    }
+    return 0;
+  }
+
   private resize(): void {
     const { width, height, dpr } = this.size();
     if (!width || !height) return;
+    if (this.buttons) { this.buttons.style.top = `${this.headerInset() + 8}px`; this.buttons.style.right = "12px"; }
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
     if (!this.fitted && this._sheet) this.fit(); else this.paint();
@@ -234,34 +270,41 @@ export class SheetCanvas {
     const local = (e: MouseEvent) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const p = local(e), k = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015));
-      this.t = { scale: this.t.scale * k, x: p.x - (p.x - this.t.x) * k, y: p.y - (p.y - this.t.y) * k };
-      this.redraw();
+      this.zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), local(e));
     };
-    let drag: { id: number; x: number; y: number; t: SheetTransform; moved: boolean } | null = null;
+    // Every finger (or the mouse) that is down, where it last was. One drags, two zoom and drag.
+    const down = new Map<number, { x: number; y: number }>();
+    let start = { x: 0, y: 0 }, moved = false;
+    const grip = () => {
+      const [a, b] = [...down.values()];
+      return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { ...a, d: 0 };
+    };
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0 && e.button !== 1) return;
-      const p = local(e);
-      drag = { id: e.pointerId, x: p.x, y: p.y, t: { ...this.t }, moved: false };
+      if (down.size === 2) return;
+      down.set(e.pointerId, local(e));
+      if (down.size === 1) { start = local(e); moved = false; } else moved = true;
       c.setPointerCapture(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
-      if (!drag || e.pointerId !== drag.id) return;
+      if (!down.has(e.pointerId)) return;
       const p = local(e);
-      if (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) < 4) return;
-      drag.moved = true;
-      this.t = { ...drag.t, x: drag.t.x + p.x - drag.x, y: drag.t.y + p.y - drag.y };
+      if (!moved) {
+        if (Math.hypot(p.x - start.x, p.y - start.y) < 4) return;
+        moved = true;
+      }
+      const from = grip();
+      down.set(e.pointerId, p);
+      const to = grip(), k = from.d > 0 && to.d > 0 ? to.d / from.d : 1;
+      this.t = { scale: this.t.scale * k, x: to.x - (from.x - this.t.x) * k, y: to.y - (from.y - this.t.y) * k };
       this.redraw();
     };
     const onUp = (e: PointerEvent) => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const wasClick = !drag.moved && e.button === 0;
-      drag = null;
-      if (!wasClick) return;
+      if (!down.delete(e.pointerId) || down.size || moved || e.button !== 0) return;
       const p = local(e), prim = this.pick(p.x, p.y);
       for (const fn of this.pickFns) fn(prim, { shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey });
     };
-    const onCancel = () => { drag = null; };
+    const onCancel = (e: PointerEvent) => { down.delete(e.pointerId); };
     const onDbl = () => this.fit();
     c.addEventListener("wheel", onWheel, { passive: false });
     c.addEventListener("pointerdown", onDown);

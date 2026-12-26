@@ -102,13 +102,14 @@ const GROUPS: PageGroup[] = [
   ]},
   { name: "App Shell", pages: [
     { slug: "app-shell", label: "App Shell (retained)", docs: "apps/app-shell", load: () => import("./pages/app-shell") },
+    { slug: "controls", label: "Controls (one of each kind)", docs: "apps/panel", load: () => import("./pages/controls") },
     { slug: "site-editor", label: "Site Editor (Doc + undo)", docs: "buildings/doc", load: () => import("./pages/site-editor") },
     { slug: "drawing-sheet", label: "Drawing Sheet (plan, elevations, DXF)", docs: "drawings/sheet", load: () => import("./pages/drawing-sheet") },
     { slug: "sketch-drawing", label: "Sketch + drawing (lab.overlay)", docs: "drawings/sheet-canvas", load: () => import("./pages/sketch-drawing") },
   ]},
   { name: "Sketch2D", pages: [
     { slug: "pointer-2d", label: "Pointer Input", docs: "apps/sketch2d", load: () => import("./pages/pointer-2d") },
-    { slug: "panel-tabs", label: "Panel options (side tabs, auto width)", docs: "apps/sketch2d", load: () => import("./pages/panel-tabs") },
+    { slug: "panel-tabs", label: "Panel options (side tabs, auto width)", docs: "apps/panel", load: () => import("./pages/panel-tabs") },
     { slug: "axonometric", label: "Axonometric", docs: "apps/sketch2d", load: () => import("./pages/axonometric") },
     { slug: "perspective", label: "Perspective (camera, depth order, L-system)", docs: "drawings/perspective", load: () => import("./pages/perspective") },
   ]},

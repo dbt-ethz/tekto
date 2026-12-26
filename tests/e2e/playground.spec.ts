@@ -13,7 +13,7 @@ const PAGES = [
   "curvature", "streamlines", "mesh-bool", "bsp-csg", "print-path", "slicer", "mesh-files", "cad-files", "sdf",
   "worker", "graph", "planar-graph", "voronoi", "voxel-2d", "particles", "circle-packing", "camera", "gizmo",
   "figures", "skies", "python",
-  "app-shell", "site-editor", "drawing-sheet", "sketch-drawing",
+  "app-shell", "controls", "site-editor", "drawing-sheet", "sketch-drawing",
   "pointer-2d", "panel-tabs", "axonometric",
   "timber", "framed-wall", "framed-floor", "roofs", "custom-viewer", "dxf-test", "dxf-3d",
   // the lecture apps (pages/lecture/)

@@ -9,6 +9,7 @@
 import type { RenderMode, LightingMode } from "../../scene/Scene";
 import type { SunPreset } from "./viewRules";
 import { viewModeIconSvg } from "../../ui/viewModeIcons";
+import { viewButton, viewButtonColumn, viewIcon as svg, ZOOM_ICONS, ZOOM_STEP } from "../../ui/viewButtons";
 import type { RendererCore } from "./RendererCore";
 import type { Lighting } from "./Lighting";
 import type { Marks } from "./Marks";
@@ -16,10 +17,6 @@ import type { AmbientOcclusion } from "./AmbientOcclusion";
 import { ensureSliderStyle } from "../../ui/ControlPanel";
 import { SUN_PLACES, hhmm, sunFor, sunNow, sunTimeZone, type SunSite } from "../../environment/sunSite";
 import { SKIES, skySwatch, type SkyName } from "../../environment/skies";
-
-const svg = (body: string) =>
-  `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" `
-  + `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 // The sun's rays, and a half sun on a horizon with an arrow up (morning) or down (sunset).
 const RAYS = "M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4";
@@ -42,23 +39,16 @@ export const SHADING_ICONS = {
   ao: svg(`<path d="M5 4v15h15"/><path d="M5 9.5v9.5h9.5A9.5 9.5 0 0 0 5 9.5z" fill="currentColor" fill-opacity="0.5" stroke="none"/>`),
   // Overlays: two overlapping rings, as Blender draws it.
   overlays: svg(`<circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5"/>`),
-  // Frame: the corners of a view around a dot.
-  frame: svg(`<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>`),
   // Snapshot: a camera.
   snapshot: svg(`<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>`),
   // A box with a slice through it.
   section: svg(`<path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5z"/><path d="M4 12.5 12 16l8-3.5M4 12.5 12 9l8 3.5" fill="currentColor" fill-opacity="0.35"/>`),
   flip: svg(`<path d="M8 4v15M5 7l3-3 3 3M16 20V5M13 17l3 3 3-3"/>`),
-  // Zoom in / out: a magnifier with a plus or a minus.
-  zoomIn: svg(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>`),
-  zoomOut: svg(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5"/>`),
+  ...ZOOM_ICONS,
   // The hand: four fingers up, the thumb out to the left.
   hand: svg(`<path d="M7 14V7.3a1.3 1.3 0 0 1 2.6 0V11M9.6 11V5.3a1.3 1.3 0 0 1 2.6 0V11M12.2 11V6.3a1.3 1.3 0 0 1 2.6 0V11`
     + `M14.8 11.5V8.3a1.3 1.3 0 0 1 2.6 0V15a6 6 0 0 1-6 6h-1a5 5 0 0 1-3.9-1.9L3.6 15.4a1.4 1.4 0 0 1 2.1-1.8L7 15"/>`),
 };
-
-/** How much one click of the 2D palette's zoom in / out zooms. */
-const ZOOM_STEP = 1.25;
 
 const MODES: [RenderMode, string][] = [["solid", "Solid"], ["wireframe", "Wireframe"], ["hiddenline", "Hidden line"], ["ghost", "Ghost"]];
 const LIGHTS: [LightingMode, string][] = [["flat", "Flat lighting"], ["studio", "Studio lighting: soft shadows"]];
@@ -176,10 +166,8 @@ export class ShadingBar {
       left.dataset.tektoHeaderSlot = "left"; right.dataset.tektoHeaderSlot = "right"; end.dataset.tektoHeaderSlot = "end";
       this.header = { left, right, end };
       this.root.append(left, spacer, this.full, this.flat, right, end);
-      this.nav = document.createElement("div");
+      this.nav = viewButtonColumn();
       this.nav.dataset.tektoNavColumn = "";
-      this.nav.style.cssText = "position:absolute;z-index:5;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:7px;"
-        + "background:rgba(30,30,30,.9);border:1px solid rgba(255,255,255,.08);user-select:none;";
       host.appendChild(this.nav);
     } else {
       this.root.style.cssText = `position:absolute;${v}:10px;${h}:10px;z-index:5;display:flex;align-items:center;gap:2px;`
@@ -736,25 +724,10 @@ export class ShadingBar {
   }
 
   private button(icon: string, title: string, on: () => boolean, run: () => void, parent: HTMLElement = this.group, paints = this.paints): HTMLButtonElement {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.title = title;
-    b.setAttribute("aria-label", title);
-    b.innerHTML = icon;
-    b.style.cssText = "display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;"
-      + "border-radius:5px;cursor:pointer;";
-    const paint = () => {
-      const active = on();
-      b.setAttribute("aria-pressed", String(active));
-      b.style.background = active ? "#e8ebf0" : "transparent";
-      b.style.color = active ? "#1e1e1e" : "rgba(232,235,240,.72)";
-    };
-    b.onmouseenter = () => { if (!on()) b.style.color = "#fff"; };
-    b.onmouseleave = paint;
-    b.onclick = () => { run(); this.paint(); };
+    const { el, paint } = viewButton(icon, title, on, () => { run(); this.paint(); });
     paints.push(paint);
-    parent.appendChild(b);
-    return b;
+    parent.appendChild(el);
+    return el;
   }
 
   private separator(): void {

@@ -17,15 +17,9 @@ npm run playground   # in a clone of tekto
 ![The playground with its top bar numbered](/shots/ui-playground.webp)
 
 1. **Page**: pick an app. The address follows (`?page=timber`), so a link opens the same app.
-2. **Render**: Solid, Wireframe, Hidden line or Ghost, for the page's view.
-3. **Cut**: a section through the model.
-4. **Light**: Flat or Studio.
-5. **Sun**: the sun for a date and a place, and Studio's light follows it.
-6. **Export** and **Import**: what the app can write (OBJ, IFC, DXF, …) or read, when it can.
+2. **Docs** opens the page about this app, **Source** its file.
 
-Next to the page chooser, **Docs** opens the page about this app and **Source** its file.
-
-The left side and the view are the app's own, as in any [tekto app](/interface/tour).
+Everything after that, the menus, the panel and the view, is the app's own, as in any [tekto app](/interface/tour).
 
 ## Pages worth opening first
 
@@ -36,6 +30,7 @@ The left side and the view are the app's own, as in any [tekto app](/interface/t
 | <Live page="drawing-sheet" label="Drawing Sheet" link /> | A plan, elevations and a detail with a title block; SVG and DXF |
 | <Live page="sketch-drawing" label="Sketch + drawing" link /> | A stair as a model and as a plan and section, from the same numbers |
 | <Live page="nurbs-surfaces" label="NURBS Surfaces" link /> | A NURBS column, its ribs and its shell |
+| <Live page="controls" label="Controls" link /> | One of every kind of control the panel has |
 | <Live page="steps" label="Steps" link /> | A program shown as the graph of its steps |
 | <Live page="site-editor" label="Site Editor" link /> | A model you edit: select, move, undo, save |
 | `shared-editing` | Two windows editing the same model (from a clone) |

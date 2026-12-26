@@ -9,9 +9,11 @@ Turning, zooming, cutting and lighting change how you see the model, never the m
 | Turn (orbit) | drag (left button) | drag with one finger |
 | Move along (pan) | right-drag (two-finger click on a trackpad) | drag with two fingers |
 | Zoom | scroll (two fingers on a trackpad), or middle-drag | pinch |
-| Frame everything | the frame button on the shading bar | the same |
+| Frame the selection, or everything | the frame button under the axes | the same |
 
-The view glides to a stop after a drag. Where the view has a **hand** button and zoom buttons (2D views, and beside the gizmo in some apps), the hand makes a drag move the view instead of turning it, until you click it again.
+The view glides to a stop after a drag. Under the axes are buttons to zoom in, zoom out and frame. A flat view, which does not turn, has a **hand** there too: switched on, a drag moves the view.
+
+A **drawing** (a plan or a section laid over the model) moves the same way: drag, scroll or pinch, the same three buttons, and a double-click fits it to the window.
 
 ## The orbit gizmo
 
@@ -22,28 +24,30 @@ The axes in the corner are the model's own: X red, Y green, Z blue.
 - **Click an axis** to look along it: the top view, a front or a side view.
 - **Drag on the gizmo** to turn the view, as on the model.
 - **Double-click** to snap to the axis the view is nearest.
-- **PERSP / ORTHO** under it switches perspective and orthographic. An elevation or a plan is the orthographic one.
+- **Persp / Ortho** under it switches perspective and orthographic. An elevation or a plan is the orthographic one.
 
 ![The house from above, orthographic, cut at 1.2 m: a plan](/shots/ui-plan-view.webp)
 
 Top view, orthographic, and a cut a little above the floor is a plan.
 
-## The shading bar
+## The tools across the top {#the-shading-bar}
 
-![The shading bar, numbered](/shots/ui-shading-bar.webp)
+![The tools across the top of the view, numbered](/shots/ui-shading-bar.webp)
 
 1. **Solid**: shaded surfaces.
 2. **Wireframe**: every edge of every face.
-3. **Hidden line**: black lines on white, edges behind surfaces left out, as a drawing. Click it again for the inverse, light lines on dark.
+3. **Hidden line**: dark lines on paper, edges behind surfaces left out, as a drawing. Click it again for the inverse, light lines on dark.
 4. **Ghost**: see-through, to see what is inside.
 5. **Flat lighting**: quick, no shadows. For working.
 6. **Studio lighting**: soft shadows, for looking.
 7. **Ambient occlusion**: darker where surfaces meet (Solid, perspective).
 8. **Sun**: morning, noon or sunset, or **Date** for a place, a day and an hour; Studio's light follows it.
-9. **Section**: cut the model (below).
-10. **Overlays**: grid, axes, wireframe, labels, notes on or off.
-11. **Frame**: fit the view to the selection, or to everything.
+9. **Sky**: a sky to light the model and stand behind it.
+10. **Section**: cut the model (below).
+11. **Overlays**: grid, axes, wireframe, labels, notes on or off.
 12. **Snapshot**: save the view as a PNG.
+
+At the end of the strip is [✎ Markup](/interface/editing#markup-draw-what-to-change). An app shows only the tools it has a use for, and some have them in a small bar in a corner of the view instead.
 
 ## Sections
 
@@ -55,12 +59,6 @@ The section button opens the cut:
 - **⇅** keeps the other side.
 - The **slider** moves the cut through the model, in metres in a building app.
 - In a building, a button per storey ("Ground floor", "Upper floor") cuts 1.2 m above that floor: a plan of it.
-
-## The app's top bar
-
-![The app's top bar: light, mode, camera, cut and sun](/shots/ui-app-toolbar.webp)
-
-Apps built with `appShell` repeat the main view controls in a bar at the top, as words: **Light** (Flat, Studio, AO), **Mode** (Solid, Wire, Hidden, Ghost), **Cam** (Persp, Ortho, Iso: an orthographic view from the diagonal), **Cut** and **Sun**. The **Sun** popover places the sun for a site, a date and an hour, and Studio's light follows it.
 
 ## The status line
 

@@ -6,7 +6,7 @@
 
 <Live page="circle-packing" label="Circle Packing" />
 
-`sketch2d(fn)` is the 2D counterpart of `sketch()`, close to p5.js: the same panel of controls, and a `lab.draw` callback that gets a plain `CanvasRenderingContext2D`. There is no WebGL and no three.js; import it from `tekto/2d` and the page stays small.
+`sketch2d(fn)` is the 2D counterpart of `sketch()`, close to p5.js: the same panel of controls, and a `lab.draw` callback that gets a plain `CanvasRenderingContext2D`. There is no WebGL and no three.js; import it from `tekto/2d` and the page stays small. For a plan or a section at scale, with zoom and picking built in, take a [`SheetCanvas`](/drawings/sheet-canvas) instead: [which one when](/apps/parts#the-2d-window).
 
 ```ts
 import { sketch2d, Vec2 } from "tekto/2d";
@@ -72,13 +72,9 @@ sketch2d(fn, {
 ```
 
 - **`style`** is the look of the whole app. `"studio"` (the default) is tekto's dark tool chrome, light with `theme: "light"`. `"paper"` is for a figure that explains something: the drawing first, black on white, no title bar, and the panel sizes itself.
-- **`tabs`**: give controls a `tab` (`lab.slider("Pitch °", 10, 55, 30, { tab: "Roof" })`) and the panel shows one tab at a time. `"top"` (the default) is a bar across the panel; `"side"` is a list down its left edge with each tab's number of controls, which holds more tabs and longer names. A control without a tab stays above them, always on show.
-- **`panelWidth`** is a number of pixels or `"auto"`. Either way a person can drag the panel's right edge (double-click it to go back) and fold the panel with the chevron in its top row; both are remembered per title. The top row is the frame's own: the panel's name (`panelTitle`, default "Parameters"; on paper the app's title) and the chevron, with the controls starting below it. An app without any control has no panel at all, and the view takes the whole width. A folded panel takes no room either: its chevron waits in the view's top left corner.
-- **`sections`**: controls with a `group` share a heading. While all of them fit the panel's height, all sections are open and a click on a heading folds that one. When they do not fit, one is open at a time, so every heading stays in view: opening one closes the other, and Shift+click keeps the other open. That is `"auto"`, the default; `"one"` and `"all"` make it always one, or always all.
+- **`tabs`**, **`panelWidth`**, **`sections`**: the same in every app, see [The panel](/apps/panel).
 - Labels are shown as you write them, so a unit keeps its case: `"Width m"`.
 - `lab.log(label, value)` writes the status line, a row under the canvas.
-
-`sketch()` and `appShell()` take `tabs`, `panelWidth` and `sections` the same way.
 
 ## Several apps on one page
 

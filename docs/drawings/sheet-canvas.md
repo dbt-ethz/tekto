@@ -4,7 +4,7 @@
 
 <Live page="drawing-sheet" label="Drawing Sheet" />
 
-`SheetCanvas` shows a [`Sheet`](/drawings/sheet) in any container: it fills it, fits the drawing, zooms with the wheel about the cursor, pans by dragging and fits again on double-click. Mounted in `lab.overlay()` (or `app.overlay()` in an `appShell`), it lies over the 3D view, and the sketch builds the model and the drawing from the same numbers, so the plan, the elevation, the DXF and the 3D view cannot disagree.
+`SheetCanvas` shows a [`Sheet`](/drawings/sheet) in any container: it fills it, fits the drawing, zooms with the wheel about the cursor or with two fingers, pans by dragging and fits again on double-click. The buttons in its corner are the 3D view's: zoom in, zoom out, fit. Mounted in `lab.overlay()` (or `app.overlay()` in an `appShell`), it lies over the 3D view, and the sketch builds the model and the drawing from the same numbers, so the plan, the elevation, the DXF and the 3D view cannot disagree.
 
 ```ts
 import { download, MeshFactory, Sheet, SheetCanvas, sketch } from "tekto";
@@ -38,6 +38,7 @@ sketch((lab) => {
 ## What to know
 
 - `sheetView.onPick((prim, mods) => …)` reports the primitive clicked, with its `key`; `setHighlight(keys)` lights up the primitives of those records.
+- `zoomButtons: false` leaves out the buttons; `sheetView.zoomBy(1.25)` and `sheetView.fit()` do the same from code.
 - Snapshots and ✎ Markup include a visible overlay, so an agent sees the drawing a person sees.
 - `drawSheet(ctx, sheet, transform)` draws into a canvas of your own, and `fitSheet` gives the transform that fits it.
 

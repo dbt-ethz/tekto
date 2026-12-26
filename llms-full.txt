@@ -458,8 +458,8 @@ Types: `AddWallSystemOptions`, `Adjacency`, `AdjacencyOptions`, `Axis`, `Axonome
 - `scriptMesh` (function): The `Mesh` of a script's mesh record; an error says what does not fit together.
 - `sectionAppearance` (function): How a cut face is drawn.
 - `sectionPlane` (function): The clipping plane for a section, in the frame `axisWorld` was given in (the content's axis turned into the scene's).
-- `SheetCanvas` (class): A sheet in a container: fills it, fits the drawing, zooms with the wheel (about the cursor), pans by dragging, fits again on double-click.
-  members: canvas, sheet, primitives, transform, setSheet(), setTransform(), fit(), toSheet(), toScreen(), pick(), onPick(), setHighlight(), onDraw(), redraw(), paint(), dispose()
+- `SheetCanvas` (class): A sheet in a container: fills it, fits the drawing, zooms with the wheel (about the cursor), two fingers or its buttons (as the 3D view's), pans by dragging, fits again on double-click.
+  members: canvas, sheet, primitives, transform, setSheet(), setTransform(), fit(), zoomBy(), toSheet(), toScreen(), pick(), onPick(), setHighlight(), onDraw(), redraw(), paint(), dispose()
 - `shortestTurn` (function): The end angle to interpolate towards so a turn takes the short way round.
 - `sketch` (function): One function = one interactive 3D app.
 - `sketch2d` (function): One function = one interactive 2D canvas app, p5-style: controls in the panel, a `draw` callback with the canvas context, pointer events.
@@ -518,8 +518,8 @@ Types: `AgentDocApi`, `AgentDocOptions`, `AgentIssue`, `AgentNotes`, `AmbientOcc
 - `segmentSegmentClosest` (function, experimental): Closest points between 3D segments a1→a2 and b1→b2, with their parameters `t` (on a) and `u` (on b), both 0..1.
 - `Sheet` (class): A 2D drawing — views on a sheet at a scale — whose outputs (`toSVG`, `toDXF`) all draw the same exploded primitives.
   members: scale, layer(), layers, view(), titleBlock(), main, viewNames(), paper(), explode(), bounds(), style(), toSVG(), toPNG(), toDXF()
-- `SheetCanvas` (class): A sheet in a container: fills it, fits the drawing, zooms with the wheel (about the cursor), pans by dragging, fits again on double-click.
-  members: canvas, sheet, primitives, transform, setSheet(), setTransform(), fit(), toSheet(), toScreen(), pick(), onPick(), setHighlight(), onDraw(), redraw(), paint(), dispose()
+- `SheetCanvas` (class): A sheet in a container: fills it, fits the drawing, zooms with the wheel (about the cursor), two fingers or its buttons (as the 3D view's), pans by dragging, fits again on double-click.
+  members: canvas, sheet, primitives, transform, setSheet(), setTransform(), fit(), zoomBy(), toSheet(), toScreen(), pick(), onPick(), setHighlight(), onDraw(), redraw(), paint(), dispose()
 - `SheetView` (class): One view on the sheet: a plan, an elevation, an unrolled strip, a detail.
   members: name, entities, options, polyline(), line(), rect(), circle(), arc(), fill(), text(), dim(), radius(), leader(), level(), segments(), sheetRef
 - `sketch2d` (function): One function = one interactive 2D canvas app, p5-style: controls in the panel, a `draw` callback with the canvas context, pointer events.

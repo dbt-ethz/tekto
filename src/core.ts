@@ -166,6 +166,8 @@ export { stampName } from "./io/download";
 export { IfcFile } from "./bim/IfcFile";
 export type { IfcParseOptions } from "./bim/IfcFile";
 export { IfcModel } from "./bim/IfcModel";
+export { addIfcModel } from "./bim/ifcScene";
+export type { AddIfcOptions, IfcSceneModel } from "./bim/ifcScene";
 export type {
   IfcParseElementsOptions, IfcElementData, IfcModelData, IfcSpatialNode, IfcRelations,
 } from "./bim/IfcModel";
@@ -243,7 +245,7 @@ export type { CameraState, ViewState } from "./viewer/ViewState";
 export type {
   SceneObject, SceneObjectType, LightSpec, VisualStyle, RenderMode, SectionRequest, Projection, StandardView, LightingMode,
   FlatMeshData as ColoredMeshData,
-  SceneEvent, SceneEventListener, SceneJSON,
+  SceneEvent, SceneEventListener, SceneJSON, RecordInfo,
 } from "./scene/Scene";
 
 // Params — the ONE parameter model. sketch(), sketch2d(), appShell(), and

@@ -118,6 +118,7 @@ const GROUPS: PageGroup[] = [
     { slug: "framed-wall", label: "Framed Wall (modes, cut, views)", docs: "buildings/framing", load: () => import("./pages/framed-wall") },
     { slug: "framed-floor", label: "Framed Floor (stair + well, IFC)", docs: "buildings/stairs", load: () => import("./pages/framed-floor") },
     { slug: "house", label: "House (building as data)", docs: "buildings/house", load: () => import("./pages/house") },
+    { slug: "ifc", label: "IFC Viewer", docs: "io/ifc", load: () => import("./pages/ifc") },
     { slug: "roofs", label: "Roofs (flat, shed, gable, hip)", docs: "buildings/roofs", load: () => import("./pages/roofs") },
     { slug: "custom-viewer", label: "Custom Viewer (your own UI)", load: () => import("./pages/custom-viewer") },
     { slug: "dxf-test", label: "DXF Test",     docs: "io/dxf", load: () => import("./pages/dxf-test") },

@@ -95,17 +95,21 @@ export function appTools(o: {
   };
 }
 
-/** The records (or objects) an action on `hit` means: the selection if it is part of it, else it alone. */
+/** The records (or objects) an action on `hit` means: the selection if it is part of it, else it alone; `names` with what is described as their parts. */
 function meant(renderer: ThreeRenderer, scene: Scene, hit: ContextHit | null): { names: string[]; ids: string[] } {
   const lit = renderer.highlighted;
   const nameOf = (id: string) => scene.get(id)?.key ?? id;
   const name = hit && (hit.key ?? hit.id);
   const names = new Set(!name || lit.some((id) => nameOf(id) === name) ? lit.map(nameOf) : [name]);
-  return { names: [...names], ids: scene.all().filter((x) => names.has(x.key ?? x.id)).map((x) => x.id) };
+  const ids = scene.all().filter((x) => names.has(x.key ?? x.id)).map((x) => x.id);
+  const parts = scene.all().flatMap((x) => (x.key && scene.parentsOf(x.key).some((k) => names.has(k)) ? [x.key] : []));
+  return { names: [...new Set([...names, ...parts])], ids };
 }
 
-const only = (renderer: ThreeRenderer, scene: Scene, names: readonly string[]) =>
-  renderer.setHidden(new Set(scene.all().map((x) => x.key ?? x.id).filter((n) => !names.includes(n))));
+const only = (renderer: ThreeRenderer, scene: Scene, names: readonly string[]) => {
+  const keep = new Set(names);
+  renderer.setHidden(new Set(scene.all().map((x) => x.key ?? x.id).filter((n) => !keep.has(n))));
+};
 
 /** What a right click offers in any 3D view. */
 function viewEntries(renderer: ThreeRenderer, scene: Scene, hit: ContextHit | null): MenuEntry[] {

@@ -125,10 +125,14 @@ export interface AppShellConfig<S extends ParamSchema = ParamSchema> {
 export interface AppObjectListOptions {
   /** The app's selection, the one `selectOnClick` uses. */
   selection: ObjectListOptions["selection"];
-  /** A record's name, from its key (`"walls/k3f9"`) and one of the objects that show it. Default: the object's `label`, else the key's id. */
+  /** A record's name, from its key (`"walls/k3f9"`) and one of the objects that show it. Default: what `scene.describe` said, else the object's `label`, else the key's id. */
   label?(key: string, object: SceneObject): string | undefined;
-  /** The heading it is under. Default: the object's layer, else the key's collection. */
+  /** The heading it is under. Default: what `scene.describe` said; for a record that is part of nothing, the object's layer, else the key's collection. */
   group?(key: string, object: SceneObject): string | undefined;
+  /** Show the object's colour before each name. */
+  swatches?: boolean;
+  /** A few words at the end of a row: its type, its material. Asked again when the object is rebuilt, or by `refresh()`. */
+  note?(key: string, object: SceneObject): string | undefined;
   /** Which records to list (default: all that are shown). */
   filter?(key: string, object: SceneObject): boolean;
   /** Makes the names editable (F2, or Rename in the menu): write the name into the record. */
@@ -163,6 +167,8 @@ export interface AppShellInstance<S extends ParamSchema = ParamSchema> {
   /**
    * The object list, in a tab of the panel ("Objects"): every record shown in the scene, by name
    * and under its layer, with the view's selection, a filter, and an eye to hide it in the view.
+   * It is a tree (storey › wall › window) where the scene was told what is part of what:
+   * `bindBuilding` and `addIfcModel` do so, `scene.describe` does it for anything else.
    * A right click opens the view's menu; a double click frames it. Call it once.
    *
    *   app.objectList({ selection, label: (key) => doc.get("walls", idOf(key))!.name });

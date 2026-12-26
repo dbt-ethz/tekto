@@ -198,11 +198,22 @@ export type SceneEvent =
   | { type: "object:style"; id: string; style: Partial<VisualStyle> }
   | { type: "selection:change"; ids: string[] }
   | { type: "hover:change"; id: string | null }
+  | { type: "record:describe"; key: string }
   | { type: "scene:clear" }
   | { type: "scene:renderMode"; mode: RenderMode }
   | { type: "scene:lightingMode"; mode: LightingMode }
   | { type: "scene:environment"; enabled: boolean }
   | { type: "camera:change" };
+
+/** What a record is called and where it belongs, for people: see `scene.describe`. */
+export interface RecordInfo {
+  /** Its name. */
+  label?: string;
+  /** The key of what it is part of: a wall's storey, a window's wall. It need not be drawn itself. */
+  parent?: string;
+  /** The heading it is under, among the parts of its parent: "Walls". */
+  group?: string;
+}
 
 /** A callback passed to `scene.on(...)`. */
 export type SceneEventListener = (event: SceneEvent) => void;
@@ -226,6 +237,7 @@ export class Scene {
   private hoveredId: string | null = null;
   private suspendDepth = 0;
   private currentKey: string | undefined;
+  private records = new Map<string, RecordInfo>();
   renderMode: RenderMode = "solid";
   lightingMode: LightingMode = "flat";
   environmentEnabled = false;
@@ -300,6 +312,35 @@ export class Scene {
     return out;
   }
 
+  /**
+   * Say what a record is called and what it is part of; `null` takes it back. The scene itself
+   * stays a flat list of objects: this is the order a person looks for, building › storey ›
+   * wall › window, and `app.objectList` shows it as a tree. Hiding a record from the view's
+   * menu hides its parts too. `bindBuilding` and `addIfcModel` describe what they add; in an app:
+   *
+   *   scene.describe("floors/2", { label: "Second floor" });                     // nothing is drawn for it
+   *   scene.describe("rooms/k3", { label: "Kitchen", parent: "floors/2", group: "Rooms" });
+   */
+  describe(key: string, info: RecordInfo | null): void {
+    const was = this.records.get(key);
+    if (info ? was && was.label === info.label && was.parent === info.parent && was.group === info.group : !was) return;
+    if (info) this.records.set(key, { ...info }); else this.records.delete(key);
+    this.emit({ type: "record:describe", key });
+  }
+
+  /** What `describe` said of a record. */
+  described(key: string): Readonly<RecordInfo> | undefined { return this.records.get(key); }
+
+  /** The keys of all described records, in the order they were first described. */
+  describedKeys(): string[] { return [...this.records.keys()]; }
+
+  /** What a record is part of, from the nearest outwards. */
+  parentsOf(key: string): string[] {
+    const out: string[] = [];
+    for (let k = this.records.get(key)?.parent; k !== undefined && k !== key && !out.includes(k); k = this.records.get(k)?.parent) out.push(k);
+    return out;
+  }
+
   get(id: string): SceneObject | undefined { return this.objects.get(id); }
   has(id: string): boolean { return this.objects.has(id); }
   all(): SceneObject[] { return [...this.objects.values()]; }
@@ -327,6 +368,7 @@ export class Scene {
 
   clear(): void {
     this.objects.clear();
+    this.records.clear();
     this.selectedIds.clear();
     this.hoveredId = null;
     // Ids restart, so rebuilding the same content gives the same ids (see genId).
@@ -671,6 +713,7 @@ export class Scene {
         normal: obj.normal?.toJSON(),
         mesh: obj.mesh?.toJSON(),
       })),
+      ...(this.records.size ? { records: Object.fromEntries(this.records) } : {}),
     };
   }
 
@@ -696,6 +739,7 @@ export class Scene {
         if (num > scene.idCounter) scene.idCounter = num;
       }
     }
+    for (const [key, info] of Object.entries(json.records ?? {})) scene.records.set(key, info);
     return scene;
   }
 }
@@ -714,4 +758,6 @@ function transformed(mesh: Mesh, t: SceneTransform): Mesh {
 /** What `scene.toJSON()` writes and `Scene.fromJSON` reads: the objects, with vectors and meshes as plain JSON. */
 export interface SceneJSON {
   objects: any[];
+  /** What `scene.describe` said, by record key. */
+  records?: Record<string, RecordInfo>;
 }

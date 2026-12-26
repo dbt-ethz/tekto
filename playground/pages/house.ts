@@ -123,6 +123,8 @@ export default function (container: HTMLElement) {
     if (key === "issues") showIssues(house.issues);
   });
   const stopSelecting = selectOnClick(app.renderer, app.scene, selection);
+  // The house as a tree, storey › walls › windows: bindBuilding told the scene what is part of what.
+  app.objectList({ selection });
   selection.onChange(status);
   // Agents edit the same records: checked against the schema, one undo step, answered with the issues.
   const stopAgent = agentDoc(doc, {

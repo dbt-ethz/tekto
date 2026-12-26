@@ -21,7 +21,7 @@ Two ways an app produces a scene — get this right before writing code, and see
 - **Rebuilt** — `sketch()` / `sketch2d()`: the function re-runs on every param change and re-creates every object. Ids are positional (per-scene counter, reset by `Scene.clear()`), so a selection holds only while the run declares the same objects in the same order. Never store an id beyond a run, and don't hang app state off one.
 - **Retained** — the app owns a `Doc` (plain-JSON records with stable ids; undo, save/open, persistence via adapters) and `bindScene` derives a long-lived `Scene` from it (`appShell()` or a custom/React UI). The record id is the CAD "handle": selection (`Selection`, `selectOnClick`), Markup and snapshots name it via `SceneObject.key`. Copy the shape of [playground/pages/site-editor.ts](playground/pages/site-editor.ts). Store decisions in the document, never meshes — geometry is derived.
 
-Asked for something with selection, an outliner, undo or save/load? That is the retained model — do not build it on `sketch()`, and don't hand-roll an undo stack or a save format: use `Doc`.
+Asked for something with selection, an outliner, undo or save/load? That is the retained model — do not build it on `sketch()`, and don't hand-roll an undo stack, a save format or a tree of the parts: use `Doc` and `app.objectList` (a tree once `scene.describe` says what is part of what; `bindBuilding` and `addIfcModel` do).
 
 ## Where things live
 
@@ -180,7 +180,8 @@ header; resize by its edge; `panelWidth: "auto"`; no panel at all while it is em
 give one harness its own collapse button or width logic, and never put an app's control in
 the top row. Its sections are all open while they fit the panel's height and one at a time when
 they do not (`sections: "auto"`, decided in ControlPanel.ts from the heights alone): group
-controls that are used together, since in a long panel only one group shows. On an upright
+controls that are used together, since in a long panel only one group shows. Their headings are
+tabs one under the other, without triangles: ▶ means a tree (the object list). On an upright
 phone the same frame lays the panel under the view as a sheet; what a finger needs (a long
 press for the right click, larger targets) is in [src/ui/touch.ts](src/ui/touch.ts) and the
 `pointer:coarse` rules beside each component: give a new control both, and look at it at

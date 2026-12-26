@@ -126,7 +126,9 @@ const SHOTS = [
     ui: [{ clickWorld: [14, 0, 5], button: "right" }] },
   { name: "ui-objects", page: "site-editor", viewport: [1000, 600], crop: false, o: { studio: true, ao: true, camera: [[27, -21, 19], [10, 5, 4]] },
     before: [12, 6, 9, 4, 15, 7, 10].flatMap((h) => [{ click: "Add block" }, { params: { Height: h } }]),
-    ui: [{ click: { text: "Objects" } }, { click: { css: ".tekto-panel [role=option] >> nth=3" } }] },
+    ui: [{ click: { text: "Objects" } }, { click: { css: ".tekto-panel [data-key] >> nth=3" } }] },
+  { name: "ui-objects-tree", page: "ifc", viewport: [1000, 640], crop: false, o: { studio: true, ao: true, frame: false }, ui: [{ click: { css: ".tekto-panel [data-key] >> nth=8" } }] },
+  { name: "ui-sections", page: "controls", viewport: [1000, 420], crop: false, o: { studio: true, ao: true, frame: false } },
   { name: "ui-playground", page: "timber", viewport: [1200, 760], crop: false, o: { studio: true, back: 1.7 },
     markers: [
       { n: 1, at: "#page-chooser", ax: 0.7 },

@@ -98,10 +98,10 @@ test("a finger held on a block opens its menu and selects it; a drag does not", 
 test("a finger held on a name in the object list opens its menu, and lifting it does nothing more", async ({ page }) => {
   await open(page, "site-editor");
   await page.locator(".tekto-panel").getByRole("button", { name: "Objects", exact: true }).tap();
-  const rows = page.getByRole("listbox", { name: "Objects" });
-  await expect(rows.getByRole("option")).toHaveCount(1);
+  const rows = page.getByRole("tree", { name: "Objects" }).locator("[data-key]");
+  await expect(rows).toHaveCount(1);
   await page.waitForTimeout(200);                     // the sheet has taken the list's height
-  const row = (await rows.getByRole("option").boundingBox())!;
+  const row = (await rows.boundingBox())!;
   expect(row.height).toBeGreaterThanOrEqual(36);
   const f = await finger(page), menu = page.getByRole("menu");
   await f.down(row.x + 60, row.y + 18);
@@ -109,9 +109,9 @@ test("a finger held on a name in the object list opens its menu, and lifting it 
   await f.up();
   await page.waitForTimeout(200);
   await expect(menu).toHaveCount(1);
-  await expect(rows.getByRole("option", { selected: true })).toHaveCount(1);
+  await expect(page.locator("[data-key][aria-selected=true]")).toHaveCount(1);
   await menu.getByRole("menuitem", { name: "Duplicate" }).tap();
-  await expect(rows.getByRole("option")).toHaveCount(2);
+  await expect(rows).toHaveCount(2);
 });
 
 test("the view's tools scroll in a narrow header; a popover opens under its button", async ({ page }) => {

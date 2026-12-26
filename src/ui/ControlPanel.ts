@@ -1,7 +1,7 @@
 /**
  * ControlPanel — the shared panel/control renderer for all tekto GUIs.
  *
- * One implementation of sliders, toggles, selects, color pickers, text
+ * One implementation of sliders, number fields, toggles, selects, color pickers, text
  * inputs, buttons, menus, tabs, and accordion groups — consumed by
  * `sketch()` (3D), `sketch2d()` (2D canvas), and `appShell()` (persistent
  * apps). Values live in a {@link ParamStore}; the panel renders its
@@ -18,6 +18,7 @@
 
 import { ParamStore, ParamDef } from "../doc/Params";
 import { Theme, getTheme } from "./theme";
+import { formatNumber, numberField } from "./numberField";
 
 // ─── Public types ────────────────────────────────────────────────────
 
@@ -97,12 +98,15 @@ const DEFAULT_GROUP = "Parameters";
 /** The label column: at least this wide, at most that (a longer label wraps). */
 const LABEL_MIN = 56, LABEL_MAX = 170;
 /** A control beside its label: a slider with its value needs the first, a select may ask for up to the second. */
-const CONTROL_MIN = 150, CONTROL_MAX = 220;
+const CONTROL_MIN = 160, CONTROL_MAX = 220;
+/** The value beside a slider: a field to type in. */
+const VALUE_WIDTH = 54;
 /** A section's horizontal padding. */
 const SECTION_PAD = 14;
 
 // Rectangular ("scientific") range sliders — flat track, square thumb — the
-// tekto default look. Pseudo-element thumbs can't be styled inline, so a
+// tekto default look, the number fields, and the ring around the control the
+// keyboard is on. Pseudo-elements and :focus-visible can't be styled inline, so a
 // stylesheet is injected once per document; per-control colors flow through
 // the CSS variables set inline on each input.
 const SLIDER_STYLE_ID = "tekto-slider-style";
@@ -116,6 +120,22 @@ export function ensureSliderStyle(doc: Document): void {
     .tekto-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:7px;height:14px;margin-top:-5px;border-radius:0;background:var(--tekto-thumb,#ffffff);}
     .tekto-slider::-moz-range-track{height:4px;background:var(--tekto-track,#444444);}
     .tekto-slider::-moz-range-thumb{width:7px;height:14px;border-radius:0;border:none;background:var(--tekto-thumb,#ffffff);}
+    .tekto-slider:focus-visible{outline:1px solid var(--tekto-focus,#ffffff);outline-offset:2px;}
+    .tekto-panel{font-variant-numeric:tabular-nums;}
+    .tekto-panel :is(button,select,input,[role=button]):focus{outline:none;}
+    .tekto-panel :is(button,select,[role=button]):focus-visible,.tekto-panel input:is([type=text],[type=color],[type=range]):focus-visible{outline:1px solid var(--tekto-focus,#ffffff);outline-offset:1px;}
+    .tekto-panel [role=button]:focus-visible{outline-offset:-2px;}
+    .tekto-panel input[type=checkbox]:focus-visible+span{outline:1px solid var(--tekto-focus,#ffffff);outline-offset:2px;}
+    .tekto-number{box-sizing:border-box;display:inline-flex;align-items:center;height:22px;min-width:0;border:1px solid var(--tekto-line);border-radius:4px;font-size:11px;}
+    .tekto-number:hover{border-color:var(--tekto-line-over);}
+    .tekto-panel .tekto-number input{flex:1;width:0;min-width:0;height:100%;box-sizing:border-box;padding:0 4px;border:0;background:transparent;color:inherit;font:inherit;text-align:right;outline:none;}
+    .tekto-number:focus-within{border-color:var(--tekto-focus,#ffffff);}
+    .tekto-number.tekto-invalid{border-color:#e5484d;}
+    .tekto-spinner input:not(:focus){cursor:ew-resize;touch-action:pan-y;}
+    .tekto-unit{flex:none;padding-right:5px;font-size:11px;pointer-events:none;}
+    .tekto-arrows{flex:none;align-self:stretch;width:16px;display:flex;flex-direction:column;border-left:1px solid var(--tekto-line);}
+    .tekto-panel .tekto-arrows button{flex:1;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:transparent;cursor:pointer;touch-action:none;}
+    .tekto-arrows button:hover{background:rgba(128,128,128,.25);}
   `;
   doc.head.appendChild(el);
 }
@@ -128,8 +148,10 @@ function labelFromKey(key: string): string {
 
 // ─── ControlPanel ────────────────────────────────────────────────────
 
+let panels = 0;
+
 /**
- * The panel every tekto GUI uses (`sketch`, `sketch2d`, `appShell`): sliders, toggles, selects, colours, text, buttons, menus, tabs and accordion groups for the values in a `ParamStore`.
+ * The panel every tekto GUI uses (`sketch`, `sketch2d`, `appShell`): sliders, number fields, toggles, selects, colours, text, buttons, menus, tabs and accordion groups for the values in a `ParamStore`.
  * Call `render(items, …)` when the set of controls changes; value changes update the live controls in place (so a slider keeps focus mid-drag).
  */
 export class ControlPanel {
@@ -142,6 +164,8 @@ export class ControlPanel {
   readonly footer: HTMLElement;
 
   private store: ParamStore;
+  /** Sets this panel's element ids apart from another's on the page. */
+  private readonly id = `tekto-panel-${++panels}`;
   private theme: Theme;
   private cfg: ControlPanelConfig;
 
@@ -173,6 +197,8 @@ export class ControlPanel {
     this.theme = cfg.theme ?? getTheme();
     this.el = document.createElement("div");
     this.footer = document.createElement("div");
+    this.el.classList.add("tekto-panel");
+    this.el.style.setProperty("--tekto-focus", this.theme.accent);
 
     ensureSliderStyle(document);
     this.unsubStore = this.store.onChange((key, value) => {
@@ -331,10 +357,10 @@ export class ControlPanel {
       if (def?.type === "select") {
         for (const opt of def.options ?? []) control = Math.max(control, this.textWidth(String(opt), 11) + 36);
       } else if (def?.type === "button") {
-        lone = Math.max(lone, this.textWidth(def.label ?? it.key, 10) + 24);
+        lone = Math.max(lone, this.textWidth(def.label ?? it.key, 11) + 24);
       }
     }
-    for (const b of this.cfg.getButtons?.() ?? []) if (!b.menu) lone = Math.max(lone, this.textWidth(b.label, 10) + 24);
+    for (const b of this.cfg.getButtons?.() ?? []) if (!b.menu) lone = Math.max(lone, this.textWidth(b.label, 11) + 24);
     const row = this.labelWidth + 8 + Math.min(control, CONTROL_MAX);
     return Math.ceil(this.railWidth + 2 * SECTION_PAD + Math.max(row, lone)) + 1;
   }
@@ -347,7 +373,7 @@ export class ControlPanel {
   private closeMenus(): void {
     this.activeMenu = "";
     this.el.querySelectorAll<HTMLElement>("[data-menu-dropdown]").forEach(d => { d.style.display = "none"; });
-    this.el.querySelectorAll<HTMLElement>("[data-menu-btn]").forEach(b => { b.style.color = this.theme.textFaint; });
+    this.el.querySelectorAll<HTMLElement>("[data-menu-btn]").forEach(b => { b.style.color = this.theme.textDim; });
   }
 
   // ── Menu bar ──
@@ -363,11 +389,11 @@ export class ControlPanel {
       btn.textContent = menuName + " ▾";
       btn.style.cssText = `
         padding:8px 10px;border:none;background:transparent;
-        color:${t.textFaint};font-family:inherit;font-size:9px;font-weight:500;
-        text-transform:uppercase;letter-spacing:1.2px;cursor:pointer;transition:color .12s;
+        color:${t.textDim};font-family:inherit;font-size:11px;font-weight:500;
+        cursor:pointer;transition:color .12s;
       `;
       btn.addEventListener("mouseenter", () => { btn.style.color = t.accent; });
-      btn.addEventListener("mouseleave", () => { btn.style.color = this.activeMenu === menuName ? t.accent : t.textFaint; });
+      btn.addEventListener("mouseleave", () => { btn.style.color = this.activeMenu === menuName ? t.accent : t.textDim; });
 
       const dropdown = document.createElement("div");
       dropdown.dataset.menuDropdown = menuName;
@@ -502,9 +528,9 @@ export class ControlPanel {
       btn.style.cssText = `
         flex:1;padding:9px 4px;border:none;
         border-bottom:2px solid ${isActive ? t.accent : "transparent"};
-        background:transparent;color:${isActive ? t.accent : t.textFaint};
-        font-family:inherit;font-size:9px;font-weight:500;text-transform:uppercase;
-        letter-spacing:1.2px;cursor:pointer;transition:all .12s;
+        background:transparent;color:${isActive ? t.accent : t.textDim};
+        font-family:inherit;font-size:11px;font-weight:${isActive ? 600 : 500};
+        cursor:pointer;transition:all .12s;
       `;
       btn.addEventListener("click", () => {
         this.activeTab = tab;
@@ -543,7 +569,7 @@ export class ControlPanel {
       btn.appendChild(name);
       if (n > 0) {
         const count = document.createElement("span");
-        count.style.cssText = `display:block;font-size:9px;color:${t.textFaint};`;
+        count.style.cssText = `display:block;font-size:10px;color:${t.textDim};`;
         count.textContent = `${n} control${n === 1 ? "" : "s"}`;
         btn.appendChild(count);
       }
@@ -584,11 +610,11 @@ export class ControlPanel {
     header.addEventListener("mouseleave", () => { header.style.background = "transparent"; });
 
     const arrow = document.createElement("span");
-    arrow.style.cssText = `font-size:8px;color:${t.textFaint};transition:transform .15s;width:10px;`;
+    arrow.style.cssText = `font-size:8px;color:${t.textDim};transition:transform .15s;width:10px;`;
     header.appendChild(arrow);
 
     const title = document.createElement("span");
-    title.style.cssText = `font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:1.8px;color:${t.textFaint};`;
+    title.style.cssText = `font-size:11px;font-weight:600;color:${t.text};`;
     title.textContent = name;
     header.appendChild(title);
     if (!bare) section.appendChild(header);
@@ -736,7 +762,7 @@ export class ControlPanel {
     btn.textContent = b.label;
     btn.style.cssText = `
       width:100%;padding:7px 10px;border:1px solid ${t.border};border-radius:5px;
-      background:transparent;color:${t.textDim};font-family:inherit;font-size:10px;
+      background:transparent;color:${t.textDim};font-family:inherit;font-size:11px;
       cursor:pointer;transition:all .12s;
     `;
     btn.addEventListener("mouseenter", () => { btn.style.background = t.hoverBg; btn.style.borderColor = t.accent; btn.style.color = t.accent; });
@@ -766,12 +792,16 @@ export class ControlPanel {
     const row = document.createElement("div");
     row.style.cssText = "display:flex;align-items:center;gap:8px;margin-bottom:5px;min-height:26px;";
 
-    const label = document.createElement("span");
+    // Tied to its control: a click on it goes there, and a screen reader reads it.
+    const id = `${this.id}-${it.key}`;
+    const label = document.createElement("label");
     // As written: "Width m" keeps its unit. Only a bare key is tidied ("floorHeight" → "Floor height").
     // The label column gives way to the control (a slider and its value need CONTROL_MIN + the
     // gap) in a narrow panel, down to 40 % of the row; a longer label wraps.
     label.style.cssText = `width:min(var(--tekto-label-w,80px),max(40%,100% - ${CONTROL_MIN + 8}px));flex-shrink:0;font-size:11px;color:${t.textDim};`;
-    label.textContent = def.label ?? labelFromKey(it.key);
+    const text = def.label ?? labelFromKey(it.key);
+    label.textContent = text;
+    if (def.type !== "vec3") label.htmlFor = id;
     row.appendChild(label);
 
     switch (def.type) {
@@ -780,6 +810,7 @@ export class ControlPanel {
         const step = def.step ?? (def.type === "int" ? 1 : (def.max - def.min) / 100);
         const input = document.createElement("input");
         input.type = "range";
+        input.id = id;
         input.min = String(def.min);
         input.max = String(def.max);
         input.step = String(step);
@@ -788,13 +819,17 @@ export class ControlPanel {
         // width:0 + flex: a range input's own minimum width (129 px) must not push its value out of a narrow panel
         input.style.cssText = `flex:1;width:0;min-width:40px;--tekto-track:${t.controlBorder};--tekto-thumb:${it.accent || t.accent};`;
 
-        const valueSpan = document.createElement("span");
-        valueSpan.style.cssText = `width:42px;flex-shrink:0;white-space:nowrap;text-align:right;font-size:10px;color:${t.accent};`;
-        const isInt = def.type === "int" || step >= 1;
-        const rawDec = isInt ? 0 : Math.max(2, -Math.floor(Math.log10(step) - 0.001));
-        const decimals = Math.min(Math.max(0, rawDec), 20);
-        const fmt = (v: number) => isInt ? String(Math.round(v)) : Number(v).toFixed(decimals);
-        valueSpan.textContent = fmt(this.store.get(it.key) as number);
+        // The value is a field: a slider is for trying, an exact size is typed.
+        const field = numberField({
+          theme: t, label: text, value: this.store.get(it.key) as number,
+          step, min: def.min, max: def.max, unit: def.unit, integer: def.type === "int",
+          onInput: (v) => this.store.set(it.key, v),
+          onCommit: () => this.cfg.onCommit?.(it.key),
+        });
+        const wide = Math.max(...[def.min, def.max].map((v) => this.textWidth(formatNumber(v, step, def.min), 11)));
+        const unitWidth = def.unit ? this.textWidth(def.unit, 11) + 5 : 0;
+        field.el.style.width = `${Math.max(VALUE_WIDTH, Math.ceil(wide + unitWidth) + 11)}px`;
+        field.el.style.flexShrink = "0";
 
         input.addEventListener("input", () => {
           this.store.set(it.key, parseFloat(input.value));
@@ -802,10 +837,24 @@ export class ControlPanel {
         input.addEventListener("change", () => this.cfg.onCommit?.(it.key));
         this.updaters.set(it.key, (v) => {
           input.value = String(v);
-          valueSpan.textContent = fmt(v);
+          field.set(v);
         });
 
-        row.append(input, valueSpan);
+        row.append(input, field.el);
+        break;
+      }
+
+      case "number": {
+        const field = numberField({
+          theme: t, label: text, value: this.store.get(it.key) as number, spinner: true,
+          step: def.step ?? 0.1, min: def.min, max: def.max, unit: def.unit,
+          onInput: (v) => this.store.set(it.key, v),
+          onCommit: () => this.cfg.onCommit?.(it.key),
+        });
+        field.input.id = id;
+        field.el.style.flex = "1";
+        this.updaters.set(it.key, (v) => field.set(v));
+        row.appendChild(field.el);
         break;
       }
 
@@ -815,6 +864,7 @@ export class ControlPanel {
         wrap.style.cssText = "position:relative;width:32px;height:18px;cursor:pointer;flex-shrink:0;";
         const input = document.createElement("input");
         input.type = "checkbox";
+        input.id = id;
         input.checked = !!this.store.get(it.key);
         input.style.cssText = "position:absolute;opacity:0;width:0;height:0;";
         const track = document.createElement("span");
@@ -838,11 +888,12 @@ export class ControlPanel {
 
       case "select": {
         const select = document.createElement("select");
+        select.id = id;
         // width:0 + flex: a select asks for its longest option, which would run out of the panel
         select.style.cssText = `
           flex:1;width:0;min-width:0;text-overflow:ellipsis;padding:4px 8px;background:${t.fieldBg};
           border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
-          font-family:inherit;font-size:11px;outline:none;cursor:pointer;
+          font-family:inherit;font-size:11px;cursor:pointer;
         `;
         for (const opt of def.options) {
           const el = document.createElement("option");
@@ -863,10 +914,11 @@ export class ControlPanel {
       case "color": {
         const input = document.createElement("input");
         input.type = "color";
+        input.id = id;
         input.value = this.store.get(it.key) as string;
         input.style.cssText = `width:32px;height:24px;border:1px solid ${t.controlBorder};border-radius:4px;padding:0;cursor:pointer;background:none;`;
         const valueSpan = document.createElement("span");
-        valueSpan.style.cssText = `font-size:10px;color:${t.textDim};`;
+        valueSpan.style.cssText = `font-size:11px;color:${t.textDim};`;
         valueSpan.textContent = this.store.get(it.key) as string;
         input.addEventListener("input", () => {
           this.store.set(it.key, input.value);
@@ -880,12 +932,13 @@ export class ControlPanel {
       case "string": {
         const input = document.createElement("input");
         input.type = "text";
+        input.id = id;
         input.value = (this.store.get(it.key) as string | undefined) ?? "";
         input.placeholder = def.placeholder ?? "";
         input.style.cssText = `
           flex:1;width:0;min-width:0;padding:4px 8px;background:${t.fieldBg};
           border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
-          font-family:inherit;font-size:11px;outline:none;
+          font-family:inherit;font-size:11px;
         `;
         input.addEventListener("input", () => { this.store.set(it.key, input.value); });
         input.addEventListener("change", () => this.cfg.onCommit?.(it.key));
@@ -895,28 +948,24 @@ export class ControlPanel {
       }
 
       case "vec3": {
-        const inputs: HTMLInputElement[] = [];
-        for (let i = 0; i < 3; i++) {
-          const input = document.createElement("input");
-          input.type = "number";
-          if (def.step != null) input.step = String(def.step);
-          input.value = String(((this.store.get(it.key) as [number, number, number] | undefined) ?? def.default)[i]);
-          input.style.cssText = `
-            flex:1;width:0;padding:3px 4px;background:${t.fieldBg};
-            border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
-            font-family:inherit;font-size:10px;outline:none;
-          `;
-          input.addEventListener("change", () => {
-            const next = inputs.map(el => Number(el.value)) as [number, number, number];
-            this.store.set(it.key, next);
-            this.cfg.onCommit?.(it.key);
+        const at = () => (this.store.get(it.key) as [number, number, number] | undefined) ?? def.default;
+        const fields = [0, 1, 2].map((i) => {
+          const field = numberField({
+            theme: t, label: `${text} ${"xyz"[i]}`, value: at()[i], spinner: true,
+            step: def.step ?? 0.1, min: def.min?.[i], max: def.max?.[i],
+            onInput: (v) => {
+              const next = [...at()] as [number, number, number];
+              next[i] = v;
+              this.store.set(it.key, next);
+            },
+            onCommit: () => this.cfg.onCommit?.(it.key),
           });
-          inputs.push(input);
-          row.appendChild(input);
-        }
-        this.updaters.set(it.key, (v) => {
-          for (let i = 0; i < 3; i++) inputs[i].value = String(v[i]);
+          field.el.style.cssText += "flex:1;width:0;";
+          field.el.querySelector(".tekto-arrows")?.remove();        // three in a row: no room for the arrows
+          row.appendChild(field.el);
+          return field;
         });
+        this.updaters.set(it.key, (v) => { for (let i = 0; i < 3; i++) fields[i].set(v[i]); });
         break;
       }
     }

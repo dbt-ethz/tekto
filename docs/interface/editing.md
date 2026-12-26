@@ -30,6 +30,16 @@ Some apps put handles on what is selected: drag an arrow to move along it, a squ
 
 Every edit is one undo step, whoever made it: you, a script, or Claude.
 
+## Numbers
+
+Every number in the panel can be typed: click the value beside a slider, or a number field, and write
+
+- a number, with a point or a comma: `2.735`, `2,735`
+- a sum: `3*0.625`, `(4 + 1.2) / 2`
+- in a field with a unit, a length in another one: `275 cm`, `2 m + 35 mm`
+
+**Enter** takes it, **Escape** goes back to what it was. A red frame means it is no number; nothing changes until it is. **↑** and **↓** step the value, ten times as far with **Shift**, a tenth with **Alt**. A number field also has arrows to press, and can be dragged sideways.
+
 ## Markup: draw what to change
 
 ![Two marks on the house, each with its instruction](/shots/ui-markup.webp)

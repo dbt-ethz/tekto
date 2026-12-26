@@ -186,17 +186,17 @@ export class NavGizmo {
 
   /**
    * The projection toggle: a caption that names the convention in force and
-   * changes it when clicked, rather than an icon nobody can read at 9 pixels.
+   * changes it when clicked, rather than an icon nobody can read that small.
    */
   private makeProjectionToggle(): HTMLButtonElement {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = "persp";
+    b.textContent = "Persp";
     b.title = "Perspective or orthographic. An elevation is the orthographic one.";
-    b.style.cssText = `font:600 9px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-      letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:4px;
-      border:1px solid rgba(90,100,110,.35);background:rgba(255,255,255,.82);
-      color:#5a646e;cursor:pointer;pointer-events:auto`;
+    b.style.cssText = `font:600 10.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+      padding:3px 7px;border-radius:4px;
+      border:1px solid rgba(90,100,110,.35);background:rgba(255,255,255,.92);
+      color:#3b444d;cursor:pointer;pointer-events:auto`;
     b.addEventListener("pointerdown", (e) => e.stopPropagation());
     b.addEventListener("click", (e) => { e.stopPropagation(); this.opts.onProjection?.(); });
     return b;
@@ -206,9 +206,9 @@ export class NavGizmo {
   setProjection(projection: "perspective" | "orthographic") {
     if (!this.projectionButton) return;
     const ortho = projection === "orthographic";
-    this.projectionButton.textContent = ortho ? "ortho" : "persp";
-    this.projectionButton.style.background = ortho ? "#1b2733" : "rgba(255,255,255,.82)";
-    this.projectionButton.style.color = ortho ? "#fff" : "#5a646e";
+    this.projectionButton.textContent = ortho ? "Ortho" : "Persp";
+    this.projectionButton.style.background = ortho ? "#1b2733" : "rgba(255,255,255,.92)";
+    this.projectionButton.style.color = ortho ? "#fff" : "#3b444d";
   }
 
   private bind() {

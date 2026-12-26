@@ -5,7 +5,7 @@
  *   Doc            the blocks as plain JSON records with stable ids (this browser keeps them;
  *                  `?shared=1` shares them through the dev server, `.tekto/collab/site-editor.json`)
  *   bindScene      block → box mesh; only a changed block is rebuilt
- *   Selection      by record: click, Shift-click; the sliders edit the selection
+ *   Selection      by record: click, Shift-click; the number fields edit the selection
  *   undo / redo    a slider drag or a run of arrow-key nudges is one step
  *   toJSON / load  Save JSON / Open JSON
  *
@@ -25,7 +25,7 @@ export default function (container: HTMLElement) {
   const shared = new URLSearchParams(location.search).get("shared");
   const doc = new Doc<{ blocks: Block; notes: Note }>({ name: "site-editor", adapter: shared ? devServerAdapter() : localAdapter() });
   const selection = new Selection();
-  let syncing = false;                     // pushing a selection's values into the sliders
+  let syncing = false;                     // pushing a selection's values into the fields
 
   const app = appShell({
     title: "Site Editor",
@@ -39,9 +39,9 @@ export default function (container: HTMLElement) {
     camera: [34, -40, 34],
     target: [11, 5, 4],
     params: {
-      w: { type: "float", min: 1, max: 12, default: 4, step: 0.5, label: "Width" },
-      d: { type: "float", min: 1, max: 12, default: 3, step: 0.5, label: "Depth" },
-      h: { type: "float", min: 1, max: 30, default: 6, step: 0.5, label: "Height" },
+      w: { type: "number", min: 0.5, default: 4, step: 0.5, unit: "m", label: "Width" },
+      d: { type: "number", min: 0.5, default: 3, step: 0.5, unit: "m", label: "Depth" },
+      h: { type: "number", min: 0.5, default: 6, step: 0.5, unit: "m", label: "Height" },
       add: { type: "button", label: "Add block", action: () => addBlock() },
       duplicate: { type: "button", label: "Duplicate", action: () => duplicate() },
       remove: { type: "button", label: "Delete", action: () => removeSelected() },
@@ -68,7 +68,7 @@ export default function (container: HTMLElement) {
     return n ? `${n} selected` : undefined;
   } }) : null;
 
-  // The sliders show the (first) selected block, and edit every selected one.
+  // The fields show the (first) selected block, and edit every selected one.
   selection.onChange(() => {
     const first = selection.ids("blocks")[0];
     const b = first ? doc.get("blocks", first) : undefined;

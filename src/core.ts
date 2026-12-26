@@ -250,7 +250,7 @@ export type {
 // the React ParamPanel all store their values in a ParamStore.
 export { ParamStore, createParams, createLayout } from "./doc/Params";
 export type {
-  ParamDef, ParamSchema, FloatParam, IntParam, BoolParam,
+  ParamDef, ParamSchema, FloatParam, IntParam, NumberParam, BoolParam,
   SelectParam, ColorParam, StringParam, Vec3Param, ButtonParam,
   ParamFolder, ParamLayout,
 } from "./doc/Params";

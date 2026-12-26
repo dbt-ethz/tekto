@@ -87,7 +87,7 @@ export default function (container: HTMLElement): Sketch2DInstance {
       // dimensions
       if (dims.value) {
         ctx.strokeStyle = dim; ctx.fillStyle = dim; ctx.lineWidth = 0.8;
-        ctx.font = "11px 'IBM Plex Mono', ui-monospace, monospace";
+        ctx.font = "11px system-ui, sans-serif";
         const yd = Y(0) + 28;
         ctx.beginPath(); ctx.moveTo(X(0), yd); ctx.lineTo(X(W), yd);
         ctx.moveTo(X(0), yd - 5); ctx.lineTo(X(0), yd + 5); ctx.moveTo(X(W), yd - 5); ctx.lineTo(X(W), yd + 5); ctx.stroke();

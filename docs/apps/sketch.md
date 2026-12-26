@@ -4,7 +4,7 @@
 
 <Live page="mesh-factory" label="MeshFactory" />
 
-`sketch(fn)` turns one function into an interactive 3D app. Each `lab.slider`, `lab.toggle` or `lab.select` adds a control to the panel and returns its value. When a control changes, the whole function runs again and the scene is rebuilt from scratch. This is the fast way to a parametric study: the design is a function of its parameters.
+`sketch(fn)` turns one function into an interactive 3D app. Each `lab.slider`, `lab.number`, `lab.toggle` or `lab.select` adds a control to the panel and returns its value. When a control changes, the whole function runs again and the scene is rebuilt from scratch. This is the fast way to a parametric study: the design is a function of its parameters.
 
 ```ts
 import { sketch, MeshFactory } from "tekto";
@@ -30,6 +30,15 @@ sketch((lab) => {
 - **Set a control from code** with `handle.set(value)`; save and restore all of them with `getParams()` / `setParams()` on the returned `SketchInstance`.
 - **Commands are the menu bar.** `lab.command([{ id, label, keys, group, run }])` gives a person a menu item and a key, and an agent an id (`__tekto.run("…")`). `group` names the menu: File, Edit and View come first, then your own. `lab.registerExport` and `lab.registerImport` add to File.
 - **Undo is built in.** Edit ▸ Undo and Redo (⌘Z / Ctrl+Z) step back through changes to the controls, one step per finished change.
+
+## Sliders and numbers
+
+```ts
+const span  = lab.slider("Span", 2, 12, 6, { step: 0.1, unit: "m" });
+const width = lab.number("Width", 2.4, { min: 0, unit: "m" });
+```
+
+Take a **slider** to try a range out and a **number** for an exact size, or for a value without a natural range. Both can be typed, see [Numbers](/interface/editing#numbers): a slider's value is a field too, and a typed one may lie between its steps. `unit` is shown behind the value; with a length unit a person can type another (`275 cm`).
 
 ## Drag handles
 

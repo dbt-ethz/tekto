@@ -12,6 +12,8 @@ import React, {
 import { createPortal } from "react-dom";
 import { Scene, SceneObject } from "../scene/Scene";
 import { ParamStore, ParamSchema, ParamDef, ParamLayout, ParamFolder } from "../doc/Params";
+import { formatNumber } from "../ui/numberField";
+import { UI_FONT } from "../ui/theme";
 
 // ═══════════════════════════════════════════════
 // Context
@@ -145,7 +147,24 @@ export function ParamPanel({ store, layout, title, style, className }: ParamPane
               onChange={e => set(key, parseFloat(e.target.value))}
               style={sliderStyle}
             />
-            <span style={valueStyle}>{def.type === "int" ? (values[key] as number) : (values[key] as number | undefined)?.toFixed(2)}</span>
+            <span style={valueStyle}>{def.type === "int" ? (values[key] as number) : formatNumber(values[key] as number, def.step ?? (def.max - def.min) / 100, def.min)}</span>
+          </div>
+        );
+
+      case "number":
+        return (
+          <div key={key} style={rowStyle}>
+            <label style={labelStyle}>{label}</label>
+            <input
+              type="number"
+              min={def.min}
+              max={def.max}
+              step={def.step ?? 0.1}
+              value={values[key] as number}
+              onChange={e => { if (e.target.value !== "") set(key, parseFloat(e.target.value)); }}
+              style={textStyle}
+            />
+            {def.unit && <span style={{ ...valueStyle, width: "auto" }}>{def.unit}</span>}
           </div>
         );
 
@@ -320,8 +339,8 @@ export function InspectorPanel({
               borderLeft: `3px solid ${obj.style.color}`,
             }}
           >
-            <span style={{ color: "#808080", fontSize: 11, fontFamily: "monospace" }}>{obj.type}</span>
-            <span style={{ color: "#9aa0b8", fontSize: 11, fontFamily: "monospace" }}>{obj.id}</span>
+            <span style={{ color: "#808080", fontSize: 11, fontFamily: "inherit" }}>{obj.type}</span>
+            <span style={{ color: "#9aa0b8", fontSize: 11, fontFamily: "inherit" }}>{obj.id}</span>
             {obj.style.label && (
               <span style={{ color: "#6a7090", fontSize: 10, fontStyle: "italic" }}>"{obj.style.label}"</span>
             )}
@@ -390,7 +409,7 @@ export function Toolbar({
                 borderRadius: 6,
                 background: a.active ? "rgba(59,130,246,.12)" : "transparent",
                 color: a.active ? "#93c5fd" : "#6a7090",
-                cursor: "pointer", fontSize: 12, fontFamily: "'DM Sans', sans-serif",
+                cursor: "pointer", fontSize: 12, fontFamily: UI_FONT,
                 transition: "all 0.12s",
                 whiteSpace: "nowrap" as const,
               }}
@@ -415,7 +434,7 @@ const panelStyle: CSSProperties = {
   borderRadius: 8,
   border: "1px solid #252526",
   color: "#c8cad8",
-  fontFamily: "'DM Sans', sans-serif",
+  fontFamily: UI_FONT,
   fontSize: 13,
   maxHeight: "100%",
   overflowY: "auto",
@@ -428,7 +447,7 @@ const panelTitleStyle: CSSProperties = {
   letterSpacing: "1.2px",
   color: "#808080",
   marginBottom: 12,
-  fontFamily: "monospace",
+  fontFamily: "inherit",
 };
 
 const rowStyle: CSSProperties = {
@@ -458,8 +477,8 @@ const valueStyle: CSSProperties = {
   width: 48,
   textAlign: "right" as const,
   fontSize: 11,
-  fontFamily: "monospace",
-  color: "#6ee7b7",
+  fontFamily: "inherit",
+  color: "#e6e6e6",
 };
 
 const checkStyle: CSSProperties = {
@@ -508,7 +527,7 @@ const buttonStyle: CSSProperties = {
   color: "#8a90a8",
   cursor: "pointer",
   fontSize: 12,
-  fontFamily: "monospace",
+  fontFamily: "inherit",
   transition: "all 0.15s",
 };
 

@@ -47,6 +47,7 @@ export { ThreeRenderer } from "./viewer/three/ThreeRenderer";
 export type { ThreeRendererConfig, ThreeAccess, PickInfo } from "./viewer/three/ThreeRenderer";
 export type { AmbientOcclusionOptions } from "./viewer/three/AmbientOcclusion";
 export type { ShadingBarCorner, ShadingBarPlacement, ViewerTools } from "./viewer/three/ShadingBar";
+export type { SunState } from "./viewer/three/Lighting";
 export type { SunPreset } from "./viewer/three/viewRules";
 export { SUN_PLACES, sunFor } from "./environment/sunSite";
 export type { SunSite, SunPlace } from "./environment/sunSite";

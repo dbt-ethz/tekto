@@ -72,6 +72,7 @@ Every 3D view has them in its header: the dome icon opens the skies, a strength 
 ## What to know
 
 - `SunPosition` is accurate to about 0.01° between 1950 and 2050. Its direction is Z-up: +X east, +Y north.
+- `renderer.onSun((sun) => …)` tells every move of the sun, from the header or from code: `sun.direction`, and the `preset` or the `site` (place, date, hour) it stands for, or `null`.
 - In a `sketch()`, `lab.setSunDirection(dir)` overrides the sun each run, for an animated day; `lab.lightingMode` tells you which preset the person chose.
 - Flat lighting is tuned for a dark page. For a model whose colours are a key, `appShell({ renderer: { flatLighting: "plain" } })` shows each colour as it is.
 

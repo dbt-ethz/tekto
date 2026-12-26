@@ -64,7 +64,7 @@ test("viewerTools leaves out ambient occlusion alone, and lists only the overlay
     const { Scene, ThreeRenderer } = await import(/* @vite-ignore */ url);
     const el = document.createElement("div");
     el.id = "own";
-    el.style.cssText = "position:fixed;inset:0;z-index:999;background:#fff";
+    el.style.cssText = "position:fixed;inset:60px 0 0 0;z-index:9999;background:#fff";
     document.body.appendChild(el);
     new ThreeRenderer(new Scene(), el, { shadingBar: true, viewerTools: { ao: false, overlays: ["grid", "axes"] } });
   }, src);

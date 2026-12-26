@@ -98,6 +98,7 @@ __export(index_exports, {
   NurbsSurface: () => NurbsSurface,
   OBB2D: () => OBB2D,
   ObjFile: () => ObjFile,
+  ObjectList: () => ObjectList,
   OpeningType: () => OpeningType,
   PGFace: () => PGFace,
   PGHalfEdge: () => PGHalfEdge,
@@ -208,6 +209,7 @@ __export(index_exports, {
   acceptProposal: () => acceptProposal,
   aciFromHex: () => aciFromHex,
   activateLayer: () => activateLayer,
+  addIfcModel: () => addIfcModel,
   agentDoc: () => agentDoc,
   appShell: () => appShell,
   applyPatch: () => applyPatch,
@@ -228,8 +230,10 @@ __export(index_exports, {
   cltLayers: () => cltLayers,
   collabColor: () => collabColor,
   colorLegend: () => colorLegend,
+  commandPalette: () => commandPalette,
   computeEffectiveLock: () => computeEffectiveLock,
   computeEffectiveVisibility: () => computeEffectiveVisibility,
+  confirmDialog: () => confirmDialog,
   contactBetween: () => contactBetween,
   createLayout: () => createLayout,
   createParams: () => createParams,
@@ -276,6 +280,7 @@ __export(index_exports, {
   memoryAdapter: () => memoryAdapter,
   menuBar: () => menuBar,
   menuSlot: () => menuSlot,
+  message: () => message,
   modeBackground: () => modeBackground,
   nearestAxis: () => nearestAxis,
   neighboursOf: () => neighboursOf,
@@ -292,10 +297,12 @@ __export(index_exports, {
   polygonFromVertices: () => polygonFromVertices,
   polygonIntersection: () => polygonIntersection,
   polylinesToSVG: () => polylinesToSVG,
+  popupMenu: () => popupMenu,
   printSlices: () => printSlices,
   printSpiral: () => printSpiral,
   printStats: () => printStats,
   processWorkerRequest: () => processWorkerRequest,
+  promptDialog: () => promptDialog,
   propose: () => propose,
   rasterizeSheet: () => rasterizeSheet,
   readDxf: () => readDxf,
@@ -2584,8 +2591,8 @@ function fillRings(pts2, rings) {
     else if (k === 0) return [];
   }
   if (own.length === 1) {
-    const plain = clip(pts2, own[0]);
-    if (plain) return plain;
+    const plain2 = clip(pts2, own[0]);
+    if (plain2) return plain2;
   }
   const loops = regionLoops(pts2, own);
   if (!loops) return null;
@@ -8407,9 +8414,9 @@ var MeshBvh = class {
     finite(p, "closestPoint");
     const { pos, tri, link, count } = this;
     let best = maxDistance * maxDistance, bestTri = -1, x = 0, y = 0, z = 0;
-    const stack2 = this.triangleCount ? [0, this.boxDistSq(0, p)] : [];
-    while (stack2.length) {
-      const d = stack2.pop(), node = stack2.pop();
+    const stack3 = this.triangleCount ? [0, this.boxDistSq(0, p)] : [];
+    while (stack3.length) {
+      const d = stack3.pop(), node = stack3.pop();
       if (d > best) continue;
       if (count[node]) {
         for (let t = link[node], e = t + count[node]; t < e; t++) {
@@ -8425,8 +8432,8 @@ var MeshBvh = class {
         continue;
       }
       const l = node + 1, r = link[node], dl = this.boxDistSq(l, p), dr = this.boxDistSq(r, p);
-      if (dl < dr) stack2.push(r, dr, l, dl);
-      else stack2.push(l, dl, r, dr);
+      if (dl < dr) stack3.push(r, dr, l, dl);
+      else stack3.push(l, dl, r, dr);
     }
     return bestTri < 0 ? null : { point: new Vec3(x, y, z), face: this.faceOf[bestTri], distance: Math.sqrt(best) };
   }
@@ -8473,16 +8480,16 @@ var MeshBvh = class {
     const dip = this.dipole ?? (this.dipole = this.dipoles());
     const { pos, tri, link, count } = this;
     let sum = 0;
-    const stack2 = [0];
-    while (stack2.length) {
-      const node = stack2.pop(), o = node * 7;
+    const stack3 = [0];
+    while (stack3.length) {
+      const node = stack3.pop(), o = node * 7;
       const dx = dip[o + 3] - p.x, dy = dip[o + 4] - p.y, dz = dip[o + 5] - p.z;
       const dd = dx * dx + dy * dy + dz * dz;
       if (dd > FAR * FAR * dip[o + 6]) {
         sum += (dip[o] * dx + dip[o + 1] * dy + dip[o + 2] * dz) / (dd * Math.sqrt(dd));
       } else if (count[node]) {
         for (let t = link[node], e = t + count[node]; t < e; t++) sum += solidAngle(pos, tri[t * 3] * 3, tri[t * 3 + 1] * 3, tri[t * 3 + 2] * 3, p);
-      } else stack2.push(node + 1, link[node]);
+      } else stack3.push(node + 1, link[node]);
     }
     return sum / (4 * Math.PI);
   }
@@ -8521,13 +8528,13 @@ var MeshBvh = class {
   }
   // ── Internals ──
   collect(enter, take, tri) {
-    const out = /* @__PURE__ */ new Set(), stack2 = this.triangleCount ? [0] : [];
-    while (stack2.length) {
-      const node = stack2.pop();
+    const out = /* @__PURE__ */ new Set(), stack3 = this.triangleCount ? [0] : [];
+    while (stack3.length) {
+      const node = stack3.pop();
       if (!enter(node)) continue;
       const n = this.count[node];
       if (n === 0) {
-        stack2.push(this.link[node], node + 1);
+        stack3.push(this.link[node], node + 1);
         continue;
       }
       for (let t = this.link[node], e = t + n; t < e; t++) if (take(tri[t * 3] * 3, tri[t * 3 + 1] * 3, tri[t * 3 + 2] * 3)) out.add(this.faceOf[t]);
@@ -8567,14 +8574,14 @@ var MeshBvh = class {
       }
       return t0 <= t1 ? t0 : Infinity;
     };
-    const stack2 = [0, enter(0)];
-    while (stack2.length) {
-      const t0 = stack2.pop(), node = stack2.pop();
+    const stack3 = [0, enter(0)];
+    while (stack3.length) {
+      const t0 = stack3.pop(), node = stack3.pop();
       if (t0 === Infinity || t0 > limit) continue;
       if (count[node] === 0) {
         const l = node + 1, r = link[node], tl = enter(l), tr = enter(r);
-        if (tl < tr) stack2.push(r, tr, l, tl);
-        else stack2.push(l, tl, r, tr);
+        if (tl < tr) stack3.push(r, tr, l, tl);
+        else stack3.push(l, tl, r, tr);
         continue;
       }
       for (let t = link[node], e = t + count[node]; t < e; t++) {
@@ -8892,9 +8899,9 @@ var WorkerTask = class {
         this.worker?.terminate();
         this.worker = null;
         this.next();
-        const message = `WorkerTask: the worker did not run: ${e.message || "its file did not load"}`;
-        console.error(message);
-        failed?.reject(new Error(message));
+        const message2 = `WorkerTask: the worker did not run: ${e.message || "its file did not load"}`;
+        console.error(message2);
+        failed?.reject(new Error(message2));
       };
     }
     this.worker.postMessage({ id: call.id, args: call.args }, call.transfer);
@@ -9486,12 +9493,12 @@ function splitPolygon(polygon, plane, coplanarFront, coplanarBack, front, back, 
 var BALANCE_ABOVE = 24;
 function buildNode(polygons, balanced, eps = EPS2) {
   let root = null;
-  const stack2 = [];
-  if (polygons.length) stack2.push({ polygons, attach: (n) => {
+  const stack3 = [];
+  if (polygons.length) stack3.push({ polygons, attach: (n) => {
     root = n;
   } });
-  while (stack2.length) {
-    const { polygons: list, attach } = stack2.pop();
+  while (stack3.length) {
+    const { polygons: list, attach } = stack3.pop();
     const halved = balanced && list.length > BALANCE_ABOVE ? halve2(list, eps) : null;
     let node, front, back;
     if (halved) {
@@ -9504,10 +9511,10 @@ function buildNode(polygons, balanced, eps = EPS2) {
       for (const p of list) splitPolygon(p, node.plane, node.coplanarFront, node.coplanarBack, front, back, eps);
     }
     attach(node);
-    if (front.length) stack2.push({ polygons: front, attach: (n) => {
+    if (front.length) stack3.push({ polygons: front, attach: (n) => {
       node.front = n;
     } });
-    if (back.length) stack2.push({ polygons: back, attach: (n) => {
+    if (back.length) stack3.push({ polygons: back, attach: (n) => {
       node.back = n;
     } });
   }
@@ -9541,11 +9548,11 @@ function halve2(list, eps) {
   return { plane, front, back };
 }
 function eachNode(root, visit) {
-  const stack2 = root ? [root] : [];
-  while (stack2.length) {
-    const node = stack2.pop();
-    if (node.back) stack2.push(node.back);
-    if (node.front) stack2.push(node.front);
+  const stack3 = root ? [root] : [];
+  while (stack3.length) {
+    const node = stack3.pop();
+    if (node.back) stack3.push(node.back);
+    if (node.front) stack3.push(node.front);
     visit(node);
   }
 }
@@ -9641,9 +9648,9 @@ function pointInConvexPolygon(point, poly) {
   return true;
 }
 function traverse(root, inFront, near2, visit) {
-  const stack2 = root ? [{ node: root, own: false }] : [];
-  while (stack2.length) {
-    const { node, own } = stack2.pop();
+  const stack3 = root ? [{ node: root, own: false }] : [];
+  while (stack3.length) {
+    const { node, own } = stack3.pop();
     const frontFirst = inFront(node.plane) === near2;
     if (own) {
       const [a, b] = frontFirst ? [node.coplanarFront, node.coplanarBack] : [node.coplanarBack, node.coplanarFront];
@@ -9652,9 +9659,9 @@ function traverse(root, inFront, near2, visit) {
       continue;
     }
     const [first, last] = frontFirst ? [node.front, node.back] : [node.back, node.front];
-    if (last) stack2.push({ node: last, own: false });
-    stack2.push({ node, own: true });
-    if (first) stack2.push({ node: first, own: false });
+    if (last) stack3.push({ node: last, own: false });
+    stack3.push({ node, own: true });
+    if (first) stack3.push({ node: first, own: false });
   }
 }
 function weldTolerance(polys) {
@@ -10049,7 +10056,7 @@ var LSystem = {
     if (L2.len() === 0) throw new Error("LSystem.turtle: left must not be parallel to the heading");
     let P2 = opts.position ?? new Vec3(0, 0, 0);
     let len4 = opts.length ?? 1, width2 = opts.width ?? 1, depth = 0;
-    const stack2 = [];
+    const stack3 = [];
     const segments = [], marks = [];
     for (let i = 0; i < commands.length; i++) {
       const c = commands[i];
@@ -10109,14 +10116,14 @@ var LSystem = {
             while (open && ++i < commands.length) open += commands[i] === "[" ? 1 : commands[i] === "]" ? -1 : 0;
             break;
           }
-          stack2.push({ P: P2, H: H2, L: L2, len: len4, width: width2 });
+          stack3.push({ P: P2, H: H2, L: L2, len: len4, width: width2 });
           len4 *= ls * (lj ? 1 + (random() * 2 - 1) * lj : 1);
           width2 *= ws;
           depth++;
           break;
         }
         case "]": {
-          const st = stack2.pop();
+          const st = stack3.pop();
           if (!st) throw new Error(`LSystem.turtle: "]" without a "[" at position ${i}`);
           ({ P: P2, H: H2, L: L2, len: len4, width: width2 } = st);
           depth--;
@@ -11674,8 +11681,8 @@ var Graph = class _Graph {
       labels[i] = gid;
       component.push(i);
       while (queue.length > 0) {
-        const current = queue.shift();
-        for (const nb of this.getNeighbors(current)) {
+        const current2 = queue.shift();
+        for (const nb of this.getNeighbors(current2)) {
           if (labels[nb] < 0) {
             labels[nb] = gid;
             component.push(nb);
@@ -11694,8 +11701,8 @@ var Graph = class _Graph {
       const queue = [i];
       labels[i] = gid;
       while (queue.length > 0) {
-        const current = queue.shift();
-        for (const nb of this.getNeighbors(current)) {
+        const current2 = queue.shift();
+        for (const nb of this.getNeighbors(current2)) {
           if (labels[nb] < 0) {
             labels[nb] = gid;
             queue.push(nb);
@@ -11723,8 +11730,8 @@ var Graph = class _Graph {
     queue.push(seed);
     result.push(seed);
     while (queue.length > 0) {
-      const current = queue.shift();
-      for (const nb of this.getNeighbors(current)) {
+      const current2 = queue.shift();
+      for (const nb of this.getNeighbors(current2)) {
         if (!visited[nb] && predicate(nb)) {
           visited[nb] = 1;
           result.push(nb);
@@ -21302,18 +21309,18 @@ function piecesOf(mesh, k, yUp, tol, where) {
   const pieces = [], seen = new Uint8Array(faces.length);
   for (let start = 0; start < faces.length; start++) {
     if (seen[start]) continue;
-    const own = [], stack2 = [start];
+    const own = [], stack3 = [start];
     let open = false;
     seen[start] = 1;
-    while (stack2.length) {
-      const loop = faces[stack2.pop()];
+    while (stack3.length) {
+      const loop = faces[stack3.pop()];
       own.push(loop);
       for (let i = 0; i < loop.length; i++) {
         const near2 = uses.get(edgeKey(loop[i], loop[(i + 1) % loop.length]));
         if (near2.length < 2) open = true;
         for (const f2 of near2) if (!seen[f2]) {
           seen[f2] = 1;
-          stack2.push(f2);
+          stack3.push(f2);
         }
       }
     }
@@ -23836,7 +23843,7 @@ var IfcFile = {
     const { IfcAPI } = await import("web-ifc");
     const api = new IfcAPI();
     api.SetWasmPath(wasmPath);
-    await api.Init();
+    await (options.wasmUrl ? api.Init(() => options.wasmUrl, true) : api.Init());
     const t0 = performance.now();
     const modelID = api.OpenModel(new Uint8Array(buffer));
     if (modelID < 0) {
@@ -24061,7 +24068,7 @@ var IfcModel = {
     const { IfcAPI } = await import("web-ifc");
     const api = new IfcAPI();
     api.SetWasmPath(wasmPath);
-    await api.Init();
+    await (options.wasmUrl ? api.Init(() => options.wasmUrl, true) : api.Init());
     const modelID = api.OpenModel(new Uint8Array(buffer));
     if (modelID < 0) throw new Error("IfcModel.parse: failed to open IFC model");
     const raw = [];
@@ -24219,6 +24226,117 @@ var IfcModel = {
     return { elements, tree, center: [cx, cy, cz], lengthScale };
   }
 };
+
+// src/bim/ifcScene.ts
+var LOOKS = {
+  wall: ["Walls", "#e8e2d4"],
+  wallstandardcase: ["Walls", "#e8e2d4"],
+  curtainwall: ["Curtain walls", "#9cc8e8", 0.45],
+  slab: ["Slabs", "#d8d0bf"],
+  roof: ["Roofs", "#a8705a"],
+  stair: ["Stairs", "#c9a27a"],
+  stairflight: ["Stair flights", "#c9a27a"],
+  ramp: ["Ramps", "#c9a27a"],
+  railing: ["Railings", "#5d6166"],
+  beam: ["Beams", "#d6b07a"],
+  column: ["Columns", "#d6b07a"],
+  member: ["Members", "#d6b07a"],
+  plate: ["Plates", "#9cc8e8", 0.45],
+  covering: ["Coverings", "#dcd6c8"],
+  footing: ["Footings", "#b9b6ae"],
+  door: ["Doors", "#9b7653"],
+  window: ["Windows", "#9cc8e8", 0.45],
+  space: ["Spaces", "#d9cbe8", 0.3],
+  furnishingelement: ["Furniture", "#c2a98a"],
+  furniture: ["Furniture", "#c2a98a"],
+  systemfurnitureelement: ["Furniture", "#c2a98a"],
+  lightfixture: ["Lights", "#e0d9a8"],
+  sanitaryterminal: ["Sanitary", "#e4e6e8"],
+  flowterminal: ["Fixtures", "#c8ccd0"],
+  flowsegment: ["Pipes and ducts", "#a9b2ba"],
+  flowfitting: ["Pipe fittings", "#a9b2ba"],
+  site: ["Site", "#a9b08f"],
+  buildingelementproxy: ["Other parts", "#c4c2bc"]
+};
+var plain = (ifcClass) => ifcClass.replace(/^ifc/i, "");
+var heading = (ifcClass) => LOOKS[plain(ifcClass).toLowerCase()]?.[0] ?? plain(ifcClass).replace(/(?<=[a-z])(?=[A-Z])/g, " ").replace(/^(.)(.*)$/, (_, a, b) => a.toUpperCase() + b.toLowerCase());
+function addIfcModel(scene, model, opts = {}) {
+  const collection = opts.collection ?? "ifc";
+  const keyOf3 = (id) => `${collection}/${id}`;
+  const elements = new Map(model.elements.map((e) => [e.expressID, e]));
+  const told = /* @__PURE__ */ new Set(), objects = [];
+  const place2 = (xyz, up) => {
+    const out = new Float32Array(xyz.length), z = opts.up !== "y";
+    for (let i = 0; i < xyz.length; i += 3) {
+      out[i] = xyz[i];
+      out[i + 1] = z ? -xyz[i + 2] : xyz[i + 1] + up;
+      out[i + 2] = z ? xyz[i + 1] + up : xyz[i + 2];
+    }
+    return out;
+  };
+  const say = (key, info) => {
+    told.add(key);
+    scene.describe(key, info);
+  };
+  const above = /* @__PURE__ */ new Map(), nodes = /* @__PURE__ */ new Map();
+  const is = (n, names) => !!n && new RegExp(`^ifc(${names})$`, "i").test(n.ifcClass);
+  const spatial = (n) => is(n, "project|site|building|buildingstorey|space");
+  const buildings = (n) => (is(n, "building") ? 1 : 0) + n.children.reduce((sum, c) => sum + buildings(c), 0);
+  const several = !!model.tree && buildings(model.tree) > 1;
+  const walk = (n, parent) => {
+    nodes.set(n.expressID, n);
+    const passed = is(n, "project|site") || is(n, "building") && !several;
+    if (!passed) {
+      if (parent !== void 0) above.set(n.expressID, parent);
+      if (spatial(n) && !elements.has(n.expressID)) {
+        say(keyOf3(n.expressID), {
+          label: n.name || plain(n.ifcClass),
+          ...parent !== void 0 ? { parent: keyOf3(parent) } : {},
+          ...is(n, "space") ? { group: "Spaces" } : {}
+        });
+      }
+    }
+    for (const c of n.children) walk(c, passed ? parent : n.expressID);
+  };
+  if (model.tree) walk(model.tree);
+  for (const e of model.elements) {
+    const id = e.relations?.partOf, n = id === void 0 || elements.has(id) ? void 0 : nodes.get(id);
+    if (!n || told.has(keyOf3(n.expressID))) continue;
+    const parent = above.get(n.expressID);
+    say(keyOf3(n.expressID), { label: n.name || `${plain(n.ifcClass)} ${n.expressID}`, group: heading(n.ifcClass), ...parent !== void 0 ? { parent: keyOf3(parent) } : {} });
+  }
+  for (const e of model.elements) {
+    if (/^ifcopeningelement$/i.test(e.ifcClass)) continue;
+    const style = opts.style?.(e);
+    if (style === null) continue;
+    const roof = is(nodes.get(e.relations?.partOf ?? -1), "roof");
+    const look = LOOKS[roof ? "roof" : plain(e.ifcClass).toLowerCase()];
+    const key = keyOf3(e.expressID);
+    const rel = e.relations, whole = [rel?.hostedBy, rel?.partOf].find((id) => id !== void 0 && id !== e.expressID && (elements.has(id) || told.has(keyOf3(id))));
+    const parent = whole ?? above.get(e.expressID);
+    const inside3 = whole !== void 0 && !spatial(nodes.get(whole));
+    say(key, {
+      label: e.name?.replace(/(.):\d+$/, "$1") || `${plain(e.ifcClass)} ${e.expressID}`,
+      // Revit ends a name with its own id
+      ...parent !== void 0 && (told.has(keyOf3(parent)) || elements.has(parent)) ? { parent: keyOf3(parent) } : {},
+      ...inside3 ? {} : { group: heading(e.ifcClass) }
+    });
+    const { positions, normals, indices } = e.mesh;
+    const obj = scene.withKey(key, () => scene.addFlatMesh(
+      { ...e.mesh, positions: place2(positions, model.center[1]), normals: normals && place2(normals, 0), indices },
+      { color: look?.[1] ?? "#c4c2bc", opacity: look?.[2] ?? 1, layer: heading(e.ifcClass), ...style }
+    ));
+    objects.push(obj.id);
+  }
+  return {
+    elementOf: (key) => key.startsWith(`${collection}/`) ? elements.get(Number(key.slice(collection.length + 1))) : void 0,
+    keyOf: keyOf3,
+    dispose() {
+      for (const id of objects) scene.remove(id);
+      for (const key of told) scene.describe(key, null);
+    }
+  };
+}
 
 // src/kernel/geometry/ExtrudedRibbon.ts
 var RibbonFrame = class {
@@ -28870,7 +28988,7 @@ var keyOf2 = (collection, id) => `${collection}/${id}`;
 var fmt = (v) => (Math.round(v * 100) / 100).toString();
 function validateBuilding(data, types = defaultBuildingTypes()) {
   const out = [];
-  const err = (code, message, ...keys) => out.push({ severity: "error", code, message, keys });
+  const err = (code, message2, ...keys) => out.push({ severity: "error", code, message: message2, keys });
   for (const name of Object.keys(data)) {
     if (!BUILDING_COLLECTIONS.includes(name)) {
       out.push({ severity: "warning", code: "unknown-collection", message: `"${name}" is not a building collection (known: ${BUILDING_COLLECTIONS.join(", ")}); it is ignored.`, keys: [] });
@@ -29101,8 +29219,8 @@ var Building = class {
   check() {
     const out = [...this.issues];
     const uses = spaceTypes(this.types);
-    const warn = (code, message, ...keys) => out.push({ severity: "warning", code, message, keys });
-    const error = (code, message, ...keys) => out.push({ severity: "error", code, message, keys });
+    const warn = (code, message2, ...keys) => out.push({ severity: "warning", code, message: message2, keys });
+    const error = (code, message2, ...keys) => out.push({ severity: "error", code, message: message2, keys });
     for (let i = 1; i < this.storeys.length; i++) {
       const a = this.storeys[i - 1], b = this.storeys[i];
       const end = a.record.elevation + a.record.height;
@@ -29311,6 +29429,27 @@ function bindBuilding(doc, scene, opts = {}) {
     list.push(obj.id);
     objects.set(key, list);
   };
+  let told = /* @__PURE__ */ new Set();
+  const describe = () => {
+    const now3 = /* @__PURE__ */ new Set();
+    const say = (key, info) => {
+      now3.add(key);
+      scene.describe(key, info);
+    };
+    const d = building.data;
+    for (const [id, r] of Object.entries(d.storeys ?? {})) say(keyOf2("storeys", id), { label: r.name });
+    for (const c of ["walls", "slabs", "spaces", "roofs", "stairs"]) {
+      const group = c[0].toUpperCase() + c.slice(1);
+      for (const [id, r] of Object.entries(d[c] ?? {})) {
+        say(keyOf2(c, id), { label: r.name || `${group.slice(0, -1)} ${id}`, parent: keyOf2("storeys", r.storey), group });
+      }
+    }
+    for (const [id, r] of Object.entries(d.openings ?? {})) {
+      say(keyOf2("openings", id), { label: r.name || `${r.kind === "door" ? "Door" : "Window"} ${id}`, parent: keyOf2("walls", r.wall) });
+    }
+    for (const key of told) if (!now3.has(key)) scene.describe(key, null);
+    told = now3;
+  };
   const data = () => {
     const out = {};
     for (const c of BUILDING_COLLECTIONS) {
@@ -29323,6 +29462,7 @@ function bindBuilding(doc, scene, opts = {}) {
     for (const ids of objects.values()) for (const id of ids) scene.remove(id);
     objects.clear();
     building = new Building(data(), types);
+    describe();
     for (const s of building.storeys) {
       const wallIds = new Map([...s.walls].map(([id, w]) => [w, id]));
       for (const r of building.realizedWalls(s.id)) {
@@ -29417,6 +29557,7 @@ function bindBuilding(doc, scene, opts = {}) {
       off();
       for (const ids of objects.values()) for (const id of ids) scene.remove(id);
       objects.clear();
+      for (const key of told) scene.describe(key, null);
       listeners.clear();
     }
   };
@@ -29791,8 +29932,12 @@ var SharedStore = class {
   get status() {
     return this._status;
   }
-  async signIn() {
-    await this.adapter.signIn?.();
+  async signIn(name) {
+    await this.adapter.signIn?.(name);
+  }
+  /** The guest name used last, where signing in takes only a name; undefined where it does not. */
+  get guestName() {
+    return this.adapter.guestName;
   }
   async signOut() {
     await this.adapter.signOut?.();
@@ -30019,9 +30164,12 @@ function devServerAdapter(opts = {}) {
     async user() {
       return currentUser();
     },
-    async signIn() {
-      const name = window.prompt("Your name (shown to the others)", store(DEV_NAME_KEY) ?? "");
-      if (!name) return;
+    get guestName() {
+      return store(DEV_NAME_KEY) ?? "";
+    },
+    async signIn(given) {
+      const name = given ?? window.prompt("Your name (shown to the others)", store(DEV_NAME_KEY) ?? "");
+      if (!name?.trim()) return;
       store(DEV_NAME_KEY, name.trim());
       const u = currentUser();
       for (const l of userL) l(u);
@@ -30493,7 +30641,10 @@ function bindScene(doc, collection, scene, render) {
   };
   const draw2 = (id, record) => {
     drop(id);
-    if (record === void 0) return;
+    if (record === void 0) {
+      scene.describe(keyOf3(id), null);
+      return;
+    }
     const added = [];
     capturing = added;
     try {
@@ -30523,7 +30674,10 @@ function bindScene(doc, collection, scene, render) {
     dispose: () => {
       unsubDoc();
       unsubScene();
-      for (const id of [...objects.keys()]) drop(id);
+      for (const id of [...objects.keys()]) {
+        drop(id);
+        scene.describe(keyOf3(id), null);
+      }
     }
   };
 }
@@ -30605,6 +30759,10 @@ function selectOnClick(view, scene, selection) {
     view.setSelectionHighlight(ids);
   };
   const offPick = view.onPick((sceneId, info) => selection.click(sceneId ? scene.get(sceneId)?.key : null, info));
+  const offMenu = view.onContextMenu?.((sceneId) => {
+    const key = sceneId ? scene.get(sceneId)?.key : void 0;
+    if (key && !selection.has(key)) selection.select([key]);
+  });
   const offSel = selection.onChange(highlight);
   let queued = false;
   const offScene = scene.on((e) => {
@@ -30620,6 +30778,7 @@ function selectOnClick(view, scene, selection) {
   highlight();
   return () => {
     offPick();
+    offMenu?.();
     offSel();
     offScene();
     view.setSelectionHighlight(null);
@@ -30955,6 +31114,7 @@ var Scene = class _Scene {
     this.selectedIds = /* @__PURE__ */ new Set();
     this.hoveredId = null;
     this.suspendDepth = 0;
+    this.records = /* @__PURE__ */ new Map();
     this.renderMode = "solid";
     this.lightingMode = "flat";
     this.environmentEnabled = false;
@@ -31024,6 +31184,36 @@ var Scene = class _Scene {
     for (const o of this.objects.values()) if (o.key === key) out.push(o);
     return out;
   }
+  /**
+   * Say what a record is called and what it is part of; `null` takes it back. The scene itself
+   * stays a flat list of objects: this is the order a person looks for, building › storey ›
+   * wall › window, and `app.objectList` shows it as a tree. Hiding a record from the view's
+   * menu hides its parts too. `bindBuilding` and `addIfcModel` describe what they add; in an app:
+   *
+   *   scene.describe("floors/2", { label: "Second floor" });                     // nothing is drawn for it
+   *   scene.describe("rooms/k3", { label: "Kitchen", parent: "floors/2", group: "Rooms" });
+   */
+  describe(key, info) {
+    const was = this.records.get(key);
+    if (info ? was && was.label === info.label && was.parent === info.parent && was.group === info.group : !was) return;
+    if (info) this.records.set(key, { ...info });
+    else this.records.delete(key);
+    this.emit({ type: "record:describe", key });
+  }
+  /** What `describe` said of a record. */
+  described(key) {
+    return this.records.get(key);
+  }
+  /** The keys of all described records, in the order they were first described. */
+  describedKeys() {
+    return [...this.records.keys()];
+  }
+  /** What a record is part of, from the nearest outwards. */
+  parentsOf(key) {
+    const out = [];
+    for (let k = this.records.get(key)?.parent; k !== void 0 && k !== key && !out.includes(k); k = this.records.get(k)?.parent) out.push(k);
+    return out;
+  }
   get(id) {
     return this.objects.get(id);
   }
@@ -31055,6 +31245,7 @@ var Scene = class _Scene {
   }
   clear() {
     this.objects.clear();
+    this.records.clear();
     this.selectedIds.clear();
     this.hoveredId = null;
     this.idCounter = 0;
@@ -31394,7 +31585,8 @@ var Scene = class _Scene {
         center: obj.center?.toJSON(),
         normal: obj.normal?.toJSON(),
         mesh: obj.mesh?.toJSON()
-      }))
+      })),
+      ...this.records.size ? { records: Object.fromEntries(this.records) } : {}
     };
   }
   static fromJSON(json) {
@@ -31417,6 +31609,7 @@ var Scene = class _Scene {
         if (num2 > scene.idCounter) scene.idCounter = num2;
       }
     }
+    for (const [key, info] of Object.entries(json.records ?? {})) scene.records.set(key, info);
     return scene;
   }
 };
@@ -31451,8 +31644,9 @@ var ParamStore = class {
   set(key, value) {
     const def = this.schema[key];
     if (!def || def.type === "button") return;
-    if (def.type === "float" || def.type === "int") {
-      value = Math.max(def.min, Math.min(def.max, value));
+    if (def.type === "float" || def.type === "int" || def.type === "number") {
+      value = Math.max(def.min ?? -Infinity, Math.min(def.max ?? Infinity, value));
+      if (Number.isNaN(value)) return;
       if (def.type === "int") value = Math.round(value);
     }
     if (def.type === "vec3" && Array.isArray(value)) {
@@ -32058,7 +32252,7 @@ function readFigureModel(source) {
     throw new Error(`readFigureModel: ${where}: ${what}`);
   };
   const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-  const only = (o, keys, where) => {
+  const only2 = (o, keys, where) => {
     for (const key of Object.keys(o)) if (!keys.includes(key)) fail2(where, `unknown key "${key}" (known: ${keys.join(", ")})`);
   };
   const num2 = (v, where, min = -Infinity) => {
@@ -32075,7 +32269,7 @@ function readFigureModel(source) {
   };
   const point = (v, where, sided) => {
     if (!isObject(v)) return fail2(where, `a point { joint, offset?, frame?, toward?, by? }, got ${JSON.stringify(v)}`);
-    only(v, ["joint", "toward", "by", "offset", "frame"], where);
+    only2(v, ["joint", "toward", "by", "offset", "frame"], where);
     const joint = oneOf(v.joint, JOINTS, `${where}.joint`);
     const out = { joint };
     for (const j of [joint, ...v.toward !== void 0 ? [v.toward] : []]) {
@@ -32097,7 +32291,7 @@ function readFigureModel(source) {
     if (!isObject(v)) return fail2(where, `a part, got ${JSON.stringify(v)}`);
     if (typeof v.name !== "string" || !v.name) fail2(where, `"name": a name, got ${JSON.stringify(v.name)}`);
     where = `part "${v.name}"`;
-    only(v, ["name", "solid", "side", "frame", "at", "from", "to", "extend", "radius", "size", "ratio", "ends"], where);
+    only2(v, ["name", "solid", "side", "frame", "at", "from", "to", "extend", "radius", "size", "ratio", "ends"], where);
     const out = { name: v.name, solid: oneOf(v.solid, ["sphere", "capsule"], `${where}.solid`) };
     if (v.side !== void 0) {
       if (typeof v.side !== "boolean") fail2(`${where}.side`, `true or false, got ${JSON.stringify(v.side)}`);
@@ -32130,7 +32324,7 @@ function readFigureModel(source) {
       if (v.ratio !== void 0) fail2(where, `with a radius, give its two ends as "radius": [from, to] instead of "ratio"`);
     } else {
       if (!isObject(v.size)) return fail2(`${where}.size`, `{ forward, left, up } half-sizes, got ${JSON.stringify(v.size)}`);
-      only(v.size, AXES, `${where}.size`);
+      only2(v.size, AXES, `${where}.size`);
       const size2 = {};
       for (const axis of AXES) if (v.size[axis] !== void 0) size2[axis] = positive2(v.size[axis], `${where}.size.${axis}`);
       const n = Object.keys(size2).length;
@@ -32158,7 +32352,7 @@ function readFigureModel(source) {
   };
   const build = (v, where) => {
     if (!isObject(v)) return fail2(where, `a body { parts, shoulderHalf?, hipHalf? }, got ${JSON.stringify(v)}`);
-    only(v, ["shoulderHalf", "hipHalf", "parts"], where);
+    only2(v, ["shoulderHalf", "hipHalf", "parts"], where);
     if (!Array.isArray(v.parts) || v.parts.length === 0) fail2(`${where}.parts`, `a list of parts, got ${JSON.stringify(v.parts)}`);
     const out = { parts: v.parts.map((p, i) => part(p, `${where}.parts[${i}]`)) };
     if (v.shoulderHalf !== void 0) out.shoulderHalf = positive2(v.shoulderHalf, `${where}.shoulderHalf`);
@@ -32171,7 +32365,7 @@ function readFigureModel(source) {
     return out;
   };
   if (!isObject(data)) return fail2("model", `an object { name, male, female? }, got ${JSON.stringify(data)}`);
-  only(data, ["name", "about", "male", "female"], "model");
+  only2(data, ["name", "about", "male", "female"], "model");
   if (typeof data.name !== "string" || !data.name) fail2("model", `"name": a name, got ${JSON.stringify(data.name)}`);
   if (data.about !== void 0 && typeof data.about !== "string") fail2("model", `"about": a text, got ${JSON.stringify(data.about)}`);
   const model = { name: data.name, ...data.about !== void 0 ? { about: data.about } : {}, male: build(data.male, "male") };
@@ -33937,9 +34131,9 @@ function _nthElement(order, lo, hi, nth, stris, splitU) {
 function _queryBvh(bvh, qMinU, qMinV, qMaxU, qMaxV, out) {
   const { nodes, triOrder } = bvh;
   if (nodes.length === 0) return;
-  const stack2 = [0];
-  while (stack2.length > 0) {
-    const ni = stack2.pop();
+  const stack3 = [0];
+  while (stack3.length > 0) {
+    const ni = stack3.pop();
     const nd = nodes[ni];
     if (qMaxU < nd.minU || qMinU > nd.maxU || qMaxV < nd.minV || qMinV > nd.maxV) continue;
     if (nd.rightOff === 0) {
@@ -33947,8 +34141,8 @@ function _queryBvh(bvh, qMinU, qMinV, qMaxU, qMaxV, out) {
         out.push(triOrder[i]);
       }
     } else {
-      stack2.push(ni + 1);
-      stack2.push(ni + nd.rightOff);
+      stack3.push(ni + 1);
+      stack3.push(ni + nd.rightOff);
     }
   }
 }
@@ -34079,9 +34273,9 @@ function _isOccluded3D(ox, oy, oz, dx, dy, dz, bvh, allTris, adjTris) {
   const { nodes, triOrder } = bvh;
   if (nodes.length === 0) return false;
   const invDx = 1 / dx, invDy = 1 / dy, invDz = 1 / dz;
-  const stack2 = [0];
-  while (stack2.length > 0) {
-    const ni = stack2.pop();
+  const stack3 = [0];
+  while (stack3.length > 0) {
+    const ni = stack3.pop();
     const nd = nodes[ni];
     if (!_rayAabb(ox, oy, oz, invDx, invDy, invDz, nd)) continue;
     if (nd.rightOff === 0) {
@@ -34092,8 +34286,8 @@ function _isOccluded3D(ox, oy, oz, dx, dy, dz, bvh, allTris, adjTris) {
         if (t > 0) return true;
       }
     } else {
-      stack2.push(ni + 1);
-      stack2.push(ni + nd.rightOff);
+      stack3.push(ni + 1);
+      stack3.push(ni + nd.rightOff);
     }
   }
   return false;
@@ -34561,6 +34755,7 @@ function polylinesToSVG(segments, bounds2, options) {
 }
 
 // src/ui/theme.ts
+var UI_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif";
 var DARK = {
   isDark: true,
   bg: "#0b0b0b",
@@ -34574,7 +34769,7 @@ var DARK = {
   accent: "#ffffff",
   hoverBg: "rgba(255,255,255,.08)",
   fieldBg: "#141414",
-  font: "'IBM Plex Mono',ui-monospace,monospace"
+  font: UI_FONT
 };
 var VIEW_BG_DARK = 723723;
 var LIGHT = {
@@ -34590,7 +34785,7 @@ var LIGHT = {
   accent: "#16182c",
   hoverBg: "rgba(0,0,0,.05)",
   fieldBg: "#f4f5f8",
-  font: "'IBM Plex Mono',ui-monospace,monospace"
+  font: UI_FONT
 };
 var PAPER = {
   isDark: false,
@@ -34605,7 +34800,7 @@ var PAPER = {
   accent: "#111111",
   hoverBg: "rgba(0,0,0,.05)",
   fieldBg: "#ffffff",
-  font: "'IBM Plex Mono',ui-monospace,monospace",
+  font: UI_FONT,
   plain: true
 };
 function getTheme(mode = "dark") {
@@ -34680,6 +34875,7 @@ var Commands = class {
   constructor() {
     this.byId = /* @__PURE__ */ new Map();
     this.listeners = /* @__PURE__ */ new Set();
+    this.errorListeners = /* @__PURE__ */ new Set();
   }
   /** Add commands (an id already there is replaced). Returns a function that removes them. */
   add(commands) {
@@ -34720,6 +34916,34 @@ var Commands = class {
     await c.run();
     return true;
   }
+  /**
+   * Run a command because a person asked (a menu, a key, the search): nothing to wait for. If it
+   * fails, the error goes to the console and to whoever listens (`onError`: an app says so).
+   */
+  launch(id) {
+    const c = this.byId.get(id);
+    if (!c || !this.canRun(c)) return;
+    const failed = (err) => {
+      console.error(`command ${c.id}:`, err);
+      for (const l of this.errorListeners) l(c, err);
+    };
+    try {
+      void Promise.resolve(c.run()).catch(failed);
+    } catch (err) {
+      failed(err);
+    }
+  }
+  /** Hear when a launched command fails. Returns the unsubscribe. */
+  onError(cb) {
+    this.errorListeners.add(cb);
+    return () => {
+      this.errorListeners.delete(cb);
+    };
+  }
+  /** Does this key event press this binding, on this platform? */
+  pressed(binding, e) {
+    return keyMatches(binding, e);
+  }
   /** The command a key event presses, if any (and enabled). */
   match(e, mac) {
     for (const c of this.byId.values()) {
@@ -34740,7 +34964,7 @@ var Commands = class {
       const c = this.match(e);
       if (!c) return;
       e.preventDefault();
-      void Promise.resolve(c.run()).catch((err) => console.error(`command ${c.id}:`, err));
+      this.launch(c.id);
     };
     target.addEventListener("keydown", onKey);
     return () => target.removeEventListener("keydown", onKey);
@@ -34762,6 +34986,200 @@ var Commands = class {
   }
 };
 
+// src/ui/touch.ts
+var isTouch = () => typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+var HOLD_MS = 500;
+var SLACK_PX = 8;
+function longPress(el, fn) {
+  const fingers = /* @__PURE__ */ new Set();
+  let timer = 0, from = { x: 0, y: 0 }, quietUntil = 0;
+  const stop = () => {
+    if (timer) clearTimeout(timer);
+    timer = 0;
+  };
+  const down2 = (e) => {
+    if (e.pointerType !== "touch") return;
+    fingers.add(e.pointerId);
+    stop();
+    if (fingers.size > 1) return;
+    from = { x: e.clientX, y: e.clientY };
+    const target = e.target;
+    timer = window.setTimeout(() => {
+      timer = 0;
+      if (fn(from, target) !== false) quietUntil = Infinity;
+    }, HOLD_MS);
+  };
+  const move = (e) => {
+    if (timer && Math.hypot(e.clientX - from.x, e.clientY - from.y) > SLACK_PX) stop();
+  };
+  const up = (e) => {
+    if (!fingers.delete(e.pointerId)) return;
+    stop();
+    if (quietUntil === Infinity) quietUntil = performance.now() + 400;
+  };
+  const quiet = (e) => {
+    if (performance.now() < quietUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (e.type === "contextmenu") stop();
+  };
+  el.addEventListener("pointerdown", down2);
+  el.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+  el.addEventListener("click", quiet, true);
+  el.addEventListener("contextmenu", quiet, true);
+  return () => {
+    stop();
+    el.removeEventListener("pointerdown", down2);
+    el.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+    el.removeEventListener("click", quiet, true);
+    el.removeEventListener("contextmenu", quiet, true);
+  };
+}
+
+// src/ui/menu.ts
+var current = null;
+function popupMenu(entries, at2, opts = {}) {
+  current?.();
+  const t = opts.theme ?? getTheme();
+  const before = document.activeElement;
+  const el = document.createElement("div");
+  el.setAttribute("role", "menu");
+  if (opts.label) el.setAttribute("aria-label", opts.label);
+  el.tabIndex = -1;
+  el.style.cssText = `position:fixed;z-index:100000;box-sizing:border-box;min-width:200px;max-width:min(420px,calc(100vw - 8px));max-height:calc(100vh - 8px);
+    overflow-y:auto;padding:4px;background:${t.popupBg};border:1px solid ${t.controlBorder};border-radius:6px;outline:none;
+    box-shadow:0 6px 22px rgba(0,0,0,${t.isDark ? ".45" : ".16"});font:12px ${t.font};color:${t.text};user-select:none;`;
+  const ticks = entries.some((e) => e !== "-" && e.checked !== void 0);
+  const rows = [];
+  let active = -1;
+  const light = (i, focus = true) => {
+    if (rows[active]) rows[active].el.style.background = "transparent";
+    active = i;
+    const row = rows[i];
+    if (!row) return;
+    row.el.style.background = t.hoverBg;
+    if (focus) {
+      row.el.focus({ preventScroll: true });
+      row.el.scrollIntoView({ block: "nearest" });
+    }
+  };
+  let rule = false;
+  for (const e of entries) {
+    if (e === "-") {
+      rule = rows.length > 0 || el.childElementCount > 0;
+      continue;
+    }
+    if (rule) {
+      const hr = document.createElement("div");
+      hr.setAttribute("role", "separator");
+      hr.style.cssText = `height:1px;margin:4px 2px;background:${t.border};`;
+      el.appendChild(hr);
+      rule = false;
+    }
+    const on = e.enabled !== false;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.tabIndex = -1;
+    b.setAttribute("role", e.checked === void 0 ? "menuitem" : "menuitemcheckbox");
+    if (e.checked !== void 0) b.setAttribute("aria-checked", String(e.checked));
+    if (e.id) b.dataset.command = e.id;
+    b.setAttribute("aria-label", e.label);
+    b.disabled = !on;
+    b.style.cssText = `display:flex;width:100%;align-items:center;gap:24px;padding:${isTouch() ? "11px 12px" : "6px 10px"};border:0;border-radius:4px;outline:none;
+      background:transparent;color:${on ? t.text : t.textFaint};opacity:${on ? 1 : 0.55};font:inherit;text-align:left;cursor:${on ? "pointer" : "default"};`;
+    const label = document.createElement("span");
+    label.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+    label.textContent = e.label;
+    if (ticks) {
+      const tick = document.createElement("span");
+      tick.textContent = e.checked ? "\u2713" : "";
+      tick.style.cssText = `flex:none;width:12px;margin-right:-16px;color:${t.accent};`;
+      b.appendChild(tick);
+    }
+    b.appendChild(label);
+    if (e.keys) {
+      const keys = document.createElement("span");
+      keys.style.cssText = `flex:none;color:${t.textFaint};font-size:11px;white-space:nowrap;`;
+      keys.textContent = formatKeys(e.keys);
+      b.setAttribute("aria-keyshortcuts", e.keys);
+      b.appendChild(keys);
+    }
+    if (on) {
+      const i = rows.length;
+      rows.push({ el: b, item: e });
+      b.addEventListener("pointerenter", () => light(i));
+      b.addEventListener("click", () => run(e));
+    }
+    el.appendChild(b);
+  }
+  let open = true;
+  const close = (refocus = true) => {
+    if (!open) return;
+    open = false;
+    if (current === close) current = null;
+    document.removeEventListener("pointerdown", outside, true);
+    window.removeEventListener("blur", leave);
+    window.removeEventListener("resize", leave);
+    const inside3 = el.contains(document.activeElement);
+    el.remove();
+    if (refocus && inside3 && before?.isConnected) before.focus({ preventScroll: true });
+    opts.onClose?.();
+  };
+  const outside = (e) => {
+    if (!el.contains(e.target) && !opts.anchor?.contains(e.target)) close(false);
+  };
+  const leave = () => close(false);
+  const run = (item) => {
+    close();
+    const failed = (err) => opts.onError ? opts.onError(item, err) : console.error(`${item.label}:`, err);
+    try {
+      void Promise.resolve(item.run()).catch(failed);
+    } catch (err) {
+      failed(err);
+    }
+  };
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+  el.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    const n = rows.length;
+    const step2 = (d) => {
+      if (n) light(((active < 0 ? d > 0 ? -1 : 0 : active) + d + n) % n);
+    };
+    if (e.key === "Escape" || e.key === "Tab") close();
+    else if (e.key === "ArrowDown") step2(1);
+    else if (e.key === "ArrowUp") step2(-1);
+    else if (e.key === "Home") light(0);
+    else if (e.key === "End") light(n - 1);
+    else if (e.key === "Enter" || e.key === " ") {
+      if (rows[active]) run(rows[active].item);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") opts.onSide?.(e.key === "ArrowLeft" ? -1 : 1);
+    else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const c = e.key.toLowerCase();
+      for (let k = 1; k <= n; k++) {
+        const i = (Math.max(active, -1) + k) % n;
+        if (rows[i].item.label.toLowerCase().startsWith(c)) {
+          light(i);
+          break;
+        }
+      }
+    } else return;
+    e.preventDefault();
+  });
+  document.body.appendChild(el);
+  el.style.left = `${Math.max(4, Math.min(at2.x, window.innerWidth - el.offsetWidth - 4))}px`;
+  el.style.top = `${Math.max(4, Math.min(at2.y, window.innerHeight - el.offsetHeight - 4))}px`;
+  el.focus({ preventScroll: true });
+  document.addEventListener("pointerdown", outside, true);
+  window.addEventListener("blur", leave);
+  window.addEventListener("resize", leave);
+  current = close;
+  return { el, close: () => close() };
+}
+
 // src/ui/MenuBar.ts
 var STANDARD = ["File", "Edit", "View"];
 function menuOf(c) {
@@ -34779,73 +35197,41 @@ function menuBar(commands, opts = {}) {
   let open = null;
   let signature = "";
   const close = () => {
-    if (!open) return;
-    open.list.remove();
-    open.btn.style.background = "transparent";
-    open.btn.style.color = t.textDim;
-    open.btn.setAttribute("aria-expanded", "false");
-    open = null;
+    open?.close();
   };
   const show3 = (name, btn) => {
     close();
-    const list = document.createElement("div");
-    list.setAttribute("role", "menu");
-    list.dataset.tektoMenu = name;
-    list.style.cssText = `position:fixed;z-index:100000;min-width:200px;max-height:70vh;overflow-y:auto;padding:4px;
-      background:${t.popupBg};border:1px solid ${t.controlBorder};border-radius:6px;
-      box-shadow:0 6px 22px rgba(0,0,0,${t.isDark ? ".45" : ".16"});font:12px ${t.font};color:${t.text};`;
+    const entries = [];
     let family = null;
     for (const c of commands.list()) {
       if (menuOf(c) !== name) continue;
       const fam = familyOf(c.id);
-      if (family !== null && fam !== family) {
-        const rule = document.createElement("div");
-        rule.style.cssText = `height:1px;margin:4px 2px;background:${t.border};`;
-        list.appendChild(rule);
-      }
+      if (family !== null && fam !== family) entries.push("-");
       family = fam;
-      const item = document.createElement("button");
-      item.type = "button";
-      item.setAttribute("role", "menuitem");
-      item.dataset.command = c.id;
-      item.setAttribute("aria-label", c.label);
-      item.disabled = !c.enabled;
-      item.style.cssText = `display:flex;width:100%;align-items:center;gap:24px;padding:6px 10px;border:0;border-radius:4px;
-        background:transparent;color:${c.enabled ? t.text : t.textFaint};opacity:${c.enabled ? 1 : 0.55};
-        font:inherit;text-align:left;cursor:${c.enabled ? "pointer" : "default"};`;
-      const label = document.createElement("span");
-      label.style.cssText = "flex:1;white-space:nowrap;";
-      label.textContent = c.label;
-      item.appendChild(label);
-      if (c.keys.length) {
-        const keys = document.createElement("span");
-        keys.style.cssText = `color:${t.textFaint};font-size:11px;white-space:nowrap;`;
-        keys.textContent = formatKeys(c.keys[0]);
-        item.setAttribute("aria-keyshortcuts", c.keys[0]);
-        item.appendChild(keys);
-      }
-      if (c.enabled) {
-        item.addEventListener("mouseenter", () => {
-          item.style.background = t.hoverBg;
-        });
-        item.addEventListener("mouseleave", () => {
-          item.style.background = "transparent";
-        });
-        item.addEventListener("click", () => {
-          close();
-          void commands.run(c.id).catch((err) => console.error(`command ${c.id}:`, err));
-        });
-      }
-      list.appendChild(item);
+      entries.push({ id: c.id, label: c.label, keys: c.keys[0], enabled: c.enabled, run: () => commands.launch(c.id) });
     }
-    document.body.appendChild(list);
     const r = btn.getBoundingClientRect();
-    list.style.top = `${r.bottom + 2}px`;
-    list.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - list.offsetWidth - 4))}px`;
+    const menu = popupMenu(entries, { x: r.left, y: r.bottom + 2 }, {
+      theme: t,
+      label: name,
+      anchor: btn,
+      onClose: () => {
+        btn.style.background = "transparent";
+        btn.style.color = t.textDim;
+        btn.setAttribute("aria-expanded", "false");
+        if (open?.name === name) open = null;
+      },
+      onSide: (d) => {
+        const all = [...el.querySelectorAll("[data-menu]")];
+        const next2 = all[(all.indexOf(btn) + d + all.length) % all.length];
+        show3(next2.dataset.menu, next2);
+      }
+    });
+    menu.el.dataset.tektoMenu = name;
     btn.style.background = t.hoverBg;
     btn.style.color = t.accent;
     btn.setAttribute("aria-expanded", "true");
-    open = { name, list, btn };
+    open = { name, close: menu.close };
   };
   const render = () => {
     const list = commands.list();
@@ -34870,7 +35256,7 @@ function menuBar(commands, opts = {}) {
       btn.dataset.menu = name;
       btn.setAttribute("aria-haspopup", "menu");
       btn.setAttribute("aria-expanded", "false");
-      btn.style.cssText = `padding:4px 9px;border:0;border-radius:4px;background:transparent;color:${t.textDim};font:inherit;cursor:pointer;`;
+      btn.style.cssText = `flex:none;padding:${isTouch() ? "8px 9px" : "4px 9px"};border:0;border-radius:4px;background:transparent;color:${t.textDim};font:inherit;cursor:pointer;`;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (open?.name === name) close();
@@ -34881,6 +35267,16 @@ function menuBar(commands, opts = {}) {
       });
       el.appendChild(btn);
     }
+    if (opts.onSearch) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = `Find a command or a control (${formatKeys("Mod+K")})`;
+      b.setAttribute("aria-label", "Find a command");
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 5 5"/></svg>`;
+      b.style.cssText = `display:flex;flex:none;align-items:center;padding:${isTouch() ? "9px" : "5px 8px"};border:0;border-radius:4px;background:transparent;color:${t.textDim};cursor:pointer;`;
+      b.addEventListener("click", () => opts.onSearch());
+      el.appendChild(b);
+    }
   };
   let pending = 0;
   const off = commands.onChange(() => {
@@ -34889,22 +35285,12 @@ function menuBar(commands, opts = {}) {
       render();
     });
   });
-  const onDoc = (e) => {
-    if (open && !open.list.contains(e.target)) close();
-  };
-  const onKey = (e) => {
-    if (e.key === "Escape") close();
-  };
-  document.addEventListener("click", onDoc);
-  document.addEventListener("keydown", onKey);
   render();
   return {
     el,
     dispose() {
       off();
       if (pending) cancelAnimationFrame(pending);
-      document.removeEventListener("click", onDoc);
-      document.removeEventListener("keydown", onKey);
       close();
       el.remove();
     }
@@ -34912,6 +35298,2027 @@ function menuBar(commands, opts = {}) {
 }
 function menuSlot(own) {
   return own ?? document.querySelector("[data-tekto-menu-slot]");
+}
+
+// src/ui/numberField.ts
+function parseNumber(text2, unit6) {
+  const s = text2.trim().toLowerCase().replace(/,/g, ".").replace(/[×·]/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+  const own = unit6?.trim().toLowerCase() ?? "";
+  let i = 0;
+  const space = () => {
+    while (s[i] === " ") i++;
+  };
+  const take = (c) => {
+    space();
+    if (s[i] !== c) return false;
+    i++;
+    return true;
+  };
+  const fail2 = () => {
+    throw new Error("not a number");
+  };
+  const factor = () => {
+    const m = /^\s*([a-z°"'%]+)/.exec(s.slice(i));
+    if (!m) return 1;
+    i += m[0].length;
+    const u = m[1] === '"' ? "in" : m[1] === "'" ? "ft" : m[1];
+    if (u === own || own === "\xB0" && u === "deg") return 1;
+    if (u in METRES && own in METRES) return METRES[u] / METRES[own];
+    return fail2();
+  };
+  const atom = () => {
+    space();
+    if (take("(")) {
+      const v = sum();
+      if (!take(")")) fail2();
+      return v;
+    }
+    if (/^(pi|π)/.test(s.slice(i))) {
+      i += s[i] === "\u03C0" ? 1 : 2;
+      return Math.PI;
+    }
+    const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(i));
+    if (!m) return fail2();
+    i += m[0].length;
+    return Number(m[0]) * factor();
+  };
+  const power = () => {
+    const b = atom();
+    return take("^") ? b ** signed() : b;
+  };
+  const signed = () => take("-") ? -signed() : take("+") ? signed() : power();
+  const product = () => {
+    let v = signed();
+    for (; ; ) {
+      if (take("*")) v *= signed();
+      else if (take("/")) v /= signed();
+      else return v;
+    }
+  };
+  const sum = () => {
+    let v = product();
+    for (; ; ) {
+      if (take("+")) v += product();
+      else if (take("-")) v -= product();
+      else return v;
+    }
+  };
+  try {
+    const v = sum();
+    space();
+    return i === s.length && Number.isFinite(v) ? v : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function stepDecimals(step2) {
+  if (step2 >= 1 && Number.isInteger(step2)) return 0;
+  if (step2 >= 1e-3) return Math.abs(step2 * 100 - Math.round(step2 * 100)) < 1e-9 ? 2 : 3;
+  return Math.min(-Math.floor(Math.log10(step2) + 1e-9), 10);
+}
+function formatNumber(v, step2, from = 0) {
+  const decimals = stepDecimals(step2);
+  const k = (v - from) / step2;
+  if (Math.abs(k - Math.round(k)) < 1e-6) return v.toFixed(decimals);
+  const shown2 = v.toFixed(decimals), exact = v.toFixed(Math.max(6, decimals));
+  return Number(shown2) === Number(exact) ? shown2 : exact.replace(/0+$/, "");
+}
+var PX_PER_STEP = 4;
+function numberField(o) {
+  const t = o.theme;
+  const min = o.min ?? -Infinity, max = o.max ?? Infinity;
+  let value = o.value;
+  let before = value;
+  const format = (v) => o.integer ? String(Math.round(v)) : formatNumber(v, o.step, Number.isFinite(min) ? min : 0);
+  const el = document.createElement("span");
+  el.className = o.spinner ? "tekto-number tekto-spinner" : "tekto-number";
+  el.style.cssText = `--tekto-line:${o.spinner ? t.controlBorder : "transparent"};--tekto-line-over:${t.textFaint};background:${o.spinner ? t.fieldBg : "transparent"};color:${t.accent};`;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.inputMode = "decimal";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("role", "spinbutton");
+  input.setAttribute("aria-label", o.unit ? `${o.label} (${o.unit})` : o.label);
+  if (Number.isFinite(min)) input.setAttribute("aria-valuemin", String(min));
+  if (Number.isFinite(max)) input.setAttribute("aria-valuemax", String(max));
+  el.appendChild(input);
+  const paint = () => {
+    input.value = format(value);
+    input.setAttribute("aria-valuenow", String(value));
+  };
+  const valid = (ok) => {
+    el.classList.toggle("tekto-invalid", !ok);
+    if (ok) input.removeAttribute("aria-invalid");
+    else input.setAttribute("aria-invalid", "true");
+  };
+  const change = (v) => {
+    v = Math.min(max, Math.max(min, o.integer ? Math.round(v) : v));
+    v = Number(v.toPrecision(12));
+    const moved = v !== value;
+    value = v;
+    if (moved) o.onInput(v);
+    return moved;
+  };
+  const by = (e) => o.step * (e.shiftKey ? 10 : e.altKey && !o.integer ? 0.1 : 1);
+  const read4 = () => {
+    if (input.value === format(value)) {
+      valid(true);
+      return true;
+    }
+    const v = parseNumber(input.value, o.unit);
+    if (v === void 0) {
+      valid(false);
+      return false;
+    }
+    valid(true);
+    if (change(v)) o.onCommit();
+    paint();
+    return true;
+  };
+  let entered = false;
+  input.addEventListener("focus", () => {
+    before = value;
+    entered = true;
+    input.select();
+  });
+  input.addEventListener("input", () => {
+    if (el.classList.contains("tekto-invalid")) valid(parseNumber(input.value, o.unit) !== void 0);
+  });
+  input.addEventListener("blur", () => {
+    entered = false;
+    if (!read4()) {
+      valid(true);
+      paint();
+    }
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      if (read4()) input.select();
+      e.preventDefault();
+    } else if (e.key === "Escape") {
+      valid(true);
+      if (change(before)) o.onCommit();
+      paint();
+      input.blur();
+      e.stopPropagation();
+    } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!read4()) return;
+      change(value + by(e) * (e.key === "ArrowUp" ? 1 : -1));
+      paint();
+      input.select();
+    }
+  });
+  input.addEventListener("keyup", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") o.onCommit();
+  });
+  if (o.unit) {
+    const unit6 = document.createElement("span");
+    unit6.className = "tekto-unit";
+    unit6.style.color = t.textFaint;
+    unit6.textContent = o.unit;
+    el.appendChild(unit6);
+  }
+  if (o.spinner) {
+    const arrows = document.createElement("span");
+    arrows.className = "tekto-arrows";
+    for (const dir of [1, -1]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.tabIndex = -1;
+      b.setAttribute("aria-hidden", "true");
+      b.style.color = t.textDim;
+      b.innerHTML = `<svg width="7" height="4" viewBox="0 0 7 4" fill="currentColor"><path d="${dir > 0 ? "M0 4 3.5 0 7 4z" : "M0 0 3.5 4 7 0z"}"/></svg>`;
+      let timer = 0;
+      const stop = () => {
+        if (!timer) return;
+        clearTimeout(timer);
+        timer = 0;
+        o.onCommit();
+      };
+      b.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (entered) read4();
+        try {
+          b.setPointerCapture(e.pointerId);
+        } catch {
+        }
+        const step2 = (wait) => {
+          change(value + by(e) * dir);
+          paint();
+          timer = window.setTimeout(() => step2(60), wait);
+        };
+        step2(400);
+      });
+      b.addEventListener("pointerup", stop);
+      b.addEventListener("pointercancel", stop);
+      b.addEventListener("lostpointercapture", stop);
+      arrows.appendChild(b);
+    }
+    el.appendChild(arrows);
+    input.addEventListener("pointerdown", (e) => {
+      if (entered || e.button !== 0) return;
+      e.preventDefault();
+      const x0 = e.clientX, start = value;
+      let dragging = false;
+      const move = (m) => {
+        if (!dragging && Math.abs(m.clientX - x0) < 3) return;
+        if (!dragging) {
+          dragging = true;
+          try {
+            input.setPointerCapture(e.pointerId);
+          } catch {
+          }
+        }
+        change(start + Math.round((m.clientX - x0) / PX_PER_STEP) * by(m));
+        paint();
+      };
+      const up = (u) => {
+        input.removeEventListener("pointermove", move);
+        input.removeEventListener("pointerup", up);
+        input.removeEventListener("pointercancel", up);
+        if (dragging) o.onCommit();
+        else if (u.type === "pointerup") input.focus();
+      };
+      input.addEventListener("pointermove", move);
+      input.addEventListener("pointerup", up);
+      input.addEventListener("pointercancel", up);
+    });
+  }
+  paint();
+  return {
+    el,
+    input,
+    set(v) {
+      value = v;
+      if (!entered) paint();
+      else input.setAttribute("aria-valuenow", String(v));
+    }
+  };
+}
+
+// src/ui/ControlPanel.ts
+var DEFAULT_GROUP = "Parameters";
+var LABEL_MIN = 56;
+var LABEL_MAX = 170;
+var CONTROL_MIN = 160;
+var CONTROL_MAX = 220;
+var VALUE_WIDTH = 54;
+var SECTION_PAD = 14;
+var SLIDER_STYLE_ID = "tekto-slider-style";
+function ensureSliderStyle(doc) {
+  if (doc.getElementById(SLIDER_STYLE_ID)) return;
+  const el = doc.createElement("style");
+  el.id = SLIDER_STYLE_ID;
+  el.textContent = `
+    .tekto-slider{-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;height:16px;outline:none;padding:0;}
+    .tekto-slider::-webkit-slider-runnable-track{height:4px;background:var(--tekto-track,#444444);}
+    .tekto-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:7px;height:14px;margin-top:-5px;border-radius:0;background:var(--tekto-thumb,#ffffff);}
+    .tekto-slider::-moz-range-track{height:4px;background:var(--tekto-track,#444444);}
+    .tekto-slider::-moz-range-thumb{width:7px;height:14px;border-radius:0;border:none;background:var(--tekto-thumb,#ffffff);}
+    .tekto-slider:focus-visible{outline:1px solid var(--tekto-focus,#ffffff);outline-offset:2px;}
+    .tekto-panel{font-variant-numeric:tabular-nums;}
+    .tekto-panel :is(button,select,input,[role=button]):focus{outline:none;}
+    .tekto-panel :is(button,select,[role=button]):focus-visible,.tekto-panel input:is([type=text],[type=color],[type=range]):focus-visible{outline:1px solid var(--tekto-focus,#ffffff);outline-offset:1px;}
+    .tekto-panel [role=button]:focus-visible{outline-offset:-2px;}
+    .tekto-panel input[type=checkbox]:focus-visible+span{outline:1px solid var(--tekto-focus,#ffffff);outline-offset:2px;}
+    .tekto-number{box-sizing:border-box;display:inline-flex;align-items:center;height:22px;min-width:0;border:1px solid var(--tekto-line);border-radius:4px;font-size:11px;}
+    .tekto-number:hover{border-color:var(--tekto-line-over);}
+    .tekto-panel .tekto-number input{flex:1;width:0;min-width:0;height:100%;box-sizing:border-box;padding:0 4px;border:0;background:transparent;color:inherit;font:inherit;text-align:right;outline:none;}
+    .tekto-number:focus-within{border-color:var(--tekto-focus,#ffffff);}
+    .tekto-number.tekto-invalid{border-color:#e5484d;}
+    .tekto-spinner input:not(:focus){cursor:ew-resize;touch-action:pan-y;}
+    .tekto-unit{flex:none;padding-right:5px;font-size:11px;pointer-events:none;}
+    .tekto-arrows{flex:none;align-self:stretch;width:16px;display:flex;flex-direction:column;border-left:1px solid var(--tekto-line);}
+    .tekto-panel .tekto-arrows button{flex:1;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:transparent;cursor:pointer;touch-action:none;}
+    .tekto-arrows button:hover{background:rgba(128,128,128,.25);}
+    @media (pointer:coarse){
+      .tekto-slider{height:30px;touch-action:pan-y;}
+      .tekto-slider::-webkit-slider-thumb{width:14px;height:26px;margin-top:-11px;}
+      .tekto-slider::-moz-range-thumb{width:14px;height:26px;}
+      .tekto-panel .tekto-row{min-height:36px !important;}
+      .tekto-panel :is(select,input[type=text],.tekto-number,button:not(.tekto-arrows button)){min-height:32px;}
+      .tekto-panel input[type=color]{width:44px !important;height:32px !important;}
+      .tekto-arrows{width:28px;}
+      .tekto-panel input:is([type=text],.tekto-number input):focus{font-size:16px !important;}
+    }
+  `;
+  doc.head.appendChild(el);
+}
+function labelFromKey(key) {
+  const words = key.replace(/[_-]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+var panels = 0;
+var ControlPanel = class {
+  constructor(cfg) {
+    /** Sets this panel's element ids apart from another's on the page. */
+    this.id = `tekto-panel-${++panels}`;
+    /** Folded by the person, while all sections may be open. */
+    this.collapsedGroups = /* @__PURE__ */ new Set();
+    /** The sections with a heading on show now. */
+    this.sections = [];
+    /** One section open at a time now (see `ControlPanelConfig.sections`). */
+    this.oneOpen = false;
+    /** Per tab, while one is open at a time: the open sections (more than one after a Shift+click). */
+    this.openIn = /* @__PURE__ */ new Map();
+    /** Per tab: the section the person opened or used last. */
+    this.lastUsed = /* @__PURE__ */ new Map();
+    this.sizes = null;
+    this.activeTab = "";
+    this.activeMenu = "";
+    // Rebuilt on each render — current structure + live-DOM value updaters
+    this.items = [];
+    this.customRows = [];
+    this.extraTabs = [];
+    this.updaters = /* @__PURE__ */ new Map();
+    this.ownTabs = [];
+    // ── Width ──
+    this.measureCtx = null;
+    this.labelWidth = LABEL_MIN;
+    this.railWidth = 0;
+    this.cfg = cfg;
+    this.store = cfg.store;
+    this.theme = cfg.theme ?? getTheme();
+    this.el = document.createElement("div");
+    this.footer = document.createElement("div");
+    this.el.classList.add("tekto-panel");
+    this.el.style.setProperty("--tekto-focus", this.theme.accent);
+    ensureSliderStyle(document);
+    this.unsubStore = this.store.onChange((key, value) => {
+      this.updaters.get(key)?.(value);
+    });
+    this.docClick = () => this.closeMenus();
+    document.addEventListener("click", this.docClick);
+    document.fonts?.ready.then(() => {
+      if (this.items.length) {
+        this.fitLabels();
+        this.arrange();
+        this.cfg.onRender?.();
+      }
+    });
+    this.watchHeight();
+  }
+  /** Empty the panel and stop following the store. */
+  dispose() {
+    this.unsubStore();
+    this.sizes?.disconnect();
+    this.sizes = null;
+    document.removeEventListener("click", this.docClick);
+    this.el.innerHTML = "";
+  }
+  /** The controls it shows now, as given to `render`: to add some, render these and yours. */
+  get controls() {
+    return this.items;
+  }
+  /**
+   * Add a tab that stays through every `render` (an object list, a log). Controls in no tab get
+   * one of their own beside it, "Parameters", when there are no other tabs. Returns the remove.
+   */
+  addTab(tab) {
+    this.ownTabs.push(tab);
+    this.render(this.items, this.customRows, this.extraTabs);
+    return () => {
+      this.ownTabs = this.ownTabs.filter((x) => x !== tab);
+      this.render(this.items, this.customRows, this.extraTabs);
+    };
+  }
+  /** Go to a tab by its name. */
+  showTab(name) {
+    if (name === this.activeTab) return;
+    this.activeTab = name;
+    this.render(this.items, this.customRows, this.extraTabs);
+    this.cfg.onTabChange?.(name);
+  }
+  /** Nothing has a tab but the tabs added by `addTab`: then what has none is in "Parameters". */
+  get loneTab() {
+    return this.ownTabs.length > 0 && !this.extraTabs.length && ![...this.items, ...this.cfg.getButtons?.() ?? [], ...this.customRows].some((x) => x.tab);
+  }
+  /** Rebuild the panel DOM for a new control structure. */
+  render(items, customRows = [], extraTabs = []) {
+    this.items = items;
+    this.customRows = customRows;
+    this.extraTabs = extraTabs;
+    this.updaters.clear();
+    this.sections = [];
+    this.el.innerHTML = "";
+    this.railWidth = 0;
+    const t = this.theme;
+    let buttons = this.cfg.getButtons?.() ?? [];
+    if (this.loneTab) {
+      const homed = (x) => x.menu ? x : { ...x, tab: DEFAULT_GROUP };
+      items = items.map(homed);
+      buttons = buttons.map(homed);
+      customRows = customRows.map(homed);
+    }
+    extraTabs = [...extraTabs, ...this.ownTabs];
+    const menuNames = [];
+    for (const it of items) if (it.menu && !menuNames.includes(it.menu)) menuNames.push(it.menu);
+    for (const b of buttons) if (b.menu && !menuNames.includes(b.menu)) menuNames.push(b.menu);
+    if (menuNames.length > 0) this.el.appendChild(this.buildMenuBar(menuNames, items, buttons));
+    const tabOrder = [];
+    for (const it of items) if (it.tab && !tabOrder.includes(it.tab)) tabOrder.push(it.tab);
+    for (const b of buttons) if (b.tab && !tabOrder.includes(b.tab)) tabOrder.push(b.tab);
+    for (const r of customRows) if (r.tab && !tabOrder.includes(r.tab)) tabOrder.push(r.tab);
+    for (const et of extraTabs) if (!tabOrder.includes(et.name)) tabOrder.push(et.name);
+    const hasTabs = tabOrder.length > 1;
+    if (hasTabs && (!this.activeTab || !tabOrder.includes(this.activeTab))) {
+      this.activeTab = tabOrder[0];
+    }
+    const pinnedItems = hasTabs ? items.filter((it) => !it.tab && !it.menu) : [];
+    const pinnedButtons = hasTabs ? buttons.filter((b) => !b.tab && !b.menu) : [];
+    if (pinnedItems.length || pinnedButtons.length) {
+      const strip = document.createElement("div");
+      strip.style.cssText = `padding:4px 8px 2px 8px;border-bottom:1px solid ${t.border};`;
+      for (const it of pinnedItems) {
+        const row = this.buildControl(it);
+        if (row) strip.appendChild(row);
+      }
+      for (const b of pinnedButtons) strip.appendChild(this.buildButtonRow(b));
+      this.el.appendChild(strip);
+    }
+    const side = hasTabs && this.cfg.tabs === "side";
+    let body = this.el;
+    this.el.style.display = side ? "flex" : "";
+    this.el.style.flexDirection = side ? "column" : "";
+    this.el.style.minHeight = side ? "100%" : "";
+    if (side) {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:stretch;flex:1;";
+      body = document.createElement("div");
+      body.style.cssText = "flex:1;min-width:0;";
+      row.append(this.buildTabList(tabOrder, items, buttons), body);
+      this.el.appendChild(row);
+    } else if (hasTabs) this.el.appendChild(this.buildTabBar(tabOrder));
+    const activeExtra = hasTabs ? extraTabs.find((et) => et.name === this.activeTab) : void 0;
+    const inTab = (tab, menu) => !menu && (hasTabs ? !!tab && tab === this.activeTab : true);
+    const groups = /* @__PURE__ */ new Map();
+    const groupOf = (name) => {
+      const g = name || DEFAULT_GROUP;
+      if (!groups.has(g)) groups.set(g, { items: [], buttons: [], rows: [] });
+      return groups.get(g);
+    };
+    for (const it of items) if (inTab(it.tab, it.menu)) groupOf(it.group).items.push(it);
+    for (const b of buttons) if (inTab(b.tab, b.menu)) groupOf(b.group).buttons.push(b);
+    for (const r of customRows) if (inTab(r.tab)) groupOf(r.group).rows.push(r);
+    let first = true;
+    for (const [name, content] of groups) {
+      body.appendChild(this.buildSection(name, content, first && name === DEFAULT_GROUP));
+      first = false;
+    }
+    if (activeExtra) {
+      const host = document.createElement("div");
+      activeExtra.render(host);
+      body.appendChild(host);
+    }
+    body.appendChild(this.footer);
+    this.fitLabels();
+    this.arrange();
+    this.cfg.onRender?.();
+  }
+  /** The width of `text` in the panel's font at `px`, in CSS pixels. */
+  textWidth(text2, px) {
+    this.measureCtx ?? (this.measureCtx = document.createElement("canvas").getContext("2d"));
+    if (!this.measureCtx) return text2.length * px * 0.6;
+    this.measureCtx.font = `${px}px ${this.theme.font}`;
+    return this.measureCtx.measureText(text2).width;
+  }
+  /** Size the label column to the longest label of any tab (between LABEL_MIN and LABEL_MAX; longer ones wrap). */
+  fitLabels() {
+    let w = LABEL_MIN;
+    for (const it of this.items) {
+      const def = this.store.getDef(it.key);
+      if (!def || it.menu || def.type === "button") continue;
+      w = Math.max(w, Math.ceil(this.textWidth(def.label ?? labelFromKey(it.key), 11)) + 2);
+    }
+    this.labelWidth = Math.min(w, LABEL_MAX);
+    this.el.style.setProperty("--tekto-label-w", `${this.labelWidth}px`);
+  }
+  /**
+   * The panel width its controls ask for, in px: the label column, a control beside it
+   * (wider for a select with long options), a button's text, and the tab list when the tabs
+   * are on the side. A frame with `panelWidth: "auto"` asks after every render.
+   */
+  preferredWidth() {
+    let control = CONTROL_MIN;
+    let lone = 0;
+    for (const it of this.items) {
+      const def = this.store.getDef(it.key);
+      if (def?.type === "select") {
+        for (const opt of def.options ?? []) control = Math.max(control, this.textWidth(String(opt), 11) + 36);
+      } else if (def?.type === "button") {
+        lone = Math.max(lone, this.textWidth(def.label ?? it.key, 11) + 24);
+      }
+    }
+    for (const b of this.cfg.getButtons?.() ?? []) if (!b.menu) lone = Math.max(lone, this.textWidth(b.label, 11) + 24);
+    const row = this.labelWidth + 8 + Math.min(control, CONTROL_MAX);
+    return Math.ceil(this.railWidth + 2 * SECTION_PAD + Math.max(row, lone)) + 1;
+  }
+  /** Push a value into a live control without going through the store. */
+  applyValue(key, value) {
+    this.updaters.get(key)?.(value);
+  }
+  /** Go to a control: its tab, its section, into view, with the keyboard on it. False if the panel has none for `key`. */
+  reveal(key) {
+    const it = this.items.find((i) => i.key === key && !i.menu);
+    if (!it) return false;
+    const tab = it.tab ?? (this.loneTab ? DEFAULT_GROUP : void 0);
+    if (tab) this.showTab(tab);
+    const s = this.sections.find((x) => x.name === (it.group || DEFAULT_GROUP));
+    if (s && s.header.getAttribute("aria-expanded") === "false") this.pressHeading(s.name, false);
+    const el = document.getElementById(`${this.id}-${key}`);
+    const row = el?.closest("[data-tekto-row]");
+    if (!el || !row) return !!s;
+    row.scrollIntoView({ block: "nearest" });
+    el.focus({ preventScroll: true });
+    row.animate?.([{ background: this.theme.hoverBg }, { background: this.theme.hoverBg, offset: 0.6 }, { background: "transparent" }], { duration: 1200 });
+    return true;
+  }
+  /** What is in the panel, for a search: its controls (`run` goes there) and its buttons (`run` presses them). */
+  find() {
+    const where = (tab, group) => [tab, group].filter((x) => x && x !== DEFAULT_GROUP).join(" \u203A ") || void 0;
+    const out = [];
+    for (const it of this.items) {
+      const def = this.store.getDef(it.key);
+      if (!def || it.menu) continue;
+      const label = def.label ?? labelFromKey(it.key);
+      out.push({ label, group: where(it.tab, it.group), run: () => {
+        if (def.type === "button") {
+          def.action();
+          this.cfg.onAction?.();
+        } else this.reveal(it.key);
+      } });
+    }
+    for (const b of this.cfg.getButtons?.() ?? []) out.push({ label: b.label, group: where(b.tab, b.group), run: () => this.press(b) });
+    return out;
+  }
+  /** Press a button as it is now: a sketch declares its buttons anew on every run. */
+  press(b) {
+    const now3 = (this.cfg.getButtons?.() ?? []).find((c) => c.label === b.label && c.group === b.group && c.menu === b.menu) ?? b;
+    now3.action();
+    if (!now3.display) this.cfg.onAction?.();
+  }
+  closeMenus() {
+    this.activeMenu = "";
+    this.el.querySelectorAll("[data-menu-dropdown]").forEach((d) => {
+      d.style.display = "none";
+    });
+    this.el.querySelectorAll("[data-menu-btn]").forEach((b) => {
+      b.style.color = this.theme.textDim;
+    });
+  }
+  // ── Menu bar ──
+  buildMenuBar(menuNames, items, buttons) {
+    const t = this.theme;
+    const bar = document.createElement("div");
+    bar.style.cssText = `display:flex;flex-wrap:wrap;padding:0 7px;border-bottom:1px solid ${t.border};flex-shrink:0;position:relative;`;
+    for (const menuName of menuNames) {
+      const btn = document.createElement("button");
+      btn.dataset.menuBtn = menuName;
+      btn.textContent = menuName + " \u25BE";
+      btn.style.cssText = `
+        padding:8px 7px;border:none;background:transparent;white-space:nowrap;
+        color:${t.textDim};font-family:inherit;font-size:11px;font-weight:500;
+        cursor:pointer;transition:color .12s;
+      `;
+      btn.addEventListener("mouseenter", () => {
+        btn.style.color = t.accent;
+      });
+      btn.addEventListener("mouseleave", () => {
+        btn.style.color = this.activeMenu === menuName ? t.accent : t.textDim;
+      });
+      const dropdown = document.createElement("div");
+      dropdown.dataset.menuDropdown = menuName;
+      dropdown.style.cssText = `
+        display:none;position:fixed;z-index:1000;overflow-y:auto;
+        min-width:160px;background:${t.popupBg};
+        border:1px solid ${t.border};border-radius:4px;padding:4px 0;
+        box-shadow:0 4px 16px rgba(0,0,0,.4);
+      `;
+      const menuItems = items.filter((it) => it.menu === menuName);
+      const menuButtons = buttons.filter((b) => b.menu === menuName);
+      for (const it of menuItems) {
+        const def = this.store.getDef(it.key);
+        if (!def) continue;
+        if (def.type === "select") {
+          const opts = def.options ?? [];
+          const rows = [];
+          for (const opt of opts) {
+            const row2 = document.createElement("div");
+            row2.style.cssText = `display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;font-size:11px;color:${t.textDim};transition:background .1s;`;
+            const check3 = document.createElement("span");
+            check3.style.cssText = `width:12px;text-align:center;color:${t.accent};font-size:10px;`;
+            check3.textContent = this.store.get(it.key) === opt ? "\u2713" : " ";
+            const lbl2 = document.createElement("span");
+            lbl2.textContent = opt;
+            row2.append(check3, lbl2);
+            row2.addEventListener("mouseenter", () => {
+              row2.style.background = t.hoverBg;
+            });
+            row2.addEventListener("mouseleave", () => {
+              row2.style.background = "transparent";
+            });
+            row2.addEventListener("click", (e) => {
+              e.stopPropagation();
+              this.store.set(it.key, opt);
+              for (const r of rows) r.check.textContent = r.opt === opt ? "\u2713" : " ";
+              this.cfg.onCommit?.(it.key);
+            });
+            rows.push({ opt, check: check3 });
+            dropdown.appendChild(row2);
+          }
+          this.updaters.set(it.key, (v) => {
+            for (const r of rows) r.check.textContent = r.opt === v ? "\u2713" : " ";
+          });
+          continue;
+        }
+        if (def.type !== "bool") continue;
+        const row = document.createElement("div");
+        row.style.cssText = `
+          display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;
+          font-size:11px;color:${t.textDim};transition:background .1s;
+        `;
+        const check2 = document.createElement("span");
+        check2.style.cssText = `width:12px;text-align:center;color:${t.accent};font-size:10px;`;
+        check2.textContent = this.store.get(it.key) ? "\u2713" : " ";
+        const lbl = document.createElement("span");
+        lbl.textContent = def.label ?? it.key;
+        row.append(check2, lbl);
+        row.addEventListener("mouseenter", () => {
+          row.style.background = t.hoverBg;
+        });
+        row.addEventListener("mouseleave", () => {
+          row.style.background = "transparent";
+        });
+        row.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.store.set(it.key, !this.store.get(it.key));
+          this.cfg.onCommit?.(it.key);
+        });
+        this.updaters.set(it.key, (v) => {
+          check2.textContent = v ? "\u2713" : " ";
+        });
+        dropdown.appendChild(row);
+      }
+      if (menuItems.length > 0 && menuButtons.length > 0) {
+        const sep = document.createElement("div");
+        sep.style.cssText = `border-top:1px solid ${t.border};margin:4px 0;`;
+        dropdown.appendChild(sep);
+      }
+      for (const b of menuButtons) {
+        const row = document.createElement("div");
+        row.style.cssText = `padding:7px 12px;cursor:pointer;font-size:11px;color:${t.textDim};transition:background .1s;`;
+        row.textContent = b.label;
+        row.addEventListener("mouseenter", () => {
+          row.style.background = t.hoverBg;
+          row.style.color = t.accent;
+        });
+        row.addEventListener("mouseleave", () => {
+          row.style.background = "transparent";
+          row.style.color = t.textDim;
+        });
+        const btnLabel = b.label, btnMenu = b.menu, btnGroup = b.group;
+        row.addEventListener("click", () => {
+          this.closeMenus();
+          const current2 = (this.cfg.getButtons?.() ?? []).find((cb) => cb.label === btnLabel && cb.menu === btnMenu && cb.group === btnGroup);
+          current2?.action();
+          if (!current2?.display) this.cfg.onAction?.();
+        });
+        dropdown.appendChild(row);
+      }
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = this.activeMenu === menuName;
+        this.closeMenus();
+        if (!isOpen) {
+          this.activeMenu = menuName;
+          const r = btn.getBoundingClientRect();
+          dropdown.style.display = "block";
+          dropdown.style.top = `${r.bottom}px`;
+          dropdown.style.maxHeight = `${Math.max(120, window.innerHeight - r.bottom - 8)}px`;
+          dropdown.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - dropdown.offsetWidth - 4))}px`;
+          btn.style.color = t.accent;
+        }
+      });
+      const holder = document.createElement("div");
+      holder.style.cssText = `position:relative;display:inline-block;`;
+      holder.appendChild(btn);
+      holder.appendChild(dropdown);
+      bar.appendChild(holder);
+    }
+    return bar;
+  }
+  // ── Tab bar ──
+  /** The currently active tab name ("" when the panel has no tabs). */
+  getActiveTab() {
+    return this.activeTab;
+  }
+  buildTabBar(tabOrder) {
+    const t = this.theme;
+    const bar = document.createElement("div");
+    bar.style.cssText = `display:flex;border-bottom:1px solid ${t.border};flex-shrink:0;`;
+    for (const tab of tabOrder) {
+      const btn = document.createElement("button");
+      btn.textContent = tab;
+      const isActive = tab === this.activeTab;
+      btn.style.cssText = `
+        flex:1;padding:9px 4px;border:none;
+        border-bottom:2px solid ${isActive ? t.accent : "transparent"};
+        background:transparent;color:${isActive ? t.accent : t.textDim};
+        font-family:inherit;font-size:11px;font-weight:${isActive ? 600 : 500};
+        cursor:pointer;transition:all .12s;
+      `;
+      btn.addEventListener("click", () => {
+        this.activeTab = tab;
+        this.render(this.items, this.customRows, this.extraTabs);
+        this.cfg.onTabChange?.(tab);
+      });
+      bar.appendChild(btn);
+    }
+    return bar;
+  }
+  /** The tabs as a list down the panel's left side: a name, and how many controls it holds. */
+  buildTabList(tabOrder, items, buttons) {
+    const t = this.theme;
+    const list = document.createElement("nav");
+    list.dataset.tektoTabs = "side";
+    let w = 0;
+    for (const tab of tabOrder) w = Math.max(w, this.textWidth(tab, 11));
+    this.railWidth = Math.min(Math.max(Math.ceil(w) + 26, 72), 160);
+    list.style.cssText = `flex:0 0 ${this.railWidth}px;box-sizing:border-box;padding:6px 0;border-right:1px solid ${t.border};`;
+    for (const tab of tabOrder) {
+      const on = tab === this.activeTab;
+      const n = items.filter((it) => it.tab === tab).length + buttons.filter((b) => b.tab === tab).length;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(on));
+      btn.style.cssText = `
+        display:block;width:100%;box-sizing:border-box;padding:7px 10px 7px 12px;border:none;
+        border-left:2px solid ${on ? t.accent : "transparent"};text-align:left;cursor:pointer;
+        background:${on ? t.hoverBg : "transparent"};color:${on ? t.accent : t.textDim};
+        font-family:inherit;font-size:11px;line-height:1.3;transition:background .12s;
+      `;
+      const name = document.createElement("span");
+      name.style.cssText = `display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${on ? 600 : 400};`;
+      name.textContent = tab;
+      btn.appendChild(name);
+      if (n > 0) {
+        const count = document.createElement("span");
+        count.style.cssText = `display:block;font-size:10px;color:${t.textDim};`;
+        count.textContent = `${n} control${n === 1 ? "" : "s"}`;
+        btn.appendChild(count);
+      }
+      if (!on) {
+        btn.addEventListener("mouseenter", () => {
+          btn.style.background = t.hoverBg;
+        });
+        btn.addEventListener("mouseleave", () => {
+          btn.style.background = "transparent";
+        });
+      }
+      btn.addEventListener("click", () => {
+        this.activeTab = tab;
+        this.render(this.items, this.customRows, this.extraTabs);
+        this.cfg.onTabChange?.(tab);
+      });
+      list.appendChild(btn);
+    }
+    return list;
+  }
+  // ── Sections ──
+  buildSection(name, content, bare = false) {
+    const t = this.theme;
+    const section = document.createElement("div");
+    section.style.cssText = `border-bottom:1px solid ${t.border};`;
+    const header = document.createElement("div");
+    header.dataset.tektoSection = name;
+    header.setAttribute("role", "button");
+    header.tabIndex = 0;
+    header.style.cssText = `
+      padding:10px 14px 10px 12px;border-left:2px solid transparent;cursor:pointer;
+      user-select:none;transition:background .1s;
+    `;
+    header.addEventListener("mouseenter", () => {
+      header.style.background = t.hoverBg;
+    });
+    header.addEventListener("mouseleave", () => {
+      header.style.background = this.headingGround(header);
+    });
+    const title = document.createElement("span");
+    title.style.cssText = "font-size:11px;";
+    title.textContent = name;
+    header.appendChild(title);
+    if (!bare) section.appendChild(header);
+    const body = document.createElement("div");
+    body.style.cssText = `padding:${bare ? 10 : 0}px ${SECTION_PAD}px 10px;`;
+    for (const it of content.items) {
+      const row = this.buildControl(it);
+      if (row) body.appendChild(row);
+    }
+    for (const r of content.rows) {
+      if (r.fullBleed) {
+        const wrap = document.createElement("div");
+        wrap.style.cssText = `margin:0 -${SECTION_PAD}px;`;
+        wrap.appendChild(r.el);
+        body.appendChild(wrap);
+      } else {
+        body.appendChild(r.el);
+      }
+    }
+    for (const b of content.buttons) {
+      body.appendChild(this.buildButtonRow(b));
+    }
+    section.appendChild(body);
+    if (bare) return section;
+    this.sections.push({ name, el: section, header, title, body });
+    const tab = this.activeTab;
+    const used = () => {
+      this.lastUsed.set(tab, name);
+    };
+    body.addEventListener("pointerdown", used);
+    body.addEventListener("focusin", used);
+    header.addEventListener("click", (e) => this.pressHeading(name, e.shiftKey));
+    header.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      this.pressHeading(name, e.shiftKey);
+    });
+    return section;
+  }
+  /** A press on a section's heading. `keep` (Shift): leave the other sections as they are. */
+  pressHeading(name, keep) {
+    if (!this.oneOpen) {
+      if (this.collapsedGroups.delete(name)) this.lastUsed.set(this.activeTab, name);
+      else this.collapsedGroups.add(name);
+    } else {
+      const open = this.openSections();
+      if (keep && open.has(name)) {
+        if (open.size > 1) {
+          open.delete(name);
+          this.lastUsed.delete(this.activeTab);
+        }
+      } else {
+        if (!keep) open.clear();
+        open.add(name);
+        this.lastUsed.set(this.activeTab, name);
+      }
+    }
+    this.paintSections();
+    this.sections.find((s) => s.name === name)?.header.scrollIntoView({ block: "nearest" });
+  }
+  /** The open sections of this tab while one is open at a time: never none. */
+  openSections() {
+    const names = this.sections.map((s) => s.name);
+    let open = this.openIn.get(this.activeTab);
+    if (!open) this.openIn.set(this.activeTab, open = /* @__PURE__ */ new Set());
+    for (const n of open) if (!names.includes(n)) open.delete(n);
+    const last = this.lastUsed.get(this.activeTab);
+    if (last && names.includes(last) && !open.has(last)) {
+      open.clear();
+      open.add(last);
+    }
+    if (!open.size && names.length) open.add(names[0]);
+    return open;
+  }
+  /** A closed heading lies a shade back, as a tab behind the open one. */
+  headingGround(header) {
+    return header.getAttribute("aria-expanded") === "true" ? "transparent" : this.theme.isDark ? "rgba(0,0,0,.22)" : "rgba(0,0,0,.045)";
+  }
+  /**
+   * The headings are tabs, one under the other: the open one is bright and joined to its
+   * controls, the others lie behind it. One open at a time, it is marked as the tabs on the side are.
+   */
+  paintSections() {
+    const t = this.theme, one = this.oneOpen ? this.openSections() : null;
+    this.el.dataset.tektoSections = one ? "one" : "all";
+    for (const s of this.sections) {
+      const open = one ? one.has(s.name) : !this.collapsedGroups.has(s.name);
+      s.body.style.display = open ? "" : "none";
+      s.header.setAttribute("aria-expanded", String(open));
+      s.header.style.background = this.headingGround(s.header);
+      s.header.style.borderLeftColor = one && open ? t.accent : "transparent";
+      s.title.style.color = open ? one ? t.accent : t.text : t.textDim;
+      s.title.style.fontWeight = open ? "600" : "500";
+      s.header.title = one ? open ? "" : "Shift+click keeps the other sections open" : open ? "Click to fold" : "Click to open";
+    }
+  }
+  /** The element the panel scrolls in, if it is in one. */
+  scroller() {
+    for (let e = this.el; e && e !== document.body; e = e.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(e).overflowY)) return e;
+    }
+    return null;
+  }
+  /**
+   * One section open at a time, or all of them? "auto" compares what every section open takes
+   * with the height there is; it depends on nothing else, so it cannot flip back and
+   * forth. The footer (an app's log) does not count: it grows as the app runs.
+   */
+  arrange() {
+    const mode = this.cfg.sections ?? "auto";
+    if (mode !== "auto" || this.sections.length < 2) {
+      this.oneOpen = mode === "one" && this.sections.length > 1;
+    } else {
+      const box = this.scroller();
+      for (const s of this.sections) s.body.style.display = "";
+      if (box?.clientHeight) {
+        const last = this.sections[this.sections.length - 1].el.getBoundingClientRect().bottom;
+        const needed = last - box.getBoundingClientRect().top + box.scrollTop;
+        this.oneOpen = needed > box.clientHeight + 1;
+      }
+    }
+    this.paintSections();
+  }
+  /** Arrange again when the height there is changes: the window, or the panel dragged wider. */
+  watchHeight() {
+    if (typeof ResizeObserver === "undefined" || (this.cfg.sections ?? "auto") !== "auto") return;
+    let box = null;
+    const sizes = this.sizes = new ResizeObserver(() => {
+      if (!box && (box = this.scroller())) {
+        const outer = box;
+        sizes.disconnect();
+        requestAnimationFrame(() => {
+          if (this.sizes === sizes) sizes.observe(outer);
+        });
+      }
+      if (box) this.arrange();
+    });
+    sizes.observe(this.el);
+  }
+  // ── Individual controls ──
+  buildButtonRow(b) {
+    const t = this.theme;
+    const row = document.createElement("div");
+    row.style.cssText = "margin-bottom:4px;";
+    const btn = document.createElement("button");
+    btn.textContent = b.label;
+    btn.style.cssText = `
+      width:100%;padding:7px 10px;border:1px solid ${t.border};border-radius:5px;
+      background:transparent;color:${t.textDim};font-family:inherit;font-size:11px;
+      cursor:pointer;transition:all .12s;
+    `;
+    btn.addEventListener("mouseenter", () => {
+      btn.style.background = t.hoverBg;
+      btn.style.borderColor = t.accent;
+      btn.style.color = t.accent;
+    });
+    btn.addEventListener("mouseleave", () => {
+      btn.style.background = "transparent";
+      btn.style.borderColor = t.border;
+      btn.style.color = t.textDim;
+    });
+    btn.addEventListener("click", () => this.press(b));
+    row.appendChild(btn);
+    return row;
+  }
+  buildControl(it) {
+    const def = this.store.getDef(it.key);
+    if (!def) return null;
+    const t = this.theme;
+    if (def.type === "button") {
+      return this.buildButtonRow({ label: def.label ?? it.key, action: def.action, group: it.group });
+    }
+    const row = document.createElement("div");
+    row.dataset.tektoRow = it.key;
+    row.className = "tekto-row";
+    row.style.cssText = "display:flex;align-items:center;gap:8px;margin-bottom:5px;min-height:26px;";
+    const id = `${this.id}-${it.key}`;
+    const label = document.createElement("label");
+    label.style.cssText = `width:min(var(--tekto-label-w,80px),max(40%,100% - ${CONTROL_MIN + 8}px));flex-shrink:0;font-size:11px;color:${t.textDim};`;
+    const text2 = def.label ?? labelFromKey(it.key);
+    label.textContent = text2;
+    if (def.type !== "vec3") label.htmlFor = id;
+    row.appendChild(label);
+    switch (def.type) {
+      case "float":
+      case "int": {
+        const step2 = def.step ?? (def.type === "int" ? 1 : (def.max - def.min) / 100);
+        const input = document.createElement("input");
+        input.type = "range";
+        input.id = id;
+        input.min = String(def.min);
+        input.max = String(def.max);
+        input.step = String(step2);
+        input.value = String(this.store.get(it.key));
+        input.className = "tekto-slider";
+        input.style.cssText = `flex:1;width:0;min-width:40px;--tekto-track:${t.controlBorder};--tekto-thumb:${it.accent || t.accent};`;
+        const field = numberField({
+          theme: t,
+          label: text2,
+          value: this.store.get(it.key),
+          step: step2,
+          min: def.min,
+          max: def.max,
+          unit: def.unit,
+          integer: def.type === "int",
+          onInput: (v) => this.store.set(it.key, v),
+          onCommit: () => this.cfg.onCommit?.(it.key)
+        });
+        const wide = Math.max(...[def.min, def.max].map((v) => this.textWidth(formatNumber(v, step2, def.min), 11)));
+        const unitWidth = def.unit ? this.textWidth(def.unit, 11) + 5 : 0;
+        field.el.style.width = `${Math.max(VALUE_WIDTH, Math.ceil(wide + unitWidth) + 11)}px`;
+        field.el.style.flexShrink = "0";
+        input.addEventListener("input", () => {
+          this.store.set(it.key, parseFloat(input.value));
+        });
+        input.addEventListener("change", () => this.cfg.onCommit?.(it.key));
+        this.updaters.set(it.key, (v) => {
+          input.value = String(v);
+          field.set(v);
+        });
+        row.append(input, field.el);
+        break;
+      }
+      case "number": {
+        const field = numberField({
+          theme: t,
+          label: text2,
+          value: this.store.get(it.key),
+          spinner: true,
+          step: def.step ?? 0.1,
+          min: def.min,
+          max: def.max,
+          unit: def.unit,
+          onInput: (v) => this.store.set(it.key, v),
+          onCommit: () => this.cfg.onCommit?.(it.key)
+        });
+        field.input.id = id;
+        field.el.style.flex = "1";
+        this.updaters.set(it.key, (v) => field.set(v));
+        row.appendChild(field.el);
+        break;
+      }
+      case "bool": {
+        const wrap = document.createElement("label");
+        wrap.style.cssText = "position:relative;width:32px;height:18px;cursor:pointer;flex-shrink:0;";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.id = id;
+        input.checked = !!this.store.get(it.key);
+        input.style.cssText = "position:absolute;opacity:0;width:0;height:0;";
+        const track = document.createElement("span");
+        const knob = document.createElement("span");
+        const paint = (on) => {
+          track.style.cssText = `position:absolute;inset:0;border-radius:9px;transition:.2s;background:${on ? t.accent : t.controlBorder};`;
+          knob.style.cssText = `position:absolute;left:${on ? "16px" : "2px"};top:2px;width:14px;height:14px;border-radius:50%;background:${on ? t.panelBg : "#ffffff"};transition:.2s;`;
+        };
+        paint(input.checked);
+        track.appendChild(knob);
+        wrap.append(input, track);
+        input.addEventListener("change", () => {
+          paint(input.checked);
+          this.store.set(it.key, input.checked);
+          this.cfg.onCommit?.(it.key);
+        });
+        this.updaters.set(it.key, (v) => {
+          input.checked = !!v;
+          paint(!!v);
+        });
+        row.appendChild(wrap);
+        break;
+      }
+      case "select": {
+        const select = document.createElement("select");
+        select.id = id;
+        select.style.cssText = `
+          flex:1;width:0;min-width:0;text-overflow:ellipsis;padding:4px 8px;background:${t.fieldBg};
+          border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
+          font-family:inherit;font-size:11px;cursor:pointer;
+        `;
+        for (const opt of def.options) {
+          const el = document.createElement("option");
+          el.value = opt;
+          el.textContent = opt;
+          if (opt === this.store.get(it.key)) el.selected = true;
+          select.appendChild(el);
+        }
+        select.addEventListener("change", () => {
+          this.store.set(it.key, select.value);
+          this.cfg.onCommit?.(it.key);
+        });
+        this.updaters.set(it.key, (v) => {
+          select.value = v;
+        });
+        row.appendChild(select);
+        break;
+      }
+      case "color": {
+        const input = document.createElement("input");
+        input.type = "color";
+        input.id = id;
+        input.value = this.store.get(it.key);
+        input.style.cssText = `width:32px;height:24px;border:1px solid ${t.controlBorder};border-radius:4px;padding:0;cursor:pointer;background:none;`;
+        const valueSpan = document.createElement("span");
+        valueSpan.style.cssText = `font-size:11px;color:${t.textDim};`;
+        valueSpan.textContent = this.store.get(it.key);
+        input.addEventListener("input", () => {
+          this.store.set(it.key, input.value);
+          this.cfg.onCommit?.(it.key);
+        });
+        this.updaters.set(it.key, (v) => {
+          input.value = v;
+          valueSpan.textContent = v;
+        });
+        row.append(input, valueSpan);
+        break;
+      }
+      case "string": {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.id = id;
+        input.value = this.store.get(it.key) ?? "";
+        input.placeholder = def.placeholder ?? "";
+        input.style.cssText = `
+          flex:1;width:0;min-width:0;padding:4px 8px;background:${t.fieldBg};
+          border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
+          font-family:inherit;font-size:11px;
+        `;
+        input.addEventListener("input", () => {
+          this.store.set(it.key, input.value);
+        });
+        input.addEventListener("change", () => this.cfg.onCommit?.(it.key));
+        this.updaters.set(it.key, (v) => {
+          if (input !== document.activeElement) input.value = v;
+        });
+        row.appendChild(input);
+        break;
+      }
+      case "vec3": {
+        const at2 = () => this.store.get(it.key) ?? def.default;
+        const fields = [0, 1, 2].map((i) => {
+          const field = numberField({
+            theme: t,
+            label: `${text2} ${"xyz"[i]}`,
+            value: at2()[i],
+            spinner: true,
+            step: def.step ?? 0.1,
+            min: def.min?.[i],
+            max: def.max?.[i],
+            onInput: (v) => {
+              const next2 = [...at2()];
+              next2[i] = v;
+              this.store.set(it.key, next2);
+            },
+            onCommit: () => this.cfg.onCommit?.(it.key)
+          });
+          if (i === 0) field.input.id = id;
+          field.el.style.cssText += "flex:1;width:0;";
+          field.el.querySelector(".tekto-arrows")?.remove();
+          row.appendChild(field.el);
+          return field;
+        });
+        this.updaters.set(it.key, (v) => {
+          for (let i = 0; i < 3; i++) fields[i].set(v[i]);
+        });
+        break;
+      }
+    }
+    return row;
+  }
+};
+
+// src/ui/objectTree.ts
+function objectTree(rows) {
+  const byId = /* @__PURE__ */ new Map(), top = [];
+  const node = (id, label, head, row) => {
+    const n = { id, label, head, row, parent: null, depth: 0, children: [], keys: [], count: 0 };
+    byId.set(id, n);
+    return n;
+  };
+  const rowOf = new Map(rows.map((r) => [r.key, r]));
+  const parentOf = (r) => {
+    const seen = /* @__PURE__ */ new Set([r.key]);
+    for (let p = r.parent; p !== void 0; p = rowOf.get(p)?.parent) {
+      if (seen.has(p)) return void 0;
+      seen.add(p);
+    }
+    return r.parent === void 0 ? void 0 : rowOf.get(r.parent);
+  };
+  for (const r of rowOf.values()) node(r.key, r.label, !!r.heading, r);
+  for (const r of rowOf.values()) {
+    const up = parentOf(r);
+    let under = up ? byId.get(up.key) : null;
+    if (r.group) {
+      const id = `${up?.key ?? ""}
+${r.group}`;
+      let g = byId.get(id);
+      if (!g) {
+        g = node(id, r.group, true);
+        g.parent = under;
+        (under?.children ?? top).push(g);
+      }
+      under = g;
+    }
+    const n = byId.get(r.key);
+    n.parent = under;
+    (under?.children ?? top).push(n);
+  }
+  const finish = (list, depth) => list.filter((n) => {
+    n.depth = depth;
+    n.children = finish(n.children, depth + 1);
+    if (!n.head) n.keys.push(n.id);
+    for (const c of n.children) {
+      for (const k of c.keys) n.keys.push(k);
+      n.count += c.head ? c.count : 1;
+    }
+    if (!n.keys.length) byId.delete(n.id);
+    return n.keys.length > 0;
+  });
+  return { top: finish(top, 0), byId };
+}
+function objectLines(top, filter, isOpen) {
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+  const all = (list) => {
+    for (const node of list) {
+      const open = node.children.length > 0 && isOpen(node);
+      out.push({ node, keys: node.keys, count: node.count, open, folds: node.children.length > 0 });
+      if (open) all(node.children);
+    }
+  };
+  const found = (node, path, part) => {
+    const own = node.label.toLowerCase(), text2 = `${path} ${own}`, at2 = out.length;
+    const hit = !node.head && words.every((w) => text2.includes(w)) && (!part || words.some((w) => own.includes(w)));
+    const line = { node, keys: hit ? [node.id] : [], count: 0, open: false, folds: false };
+    out.push(line);
+    for (const c of node.children) {
+      const l = found(c, text2, part || !node.head);
+      if (!l) continue;
+      line.open = line.folds = true;
+      for (const k of l.keys) line.keys.push(k);
+      line.count += c.head ? l.count : l.keys[0] === c.id ? 1 : 0;
+    }
+    if (line.keys.length) return line;
+    out.length = at2;
+    return null;
+  };
+  if (words.length) for (const n of top) found(n, "", false);
+  else all(top);
+  return out;
+}
+
+// src/ui/ObjectList.ts
+var ROW = isTouch() ? 36 : 24;
+var EYE = (open) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + (open ? `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>` : `<path d="M3 9.5c2 2.7 5 4.5 9 4.5s7-1.8 9-4.5M12 14v3.5M6.5 12.8 5 16M17.5 12.8 19 16"/>`) + "</svg>";
+var PLAIN = { shiftKey: false, metaKey: false, ctrlKey: false };
+var ObjectList = class {
+  constructor(o) {
+    this.o = o;
+    this.tree = { top: [], byId: /* @__PURE__ */ new Map() };
+    this.lines = [];
+    this.flipped = /* @__PURE__ */ new Set();
+    // folded headings and opened things: the others are as they start
+    this.hiddenKeys = /* @__PURE__ */ new Set();
+    /** For what was hidden by its eye: what of it was hidden before, to give back. */
+    this.before = /* @__PURE__ */ new Map();
+    this.anchor = null;
+    // where a Shift+click's range starts (a node's id)
+    this.cursor = null;
+    // the line the keyboard is on (a node's id)
+    this.renaming = null;
+    this.own = false;
+    // a selection made here: the list need not scroll to it
+    this.offs = [];
+    this.scroller = null;
+    this.frame = 0;
+    // ── Inside ──
+    this.onScroll = () => {
+      if (!this.frame) this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
+        this.paint();
+      });
+    };
+    const t = this.t = o.theme ?? getTheme();
+    ensureSliderStyle(document);
+    this.el = document.createElement("div");
+    this.el.dataset.tektoObjects = "";
+    this.el.style.cssText = `font:11px ${t.font};color:${t.text};user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;`;
+    const top = document.createElement("div");
+    top.style.cssText = `position:sticky;top:0;z-index:1;padding:8px 10px;background:${t.panelBg};`;
+    this.filter = document.createElement("input");
+    this.filter.type = "text";
+    this.filter.placeholder = "Filter";
+    this.filter.setAttribute("aria-label", "Filter the objects");
+    this.filter.spellcheck = false;
+    this.filter.style.cssText = `box-sizing:border-box;width:100%;height:24px;padding:0 8px;border:1px solid ${t.controlBorder};border-radius:4px;background:${t.fieldBg};color:${t.text};font:inherit;outline:none;`;
+    this.filter.addEventListener("input", () => this.layout());
+    this.filter.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.filter.value) {
+        this.filter.value = "";
+        this.layout();
+        e.preventDefault();
+      }
+      if (e.key === "ArrowDown") {
+        this.field.focus();
+        this.step(1, false);
+        e.preventDefault();
+      }
+    });
+    top.appendChild(this.filter);
+    this.field = document.createElement("div");
+    this.field.tabIndex = 0;
+    this.field.setAttribute("role", "tree");
+    this.field.setAttribute("aria-multiselectable", "true");
+    this.field.setAttribute("aria-label", "Objects");
+    this.field.style.cssText = "outline:none;padding-bottom:8px;";
+    this.sheet = document.createElement("div");
+    this.sheet.style.cssText = "position:relative;";
+    this.field.appendChild(this.sheet);
+    this.el.append(top, this.field);
+    this.field.addEventListener("keydown", (e) => this.key(e));
+    const menu = (target, at2) => {
+      const id = target instanceof HTMLInputElement ? void 0 : target?.closest("[data-node]")?.dataset.node;
+      const line = this.lines.find((l) => l.node.id === id);
+      if (!line || !this.o.onMenu) return false;
+      if (line.node.head || !this.o.selection.has(line.node.id)) this.press(line, PLAIN);
+      this.o.onMenu(line.keys[0] ?? line.node.id, at2, line.node.head);
+      return true;
+    };
+    this.field.addEventListener("contextmenu", (e) => {
+      if (menu(e.target, { x: e.clientX, y: e.clientY })) e.preventDefault();
+    });
+    this.offs.push(longPress(this.field, (at2, target) => menu(target, at2)));
+    this.offs.push(o.selection.onChange((keys) => {
+      if (!this.own && keys.length) this.showKey(keys[keys.length - 1]);
+      this.paint();
+    }));
+    if (o.hidden) this.offs.push(o.hidden.onChange(() => {
+      this.readHidden();
+      for (const id of [...this.before.keys()]) {
+        const n = this.tree.byId.get(id);
+        if (n && !this.isHidden(n)) this.before.delete(id);
+      }
+      this.paint();
+    }));
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => this.attach());
+    sizes?.observe(this.el);
+    this.offs.push(() => sizes?.disconnect());
+    this.refresh();
+  }
+  /** Read the rows again. */
+  refresh() {
+    this.tree = objectTree(this.o.rows());
+    this.readHidden();
+    const next2 = new Set(this.hiddenKeys);
+    for (const id of this.before.keys()) for (const k of this.tree.byId.get(id)?.keys ?? []) next2.add(k);
+    if (next2.size > this.hiddenKeys.size) this.o.hidden.set([...next2]);
+    this.layout();
+  }
+  /** Bring a row into sight, opening what it is in. */
+  showKey(key) {
+    const node = this.tree.byId.get(key);
+    if (!node) return;
+    let opened = false;
+    for (let n = node.parent; n; n = n.parent) if (!this.isOpen(n)) {
+      this.setOpen(n, true);
+      opened = true;
+    }
+    if (opened) this.layout();
+    const i = this.lines.findIndex((l) => l.node === node);
+    const s = this.scroller;
+    if (i < 0 || !s || !this.el.isConnected) return;
+    const bar = this.filter.parentElement.offsetHeight;
+    const y = this.sheet.getBoundingClientRect().top - s.getBoundingClientRect().top + i * ROW;
+    if (y < bar) s.scrollTop += y - bar - ROW;
+    else if (y + ROW > s.clientHeight) s.scrollTop += y + 2 * ROW - s.clientHeight;
+  }
+  /** Edit a row's name in place. */
+  startRename(key) {
+    const node = this.tree.byId.get(key);
+    if (!this.o.rename || !node || node.head) return;
+    this.showKey(key);
+    this.renaming = key;
+    this.paint();
+  }
+  dispose() {
+    for (const off of this.offs) off();
+    cancelAnimationFrame(this.frame);
+    this.scroller?.removeEventListener("scroll", this.onScroll);
+    this.el.remove();
+  }
+  /** Find the element it scrolls in, once it is in the page. */
+  attach() {
+    let s = null;
+    for (let e = this.el.parentElement; e && !s; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY)) s = e;
+    if (s !== this.scroller) {
+      this.scroller?.removeEventListener("scroll", this.onScroll);
+      this.scroller = s;
+      s?.addEventListener("scroll", this.onScroll, { passive: true });
+    }
+    this.paint();
+  }
+  // Headings start open, a thing's own parts folded: a wall's windows are there when asked for.
+  isOpen(n) {
+    return n.head !== this.flipped.has(n.id);
+  }
+  setOpen(n, open) {
+    if (n.head === open) this.flipped.delete(n.id);
+    else this.flipped.add(n.id);
+  }
+  /** Fold a row or open it; `all`: with everything in it. */
+  fold(n, all) {
+    const open = !this.isOpen(n);
+    const set = (x) => {
+      this.setOpen(x, open);
+      if (all) x.children.forEach(set);
+    };
+    set(n);
+    this.layout();
+  }
+  /** The lines there are now, as the folding and the filter leave them. */
+  layout() {
+    this.lines = objectLines(this.tree.top, this.filter.value, (n) => this.isOpen(n));
+    this.sheet.style.height = `${Math.max(this.lines.length, 1) * ROW}px`;
+    this.paint();
+  }
+  paint() {
+    const t = this.t;
+    let from = 0, to = Math.min(this.lines.length, 60);
+    if (this.scroller) {
+      const y = this.scroller.getBoundingClientRect().top - this.sheet.getBoundingClientRect().top;
+      from = Math.max(0, Math.floor(y / ROW) - 6);
+      to = Math.min(this.lines.length, Math.ceil((y + this.scroller.clientHeight) / ROW) + 6);
+    }
+    const editing = this.sheet.querySelector("input[data-rename]");
+    if (editing && this.renaming) return;
+    this.sheet.replaceChildren();
+    this.field.removeAttribute("aria-activedescendant");
+    if (!this.lines.length) {
+      const none = document.createElement("div");
+      none.textContent = this.tree.top.length ? "Nothing found" : this.o.empty ?? "Nothing here yet";
+      none.style.cssText = `padding:4px 14px;color:${t.textDim};`;
+      this.sheet.appendChild(none);
+      return;
+    }
+    for (let i = from; i < to; i++) this.sheet.appendChild(this.line(this.lines[i], i));
+    const edit = this.sheet.querySelector("input[data-rename]");
+    if (edit) {
+      edit.focus({ preventScroll: true });
+      edit.select();
+    }
+  }
+  line(l, i) {
+    const t = this.t, sel = this.o.selection, { node } = l, { row, head } = node;
+    const on = head ? node.id === this.cursor && l.keys.every((k) => sel.has(k)) : sel.has(node.id);
+    const hid = this.isHidden(node, l.keys);
+    const slot = l.folds || !!node.parent || this.tree.top.some((n) => n.children.length);
+    const el = document.createElement("div");
+    el.id = `tekto-object-${i}`;
+    el.dataset.node = node.id;
+    if (head) el.dataset.group = node.label;
+    else el.dataset.key = node.id;
+    el.setAttribute("role", "treeitem");
+    el.setAttribute("aria-label", row?.note ? `${node.label}, ${row.note}` : node.label);
+    el.setAttribute("aria-level", String(node.depth + 1));
+    el.setAttribute("aria-selected", String(on));
+    if (l.folds) el.setAttribute("aria-expanded", String(l.open));
+    if (node.id === this.cursor) this.field.setAttribute("aria-activedescendant", el.id);
+    const lit = t.isDark ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.1)";
+    el.style.cssText = `position:absolute;top:${i * ROW}px;left:0;right:0;height:${ROW}px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 6px 0 ${10 + 16 * Math.min(node.depth, 8)}px;cursor:default;background:${on ? lit : "transparent"};`;
+    el.addEventListener("pointerenter", () => {
+      if (!on) el.style.background = t.hoverBg;
+    });
+    el.addEventListener("pointerleave", () => {
+      if (!on) el.style.background = "transparent";
+    });
+    if (slot) {
+      const arrow2 = document.createElement(l.folds ? "button" : "span");
+      arrow2.style.cssText = `flex:none;width:14px;padding:0;border:0;background:transparent;color:${t.textDim};font-size:8px;text-align:center;`;
+      if (arrow2 instanceof HTMLButtonElement) {
+        arrow2.type = "button";
+        arrow2.tabIndex = -1;
+        arrow2.textContent = l.open ? "\u25BC" : "\u25B6";
+        arrow2.style.cursor = "pointer";
+        arrow2.title = `${l.open ? "Fold" : "Open"} (Alt: with everything in it)`;
+        arrow2.setAttribute("aria-label", `${l.open ? "Fold" : "Open"} ${node.label}`);
+        arrow2.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.fold(node, e.altKey);
+        });
+        arrow2.addEventListener("dblclick", (e) => e.stopPropagation());
+      }
+      el.appendChild(arrow2);
+    }
+    if (row?.swatch) {
+      const s = document.createElement("span");
+      s.dataset.swatch = "";
+      s.style.cssText = `flex:none;width:10px;height:10px;box-sizing:border-box;border-radius:2px;border:1px solid ${t.controlBorder};opacity:${hid ? 0.5 : 1};`;
+      s.style.backgroundColor = row.swatch;
+      el.appendChild(s);
+    }
+    if (row && this.renaming === node.id) {
+      const edit = document.createElement("input");
+      edit.dataset.rename = "";
+      edit.value = row.label;
+      edit.setAttribute("aria-label", `Rename ${row.label}`);
+      edit.style.cssText = `flex:1;min-width:0;height:20px;box-sizing:border-box;padding:0 4px;border:1px solid ${t.accent};border-radius:3px;background:${t.fieldBg};color:${t.accent};font:inherit;outline:none;`;
+      this.wireRename(edit, row);
+      el.appendChild(edit);
+    } else {
+      const name = document.createElement("span");
+      name.textContent = node.label;
+      name.title = head ? "Click: select all in it" : node.label;
+      name.style.cssText = `flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:${hid ? 0.5 : 1};` + (head ? "font-weight:600;" : "") + (on ? `color:${t.accent};` : "");
+      el.appendChild(name);
+    }
+    const end = row?.note ?? (head ? String(l.count) : "");
+    if (end) {
+      const n = document.createElement("span");
+      n.textContent = end;
+      n.title = row?.note ?? "";
+      n.style.cssText = `flex:0 100000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${row?.note ? t.textDim : t.textFaint};`;
+      el.appendChild(n);
+    }
+    if (this.o.hidden) el.appendChild(this.eye(l, hid));
+    el.addEventListener("click", (e) => {
+      if (!(e.target instanceof HTMLInputElement)) this.press(l, e);
+    });
+    el.addEventListener("dblclick", (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      if (head) this.fold(node, false);
+      else this.o.onFrame?.([node.id]);
+    });
+    return el;
+  }
+  // ── The eyes ──
+  readHidden() {
+    this.hiddenKeys = new Set(this.o.hidden?.get() ?? []);
+  }
+  /** A thing is hidden when it is; a heading, when all in it is. */
+  isHidden(n, keys = n.keys) {
+    return n.head ? keys.every((k) => this.hiddenKeys.has(k)) : this.hiddenKeys.has(n.id);
+  }
+  eye(l, hid) {
+    const { node } = l;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.tabIndex = -1;
+    b.innerHTML = EYE(!hid);
+    b.title = `${hid ? "Show" : "Hide"}${node.children.length ? ", with everything in it" : ""}`;
+    b.setAttribute("aria-label", `${hid ? "Show" : "Hide"} ${node.label}`);
+    b.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:22px;height:20px;padding:0;border:0;background:transparent;color:${hid ? this.t.textDim : this.t.textFaint};cursor:pointer;`;
+    b.addEventListener("dblclick", (e) => e.stopPropagation());
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const sel = this.o.selection, now3 = new Set(this.hiddenKeys);
+      const nodes = !node.head && sel.has(node.id) ? sel.keys().flatMap((k) => this.tree.byId.get(k) ?? []) : [node];
+      for (const n of nodes) {
+        const keys = n === node && n.head ? l.keys : n.keys, whole = keys.length === n.keys.length;
+        if (hid) {
+          for (const k of keys) now3.delete(k);
+          const kept = whole ? this.before.get(n.id) ?? [] : [];
+          if (keys.some((k) => !kept.includes(k))) for (const k of kept) now3.add(k);
+          this.before.delete(n.id);
+        } else {
+          if (whole && n.children.length && !this.isHidden(n)) this.before.set(n.id, keys.filter((k) => this.hiddenKeys.has(k)));
+          for (const k of keys) now3.add(k);
+        }
+      }
+      this.o.hidden.set([...now3]);
+    });
+    return b;
+  }
+  wireRename(input, row) {
+    let done = false;
+    const end = (keep, back) => {
+      if (done) return;
+      done = true;
+      const label = input.value.trim();
+      this.renaming = null;
+      input.remove();
+      if (keep && label && label !== row.label) this.o.rename(row.key, label);
+      this.refresh();
+      if (back) this.field.focus({ preventScroll: true });
+    };
+    input.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter" && !e.isComposing) end(true, true);
+      else if (e.key === "Escape") end(false, true);
+    });
+    input.addEventListener("blur", () => end(true, false));
+  }
+  choose(keys) {
+    this.own = true;
+    try {
+      this.o.selection.select(keys);
+    } finally {
+      this.own = false;
+    }
+  }
+  /** A click on a line: it alone (a heading: all in it); ⌘/Ctrl adds or takes it away; Shift takes all from the last one to here. */
+  press(l, e) {
+    this.field.focus({ preventScroll: true });
+    const { node } = l, sel = this.o.selection;
+    this.cursor = node.id;
+    const from = e.shiftKey ? this.lines.findIndex((x) => x.node.id === this.anchor) : -1;
+    if (from >= 0) {
+      const [a, b] = [from, this.lines.indexOf(l)].sort((x, y) => x - y);
+      this.choose(this.lines.slice(a, b + 1).flatMap((x) => x.node.head ? [] : [x.node.id]));
+    } else {
+      const keys = node.head ? l.keys : [node.id];
+      this.anchor = node.id;
+      if (!e.metaKey && !e.ctrlKey) this.choose(keys);
+      else if (keys.every((k) => sel.has(k))) {
+        const off = new Set(keys);
+        this.choose(sel.keys().filter((k) => !off.has(k)));
+      } else this.choose(/* @__PURE__ */ new Set([...sel.keys(), ...keys]));
+    }
+    this.paint();
+  }
+  at() {
+    return this.lines.findIndex((l) => l.node.id === this.cursor);
+  }
+  go(i, extend) {
+    const l = this.lines[Math.max(0, Math.min(this.lines.length - 1, i))];
+    if (!l) return;
+    this.press(l, { ...PLAIN, shiftKey: extend });
+    this.showKey(l.node.id);
+    this.paint();
+  }
+  step(d, extend) {
+    const at2 = this.at();
+    this.go((at2 >= 0 ? at2 : d > 0 ? -1 : this.lines.length) + d, extend);
+  }
+  /** → opens a row, then goes into it; ← folds it, then goes to what it is in. */
+  side(open) {
+    const i = this.at(), l = this.lines[i];
+    if (!l) return;
+    if (l.folds && l.open !== open && !this.filter.value.trim()) this.fold(l.node, false);
+    else if (open && l.folds) this.go(i + 1, false);
+    else if (!open && l.node.parent) this.go(this.lines.findIndex((x) => x.node === l.node.parent), false);
+  }
+  key(e) {
+    if (e.target !== this.field) return;
+    const mod = e.metaKey || e.ctrlKey;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") this.step(e.key === "ArrowDown" ? 1 : -1, e.shiftKey);
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") this.side(e.key === "ArrowRight");
+    else if (e.key === "Home" || e.key === "End") this.go(e.key === "Home" ? 0 : this.lines.length - 1, e.shiftKey);
+    else if (e.key === "Enter") this.o.onFrame?.(this.o.selection.keys());
+    else if (e.key === "F2" && this.cursor) this.startRename(this.cursor);
+    else if (e.key.toLowerCase() === "a" && mod) this.choose(this.lines.flatMap((l) => l.node.head ? [] : [l.node.id]));
+    else if (e.key === "Escape") this.choose([]);
+    else return;
+    e.preventDefault();
+  }
+};
+
+// src/ui/CommandPalette.ts
+function matchScore(query, label, group = "") {
+  const l = label.toLowerCase(), all = `${l} ${group.toLowerCase()}`;
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return 1;
+  let score = 0;
+  for (const w of words) {
+    if (l.startsWith(w)) score += 8;
+    else if (l.split(/[^\p{L}\p{N}]+/u).some((p) => p.startsWith(w))) score += 6;
+    else if (l.includes(w)) score += 4;
+    else if (all.includes(w)) score += 2;
+    else {
+      const initials = l.split(/[^\p{L}\p{N}]+/u).map((p) => p[0] ?? "").join("");
+      if (w.length < 2 || !initials.includes(w)) return 0;
+      score += 3;
+    }
+  }
+  return score + 1 / (1 + l.length);
+}
+var LIMIT = 60;
+function commandPalette(commands, opts = {}) {
+  const t = opts.theme ?? getTheme();
+  const keys = opts.keys === void 0 ? "Mod+K" : opts.keys;
+  let shown2 = null;
+  const recent = [];
+  const open = () => {
+    if (shown2) return;
+    const before = document.activeElement;
+    const listed = commands.list();
+    const more = (opts.more?.() ?? []).filter((m) => !listed.some((c) => c.label === m.label));
+    const all = [
+      ...listed.map((c) => ({ id: c.id, label: c.label, group: c.group, keys: c.keys[0], enabled: c.enabled, run: () => commands.launch(c.id) })),
+      ...more.map((m) => ({ ...m, enabled: true }))
+    ];
+    const veil = document.createElement("div");
+    veil.dataset.tektoPalette = "";
+    veil.style.cssText = `position:fixed;inset:0;z-index:100001;display:flex;justify-content:center;align-items:flex-start;padding:min(14vh,120px) 12px 12px;
+      box-sizing:border-box;background:rgba(0,0,0,${t.isDark ? ".35" : ".12"});font:13px ${t.font};color:${t.text};`;
+    const box = document.createElement("div");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Find a command");
+    box.style.cssText = `width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:${t.popupBg};
+      border:1px solid ${t.controlBorder};border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,${t.isDark ? ".55" : ".2"});`;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "Find a command or a control";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-label", "Find a command or a control");
+    input.setAttribute("aria-expanded", "true");
+    input.setAttribute("aria-controls", "tekto-palette-list");
+    input.style.cssText = `flex:none;box-sizing:border-box;width:100%;padding:12px 14px;border:0;border-bottom:1px solid ${t.border};outline:none;
+      background:transparent;color:${t.accent};font:14px ${t.font};`;
+    const list = document.createElement("div");
+    list.id = "tekto-palette-list";
+    list.setAttribute("role", "listbox");
+    list.style.cssText = "overflow-y:auto;max-height:min(420px,56vh);padding:4px;";
+    box.append(input, list);
+    veil.appendChild(box);
+    let rows = [], active = 0;
+    const light = (i, scroll = true) => {
+      if (rows[active]) {
+        rows[active].el.style.background = "transparent";
+        rows[active].el.setAttribute("aria-selected", "false");
+      }
+      active = i;
+      const r = rows[i];
+      if (!r) {
+        input.removeAttribute("aria-activedescendant");
+        return;
+      }
+      r.el.style.background = t.hoverBg;
+      r.el.setAttribute("aria-selected", "true");
+      input.setAttribute("aria-activedescendant", r.el.id);
+      if (scroll) r.el.scrollIntoView({ block: "nearest" });
+    };
+    const run = (r) => {
+      if (!r.enabled) return;
+      const name = r.id ?? `${r.group}/${r.label}`;
+      if (recent.includes(name)) recent.splice(recent.indexOf(name), 1);
+      recent.unshift(name);
+      close();
+      try {
+        void Promise.resolve(r.run()).catch((e) => console.error(`${r.label}:`, e));
+      } catch (e) {
+        console.error(`${r.label}:`, e);
+      }
+    };
+    const fill = () => {
+      const q = input.value.trim();
+      const rank = (r) => {
+        const i = recent.indexOf(r.id ?? `${r.group}/${r.label}`);
+        return i < 0 ? Infinity : i;
+      };
+      const found = q ? all.map((r) => ({ r, s: matchScore(q, r.label, r.group) - (r.enabled ? 0 : 0.5) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.r) : [...all].sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b));
+      list.replaceChildren();
+      rows = [];
+      for (const r of found.slice(0, LIMIT)) {
+        const el = document.createElement("div");
+        const i = rows.length;
+        el.id = `tekto-palette-${i}`;
+        el.setAttribute("role", "option");
+        el.setAttribute("aria-selected", "false");
+        if (!r.enabled) el.setAttribute("aria-disabled", "true");
+        if (r.id) el.dataset.command = r.id;
+        el.style.cssText = `display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:5px;cursor:${r.enabled ? "pointer" : "default"};opacity:${r.enabled ? 1 : 0.5};`;
+        const label = document.createElement("span");
+        label.textContent = r.label;
+        label.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+        const where = document.createElement("span");
+        where.textContent = r.group ?? "";
+        where.style.cssText = `flex:1;color:${t.textFaint};font-size:11px;white-space:nowrap;`;
+        el.append(label, where);
+        if (r.keys) {
+          const k = document.createElement("span");
+          k.textContent = formatKeys(r.keys);
+          k.style.cssText = `color:${t.textFaint};font-size:11px;`;
+          el.appendChild(k);
+        }
+        el.addEventListener("pointermove", () => {
+          if (active !== i) light(i, false);
+        });
+        el.addEventListener("click", () => run(r));
+        rows.push({ row: r, el });
+        list.appendChild(el);
+      }
+      if (!rows.length) {
+        const none = document.createElement("div");
+        none.textContent = "Nothing found";
+        none.style.cssText = `padding:10px;color:${t.textDim};`;
+        list.appendChild(none);
+      }
+      light(0);
+    };
+    const close = () => {
+      if (!shown2) return;
+      shown2 = null;
+      veil.remove();
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+    input.addEventListener("input", fill);
+    veil.addEventListener("pointerdown", (e) => {
+      if (e.target === veil) close();
+    });
+    veil.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      const n = rows.length;
+      if (e.key === "Escape" || e.key === "Tab" || keys && commands.pressed(keys, e)) close();
+      else if (e.key === "ArrowDown") light(n ? (active + 1) % n : 0);
+      else if (e.key === "ArrowUp") light(n ? (active + n - 1) % n : 0);
+      else if (e.key === "Enter" && !e.isComposing) {
+        if (rows[active]) run(rows[active].row);
+      } else return;
+      e.preventDefault();
+    });
+    document.body.appendChild(veil);
+    shown2 = { el: veil, close };
+    fill();
+    input.focus();
+  };
+  const target = opts.target ?? window;
+  const onKey = (ev) => {
+    const e = ev;
+    if (!keys || e.defaultPrevented || !commands.pressed(keys, e) || commands.match(e)) return;
+    e.preventDefault();
+    open();
+  };
+  target.addEventListener("keydown", onKey);
+  return {
+    open,
+    close: () => shown2?.close(),
+    get isOpen() {
+      return !!shown2;
+    },
+    dispose() {
+      target.removeEventListener("keydown", onKey);
+      shown2?.close();
+    }
+  };
+}
+
+// src/ui/messages.ts
+var RED2 = "#e5484d";
+var stack2 = null;
+var live = /* @__PURE__ */ new Map();
+function message(text2, opts = {}) {
+  const t = opts.theme ?? getTheme();
+  const error = opts.kind === "error";
+  const same3 = `${opts.kind ?? "info"}|${text2}|${opts.action?.label ?? ""}`;
+  const seconds = opts.seconds ?? (error || opts.action ? 8 : 4);
+  if (live.has(same3) && !opts.action) {
+    live.get(same3).again();
+    return () => {
+    };
+  }
+  if (!stack2?.isConnected) {
+    stack2 = document.createElement("div");
+    stack2.dataset.tektoMessages = "";
+    stack2.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:100002;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(560px,calc(100vw - 24px));pointer-events:none;";
+    document.body.appendChild(stack2);
+  }
+  const el = document.createElement("div");
+  el.setAttribute("role", error ? "alert" : "status");
+  el.style.cssText = `pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:100%;box-sizing:border-box;padding:9px 8px 9px 14px;
+    background:${t.popupBg};color:${t.text};border:1px solid ${error ? RED2 : t.controlBorder};border-radius:7px;
+    box-shadow:0 6px 22px rgba(0,0,0,${t.isDark ? ".5" : ".18"});font:12px/1.45 ${t.font};`;
+  const said = document.createElement("span");
+  said.textContent = text2;
+  said.style.cssText = "min-width:0;overflow-wrap:anywhere;";
+  el.appendChild(said);
+  const button2 = (label, run, name = label) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.setAttribute("aria-label", name);
+    b.style.cssText = `flex:none;padding:3px 9px;border:1px solid ${label === "\xD7" ? "transparent" : t.controlBorder};border-radius:5px;background:transparent;color:${label === "\xD7" ? t.textDim : t.accent};font:inherit;cursor:pointer;`;
+    b.addEventListener("pointerenter", () => {
+      b.style.background = t.hoverBg;
+    });
+    b.addEventListener("pointerleave", () => {
+      b.style.background = "transparent";
+    });
+    b.addEventListener("click", run);
+    el.appendChild(b);
+  };
+  let timer;
+  const gone = () => {
+    clearTimeout(timer);
+    el.remove();
+    live.delete(same3);
+  };
+  const again = () => {
+    clearTimeout(timer);
+    if (seconds > 0) timer = setTimeout(gone, seconds * 1e3);
+  };
+  if (opts.action) {
+    const { label, run } = opts.action;
+    button2(label, () => {
+      gone();
+      void Promise.resolve(run()).catch((e) => console.error(`${label}:`, e));
+    });
+  }
+  button2("\xD7", gone, "Close");
+  el.addEventListener("pointerenter", () => clearTimeout(timer));
+  el.addEventListener("pointerleave", again);
+  live.set(same3, { again });
+  stack2.appendChild(el);
+  while (stack2.childElementCount > 4) stack2.firstElementChild.querySelector("button[aria-label=Close]").click();
+  again();
+  return gone;
+}
+function dialog(o, none, build) {
+  const t = o.theme ?? getTheme();
+  return new Promise((resolve) => {
+    const d = document.createElement("dialog");
+    d.dataset.tektoDialog = "";
+    d.setAttribute("aria-label", o.title);
+    d.style.cssText = `margin:auto;box-sizing:border-box;width:min(400px,calc(100vw - 24px));padding:18px;border:1px solid ${t.controlBorder};border-radius:9px;
+      background:${t.popupBg};color:${t.text};font:12px/1.5 ${t.font};box-shadow:0 14px 44px rgba(0,0,0,${t.isDark ? ".6" : ".22"});`;
+    const form = document.createElement("form");
+    form.method = "dialog";
+    form.noValidate = true;
+    const title = document.createElement("div");
+    title.textContent = o.title;
+    title.style.cssText = `font-size:14px;font-weight:600;color:${t.accent};overflow-wrap:anywhere;`;
+    form.appendChild(title);
+    if (o.text) {
+      const p = document.createElement("div");
+      p.textContent = o.text;
+      p.style.cssText = `margin-top:6px;color:${t.textDim};white-space:pre-line;`;
+      form.appendChild(p);
+    }
+    const { value, focus } = build(form, t);
+    const foot = document.createElement("div");
+    foot.style.cssText = "display:flex;justify-content:flex-end;gap:8px;margin-top:18px;";
+    const button2 = (label, type, css) => {
+      const b = document.createElement("button");
+      b.type = type;
+      b.textContent = label;
+      b.style.cssText = `padding:6px 14px;border-radius:5px;font:inherit;font-weight:500;cursor:pointer;outline-offset:2px;outline-color:${t.accent};${css}`;
+      foot.appendChild(b);
+      return b;
+    };
+    const cancel = button2(o.cancel ?? "Cancel", "button", `border:1px solid ${t.controlBorder};background:transparent;color:${t.text};`);
+    const ok = button2(o.ok ?? "OK", "submit", o.danger ? `border:1px solid ${RED2};background:${RED2};color:#fff;` : `border:1px solid ${t.accent};background:${t.accent};color:${t.isDark ? "#1e1e1e" : "#fff"};`);
+    form.appendChild(foot);
+    d.appendChild(form);
+    let answer = none;
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = value();
+      if (v === void 0) return;
+      answer = v;
+      d.close();
+    });
+    cancel.addEventListener("click", () => d.close());
+    d.addEventListener("pointerdown", (e) => {
+      if (e.target !== d) return;
+      const r = d.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+    });
+    d.addEventListener("keydown", (e) => e.stopPropagation());
+    d.addEventListener("close", () => {
+      d.remove();
+      resolve(answer);
+    });
+    document.body.appendChild(d);
+    d.showModal();
+    (focus ?? (o.danger ? cancel : ok)).focus();
+  });
+}
+function confirmDialog(opts) {
+  return dialog(opts, false, () => ({ value: () => true }));
+}
+function promptDialog(opts) {
+  return dialog(opts, null, (form, t) => {
+    const l = document.createElement("label");
+    l.style.cssText = `display:block;margin-top:14px;color:${t.textDim};`;
+    if (opts.label) l.append(opts.label);
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = opts.value ?? "";
+    input.placeholder = opts.placeholder ?? "";
+    if (!opts.label) input.setAttribute("aria-label", opts.title);
+    input.style.cssText = `display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:7px 9px;border:1px solid ${t.controlBorder};border-radius:5px;
+      background:${t.fieldBg};color:${t.accent};font:13px ${t.font};outline:none;`;
+    input.addEventListener("focus", () => {
+      input.style.borderColor = t.accent;
+    });
+    input.addEventListener("blur", () => {
+      input.style.borderColor = t.controlBorder;
+    });
+    const wrong = document.createElement("div");
+    wrong.setAttribute("role", "alert");
+    wrong.style.cssText = `min-height:18px;margin-top:4px;color:${t.isDark ? "#ff8a8e" : "#b4232a"};`;
+    l.append(input);
+    form.append(l, wrong);
+    input.addEventListener("input", () => {
+      wrong.textContent = "";
+    });
+    queueMicrotask(() => input.select());
+    return {
+      focus: input,
+      value: () => {
+        const bad = opts.check?.(input.value);
+        if (bad) {
+          wrong.textContent = bad;
+          input.focus();
+          return void 0;
+        }
+        return input.value;
+      }
+    };
+  });
 }
 
 // src/ui/ParamHistory.ts
@@ -35068,16 +37475,16 @@ function colorLegend(options) {
   canvas.setAttribute("role", "img");
   canvas.style.display = "block";
   el.appendChild(canvas);
-  let current = options;
+  let current2 = options;
   const update = (next2) => {
-    current = next2;
+    current2 = next2;
     const c = next2.corner;
     el.style.cssText = "pointer-events:none;user-select:none;line-height:0;" + (c ? `position:absolute;z-index:4;${c.startsWith("top") ? "top" : "bottom"}:${INSET}px;${c.endsWith("left") ? "left" : "right"}:${INSET}px;` : "display:inline-block;");
     draw(canvas, next2);
   };
   update(options);
   document.fonts?.ready.then(() => {
-    if (canvas.isConnected) draw(canvas, current);
+    if (canvas.isConnected) draw(canvas, current2);
   });
   return { el, update };
 }
@@ -35199,784 +37606,12 @@ function withAlpha(color, a) {
   return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : color;
 }
 
-// src/ui/ControlPanel.ts
-var DEFAULT_GROUP = "Parameters";
-var LABEL_MIN = 56;
-var LABEL_MAX = 170;
-var CONTROL_MIN = 150;
-var CONTROL_MAX = 220;
-var SECTION_PAD = 14;
-var SLIDER_STYLE_ID = "tekto-slider-style";
-function ensureSliderStyle(doc) {
-  if (doc.getElementById(SLIDER_STYLE_ID)) return;
-  const el = doc.createElement("style");
-  el.id = SLIDER_STYLE_ID;
-  el.textContent = `
-    .tekto-slider{-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;height:16px;outline:none;padding:0;}
-    .tekto-slider::-webkit-slider-runnable-track{height:4px;background:var(--tekto-track,#444444);}
-    .tekto-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:7px;height:14px;margin-top:-5px;border-radius:0;background:var(--tekto-thumb,#ffffff);}
-    .tekto-slider::-moz-range-track{height:4px;background:var(--tekto-track,#444444);}
-    .tekto-slider::-moz-range-thumb{width:7px;height:14px;border-radius:0;border:none;background:var(--tekto-thumb,#ffffff);}
-  `;
-  doc.head.appendChild(el);
-}
-function labelFromKey(key) {
-  const words = key.replace(/[_-]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").trim().toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-var ControlPanel = class {
-  constructor(cfg) {
-    /** Folded by the person, while all sections may be open. */
-    this.collapsedGroups = /* @__PURE__ */ new Set();
-    /** The sections with a heading on show now. */
-    this.sections = [];
-    /** One section open at a time now (see `ControlPanelConfig.sections`). */
-    this.oneOpen = false;
-    /** Per tab, while one is open at a time: the open sections (more than one after a Shift+click). */
-    this.openIn = /* @__PURE__ */ new Map();
-    /** Per tab: the section the person opened or used last. */
-    this.lastUsed = /* @__PURE__ */ new Map();
-    this.sizes = null;
-    this.activeTab = "";
-    this.activeMenu = "";
-    // Rebuilt on each render — current structure + live-DOM value updaters
-    this.items = [];
-    this.customRows = [];
-    this.extraTabs = [];
-    this.updaters = /* @__PURE__ */ new Map();
-    // ── Width ──
-    this.measureCtx = null;
-    this.labelWidth = LABEL_MIN;
-    this.railWidth = 0;
-    this.cfg = cfg;
-    this.store = cfg.store;
-    this.theme = cfg.theme ?? getTheme();
-    this.el = document.createElement("div");
-    this.footer = document.createElement("div");
-    ensureSliderStyle(document);
-    this.unsubStore = this.store.onChange((key, value) => {
-      this.updaters.get(key)?.(value);
-    });
-    this.docClick = () => this.closeMenus();
-    document.addEventListener("click", this.docClick);
-    document.fonts?.ready.then(() => {
-      if (this.items.length) {
-        this.fitLabels();
-        this.arrange();
-        this.cfg.onRender?.();
-      }
-    });
-    this.watchHeight();
-  }
-  dispose() {
-    this.unsubStore();
-    this.sizes?.disconnect();
-    this.sizes = null;
-    document.removeEventListener("click", this.docClick);
-    this.el.innerHTML = "";
-  }
-  /** The controls it shows now, as given to `render`: to add some, render these and yours. */
-  get controls() {
-    return this.items;
-  }
-  /** Rebuild the panel DOM for a new control structure. */
-  render(items, customRows = [], extraTabs = []) {
-    this.items = items;
-    this.customRows = customRows;
-    this.extraTabs = extraTabs;
-    this.updaters.clear();
-    this.sections = [];
-    this.el.innerHTML = "";
-    this.railWidth = 0;
-    const t = this.theme;
-    const buttons = this.cfg.getButtons?.() ?? [];
-    const menuNames = [];
-    for (const it of items) if (it.menu && !menuNames.includes(it.menu)) menuNames.push(it.menu);
-    for (const b of buttons) if (b.menu && !menuNames.includes(b.menu)) menuNames.push(b.menu);
-    if (menuNames.length > 0) this.el.appendChild(this.buildMenuBar(menuNames, items, buttons));
-    const tabOrder = [];
-    for (const it of items) if (it.tab && !tabOrder.includes(it.tab)) tabOrder.push(it.tab);
-    for (const b of buttons) if (b.tab && !tabOrder.includes(b.tab)) tabOrder.push(b.tab);
-    for (const r of customRows) if (r.tab && !tabOrder.includes(r.tab)) tabOrder.push(r.tab);
-    for (const et of extraTabs) if (!tabOrder.includes(et.name)) tabOrder.push(et.name);
-    const hasTabs = tabOrder.length > 1;
-    if (hasTabs && (!this.activeTab || !tabOrder.includes(this.activeTab))) {
-      this.activeTab = tabOrder[0];
-    }
-    const pinnedItems = hasTabs ? items.filter((it) => !it.tab && !it.menu) : [];
-    const pinnedButtons = hasTabs ? buttons.filter((b) => !b.tab && !b.menu) : [];
-    if (pinnedItems.length || pinnedButtons.length) {
-      const strip = document.createElement("div");
-      strip.style.cssText = `padding:4px 8px 2px 8px;border-bottom:1px solid ${t.border};`;
-      for (const it of pinnedItems) {
-        const row = this.buildControl(it);
-        if (row) strip.appendChild(row);
-      }
-      for (const b of pinnedButtons) strip.appendChild(this.buildButtonRow(b));
-      this.el.appendChild(strip);
-    }
-    const side = hasTabs && this.cfg.tabs === "side";
-    let body = this.el;
-    this.el.style.display = side ? "flex" : "";
-    this.el.style.flexDirection = side ? "column" : "";
-    this.el.style.minHeight = side ? "100%" : "";
-    if (side) {
-      const row = document.createElement("div");
-      row.style.cssText = "display:flex;align-items:stretch;flex:1;";
-      body = document.createElement("div");
-      body.style.cssText = "flex:1;min-width:0;";
-      row.append(this.buildTabList(tabOrder, items, buttons), body);
-      this.el.appendChild(row);
-    } else if (hasTabs) this.el.appendChild(this.buildTabBar(tabOrder));
-    const activeExtra = hasTabs ? this.extraTabs.find((et) => et.name === this.activeTab) : void 0;
-    const inTab = (tab, menu) => !menu && (hasTabs ? !!tab && tab === this.activeTab : true);
-    const groups = /* @__PURE__ */ new Map();
-    const groupOf = (name) => {
-      const g = name || DEFAULT_GROUP;
-      if (!groups.has(g)) groups.set(g, { items: [], buttons: [], rows: [] });
-      return groups.get(g);
-    };
-    for (const it of items) if (inTab(it.tab, it.menu)) groupOf(it.group).items.push(it);
-    for (const b of buttons) if (inTab(b.tab, b.menu)) groupOf(b.group).buttons.push(b);
-    for (const r of customRows) if (inTab(r.tab)) groupOf(r.group).rows.push(r);
-    let first = true;
-    for (const [name, content] of groups) {
-      body.appendChild(this.buildSection(name, content, first && name === DEFAULT_GROUP));
-      first = false;
-    }
-    if (activeExtra) {
-      const host = document.createElement("div");
-      activeExtra.render(host);
-      body.appendChild(host);
-    }
-    body.appendChild(this.footer);
-    this.fitLabels();
-    this.arrange();
-    this.cfg.onRender?.();
-  }
-  /** The width of `text` in the panel's font at `px`, in CSS pixels. */
-  textWidth(text2, px) {
-    this.measureCtx ?? (this.measureCtx = document.createElement("canvas").getContext("2d"));
-    if (!this.measureCtx) return text2.length * px * 0.6;
-    this.measureCtx.font = `${px}px ${this.theme.font}`;
-    return this.measureCtx.measureText(text2).width;
-  }
-  /** Size the label column to the longest label of any tab (between LABEL_MIN and LABEL_MAX; longer ones wrap). */
-  fitLabels() {
-    let w = LABEL_MIN;
-    for (const it of this.items) {
-      const def = this.store.getDef(it.key);
-      if (!def || it.menu || def.type === "button") continue;
-      w = Math.max(w, Math.ceil(this.textWidth(def.label ?? labelFromKey(it.key), 11)) + 2);
-    }
-    this.labelWidth = Math.min(w, LABEL_MAX);
-    this.el.style.setProperty("--tekto-label-w", `${this.labelWidth}px`);
-  }
-  /**
-   * The panel width its controls ask for, in px: the label column, a control beside it
-   * (wider for a select with long options), a button's text, and the tab list when the tabs
-   * are on the side. A frame with `panelWidth: "auto"` asks after every render.
-   */
-  preferredWidth() {
-    let control = CONTROL_MIN;
-    let lone = 0;
-    for (const it of this.items) {
-      const def = this.store.getDef(it.key);
-      if (def?.type === "select") {
-        for (const opt of def.options ?? []) control = Math.max(control, this.textWidth(String(opt), 11) + 36);
-      } else if (def?.type === "button") {
-        lone = Math.max(lone, this.textWidth(def.label ?? it.key, 10) + 24);
-      }
-    }
-    for (const b of this.cfg.getButtons?.() ?? []) if (!b.menu) lone = Math.max(lone, this.textWidth(b.label, 10) + 24);
-    const row = this.labelWidth + 8 + Math.min(control, CONTROL_MAX);
-    return Math.ceil(this.railWidth + 2 * SECTION_PAD + Math.max(row, lone)) + 1;
-  }
-  /** Push a value into a live control without going through the store. */
-  applyValue(key, value) {
-    this.updaters.get(key)?.(value);
-  }
-  closeMenus() {
-    this.activeMenu = "";
-    this.el.querySelectorAll("[data-menu-dropdown]").forEach((d) => {
-      d.style.display = "none";
-    });
-    this.el.querySelectorAll("[data-menu-btn]").forEach((b) => {
-      b.style.color = this.theme.textFaint;
-    });
-  }
-  // ── Menu bar ──
-  buildMenuBar(menuNames, items, buttons) {
-    const t = this.theme;
-    const bar = document.createElement("div");
-    bar.style.cssText = `display:flex;border-bottom:1px solid ${t.border};flex-shrink:0;position:relative;`;
-    for (const menuName of menuNames) {
-      const btn = document.createElement("button");
-      btn.dataset.menuBtn = menuName;
-      btn.textContent = menuName + " \u25BE";
-      btn.style.cssText = `
-        padding:8px 10px;border:none;background:transparent;
-        color:${t.textFaint};font-family:inherit;font-size:9px;font-weight:500;
-        text-transform:uppercase;letter-spacing:1.2px;cursor:pointer;transition:color .12s;
-      `;
-      btn.addEventListener("mouseenter", () => {
-        btn.style.color = t.accent;
-      });
-      btn.addEventListener("mouseleave", () => {
-        btn.style.color = this.activeMenu === menuName ? t.accent : t.textFaint;
-      });
-      const dropdown = document.createElement("div");
-      dropdown.dataset.menuDropdown = menuName;
-      dropdown.style.cssText = `
-        display:none;position:fixed;z-index:1000;overflow-y:auto;
-        min-width:160px;background:${t.popupBg};
-        border:1px solid ${t.border};border-radius:4px;padding:4px 0;
-        box-shadow:0 4px 16px rgba(0,0,0,.4);
-      `;
-      const menuItems = items.filter((it) => it.menu === menuName);
-      const menuButtons = buttons.filter((b) => b.menu === menuName);
-      for (const it of menuItems) {
-        const def = this.store.getDef(it.key);
-        if (!def) continue;
-        if (def.type === "select") {
-          const opts = def.options ?? [];
-          const rows = [];
-          for (const opt of opts) {
-            const row2 = document.createElement("div");
-            row2.style.cssText = `display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;font-size:11px;color:${t.textDim};transition:background .1s;`;
-            const check3 = document.createElement("span");
-            check3.style.cssText = `width:12px;text-align:center;color:${t.accent};font-size:10px;`;
-            check3.textContent = this.store.get(it.key) === opt ? "\u2713" : " ";
-            const lbl2 = document.createElement("span");
-            lbl2.textContent = opt;
-            row2.append(check3, lbl2);
-            row2.addEventListener("mouseenter", () => {
-              row2.style.background = t.hoverBg;
-            });
-            row2.addEventListener("mouseleave", () => {
-              row2.style.background = "transparent";
-            });
-            row2.addEventListener("click", (e) => {
-              e.stopPropagation();
-              this.store.set(it.key, opt);
-              for (const r of rows) r.check.textContent = r.opt === opt ? "\u2713" : " ";
-              this.cfg.onCommit?.(it.key);
-            });
-            rows.push({ opt, check: check3 });
-            dropdown.appendChild(row2);
-          }
-          this.updaters.set(it.key, (v) => {
-            for (const r of rows) r.check.textContent = r.opt === v ? "\u2713" : " ";
-          });
-          continue;
-        }
-        if (def.type !== "bool") continue;
-        const row = document.createElement("div");
-        row.style.cssText = `
-          display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;
-          font-size:11px;color:${t.textDim};transition:background .1s;
-        `;
-        const check2 = document.createElement("span");
-        check2.style.cssText = `width:12px;text-align:center;color:${t.accent};font-size:10px;`;
-        check2.textContent = this.store.get(it.key) ? "\u2713" : " ";
-        const lbl = document.createElement("span");
-        lbl.textContent = def.label ?? it.key;
-        row.append(check2, lbl);
-        row.addEventListener("mouseenter", () => {
-          row.style.background = t.hoverBg;
-        });
-        row.addEventListener("mouseleave", () => {
-          row.style.background = "transparent";
-        });
-        row.addEventListener("click", (e) => {
-          e.stopPropagation();
-          this.store.set(it.key, !this.store.get(it.key));
-          this.cfg.onCommit?.(it.key);
-        });
-        this.updaters.set(it.key, (v) => {
-          check2.textContent = v ? "\u2713" : " ";
-        });
-        dropdown.appendChild(row);
-      }
-      if (menuItems.length > 0 && menuButtons.length > 0) {
-        const sep = document.createElement("div");
-        sep.style.cssText = `border-top:1px solid ${t.border};margin:4px 0;`;
-        dropdown.appendChild(sep);
-      }
-      for (const b of menuButtons) {
-        const row = document.createElement("div");
-        row.style.cssText = `padding:7px 12px;cursor:pointer;font-size:11px;color:${t.textDim};transition:background .1s;`;
-        row.textContent = b.label;
-        row.addEventListener("mouseenter", () => {
-          row.style.background = t.hoverBg;
-          row.style.color = t.accent;
-        });
-        row.addEventListener("mouseleave", () => {
-          row.style.background = "transparent";
-          row.style.color = t.textDim;
-        });
-        const btnLabel = b.label, btnMenu = b.menu, btnGroup = b.group;
-        row.addEventListener("click", () => {
-          this.closeMenus();
-          const current = (this.cfg.getButtons?.() ?? []).find((cb) => cb.label === btnLabel && cb.menu === btnMenu && cb.group === btnGroup);
-          current?.action();
-          if (!current?.display) this.cfg.onAction?.();
-        });
-        dropdown.appendChild(row);
-      }
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const isOpen = this.activeMenu === menuName;
-        this.closeMenus();
-        if (!isOpen) {
-          this.activeMenu = menuName;
-          const r = btn.getBoundingClientRect();
-          dropdown.style.display = "block";
-          dropdown.style.top = `${r.bottom}px`;
-          dropdown.style.maxHeight = `${Math.max(120, window.innerHeight - r.bottom - 8)}px`;
-          dropdown.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - dropdown.offsetWidth - 4))}px`;
-          btn.style.color = t.accent;
-        }
-      });
-      const holder = document.createElement("div");
-      holder.style.cssText = `position:relative;display:inline-block;`;
-      holder.appendChild(btn);
-      holder.appendChild(dropdown);
-      bar.appendChild(holder);
-    }
-    return bar;
-  }
-  // ── Tab bar ──
-  /** The currently active tab name ("" when the panel has no tabs). */
-  getActiveTab() {
-    return this.activeTab;
-  }
-  buildTabBar(tabOrder) {
-    const t = this.theme;
-    const bar = document.createElement("div");
-    bar.style.cssText = `display:flex;border-bottom:1px solid ${t.border};flex-shrink:0;`;
-    for (const tab of tabOrder) {
-      const btn = document.createElement("button");
-      btn.textContent = tab;
-      const isActive = tab === this.activeTab;
-      btn.style.cssText = `
-        flex:1;padding:9px 4px;border:none;
-        border-bottom:2px solid ${isActive ? t.accent : "transparent"};
-        background:transparent;color:${isActive ? t.accent : t.textFaint};
-        font-family:inherit;font-size:9px;font-weight:500;text-transform:uppercase;
-        letter-spacing:1.2px;cursor:pointer;transition:all .12s;
-      `;
-      btn.addEventListener("click", () => {
-        this.activeTab = tab;
-        this.render(this.items, this.customRows, this.extraTabs);
-        this.cfg.onTabChange?.(tab);
-      });
-      bar.appendChild(btn);
-    }
-    return bar;
-  }
-  /** The tabs as a list down the panel's left side: a name, and how many controls it holds. */
-  buildTabList(tabOrder, items, buttons) {
-    const t = this.theme;
-    const list = document.createElement("nav");
-    list.dataset.tektoTabs = "side";
-    let w = 0;
-    for (const tab of tabOrder) w = Math.max(w, this.textWidth(tab, 11));
-    this.railWidth = Math.min(Math.max(Math.ceil(w) + 26, 72), 160);
-    list.style.cssText = `flex:0 0 ${this.railWidth}px;box-sizing:border-box;padding:6px 0;border-right:1px solid ${t.border};`;
-    for (const tab of tabOrder) {
-      const on = tab === this.activeTab;
-      const n = items.filter((it) => it.tab === tab).length + buttons.filter((b) => b.tab === tab).length;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.setAttribute("aria-pressed", String(on));
-      btn.style.cssText = `
-        display:block;width:100%;box-sizing:border-box;padding:7px 10px 7px 12px;border:none;
-        border-left:2px solid ${on ? t.accent : "transparent"};text-align:left;cursor:pointer;
-        background:${on ? t.hoverBg : "transparent"};color:${on ? t.accent : t.textDim};
-        font-family:inherit;font-size:11px;line-height:1.3;transition:background .12s;
-      `;
-      const name = document.createElement("span");
-      name.style.cssText = `display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${on ? 600 : 400};`;
-      name.textContent = tab;
-      btn.appendChild(name);
-      if (n > 0) {
-        const count = document.createElement("span");
-        count.style.cssText = `display:block;font-size:9px;color:${t.textFaint};`;
-        count.textContent = `${n} control${n === 1 ? "" : "s"}`;
-        btn.appendChild(count);
-      }
-      if (!on) {
-        btn.addEventListener("mouseenter", () => {
-          btn.style.background = t.hoverBg;
-        });
-        btn.addEventListener("mouseleave", () => {
-          btn.style.background = "transparent";
-        });
-      }
-      btn.addEventListener("click", () => {
-        this.activeTab = tab;
-        this.render(this.items, this.customRows, this.extraTabs);
-        this.cfg.onTabChange?.(tab);
-      });
-      list.appendChild(btn);
-    }
-    return list;
-  }
-  // ── Sections ──
-  buildSection(name, content, bare = false) {
-    const t = this.theme;
-    const section = document.createElement("div");
-    section.style.cssText = `border-bottom:1px solid ${t.border};`;
-    const header = document.createElement("div");
-    header.dataset.tektoSection = name;
-    header.setAttribute("role", "button");
-    header.tabIndex = 0;
-    header.style.cssText = `
-      padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:6px;
-      user-select:none;transition:background .1s;
-    `;
-    header.addEventListener("mouseenter", () => {
-      header.style.background = t.hoverBg;
-    });
-    header.addEventListener("mouseleave", () => {
-      header.style.background = "transparent";
-    });
-    const arrow2 = document.createElement("span");
-    arrow2.style.cssText = `font-size:8px;color:${t.textFaint};transition:transform .15s;width:10px;`;
-    header.appendChild(arrow2);
-    const title = document.createElement("span");
-    title.style.cssText = `font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:1.8px;color:${t.textFaint};`;
-    title.textContent = name;
-    header.appendChild(title);
-    if (!bare) section.appendChild(header);
-    const body = document.createElement("div");
-    body.style.cssText = `padding:${bare ? 10 : 0}px ${SECTION_PAD}px 10px;`;
-    for (const it of content.items) {
-      const row = this.buildControl(it);
-      if (row) body.appendChild(row);
-    }
-    for (const r of content.rows) {
-      if (r.fullBleed) {
-        const wrap = document.createElement("div");
-        wrap.style.cssText = `margin:0 -${SECTION_PAD}px;`;
-        wrap.appendChild(r.el);
-        body.appendChild(wrap);
-      } else {
-        body.appendChild(r.el);
-      }
-    }
-    for (const b of content.buttons) {
-      body.appendChild(this.buildButtonRow(b));
-    }
-    section.appendChild(body);
-    if (bare) return section;
-    this.sections.push({ name, el: section, header, arrow: arrow2, body });
-    const tab = this.activeTab;
-    const used = () => {
-      this.lastUsed.set(tab, name);
-    };
-    body.addEventListener("pointerdown", used);
-    body.addEventListener("focusin", used);
-    header.addEventListener("click", (e) => this.pressHeading(name, e.shiftKey));
-    header.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      e.preventDefault();
-      this.pressHeading(name, e.shiftKey);
-    });
-    return section;
-  }
-  /** A press on a section's heading. `keep` (Shift): leave the other sections as they are. */
-  pressHeading(name, keep) {
-    if (!this.oneOpen) {
-      if (this.collapsedGroups.delete(name)) this.lastUsed.set(this.activeTab, name);
-      else this.collapsedGroups.add(name);
-    } else {
-      const open = this.openSections();
-      if (keep && open.has(name)) {
-        if (open.size > 1) {
-          open.delete(name);
-          this.lastUsed.delete(this.activeTab);
-        }
-      } else {
-        if (!keep) open.clear();
-        open.add(name);
-        this.lastUsed.set(this.activeTab, name);
-      }
-    }
-    this.paintSections();
-    this.sections.find((s) => s.name === name)?.header.scrollIntoView({ block: "nearest" });
-  }
-  /** The open sections of this tab while one is open at a time: never none. */
-  openSections() {
-    const names = this.sections.map((s) => s.name);
-    let open = this.openIn.get(this.activeTab);
-    if (!open) this.openIn.set(this.activeTab, open = /* @__PURE__ */ new Set());
-    for (const n of open) if (!names.includes(n)) open.delete(n);
-    const last = this.lastUsed.get(this.activeTab);
-    if (last && names.includes(last) && !open.has(last)) {
-      open.clear();
-      open.add(last);
-    }
-    if (!open.size && names.length) open.add(names[0]);
-    return open;
-  }
-  paintSections() {
-    const one = this.oneOpen ? this.openSections() : null;
-    this.el.dataset.tektoSections = one ? "one" : "all";
-    for (const s of this.sections) {
-      const open = one ? one.has(s.name) : !this.collapsedGroups.has(s.name);
-      s.body.style.display = open ? "" : "none";
-      s.arrow.textContent = open ? "\u25BC" : "\u25B6";
-      if (this.theme.plain) s.arrow.style.display = open ? "none" : "";
-      s.header.setAttribute("aria-expanded", String(open));
-      s.header.title = one && !open ? "Shift+click keeps the other sections open" : "";
-    }
-  }
-  /** The element the panel scrolls in, if it is in one. */
-  scroller() {
-    for (let e = this.el; e && e !== document.body; e = e.parentElement) {
-      if (/auto|scroll/.test(getComputedStyle(e).overflowY)) return e;
-    }
-    return null;
-  }
-  /**
-   * One section open at a time, or all of them? "auto" compares what every section open takes
-   * with the height there is; it depends on nothing else, so it cannot flip back and
-   * forth. The footer (an app's log) does not count: it grows as the app runs.
-   */
-  arrange() {
-    const mode = this.cfg.sections ?? "auto";
-    if (mode !== "auto" || this.sections.length < 2) {
-      this.oneOpen = mode === "one" && this.sections.length > 1;
-    } else {
-      const box = this.scroller();
-      for (const s of this.sections) s.body.style.display = "";
-      if (box?.clientHeight) {
-        const last = this.sections[this.sections.length - 1].el.getBoundingClientRect().bottom;
-        const needed = last - box.getBoundingClientRect().top + box.scrollTop;
-        this.oneOpen = needed > box.clientHeight + 1;
-      }
-    }
-    this.paintSections();
-  }
-  /** Arrange again when the height there is changes: the window, or the panel dragged wider. */
-  watchHeight() {
-    if (typeof ResizeObserver === "undefined" || (this.cfg.sections ?? "auto") !== "auto") return;
-    let box = null;
-    const sizes = this.sizes = new ResizeObserver(() => {
-      if (!box && (box = this.scroller())) {
-        const outer = box;
-        sizes.disconnect();
-        requestAnimationFrame(() => {
-          if (this.sizes === sizes) sizes.observe(outer);
-        });
-      }
-      if (box) this.arrange();
-    });
-    sizes.observe(this.el);
-  }
-  // ── Individual controls ──
-  buildButtonRow(b) {
-    const t = this.theme;
-    const row = document.createElement("div");
-    row.style.cssText = "margin-bottom:4px;";
-    const btn = document.createElement("button");
-    btn.textContent = b.label;
-    btn.style.cssText = `
-      width:100%;padding:7px 10px;border:1px solid ${t.border};border-radius:5px;
-      background:transparent;color:${t.textDim};font-family:inherit;font-size:10px;
-      cursor:pointer;transition:all .12s;
-    `;
-    btn.addEventListener("mouseenter", () => {
-      btn.style.background = t.hoverBg;
-      btn.style.borderColor = t.accent;
-      btn.style.color = t.accent;
-    });
-    btn.addEventListener("mouseleave", () => {
-      btn.style.background = "transparent";
-      btn.style.borderColor = t.border;
-      btn.style.color = t.textDim;
-    });
-    const label = b.label, group = b.group, menu = b.menu;
-    btn.addEventListener("click", () => {
-      const current = (this.cfg.getButtons?.() ?? []).find((cb) => cb.label === label && cb.group === group && cb.menu === menu) ?? b;
-      current.action();
-      if (!current.display) this.cfg.onAction?.();
-    });
-    row.appendChild(btn);
-    return row;
-  }
-  buildControl(it) {
-    const def = this.store.getDef(it.key);
-    if (!def) return null;
-    const t = this.theme;
-    if (def.type === "button") {
-      return this.buildButtonRow({ label: def.label ?? it.key, action: def.action, group: it.group });
-    }
-    const row = document.createElement("div");
-    row.style.cssText = "display:flex;align-items:center;gap:8px;margin-bottom:5px;min-height:26px;";
-    const label = document.createElement("span");
-    label.style.cssText = `width:min(var(--tekto-label-w,80px),max(40%,100% - ${CONTROL_MIN + 8}px));flex-shrink:0;font-size:11px;color:${t.textDim};`;
-    label.textContent = def.label ?? labelFromKey(it.key);
-    row.appendChild(label);
-    switch (def.type) {
-      case "float":
-      case "int": {
-        const step2 = def.step ?? (def.type === "int" ? 1 : (def.max - def.min) / 100);
-        const input = document.createElement("input");
-        input.type = "range";
-        input.min = String(def.min);
-        input.max = String(def.max);
-        input.step = String(step2);
-        input.value = String(this.store.get(it.key));
-        input.className = "tekto-slider";
-        input.style.cssText = `flex:1;width:0;min-width:40px;--tekto-track:${t.controlBorder};--tekto-thumb:${it.accent || t.accent};`;
-        const valueSpan = document.createElement("span");
-        valueSpan.style.cssText = `width:42px;flex-shrink:0;white-space:nowrap;text-align:right;font-size:10px;color:${t.accent};`;
-        const isInt = def.type === "int" || step2 >= 1;
-        const rawDec = isInt ? 0 : Math.max(2, -Math.floor(Math.log10(step2) - 1e-3));
-        const decimals = Math.min(Math.max(0, rawDec), 20);
-        const fmt2 = (v) => isInt ? String(Math.round(v)) : Number(v).toFixed(decimals);
-        valueSpan.textContent = fmt2(this.store.get(it.key));
-        input.addEventListener("input", () => {
-          this.store.set(it.key, parseFloat(input.value));
-        });
-        input.addEventListener("change", () => this.cfg.onCommit?.(it.key));
-        this.updaters.set(it.key, (v) => {
-          input.value = String(v);
-          valueSpan.textContent = fmt2(v);
-        });
-        row.append(input, valueSpan);
-        break;
-      }
-      case "bool": {
-        const wrap = document.createElement("label");
-        wrap.style.cssText = "position:relative;width:32px;height:18px;cursor:pointer;flex-shrink:0;";
-        const input = document.createElement("input");
-        input.type = "checkbox";
-        input.checked = !!this.store.get(it.key);
-        input.style.cssText = "position:absolute;opacity:0;width:0;height:0;";
-        const track = document.createElement("span");
-        const knob = document.createElement("span");
-        const paint = (on) => {
-          track.style.cssText = `position:absolute;inset:0;border-radius:9px;transition:.2s;background:${on ? t.accent : t.controlBorder};`;
-          knob.style.cssText = `position:absolute;left:${on ? "16px" : "2px"};top:2px;width:14px;height:14px;border-radius:50%;background:${on ? t.panelBg : "#ffffff"};transition:.2s;`;
-        };
-        paint(input.checked);
-        track.appendChild(knob);
-        wrap.append(input, track);
-        input.addEventListener("change", () => {
-          paint(input.checked);
-          this.store.set(it.key, input.checked);
-          this.cfg.onCommit?.(it.key);
-        });
-        this.updaters.set(it.key, (v) => {
-          input.checked = !!v;
-          paint(!!v);
-        });
-        row.appendChild(wrap);
-        break;
-      }
-      case "select": {
-        const select = document.createElement("select");
-        select.style.cssText = `
-          flex:1;width:0;min-width:0;text-overflow:ellipsis;padding:4px 8px;background:${t.fieldBg};
-          border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
-          font-family:inherit;font-size:11px;outline:none;cursor:pointer;
-        `;
-        for (const opt of def.options) {
-          const el = document.createElement("option");
-          el.value = opt;
-          el.textContent = opt;
-          if (opt === this.store.get(it.key)) el.selected = true;
-          select.appendChild(el);
-        }
-        select.addEventListener("change", () => {
-          this.store.set(it.key, select.value);
-          this.cfg.onCommit?.(it.key);
-        });
-        this.updaters.set(it.key, (v) => {
-          select.value = v;
-        });
-        row.appendChild(select);
-        break;
-      }
-      case "color": {
-        const input = document.createElement("input");
-        input.type = "color";
-        input.value = this.store.get(it.key);
-        input.style.cssText = `width:32px;height:24px;border:1px solid ${t.controlBorder};border-radius:4px;padding:0;cursor:pointer;background:none;`;
-        const valueSpan = document.createElement("span");
-        valueSpan.style.cssText = `font-size:10px;color:${t.textDim};`;
-        valueSpan.textContent = this.store.get(it.key);
-        input.addEventListener("input", () => {
-          this.store.set(it.key, input.value);
-          this.cfg.onCommit?.(it.key);
-        });
-        this.updaters.set(it.key, (v) => {
-          input.value = v;
-          valueSpan.textContent = v;
-        });
-        row.append(input, valueSpan);
-        break;
-      }
-      case "string": {
-        const input = document.createElement("input");
-        input.type = "text";
-        input.value = this.store.get(it.key) ?? "";
-        input.placeholder = def.placeholder ?? "";
-        input.style.cssText = `
-          flex:1;width:0;min-width:0;padding:4px 8px;background:${t.fieldBg};
-          border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
-          font-family:inherit;font-size:11px;outline:none;
-        `;
-        input.addEventListener("input", () => {
-          this.store.set(it.key, input.value);
-        });
-        input.addEventListener("change", () => this.cfg.onCommit?.(it.key));
-        this.updaters.set(it.key, (v) => {
-          if (input !== document.activeElement) input.value = v;
-        });
-        row.appendChild(input);
-        break;
-      }
-      case "vec3": {
-        const inputs = [];
-        for (let i = 0; i < 3; i++) {
-          const input = document.createElement("input");
-          input.type = "number";
-          if (def.step != null) input.step = String(def.step);
-          input.value = String((this.store.get(it.key) ?? def.default)[i]);
-          input.style.cssText = `
-            flex:1;width:0;padding:3px 4px;background:${t.fieldBg};
-            border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
-            font-family:inherit;font-size:10px;outline:none;
-          `;
-          input.addEventListener("change", () => {
-            const next2 = inputs.map((el) => Number(el.value));
-            this.store.set(it.key, next2);
-            this.cfg.onCommit?.(it.key);
-          });
-          inputs.push(input);
-          row.appendChild(input);
-        }
-        this.updaters.set(it.key, (v) => {
-          for (let i = 0; i < 3; i++) inputs[i].value = String(v[i]);
-        });
-        break;
-      }
-    }
-    return row;
-  }
-};
-
 // src/viewer/three/ThreeRenderer.ts
-var THREE13 = __toESM(require("three"));
+var THREE14 = __toESM(require("three"));
 var import_OrbitControls = require("three/examples/jsm/controls/OrbitControls.js");
 
 // src/viewer/three/ObjectBuilder.ts
-var THREE4 = __toESM(require("three"));
+var THREE5 = __toESM(require("three"));
 
 // src/viewer/three/viewRules.ts
 var THREE3 = __toESM(require("three"));
@@ -36240,6 +37875,98 @@ function orthoFrustum(distance, fovDeg, aspect) {
   return { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 };
 }
 
+// src/viewer/three/featureEdges.ts
+var THREE4 = __toESM(require("three"));
+var FLAT = 1 - 1e-9;
+function featureEdges(geo, angle) {
+  const pos = geo.getAttribute("position");
+  const index = geo.getIndex();
+  const count = index ? index.count : pos.count;
+  const sharp = Math.cos(THREE4.MathUtils.DEG2RAD * angle);
+  const ids = /* @__PURE__ */ new Map();
+  const point = new Int32Array(pos.count).fill(-1);
+  const idOf = (i) => {
+    if (point[i] < 0) {
+      const key2 = `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`;
+      let id2 = ids.get(key2);
+      if (id2 === void 0) ids.set(key2, id2 = ids.size);
+      point[i] = id2;
+    }
+    return point[i];
+  };
+  const creases = [];
+  const line = [], faceA = [], faceB = [];
+  const put = (to, i) => {
+    to.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+  };
+  const open = /* @__PURE__ */ new Map();
+  const key = (p, q) => p * 67108864 + q;
+  const A3 = new THREE4.Vector3(), B3 = new THREE4.Vector3(), C3 = new THREE4.Vector3();
+  const at2 = [0, 0, 0], id = [0, 0, 0];
+  for (let i = 0; i + 2 < count; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      at2[k] = index ? index.getX(i + k) : i + k;
+      id[k] = idOf(at2[k]);
+    }
+    if (id[0] === id[1] || id[1] === id[2] || id[2] === id[0]) continue;
+    A3.fromBufferAttribute(pos, at2[0]);
+    B3.fromBufferAttribute(pos, at2[1]);
+    C3.fromBufferAttribute(pos, at2[2]);
+    const n = C3.clone().sub(B3).cross(A3.sub(B3)).normalize();
+    for (let k = 0; k < 3; k++) {
+      const j = (k + 1) % 3;
+      const back = key(id[j], id[k]), there = key(id[k], id[j]);
+      const other = open.get(back);
+      if (other) {
+        const cos = n.dot(other.n);
+        if (cos <= sharp) {
+          put(creases, at2[k]);
+          put(creases, at2[j]);
+        } else if (cos < FLAT) {
+          put(line, at2[k]);
+          put(line, at2[j]);
+          for (let e = 0; e < 2; e++) {
+            faceA.push(n.x, n.y, n.z);
+            faceB.push(other.n.x, other.n.y, other.n.z);
+          }
+        }
+        open.set(back, null);
+      } else if (!open.has(there)) open.set(there, { a: at2[k], b: at2[j], n });
+    }
+  }
+  for (const e of open.values()) if (e) {
+    put(creases, e.a);
+    put(creases, e.b);
+  }
+  const geometry = (attributes) => {
+    const g = new THREE4.BufferGeometry();
+    for (const [name, v] of Object.entries(attributes)) g.setAttribute(name, new THREE4.Float32BufferAttribute(v, 3));
+    return g;
+  };
+  return {
+    creases: geometry({ position: creases }),
+    contours: line.length ? geometry({ position: line, faceA, faceB }) : null
+  };
+}
+var ContourMaterial = class extends THREE4.LineBasicMaterial {
+  constructor() {
+    super(...arguments);
+    this.onBeforeCompile = (shader) => {
+      shader.vertexShader = "attribute vec3 faceA;\nattribute vec3 faceB;\n" + shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+      {
+        vec3 toEye = isOrthographic ? vec3(0.0, 0.0, 1.0) : -mvPosition.xyz;
+        // both faces towards the eye, or both away: no contour here, and the line leaves the view
+        if (dot(normalMatrix * faceA, toEye) * dot(normalMatrix * faceB, toEye) > 0.0)
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      }`
+      );
+    };
+    this.customProgramCacheKey = () => "tekto-contour";
+  }
+};
+
 // src/viewer/three/ObjectBuilder.ts
 var ObjectBuilder = class {
   constructor(core, lighting) {
@@ -36261,7 +37988,7 @@ var ObjectBuilder = class {
     const { metalness, roughness, ...rest } = opts;
     const given = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== void 0));
     if (this.lighting.currentLighting === "studio") {
-      return new THREE4.MeshStandardMaterial({
+      return new THREE5.MeshStandardMaterial({
         ...given,
         color: this.lighting.studioColor ?? opts.color,
         flatShading: opts.flatShading ?? this.lighting.studioFlatShading,
@@ -36269,7 +37996,7 @@ var ObjectBuilder = class {
         metalness: metalness ?? this.lighting.studioMetalness
       });
     }
-    return new THREE4.MeshPhongMaterial(given);
+    return new THREE5.MeshPhongMaterial(given);
   }
   _stripeTexture(layerH) {
     let tex = this._stripeTexCache.get(layerH);
@@ -36286,9 +38013,9 @@ var ObjectBuilder = class {
       ctx.fillStyle = `rgb(${v},${v},${v})`;
       ctx.fillRect(0, y, 2, 1);
     }
-    tex = new THREE4.CanvasTexture(cv);
-    tex.wrapS = THREE4.RepeatWrapping;
-    tex.wrapT = THREE4.RepeatWrapping;
+    tex = new THREE5.CanvasTexture(cv);
+    tex.wrapS = THREE5.RepeatWrapping;
+    tex.wrapT = THREE5.RepeatWrapping;
     tex.repeat.set(1, 1 / layerH);
     tex.anisotropy = 4;
     this._stripeTexCache.set(layerH, tex);
@@ -36301,8 +38028,8 @@ var ObjectBuilder = class {
   /** Build a THREE.Line for a line-type object — dashed material (+ line distances)
    *  when the style requests it, else a basic line material. */
   _makeLine(geo, s) {
-    const mat = s.dash ? new THREE4.LineDashedMaterial({ color: this.ink(s.color), opacity: s.opacity, transparent: s.opacity < 1, dashSize: s.dash.size, gapSize: s.dash.gap }) : new THREE4.LineBasicMaterial({ color: this.ink(s.color), opacity: s.opacity, transparent: s.opacity < 1 });
-    const line = new THREE4.Line(geo, mat);
+    const mat = s.dash ? new THREE5.LineDashedMaterial({ color: this.ink(s.color), opacity: s.opacity, transparent: s.opacity < 1, dashSize: s.dash.size, gapSize: s.dash.gap }) : new THREE5.LineBasicMaterial({ color: this.ink(s.color), opacity: s.opacity, transparent: s.opacity < 1 });
+    const line = new THREE5.Line(geo, mat);
     if (s.dash) line.computeLineDistances();
     return line;
   }
@@ -36310,7 +38037,7 @@ var ObjectBuilder = class {
     const s = obj.style;
     switch (obj.type) {
       case "point": {
-        const geo = new THREE4.SphereGeometry(s.pointSize, 12, 12);
+        const geo = new THREE5.SphereGeometry(s.pointSize, 12, 12);
         const mat = this.makeMaterial({
           color: this.ink(s.color),
           emissive: this.ink(s.color),
@@ -36320,10 +38047,10 @@ var ObjectBuilder = class {
           metalness: s.metalness,
           roughness: s.roughness
         });
-        const mesh = new THREE4.Mesh(geo, mat);
+        const mesh = new THREE5.Mesh(geo, mat);
         if (obj.position) mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
         if (s.label) {
-          const group = new THREE4.Group();
+          const group = new THREE5.Group();
           group.add(mesh);
           const sprite = this.createTextSprite(s.label, this.ink(s.labelColor ?? s.color), s.labelScale ?? 1);
           if (obj.position) sprite.position.set(obj.position.x, obj.position.y, obj.position.z);
@@ -36336,16 +38063,16 @@ var ObjectBuilder = class {
       }
       case "segment": {
         if (!obj.start || !obj.end) return null;
-        const a = new THREE4.Vector3(obj.start.x, obj.start.y, obj.start.z);
-        const b = new THREE4.Vector3(obj.end.x, obj.end.y, obj.end.z);
+        const a = new THREE5.Vector3(obj.start.x, obj.start.y, obj.start.z);
+        const b = new THREE5.Vector3(obj.end.x, obj.end.y, obj.end.z);
         if (s.tubeRadius && s.tubeRadius > 0) {
-          const dir = new THREE4.Vector3().subVectors(b, a);
+          const dir = new THREE5.Vector3().subVectors(b, a);
           const len4 = dir.length();
           if (len4 < 1e-8) return null;
-          const geo2 = new THREE4.CylinderGeometry(s.tubeRadius, s.tubeRadius, len4, 6, 1);
+          const geo2 = new THREE5.CylinderGeometry(s.tubeRadius, s.tubeRadius, len4, 6, 1);
           geo2.rotateX(Math.PI / 2);
           geo2.translate(0, 0, len4 / 2);
-          const mesh = new THREE4.Mesh(geo2, this.makeMaterial({
+          const mesh = new THREE5.Mesh(geo2, this.makeMaterial({
             color: s.color,
             opacity: s.opacity,
             transparent: s.opacity < 1,
@@ -36356,7 +38083,7 @@ var ObjectBuilder = class {
           mesh.lookAt(b);
           return mesh;
         }
-        const geo = new THREE4.BufferGeometry().setFromPoints([a, b]);
+        const geo = new THREE5.BufferGeometry().setFromPoints([a, b]);
         return this._makeLine(geo, s);
       }
       case "polyline": {
@@ -36369,38 +38096,38 @@ var ObjectBuilder = class {
           arr[i * 3 + 1] = v.y;
           arr[i * 3 + 2] = v.z;
         }
-        const geo = new THREE4.BufferGeometry();
-        geo.setAttribute("position", new THREE4.BufferAttribute(arr, 3));
+        const geo = new THREE5.BufferGeometry();
+        geo.setAttribute("position", new THREE5.BufferAttribute(arr, 3));
         return this._makeLine(geo, s);
       }
       case "polygon": {
         if (!obj.vertices || obj.vertices.length < 2) return null;
-        const group = new THREE4.Group();
-        const pts2 = obj.vertices.map((v) => new THREE4.Vector3(v.x, v.y, v.z));
+        const group = new THREE5.Group();
+        const pts2 = obj.vertices.map((v) => new THREE5.Vector3(v.x, v.y, v.z));
         if (pts2.length > 2) pts2.push(pts2[0].clone());
-        const lineGeo = new THREE4.BufferGeometry().setFromPoints(pts2);
-        group.add(new THREE4.Line(lineGeo, new THREE4.LineBasicMaterial({ color: this.ink(s.color) })));
+        const lineGeo = new THREE5.BufferGeometry().setFromPoints(pts2);
+        group.add(new THREE5.Line(lineGeo, new THREE5.LineBasicMaterial({ color: this.ink(s.color) })));
         if (obj.vertices.length >= 3) {
           if (this.core.isZUp) {
-            const shape2 = new THREE4.Shape(obj.vertices.map((v) => new THREE4.Vector2(v.x, v.y)));
-            const shapeGeo = new THREE4.ShapeGeometry(shape2);
-            group.add(new THREE4.Mesh(shapeGeo, this.makeMaterial({
+            const shape2 = new THREE5.Shape(obj.vertices.map((v) => new THREE5.Vector2(v.x, v.y)));
+            const shapeGeo = new THREE5.ShapeGeometry(shape2);
+            group.add(new THREE5.Mesh(shapeGeo, this.makeMaterial({
               color: s.color,
               opacity: s.opacity,
               transparent: true,
-              side: THREE4.DoubleSide,
+              side: THREE5.DoubleSide,
               metalness: s.metalness,
               roughness: s.roughness
             })));
           } else {
-            const shape2 = new THREE4.Shape(obj.vertices.map((v) => new THREE4.Vector2(v.x, v.z)));
-            const shapeGeo = new THREE4.ShapeGeometry(shape2);
+            const shape2 = new THREE5.Shape(obj.vertices.map((v) => new THREE5.Vector2(v.x, v.z)));
+            const shapeGeo = new THREE5.ShapeGeometry(shape2);
             shapeGeo.rotateX(-Math.PI / 2);
-            group.add(new THREE4.Mesh(shapeGeo, this.makeMaterial({
+            group.add(new THREE5.Mesh(shapeGeo, this.makeMaterial({
               color: s.color,
               opacity: s.opacity,
               transparent: true,
-              side: THREE4.DoubleSide,
+              side: THREE5.DoubleSide,
               metalness: s.metalness,
               roughness: s.roughness
             })));
@@ -36411,14 +38138,14 @@ var ObjectBuilder = class {
       case "light": {
         if (!obj.position || !obj.light) return null;
         const L2 = obj.light, p = obj.position;
-        const group = new THREE4.Group();
+        const group = new THREE5.Group();
         if (L2.kind === "spot" && L2.target) {
-          const spot = new THREE4.SpotLight(s.color, L2.intensity, L2.range, L2.angle * Math.PI / 180, 0.3, 2);
+          const spot = new THREE5.SpotLight(s.color, L2.intensity, L2.range, L2.angle * Math.PI / 180, 0.3, 2);
           spot.position.set(p.x, p.y, p.z);
           spot.target.position.set(L2.target.x, L2.target.y, L2.target.z);
           group.add(spot, spot.target);
         } else {
-          const bulb = new THREE4.PointLight(s.color, L2.intensity, L2.range, 2);
+          const bulb = new THREE5.PointLight(s.color, L2.intensity, L2.range, 2);
           bulb.position.set(p.x, p.y, p.z);
           group.add(bulb);
         }
@@ -36437,27 +38164,27 @@ var ObjectBuilder = class {
           const a = i / seg * Math.PI * 2;
           const ca = Math.cos(a) * obj.radius, sa = Math.sin(a) * obj.radius;
           if (this.core.isZUp) {
-            pts2.push(new THREE4.Vector3(obj.center.x + ca, obj.center.y + sa, obj.center.z));
+            pts2.push(new THREE5.Vector3(obj.center.x + ca, obj.center.y + sa, obj.center.z));
           } else {
-            pts2.push(new THREE4.Vector3(obj.center.x + ca, obj.center.y, obj.center.z + sa));
+            pts2.push(new THREE5.Vector3(obj.center.x + ca, obj.center.y, obj.center.z + sa));
           }
         }
-        const geo = new THREE4.BufferGeometry().setFromPoints(pts2);
+        const geo = new THREE5.BufferGeometry().setFromPoints(pts2);
         return this._makeLine(geo, s);
       }
       case "plane": {
         if (!obj.normal) return null;
-        const geo = new THREE4.PlaneGeometry(10, 10);
+        const geo = new THREE5.PlaneGeometry(10, 10);
         const mat = this.makeMaterial({
           color: s.color,
           opacity: s.opacity,
           transparent: true,
-          side: THREE4.DoubleSide,
+          side: THREE5.DoubleSide,
           metalness: s.metalness,
           roughness: s.roughness
         });
-        const mesh = new THREE4.Mesh(geo, mat);
-        const n = new THREE4.Vector3(obj.normal.x, obj.normal.y, obj.normal.z).normalize();
+        const mesh = new THREE5.Mesh(geo, mat);
+        const n = new THREE5.Vector3(obj.normal.x, obj.normal.y, obj.normal.z).normalize();
         mesh.lookAt(n);
         mesh.position.copy(n.multiplyScalar(obj.distance ?? 0));
         return mesh;
@@ -36469,12 +38196,12 @@ var ObjectBuilder = class {
   /** Convert a Tekto Mesh → Three.js group with solid + wireframe */
   convertMesh(gmesh, s) {
     const data = gmesh.toMeshData();
-    const geo = new THREE4.BufferGeometry();
-    geo.setAttribute("position", new THREE4.BufferAttribute(data.positions, 3));
-    geo.setAttribute("normal", new THREE4.BufferAttribute(data.normals, 3));
-    geo.setIndex(new THREE4.BufferAttribute(data.indices, 1));
+    const geo = new THREE5.BufferGeometry();
+    geo.setAttribute("position", new THREE5.BufferAttribute(data.positions, 3));
+    geo.setAttribute("normal", new THREE5.BufferAttribute(data.normals, 3));
+    geo.setIndex(new THREE5.BufferAttribute(data.indices, 1));
     const hasColors = !!data.colors?.length;
-    if (hasColors) geo.setAttribute("color", new THREE4.BufferAttribute(data.colors, 4));
+    if (hasColors) geo.setAttribute("color", new THREE5.BufferAttribute(data.colors, 4));
     const pipeUV = gmesh.__pipeUV;
     if (pipeUV && pipeUV.sides > 0) {
       const n = data.positions.length / 3;
@@ -36484,21 +38211,21 @@ var ObjectBuilder = class {
         uv[k * 2] = k % pipeUV.sides / pipeUV.sides;
         uv[k * 2 + 1] = pipeUV.vAtRing[ring2] ?? 0;
       }
-      geo.setAttribute("uv", new THREE4.BufferAttribute(uv, 2));
+      geo.setAttribute("uv", new THREE5.BufferAttribute(uv, 2));
     }
     return this.buildMeshGroup(geo, s, hasColors);
   }
   /** Convert flat mesh data (with optional per-vertex colors) → Three.js group */
   convertFlatMesh(data, s) {
-    const geo = new THREE4.BufferGeometry();
-    geo.setAttribute("position", new THREE4.BufferAttribute(data.positions, 3));
-    geo.setAttribute("normal", new THREE4.BufferAttribute(data.normals, 3));
-    geo.setIndex(new THREE4.BufferAttribute(data.indices, 1));
+    const geo = new THREE5.BufferGeometry();
+    geo.setAttribute("position", new THREE5.BufferAttribute(data.positions, 3));
+    geo.setAttribute("normal", new THREE5.BufferAttribute(data.normals, 3));
+    geo.setIndex(new THREE5.BufferAttribute(data.indices, 1));
     const hasColors = !!data.colors?.length;
-    if (hasColors) geo.setAttribute("color", new THREE4.BufferAttribute(data.colors, 4));
+    if (hasColors) geo.setAttribute("color", new THREE5.BufferAttribute(data.colors, 4));
     if (data.groups?.length && this.core.gScene.renderMode === "solid" && !hasColors) {
       const groupColors = s.groupColors ?? {};
-      const side = s.backfaceColor ? THREE4.DoubleSide : s.doubleSided ? THREE4.DoubleSide : THREE4.FrontSide;
+      const side = s.backfaceColor ? THREE5.DoubleSide : s.doubleSided ? THREE5.DoubleSide : THREE5.FrontSide;
       for (let i = 0; i < data.groups.length; i++) {
         const g = data.groups[i];
         geo.addGroup(g.indexStart, g.indexCount, i);
@@ -36515,12 +38242,12 @@ var ObjectBuilder = class {
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1
       }));
-      const group = new THREE4.Group();
-      const surface = new THREE4.Mesh(geo, materials);
+      const group = new THREE5.Group();
+      const surface = new THREE5.Mesh(geo, materials);
       surface.userData.surface = true;
       group.add(surface);
       if (!s.wireframe) {
-        group.add(new THREE4.Mesh(geo.clone(), new THREE4.MeshBasicMaterial({
+        group.add(new THREE5.Mesh(geo.clone(), new THREE5.MeshBasicMaterial({
           color: 16777215,
           wireframe: true,
           opacity: 0.04,
@@ -36533,19 +38260,19 @@ var ObjectBuilder = class {
   }
   /** Shared mesh group builder — handles solid / wireframe / hiddenline render modes */
   buildMeshGroup(geo, s, hasVertexColors = false) {
-    const group = new THREE4.Group();
+    const group = new THREE5.Group();
     const mode = this.core.gScene.renderMode;
-    const side = s.doubleSided ? THREE4.DoubleSide : THREE4.FrontSide;
+    const side = s.doubleSided ? THREE5.DoubleSide : THREE5.FrontSide;
     if (mode === "wireframe") {
-      const wireMat = new THREE4.MeshBasicMaterial({
+      const wireMat = new THREE5.MeshBasicMaterial({
         color: s.color,
         wireframe: true,
         opacity: s.opacity,
         transparent: s.opacity < 1
       });
-      group.add(new THREE4.Mesh(geo, wireMat));
+      group.add(new THREE5.Mesh(geo, wireMat));
     } else if (mode === "hiddenline") {
-      const occlusionMat = new THREE4.MeshBasicMaterial({
+      const occlusionMat = new THREE5.MeshBasicMaterial({
         color: this.core.pageColor(),
         side,
         toneMapped: false,
@@ -36553,20 +38280,27 @@ var ObjectBuilder = class {
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1
       });
-      group.add(new THREE4.Mesh(geo, occlusionMat));
+      group.add(new THREE5.Mesh(geo, occlusionMat));
       const edgeAngle = s.edgeAngle ?? 30;
       const ink = inkOn(this.core.pageColor(), s.edgeColor ?? 3092271);
-      const wireMat = new THREE4.LineBasicMaterial({ color: ink, toneMapped: false });
-      group.add(this._edgeLines(geo, edgeAngle, wireMat));
-      const rimMat = new THREE4.MeshBasicMaterial({
+      const wireMat = new THREE5.LineBasicMaterial({ color: ink, toneMapped: false });
+      group.add(this._edgeLines(geo, edgeAngle, wireMat, new ContourMaterial({ color: ink, toneMapped: false })));
+      const cut = new THREE5.Mesh(geo, new THREE5.MeshBasicMaterial({
         color: ink,
-        side: THREE4.BackSide,
-        toneMapped: false
-      });
-      group.add(new THREE4.Mesh(geo, rimMat));
+        side: THREE5.BackSide,
+        toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 0
+      }));
+      cut.userData.inkPoche = true;
+      cut.visible = false;
+      cut.raycast = () => {
+      };
+      group.add(cut);
     } else if (mode === "ghost") {
       const look = surfaceAppearance("ghost", 0);
-      const surface = new THREE4.Mesh(geo, this.makeMaterial({
+      const surface = new THREE5.Mesh(geo, this.makeMaterial({
         color: hasVertexColors ? 16777215 : s.color,
         vertexColors: hasVertexColors,
         emissive: hasVertexColors ? 0 : s.color,
@@ -36574,12 +38308,12 @@ var ObjectBuilder = class {
         opacity: look.opacity,
         transparent: true,
         depthWrite: look.depthWrite,
-        side: THREE4.DoubleSide
+        side: THREE5.DoubleSide
       }));
       surface.userData.surface = true;
       group.add(surface);
       const edge = edgeStyle("ghost", this.core.config.backgroundColor);
-      group.add(this._edgeLines(geo, s.edgeAngle ?? 30, new THREE4.LineBasicMaterial({
+      group.add(this._edgeLines(geo, s.edgeAngle ?? 30, new THREE5.LineBasicMaterial({
         color: edge.colour,
         opacity: edge.opacity,
         transparent: true,
@@ -36591,7 +38325,7 @@ var ObjectBuilder = class {
         vertexColors: hasVertexColors,
         opacity: s.wireframe ? s.opacity * 0.3 : s.opacity,
         transparent: s.opacity < 1 || s.wireframe,
-        side: s.backfaceColor ? THREE4.DoubleSide : side,
+        side: s.backfaceColor ? THREE5.DoubleSide : side,
         flatShading: s.flatShading ?? false,
         metalness: s.metalness,
         roughness: s.roughness,
@@ -36607,7 +38341,7 @@ var ObjectBuilder = class {
         solidMat.needsUpdate = true;
       }
       if (s.backfaceColor) {
-        const bc = new THREE4.Color(s.backfaceColor);
+        const bc = new THREE5.Color(s.backfaceColor);
         solidMat.onBeforeCompile = (shader) => {
           shader.uniforms.backfaceColor = { value: bc };
           shader.fragmentShader = "uniform vec3 backfaceColor;\n" + shader.fragmentShader;
@@ -36618,25 +38352,25 @@ var ObjectBuilder = class {
           );
         };
       }
-      const surface = new THREE4.Mesh(geo, solidMat);
+      const surface = new THREE5.Mesh(geo, solidMat);
       surface.userData.surface = true;
       group.add(surface);
       if (s.wireframe) {
-        const wireMat = new THREE4.MeshBasicMaterial({
+        const wireMat = new THREE5.MeshBasicMaterial({
           color: s.color,
           wireframe: true,
           opacity: s.opacity * 0.8,
           transparent: true
         });
-        group.add(new THREE4.Mesh(geo.clone(), wireMat));
+        group.add(new THREE5.Mesh(geo.clone(), wireMat));
       } else if (!hasVertexColors) {
-        const subtleWire = new THREE4.MeshBasicMaterial({
+        const subtleWire = new THREE5.MeshBasicMaterial({
           color: 16777215,
           wireframe: true,
           opacity: 0.04,
           transparent: true
         });
-        const wire = new THREE4.Mesh(geo.clone(), subtleWire);
+        const wire = new THREE5.Mesh(geo.clone(), subtleWire);
         wire.userData.wireOverlay = true;
         wire.visible = this.core.overlay("wireframe");
         group.add(wire);
@@ -36660,20 +38394,21 @@ var ObjectBuilder = class {
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
     ctx.fillText(text2, w / 2, h / 2);
-    const tex = new THREE4.CanvasTexture(canvas);
-    tex.minFilter = THREE4.LinearFilter;
-    const mat = new THREE4.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-    const sprite = new THREE4.Sprite(mat);
+    const tex = new THREE5.CanvasTexture(canvas);
+    tex.minFilter = THREE5.LinearFilter;
+    const mat = new THREE5.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new THREE5.Sprite(mat);
     const scale2 = 5e-3 * labelScale;
     sprite.scale.set(w * scale2, h * scale2, 1);
     return sprite;
   }
   // ── Edges, a frame at a time ──
   /** Crease lines for `geo`, built on a later frame (see `buildEdges`): a mode switch on a
-   *  model of thousands of meshes no longer stalls the tab, it draws the creases in. */
-  _edgeLines(geo, angle, mat) {
-    const line = new THREE4.LineSegments(new THREE4.BufferGeometry(), mat);
-    this.edgeQueue.push({ line, source: geo, angle });
+   *  model of thousands of meshes no longer stalls the tab, it draws the creases in. With a
+   *  `contour` material, a curved surface's contour is drawn too, as a child of the creases. */
+  _edgeLines(geo, angle, mat, contour) {
+    const line = new THREE5.LineSegments(new THREE5.BufferGeometry(), mat);
+    this.edgeQueue.push({ line, source: geo, angle, contour });
     return line;
   }
   /** Build queued crease lines for up to `budgetMs`. Lines whose object is gone are skipped. */
@@ -36682,12 +38417,17 @@ var ObjectBuilder = class {
     const t0 = performance.now();
     let built = 0;
     while (this.edgeQueue.length && (built === 0 || performance.now() - t0 < budgetMs)) {
-      const { line, source, angle } = this.edgeQueue.shift();
+      const { line, source, angle, contour } = this.edgeQueue.shift();
       let top = line;
       while (top.parent) top = top.parent;
       if (top !== this.core.threeScene) continue;
       line.geometry.dispose();
-      line.geometry = new THREE4.EdgesGeometry(source, angle);
+      const edges = featureEdges(source, angle);
+      line.geometry = edges.creases;
+      if (contour && edges.contours) {
+        contour.clippingPlanes = line.material.clippingPlanes;
+        line.add(new THREE5.LineSegments(edges.contours, contour));
+      } else edges.contours?.dispose();
       built++;
     }
     this.core.requestRender();
@@ -36698,7 +38438,7 @@ var ObjectBuilder = class {
 };
 
 // src/viewer/three/Lighting.ts
-var THREE5 = __toESM(require("three"));
+var THREE6 = __toESM(require("three"));
 
 // src/environment/sunSite.ts
 var SUN_PLACES = [
@@ -36877,29 +38617,31 @@ var Lighting = class {
     /** How strongly the sky lights the scene and shows behind it (`setSky`'s `intensity`). */
     this.skyIntensity = 1;
     // where the sun stood when a sky that follows it was last drawn
-    this.skySun = new THREE5.Vector3();
+    this.skySun = new THREE6.Vector3();
     this.envEnabled = false;
     this.envBackground = false;
     // show the equirect source as the scene backdrop
     // The sun framed to the content (Studio): its direction, how far back at least, and
     // whether the content moved since it was framed.
-    this.sunDir = new THREE5.Vector3(8, 10, 15).normalize();
+    this.sunDir = new THREE6.Vector3(8, 10, 15).normalize();
     this.sunMinDistance = 50;
     this.sunDirty = true;
     /** Studio's light follows the sun's altitude (setDaylight). */
     this.daylightOn = false;
+    this.sunListeners = /* @__PURE__ */ new Set();
+    /** The last preset `sunPreset` set, until the sun is moved another way. */
     this.currentSunPreset = null;
     /** The date and place `sunAt` last set, until the sun is moved another way. */
     this.currentSunSite = null;
     const isZUp = core.isZUp;
-    this.ambientLight = new THREE5.AmbientLight(16777215, 0.5);
+    this.ambientLight = new THREE6.AmbientLight(16777215, 0.5);
     core.threeScene.add(this.ambientLight);
-    this.dirLight = new THREE5.DirectionalLight(16777215, 0.7);
+    this.dirLight = new THREE6.DirectionalLight(16777215, 0.7);
     this.dirLight.position.set(8, isZUp ? 10 : 15, isZUp ? 15 : 10);
     this.dirLight.target.position.set(0, 0, 0);
     core.threeScene.add(this.dirLight);
     core.threeScene.add(this.dirLight.target);
-    this.hemiLight = new THREE5.HemisphereLight(4482730, 3351057, 0.4);
+    this.hemiLight = new THREE6.HemisphereLight(4482730, 3351057, 0.4);
     if (isZUp) this.hemiLight.position.set(0, 0, 1);
     core.threeScene.add(this.hemiLight);
     this.sunDir.copy(this.dirLight.position).normalize();
@@ -36918,10 +38660,10 @@ var Lighting = class {
         const t = this.core.objectMap.get(obj.id);
         if (!t) continue;
         t.traverse((c) => {
-          if (!(c instanceof THREE5.Mesh)) return;
+          if (!(c instanceof THREE6.Mesh)) return;
           const mats = Array.isArray(c.material) ? c.material : [c.material];
           for (const m of mats) {
-            if (m instanceof THREE5.MeshStandardMaterial) {
+            if (m instanceof THREE6.MeshStandardMaterial) {
               if (s.metalness === void 0) m.metalness = metalness;
               if (s.roughness === void 0) m.roughness = roughness;
             }
@@ -36937,7 +38679,7 @@ var Lighting = class {
     this.core.requestRender();
   }
   setFog(color, density = 0) {
-    this.core.threeScene.fog = density > 1e-6 ? new THREE5.FogExp2(new THREE5.Color(color), density) : null;
+    this.core.threeScene.fog = density > 1e-6 ? new THREE6.FogExp2(new THREE6.Color(color), density) : null;
     this.core.requestRender();
   }
   setExposure(v) {
@@ -36945,8 +38687,19 @@ var Lighting = class {
     this.core.requestRender();
   }
   setSunDirection(direction, distance = 50) {
-    this.currentSunPreset = null;
-    this.currentSunSite = null;
+    this._setSun(direction, distance, null, null);
+  }
+  /** Hear every move of the sun, from the shading bar or from code. */
+  onSun(listener) {
+    this.sunListeners.add(listener);
+    return () => {
+      this.sunListeners.delete(listener);
+    };
+  }
+  _setSun(direction, distance, preset, site) {
+    const before = JSON.stringify([this.sunDirection, this.currentSunPreset, this.currentSunSite]);
+    this.currentSunPreset = preset;
+    this.currentSunSite = site;
     const x = direction.x;
     const y = this.core.isZUp ? direction.y : direction.z;
     const z = this.core.isZUp ? direction.z : -direction.y;
@@ -36955,13 +38708,17 @@ var Lighting = class {
     this.sunDirty = true;
     this.fitSun();
     this.core.requestRender();
+    if (this.sunListeners.size && JSON.stringify([this.sunDirection, preset, site]) !== before) {
+      const [x2, y2, z2] = this.sunDirection;
+      for (const l of [...this.sunListeners]) l({ direction: new Vec3(x2, y2, z2), preset, site: site && { ...site } });
+    }
   }
   /** Aim the sun at the content's centre and fit its shadow camera around it. */
   fitSun() {
     this.sunDirty = false;
     const box = this.core.contentBox();
     for (const o of this.core.externalObjects.values()) if (o.visible) box.expandByObject(o);
-    const sphere2 = box.isEmpty() ? new THREE5.Sphere(new THREE5.Vector3(), 10) : box.getBoundingSphere(new THREE5.Sphere());
+    const sphere2 = box.isEmpty() ? new THREE6.Sphere(new THREE6.Vector3(), 10) : box.getBoundingSphere(new THREE6.Sphere());
     const r = Math.max(sphere2.radius, 0.5);
     const d = Math.max(this.sunMinDistance, r * 3);
     this.dirLight.position.copy(sphere2.center).addScaledVector(this.sunDir, d);
@@ -36986,10 +38743,11 @@ var Lighting = class {
     const up = this.core.isZUp ? this.sunDir.z : this.sunDir.y;
     return Math.asin(Math.max(-1, Math.min(1, up))) * 180 / Math.PI;
   }
-  /** The last preset `sunPreset` set, until the sun is moved another way. */
-  /** The direction towards the sun, [x, y, z], unit length. */
+  /** The direction towards the sun, unit length, as `setSunDirection` takes it (Z up, in a Y-up
+   *  scene too): what a saved view keeps and gives back. */
   get sunDirection() {
-    return [this.sunDir.x, this.sunDir.y, this.sunDir.z];
+    const { x, y, z } = this.sunDir;
+    return this.core.isZUp ? [x, y, z] : [x, 0 - z, y];
   }
   /** A named sun: Studio, the light following the sun, the sun where the preset puts it. */
   sunPreset(name) {
@@ -36998,16 +38756,14 @@ var Lighting = class {
     this.core.gScene.setLightingMode("studio");
     this.setDaylight(true);
     const d = sunDirection(p.azimuth, p.altitude);
-    this.setSunDirection(new Vec3(d.x, d.y, d.z));
-    this.currentSunPreset = name;
+    this._setSun(new Vec3(d.x, d.y, d.z), 50, name, null);
   }
   /** The sun for a date, an hour and a place: Studio, the light following the sun (night included). */
   sunAt(site) {
     const sun = sunFor(site);
     this.core.gScene.setLightingMode("studio");
     this.setDaylight(true);
-    this.setSunDirection(sun.direction);
-    this.currentSunSite = { ...site };
+    this._setSun(sun.direction, 50, null, { ...site });
   }
   setDaylight(on) {
     this.daylightOn = on;
@@ -37056,10 +38812,10 @@ var Lighting = class {
    */
   applyPage() {
     if (this.envBackground && this.envSourceTex) return;
-    const page = new THREE5.Color(this.core.pageColor());
+    const page = new THREE6.Color(this.core.pageColor());
     if (this.daylightOn && this.currentLighting === "studio" && this.core.gScene.renderMode !== "hiddenline") {
       const d = daylight(this.sunAltitude());
-      page.lerp(new THREE5.Color(d.background), d.backgroundAmount);
+      page.lerp(new THREE6.Color(d.background), d.backgroundAmount);
     }
     this.core.threeScene.background = page;
   }
@@ -37077,11 +38833,11 @@ var Lighting = class {
     this.currentLighting = mode;
     const studio = mode === "studio";
     this.core.renderer.shadowMap.enabled = studio;
-    this.core.renderer.shadowMap.type = parseInt(THREE5.REVISION, 10) >= 180 ? THREE5.PCFShadowMap : THREE5.PCFSoftShadowMap;
+    this.core.renderer.shadowMap.type = parseInt(THREE6.REVISION, 10) >= 180 ? THREE6.PCFShadowMap : THREE6.PCFSoftShadowMap;
     const studioBalance = studioLights(this.core.config.studioLighting);
-    this.core.renderer.toneMapping = studio && studioBalance.toneMapped ? THREE5.ACESFilmicToneMapping : THREE5.NoToneMapping;
+    this.core.renderer.toneMapping = studio && studioBalance.toneMapped ? THREE6.ACESFilmicToneMapping : THREE6.NoToneMapping;
     this.core.renderer.toneMappingExposure = 1;
-    this.core.renderer.outputColorSpace = THREE5.SRGBColorSpace;
+    this.core.renderer.outputColorSpace = THREE6.SRGBColorSpace;
     if (studio) {
       this.hemiLight.color.setHex(studioBalance.skyColour);
       this.hemiLight.groundColor.setHex(studioBalance.groundColour);
@@ -37108,15 +38864,15 @@ var Lighting = class {
     }
     const cast = studio && this.core.gScene.renderMode !== "ghost";
     this.core.threeScene.traverse((obj) => {
-      if (obj instanceof THREE5.Mesh) {
+      if (obj instanceof THREE6.Mesh) {
         obj.castShadow = cast;
         obj.receiveShadow = studio;
       }
     });
     if (studio && !this.shadowGround) {
-      const geo = new THREE5.PlaneGeometry(400, 400);
-      const mat = new THREE5.ShadowMaterial({ opacity: GROUND_SHADOW * Math.min(1, (this._sampleSky()?.sun ?? 1) * 2) });
-      this.shadowGround = new THREE5.Mesh(geo, mat);
+      const geo = new THREE6.PlaneGeometry(400, 400);
+      const mat = new THREE6.ShadowMaterial({ opacity: GROUND_SHADOW * Math.min(1, (this._sampleSky()?.sun ?? 1) * 2) });
+      this.shadowGround = new THREE6.Mesh(geo, mat);
       this.shadowGround.receiveShadow = true;
       if (!this.core.isZUp) this.shadowGround.rotation.x = -Math.PI / 2;
       this.shadowGround.position.set(0, this.core.isZUp ? 0 : -1e-3, this.core.isZUp ? -1e-3 : 0);
@@ -37171,7 +38927,7 @@ var Lighting = class {
   }
   _applyBackground() {
     if (this.envBackground && this.envSourceTex) {
-      this.envSourceTex.mapping = THREE5.EquirectangularReflectionMapping;
+      this.envSourceTex.mapping = THREE6.EquirectangularReflectionMapping;
       this.core.threeScene.background = this.envSourceTex;
     } else if (this.core.threeScene.background?.isTexture) {
       this.core.threeScene.background = null;
@@ -37192,8 +38948,8 @@ var Lighting = class {
     if (typeof source === "string") texture = this.ownSky = this._sampleSkyTexture(source);
     else if (source && source.isTexture) texture = source;
     else if (source) {
-      texture = this.ownSky = new THREE5.Texture(source);
-      texture.colorSpace = THREE5.SRGBColorSpace;
+      texture = this.ownSky = new THREE6.Texture(source);
+      texture.colorSpace = THREE6.SRGBColorSpace;
       texture.needsUpdate = true;
     }
     this.skyName = typeof source === "string" ? source : texture ? "custom" : null;
@@ -37219,11 +38975,11 @@ var Lighting = class {
     const W2 = 512, H2 = 256;
     const pixels = skyPixels(name, W2, H2, sun);
     const half = new Uint16Array(pixels.length);
-    for (let i = 0; i < pixels.length; i++) half[i] = THREE5.DataUtils.toHalfFloat(Math.min(pixels[i], 6e4));
-    const tex = new THREE5.DataTexture(half, W2, H2, THREE5.RGBAFormat, THREE5.HalfFloatType);
-    tex.mapping = THREE5.EquirectangularReflectionMapping;
-    tex.colorSpace = THREE5.LinearSRGBColorSpace;
-    tex.magFilter = tex.minFilter = THREE5.LinearFilter;
+    for (let i = 0; i < pixels.length; i++) half[i] = THREE6.DataUtils.toHalfFloat(Math.min(pixels[i], 6e4));
+    const tex = new THREE6.DataTexture(half, W2, H2, THREE6.RGBAFormat, THREE6.HalfFloatType);
+    tex.mapping = THREE6.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE6.LinearSRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE6.LinearFilter;
     tex.needsUpdate = true;
     return tex;
   }
@@ -37243,8 +38999,8 @@ var Lighting = class {
    */
   _buildEnvironment() {
     if (this.envSourceTex) {
-      this.envSourceTex.mapping = THREE5.EquirectangularReflectionMapping;
-      const pmremSrc = new THREE5.PMREMGenerator(this.core.renderer);
+      this.envSourceTex.mapping = THREE6.EquirectangularReflectionMapping;
+      const pmremSrc = new THREE6.PMREMGenerator(this.core.renderer);
       const envSrc = pmremSrc.fromEquirectangular(this.envSourceTex).texture;
       pmremSrc.dispose();
       return envSrc;
@@ -37276,11 +39032,11 @@ var Lighting = class {
         data[i + 3] = 255;
       }
     }
-    const tex = new THREE5.DataTexture(data, W2, H2, THREE5.RGBAFormat);
-    tex.mapping = THREE5.EquirectangularReflectionMapping;
-    tex.colorSpace = THREE5.SRGBColorSpace;
+    const tex = new THREE6.DataTexture(data, W2, H2, THREE6.RGBAFormat);
+    tex.mapping = THREE6.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE6.SRGBColorSpace;
     tex.needsUpdate = true;
-    const pmrem = new THREE5.PMREMGenerator(this.core.renderer);
+    const pmrem = new THREE6.PMREMGenerator(this.core.renderer);
     const env = pmrem.fromEquirectangular(tex).texture;
     pmrem.dispose();
     tex.dispose();
@@ -37296,14 +39052,14 @@ var Lighting = class {
 };
 
 // src/viewer/three/CameraRig.ts
-var THREE7 = __toESM(require("three"));
+var THREE8 = __toESM(require("three"));
 
 // src/viewer/three/NavGizmo.ts
-var THREE6 = __toESM(require("three"));
+var THREE7 = __toESM(require("three"));
 var AXES2 = [
-  { axis: "x", dir: new THREE6.Vector3(1, 0, 0), colour: "#e0566a" },
-  { axis: "y", dir: new THREE6.Vector3(0, 1, 0), colour: "#7fb648" },
-  { axis: "z", dir: new THREE6.Vector3(0, 0, 1), colour: "#4b8fd6" }
+  { axis: "x", dir: new THREE7.Vector3(1, 0, 0), colour: "#e0566a" },
+  { axis: "y", dir: new THREE7.Vector3(0, 1, 0), colour: "#7fb648" },
+  { axis: "z", dir: new THREE7.Vector3(0, 0, 1), colour: "#4b8fd6" }
 ];
 var SVG = "http://www.w3.org/2000/svg";
 var NavGizmo = class {
@@ -37311,8 +39067,8 @@ var NavGizmo = class {
     this.opts = opts;
     this.balls = [];
     this.projectionButton = null;
-    this.scratch = new THREE6.Vector3();
-    this.inverse = new THREE6.Quaternion();
+    this.scratch = new THREE7.Vector3();
+    this.inverse = new THREE7.Quaternion();
     /** Set while a drag is under way, so the click that ends one is not read as
      *  a click on whichever ball happened to be under the pointer. */
     this.moved = false;
@@ -37399,17 +39155,17 @@ var NavGizmo = class {
   }
   /**
    * The projection toggle: a caption that names the convention in force and
-   * changes it when clicked, rather than an icon nobody can read at 9 pixels.
+   * changes it when clicked, rather than an icon nobody can read that small.
    */
   makeProjectionToggle() {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = "persp";
+    b.textContent = "Persp";
     b.title = "Perspective or orthographic. An elevation is the orthographic one.";
-    b.style.cssText = `font:600 9px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-      letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:4px;
-      border:1px solid rgba(90,100,110,.35);background:rgba(255,255,255,.82);
-      color:#5a646e;cursor:pointer;pointer-events:auto`;
+    b.style.cssText = `font:600 10.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+      padding:3px 7px;border-radius:4px;
+      border:1px solid rgba(90,100,110,.35);background:rgba(255,255,255,.92);
+      color:#3b444d;cursor:pointer;pointer-events:auto`;
     b.addEventListener("pointerdown", (e) => e.stopPropagation());
     b.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -37421,9 +39177,9 @@ var NavGizmo = class {
   setProjection(projection) {
     if (!this.projectionButton) return;
     const ortho = projection === "orthographic";
-    this.projectionButton.textContent = ortho ? "ortho" : "persp";
-    this.projectionButton.style.background = ortho ? "#1b2733" : "rgba(255,255,255,.82)";
-    this.projectionButton.style.color = ortho ? "#fff" : "#5a646e";
+    this.projectionButton.textContent = ortho ? "Ortho" : "Persp";
+    this.projectionButton.style.background = ortho ? "#1b2733" : "rgba(255,255,255,.92)";
+    this.projectionButton.style.color = ortho ? "#fff" : "#3b444d";
   }
   bind() {
     let dragging = false, lx = 0, ly = 0;
@@ -37507,7 +39263,7 @@ var NavGizmo = class {
 };
 
 // src/viewer/three/CameraRig.ts
-var NO_TURN = new THREE7.Quaternion();
+var NO_TURN = new THREE8.Quaternion();
 var CameraRig = class {
   constructor(core, camera, _orthoCam, gizmo, gizmoTop = 0) {
     this.core = core;
@@ -37517,7 +39273,7 @@ var CameraRig = class {
     this._rotateEnabled = true;
     // Camera position at the previous renderIfNeeded(), to follow orbit damping
     // below OrbitControls' change threshold (see settleDamping).
-    this._lastCamPos = new THREE7.Vector3(NaN, NaN, NaN);
+    this._lastCamPos = new THREE8.Vector3(NaN, NaN, NaN);
     this.navGizmo = null;
     // A camera move in progress: a turn about the target, and a glide of the target and the distance.
     this.cameraMove = null;
@@ -37556,7 +39312,7 @@ var CameraRig = class {
     this.navGizmo?.update(this.activeCamera, NO_TURN);
   }
   worldToScreen(world) {
-    const v = new THREE7.Vector3(world.x, world.y, world.z).project(this.activeCamera);
+    const v = new THREE8.Vector3(world.x, world.y, world.z).project(this.activeCamera);
     const rect = this.core.renderer.domElement.getBoundingClientRect();
     const x = (v.x * 0.5 + 0.5) * rect.width;
     const y = (-v.y * 0.5 + 0.5) * rect.height;
@@ -37583,8 +39339,8 @@ var CameraRig = class {
     const dom = this.core.renderer.domElement;
     if (on) {
       this.handPrev = { left: c.mouseButtons.LEFT ?? null, one: c.touches.ONE ?? null };
-      c.mouseButtons.LEFT = THREE7.MOUSE.PAN;
-      c.touches.ONE = THREE7.TOUCH.PAN;
+      c.mouseButtons.LEFT = THREE8.MOUSE.PAN;
+      c.touches.ONE = THREE8.TOUCH.PAN;
       dom.style.cursor = "grab";
       dom.addEventListener("pointerdown", this.onHandDown);
       dom.addEventListener("pointerup", this.onHandUp);
@@ -37614,7 +39370,7 @@ var CameraRig = class {
   /** Zoom in (`factor` > 1) or out (< 1) about the target: closer in perspective, a larger zoom in orthographic. */
   zoomBy(factor, opts = {}) {
     if (!(factor > 0)) throw new Error(`zoomBy: factor must be > 0 (got ${factor})`);
-    const target = this.core.controls?.target.clone() ?? new THREE7.Vector3();
+    const target = this.core.controls?.target.clone() ?? new THREE8.Vector3();
     const offset = this.activeCamera.position.clone().sub(target);
     const dist3 = this._isOrtho ? offset.length() : offset.length() / factor;
     const zoom = this._isOrtho ? this._orthoCam.zoom * factor : this._orthoCam.zoom;
@@ -37631,7 +39387,7 @@ var CameraRig = class {
   }
   cameraState() {
     const c = this.activeCamera;
-    const t = this.core.controls?.target ?? new THREE7.Vector3();
+    const t = this.core.controls?.target ?? new THREE8.Vector3();
     const o = this._orthoCam;
     return {
       projection: this._isOrtho ? "orthographic" : "perspective",
@@ -37653,8 +39409,8 @@ var CameraRig = class {
     if (!(s.fov > 0 && s.fov < 180)) throw new Error(`setCameraState: fov must be between 0 and 180 degrees (got ${s.fov})`);
     if (state.height !== void 0 && !(state.height > 0)) throw new Error(`setCameraState: height must be > 0 (got ${state.height})`);
     if (s.projection !== "perspective" && s.projection !== "orthographic") throw new Error(`setCameraState: projection must be "perspective" or "orthographic" (got ${JSON.stringify(s.projection)})`);
-    const target = new THREE7.Vector3(s.target[0], s.target[1], s.target[2]);
-    const position = new THREE7.Vector3(s.position[0], s.position[1], s.position[2]);
+    const target = new THREE8.Vector3(s.target[0], s.target[1], s.target[2]);
+    const position = new THREE8.Vector3(s.position[0], s.position[1], s.position[2]);
     const offset = position.clone().sub(target);
     if (offset.lengthSq() === 0) throw new Error("setCameraState: position and target are the same point");
     const ortho = s.projection === "orthographic";
@@ -37716,7 +39472,7 @@ var CameraRig = class {
   // ── Projection & View ──
   /** Compute the orthographic frustum to match the current perspective camera view distance. */
   syncOrthoFrustum() {
-    const target = this.core.controls?.target ?? new THREE7.Vector3();
+    const target = this.core.controls?.target ?? new THREE8.Vector3();
     const dist3 = Math.max(this.camera.position.distanceTo(target), 0.1);
     const fovRad = this.camera.fov * Math.PI / 180;
     const halfH = Math.tan(fovRad / 2) * dist3;
@@ -37767,7 +39523,7 @@ var CameraRig = class {
   }
   orbitTo(direction, opts = {}) {
     const out = this._leaveInside();
-    let target = this.core.controls?.target ?? new THREE7.Vector3();
+    let target = this.core.controls?.target ?? new THREE8.Vector3();
     const cam = this.activeCamera;
     const offset = cam.position.clone().sub(target);
     let dist3 = offset.length() || 10;
@@ -37775,9 +39531,9 @@ var CameraRig = class {
       target = out.target;
       dist3 = out.dist;
     }
-    const dir = new THREE7.Vector3(direction.x, direction.y, direction.z).normalize();
+    const dir = new THREE8.Vector3(direction.x, direction.y, direction.z).normalize();
     if (Math.abs(dir.dot(cam.up)) > 1 - 1e-6) {
-      dir.addScaledVector(this.core.isZUp ? new THREE7.Vector3(0, -1, 0) : new THREE7.Vector3(0, 0, 1), 1e-3).normalize();
+      dir.addScaledVector(this.core.isZUp ? new THREE8.Vector3(0, -1, 0) : new THREE8.Vector3(0, 0, 1), 1e-3).normalize();
     }
     if (opts.animate === false || offset.lengthSq() === 0) {
       this.cameraMove = null;
@@ -37798,8 +39554,8 @@ var CameraRig = class {
     if (this._isOrtho) this.setProjection("perspective");
     this.outsideFov ?? (this.outsideFov = this.camera.fov);
     const fov = opts.fov ?? 75;
-    const t = new THREE7.Vector3(target.x, target.y, target.z);
-    const offset = new THREE7.Vector3(eye.x, eye.y, eye.z).sub(t);
+    const t = new THREE8.Vector3(target.x, target.y, target.z);
+    const offset = new THREE8.Vector3(eye.x, eye.y, eye.z).sub(t);
     if (offset.lengthSq() === 0) throw new Error("walkTo: the eye and the target are the same point");
     if (opts.animate === false) {
       this.cameraMove = null;
@@ -37820,7 +39576,7 @@ var CameraRig = class {
     const fov = this.outsideFov;
     this.outsideFov = null;
     const box = this.core.contentBox();
-    const sphere2 = box.isEmpty() ? new THREE7.Sphere(new THREE7.Vector3(), 5) : box.getBoundingSphere(new THREE7.Sphere());
+    const sphere2 = box.isEmpty() ? new THREE8.Sphere(new THREE8.Vector3(), 5) : box.getBoundingSphere(new THREE8.Sphere());
     return { fov, target: sphere2.center, dist: fitRadius(Math.max(sphere2.radius, 0.5), fov, this.camera.aspect, 1.3) };
   }
   _setFov(fov) {
@@ -37828,7 +39584,7 @@ var CameraRig = class {
     this.camera.updateProjectionMatrix();
   }
   fitTo(objects, opts = {}) {
-    const box = new THREE7.Box3();
+    const box = new THREE8.Box3();
     for (const t of this.core.resolve(objects)) box.expandByObject(t);
     this.fitBox(box, opts);
   }
@@ -37837,8 +39593,8 @@ var CameraRig = class {
     if (box.isEmpty()) return;
     const out = this._leaveInside();
     if (out) this._setFov(out.fov);
-    const target = box.getCenter(new THREE7.Vector3());
-    const size2 = box.getSize(new THREE7.Vector3());
+    const target = box.getCenter(new THREE8.Vector3());
+    const size2 = box.getSize(new THREE8.Vector3());
     const radius = Math.max(size2.x, size2.y, size2.z) * 0.5 || 1;
     const margin = opts.margin ?? 1.8;
     const dist3 = fitRadius(radius, this.camera.fov, this.camera.aspect, margin);
@@ -37860,11 +39616,11 @@ var CameraRig = class {
   }
   /** Start a move to `dir` from `target` at `dist` (and, in orthographic, `zoom`). */
   _moveCamera(dir, target, dist3, zoom, fov = this.camera.fov) {
-    const from = this.core.controls?.target.clone() ?? new THREE7.Vector3();
+    const from = this.core.controls?.target.clone() ?? new THREE8.Vector3();
     const offset = this.activeCamera.position.clone().sub(from);
     this.cameraMove = {
       from: offset,
-      turn: new THREE7.Quaternion().setFromUnitVectors(offset.clone().normalize(), dir.clone().normalize()),
+      turn: new THREE8.Quaternion().setFromUnitVectors(offset.clone().normalize(), dir.clone().normalize()),
       fromTarget: from,
       toTarget: target,
       toDist: dist3,
@@ -37880,13 +39636,13 @@ var CameraRig = class {
   /** Orbit by a pointer travel in pixels — the axis widget's drag. */
   orbitBy(dx, dy) {
     this.cameraMove = null;
-    const target = this.core.controls?.target ?? new THREE7.Vector3();
+    const target = this.core.controls?.target ?? new THREE8.Vector3();
     const cam = this.activeCamera;
     const up = cam.up.clone().normalize();
     const offset = cam.position.clone().sub(target).applyAxisAngle(up, -dx * 5e-3);
     const polar = offset.angleTo(up);
-    const next2 = THREE7.MathUtils.clamp(polar - dy * 5e-3, 0.05, Math.PI - 0.05);
-    const side = new THREE7.Vector3().crossVectors(offset, up);
+    const next2 = THREE8.MathUtils.clamp(polar - dy * 5e-3, 0.05, Math.PI - 0.05);
+    const side = new THREE8.Vector3().crossVectors(offset, up);
     if (side.lengthSq() > 0) offset.applyAxisAngle(side.normalize(), polar - next2);
     this._placeCamera(target, offset);
   }
@@ -37902,24 +39658,24 @@ var CameraRig = class {
     const m = this.cameraMove;
     if (!m) return false;
     const t = easeInOut((performance.now() - m.start) / m.ms);
-    const q = new THREE7.Quaternion().slerpQuaternions(NO_TURN, m.turn, t);
-    const target = new THREE7.Vector3().lerpVectors(m.fromTarget, m.toTarget, t);
-    const dist3 = THREE7.MathUtils.lerp(m.from.length(), m.toDist, t);
+    const q = new THREE8.Quaternion().slerpQuaternions(NO_TURN, m.turn, t);
+    const target = new THREE8.Vector3().lerpVectors(m.fromTarget, m.toTarget, t);
+    const dist3 = THREE8.MathUtils.lerp(m.from.length(), m.toDist, t);
     if (this.core.controls) this.core.controls.target.copy(target);
     const cam = this.activeCamera;
     cam.position.copy(target).add(m.from.clone().applyQuaternion(q).setLength(dist3));
     cam.lookAt(target);
     if (m.toZoom !== m.fromZoom) {
-      this._orthoCam.zoom = THREE7.MathUtils.lerp(m.fromZoom, m.toZoom, t);
+      this._orthoCam.zoom = THREE8.MathUtils.lerp(m.fromZoom, m.toZoom, t);
       this._orthoCam.updateProjectionMatrix();
     }
-    if (m.toFov !== m.fromFov) this._setFov(THREE7.MathUtils.lerp(m.fromFov, m.toFov, t));
+    if (m.toFov !== m.fromFov) this._setFov(THREE8.MathUtils.lerp(m.fromFov, m.toFov, t));
     if (t >= 1) this.cameraMove = null;
     return true;
   }
   /** Where the camera sits, as a direction from its target. */
   _viewOffset() {
-    return this.activeCamera.position.clone().sub(this.core.controls?.target ?? new THREE7.Vector3()).normalize();
+    return this.activeCamera.position.clone().sub(this.core.controls?.target ?? new THREE8.Vector3()).normalize();
   }
   setCameraUp(x, y, z) {
     this.camera.up.set(x, y, z);
@@ -37942,18 +39698,18 @@ var CameraRig = class {
   fitAll() {
     const out = this._leaveInside();
     if (out) this._setFov(out.fov);
-    const box = new THREE7.Box3();
+    const box = new THREE8.Box3();
     for (const obj of this.core.objectMap.values()) {
       if (obj.visible) {
-        const b = new THREE7.Box3().setFromObject(obj);
+        const b = new THREE8.Box3().setFromObject(obj);
         if (!b.isEmpty()) box.union(b);
       }
     }
     if (box.isEmpty()) return;
-    const center = box.getCenter(new THREE7.Vector3());
-    const sphere2 = box.getBoundingSphere(new THREE7.Sphere());
+    const center = box.getCenter(new THREE8.Vector3());
+    const sphere2 = box.getBoundingSphere(new THREE8.Sphere());
     const target = this.core.controls?.target.clone() ?? center;
-    let dir = new THREE7.Vector3().subVectors(this.camera.position, target);
+    let dir = new THREE8.Vector3().subVectors(this.camera.position, target);
     if (dir.length() < 1e-6) dir.set(1, 1, 1);
     dir.normalize();
     const fovRad = this.camera.fov * Math.PI / 180;
@@ -37976,14 +39732,15 @@ var CameraRig = class {
 };
 
 // src/viewer/three/Pointer.ts
-var THREE8 = __toESM(require("three"));
+var THREE9 = __toESM(require("three"));
 var import_TransformControls = require("three/examples/jsm/controls/TransformControls.js");
+var isMac = () => typeof navigator !== "undefined" && /Mac/.test(navigator.platform || "");
 var Pointer = class {
   constructor(core, builder, marks) {
     this.core = core;
     this.builder = builder;
     this.marks = marks;
-    this.raycaster = new THREE8.Raycaster();
+    this.raycaster = new THREE9.Raycaster();
     this.pickEnabled = false;
     this.pickFilter = null;
     this.pickListeners = /* @__PURE__ */ new Set();
@@ -38000,7 +39757,7 @@ var Pointer = class {
     this.dragHandlePickCb = null;
     this.activeDragHandle = null;
     this.selectedDragHandle = null;
-    this.dragPlane = new THREE8.Plane();
+    this.dragPlane = new THREE9.Plane();
     this.dragSeenThisRun = /* @__PURE__ */ new Set();
     // ── Hover ──
     this.hoverListeners = /* @__PURE__ */ new Set();
@@ -38008,7 +39765,26 @@ var Pointer = class {
     this.hoverAt = 0;
     /** The hand is on (CameraRig.setHandMode): the left button drags the view, over drag handles too. */
     this.handMode = false;
+    this.menuListeners = /* @__PURE__ */ new Set();
+    this.menuDown = null;
+    this.menuHold = null;
+    /** The right button (or Ctrl and the left one, on a Mac), pressed and let go in place: a drag with it moves the view.
+     *  A finger held still asks for the menu too (`longPress`). */
+    this.onMenuDown = (e) => {
+      const asked = e.button === 2 || e.button === 0 && e.ctrlKey && isMac();
+      this.menuDown = asked ? { x: e.clientX, y: e.clientY } : null;
+    };
+    this.onMenuUp = (e) => {
+      const d = this.menuDown;
+      this.menuDown = null;
+      if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
+      this.askMenu(e.clientX, e.clientY);
+    };
     this.onPointerDown = (e) => {
+      if (e.button !== 0 || this.menuListeners.size && e.ctrlKey && isMac()) {
+        this.pointerDown = null;
+        return;
+      }
       const handleName = this.handMode ? null : this.dragHandleHitTest(e.clientX, e.clientY);
       if (handleName) {
         e.preventDefault();
@@ -38018,10 +39794,10 @@ var Pointer = class {
         const handle = this.dragHandles.get(handleName);
         let normal;
         if (this.dragHandlePlanes.get(handleName) === "screen") {
-          normal = new THREE8.Vector3();
+          normal = new THREE9.Vector3();
           this.core.activeCamera.getWorldDirection(normal);
         } else {
-          normal = this.core.isZUp ? new THREE8.Vector3(0, 0, 1) : new THREE8.Vector3(0, 1, 0);
+          normal = this.core.isZUp ? new THREE9.Vector3(0, 0, 1) : new THREE9.Vector3(0, 1, 0);
         }
         this.dragPlane.setFromNormalAndCoplanarPoint(normal, handle.position);
         const dom = this.core.renderer.domElement;
@@ -38099,11 +39875,35 @@ var Pointer = class {
     this.pickListeners.add(listener);
     return () => this.pickListeners.delete(listener);
   }
+  onContextMenu(listener) {
+    const dom = this.core.renderer.domElement;
+    if (!this.menuListeners.size) {
+      dom.addEventListener("pointerdown", this.onMenuDown);
+      dom.addEventListener("pointerup", this.onMenuUp);
+      this.menuHold = longPress(dom, (at2) => {
+        if (this.activeDragHandle || this.transformControls?.dragging) return false;
+        this.pointerDown = null;
+        this.askMenu(at2.x, at2.y);
+      });
+    }
+    this.menuListeners.add(listener);
+    return () => {
+      this.menuListeners.delete(listener);
+      if (this.menuListeners.size) return;
+      dom.removeEventListener("pointerdown", this.onMenuDown);
+      dom.removeEventListener("pointerup", this.onMenuUp);
+      this.menuHold?.();
+    };
+  }
+  askMenu(x, y) {
+    const id = this.hitAt(x, y)?.id ?? null;
+    for (const l of [...this.menuListeners]) l(id, { x, y });
+  }
   /** Returns the handle name under (clientX, clientY) or null. */
   dragHandleHitTest(clientX, clientY) {
     if (this.dragHandles.size === 0) return null;
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
@@ -38115,12 +39915,12 @@ var Pointer = class {
   /** Raycast at (clientX, clientY) against a Three.Plane; returns the intersection point. */
   raycastPlane(clientX, clientY, plane) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
     this.raycaster.setFromCamera(ndc, this.core.activeCamera);
-    const hit = new THREE8.Vector3();
+    const hit = new THREE9.Vector3();
     return this.raycaster.ray.intersectPlane(plane, hit) ? hit : null;
   }
   setDragHandleCallbacks(onMove, onEnd, onPick) {
@@ -38135,13 +39935,13 @@ var Pointer = class {
     this.dragSeenThisRun.add(name);
     let mesh = this.dragHandles.get(name);
     if (!mesh) {
-      const geo = new THREE8.SphereGeometry(size2, 16, 12);
+      const geo = new THREE9.SphereGeometry(size2, 16, 12);
       const mat = this.builder.makeMaterial({
         color,
         emissive: color,
         emissiveIntensity: 0.55
       });
-      mesh = new THREE8.Mesh(geo, mat);
+      mesh = new THREE9.Mesh(geo, mat);
       mesh.userData.handleName = name;
       mesh.userData.baseSize = size2;
       mesh.userData.baseColor = color;
@@ -38159,7 +39959,7 @@ var Pointer = class {
       const cur = mesh.geometry.parameters?.radius;
       if (cur !== size2) {
         mesh.geometry.dispose();
-        mesh.geometry = new THREE8.SphereGeometry(size2, 16, 12);
+        mesh.geometry = new THREE9.SphereGeometry(size2, 16, 12);
         mesh.userData.baseSize = size2;
       }
     }
@@ -38212,7 +40012,7 @@ var Pointer = class {
   }
   pickAt(clientX, clientY) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
@@ -38238,7 +40038,7 @@ var Pointer = class {
   }
   hitAt(clientX, clientY) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
@@ -38264,14 +40064,14 @@ var Pointer = class {
   }
   groundAt(clientX, clientY) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
     this.raycaster.setFromCamera(ndc, this.core.activeCamera);
-    const n = this.core.isZUp ? new THREE8.Vector3(0, 0, 1) : new THREE8.Vector3(0, 1, 0);
-    const hit = new THREE8.Vector3();
-    return this.raycaster.ray.intersectPlane(new THREE8.Plane(n, 0), hit) ? new Vec3(hit.x, hit.y, hit.z) : null;
+    const n = this.core.isZUp ? new THREE9.Vector3(0, 0, 1) : new THREE9.Vector3(0, 1, 0);
+    const hit = new THREE9.Vector3();
+    return this.raycaster.ray.intersectPlane(new THREE9.Plane(n, 0), hit) ? new Vec3(hit.x, hit.y, hit.z) : null;
   }
   setGizmoMode(mode) {
     this.gizmoMode = mode;
@@ -38360,11 +40160,11 @@ var Pointer = class {
   }
   pick(screenX, screenY) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const mouse = new THREE8.Vector2(
+    const mouse = new THREE9.Vector2(
       (screenX - rect.left) / rect.width * 2 - 1,
       -((screenY - rect.top) / rect.height) * 2 + 1
     );
-    const raycaster = new THREE8.Raycaster();
+    const raycaster = new THREE9.Raycaster();
     raycaster.setFromCamera(mouse, this.core.camera);
     const targets = [...this.core.objectMap.values()].filter((t) => t.visible);
     const hits = raycaster.intersectObjects(targets, true);
@@ -38379,16 +40179,16 @@ var Pointer = class {
     return null;
   }
   screenToPlane(screenX, screenY, plane) {
-    const defaultNormal = this.core.isZUp ? new THREE8.Vector3(0, 0, 1) : new THREE8.Vector3(0, 1, 0);
-    const p = plane ? new THREE8.Plane(new THREE8.Vector3(plane.normal.x, plane.normal.y, plane.normal.z), plane.d) : new THREE8.Plane(defaultNormal, 0);
+    const defaultNormal = this.core.isZUp ? new THREE9.Vector3(0, 0, 1) : new THREE9.Vector3(0, 1, 0);
+    const p = plane ? new THREE9.Plane(new THREE9.Vector3(plane.normal.x, plane.normal.y, plane.normal.z), plane.d) : new THREE9.Plane(defaultNormal, 0);
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const mouse = new THREE8.Vector2(
+    const mouse = new THREE9.Vector2(
       (screenX - rect.left) / rect.width * 2 - 1,
       -((screenY - rect.top) / rect.height) * 2 + 1
     );
-    const raycaster = new THREE8.Raycaster();
+    const raycaster = new THREE9.Raycaster();
     raycaster.setFromCamera(mouse, this.core.camera);
-    const target = new THREE8.Vector3();
+    const target = new THREE9.Vector3();
     return raycaster.ray.intersectPlane(p, target) ? new Vec3(target.x, target.y, target.z) : null;
   }
   dispose() {
@@ -38398,7 +40198,7 @@ var Pointer = class {
 };
 
 // src/viewer/three/Marks.ts
-var THREE9 = __toESM(require("three"));
+var THREE10 = __toESM(require("three"));
 
 // src/viewer/Callouts.ts
 var SVG2 = "http://www.w3.org/2000/svg";
@@ -38528,8 +40328,8 @@ var Callouts = class {
       c.style.cssText = `position:absolute;top:0;bottom:0;${side}:0;pointer-events:none;
         box-sizing:border-box;background:rgba(248,250,252,.92);
         border-${side === "left" ? "right" : "left"}:1px solid rgba(90,100,110,.18);
-        font:600 9.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-        letter-spacing:.08em;text-transform:uppercase;color:#8a949e;padding:9px 8px 0`;
+        font:600 11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+        color:#5f6972;padding:9px 8px 0`;
       this.root.insertBefore(c, this.svg);
       this.columns.set(side, c);
     }
@@ -38716,7 +40516,7 @@ var Marks = class {
     this.calloutHandlers = {};
     // ── Selection as outlines ──
     this.selectionStyle = "tint";
-    this.outlineGroup = new THREE9.Group();
+    this.outlineGroup = new THREE10.Group();
     this.outlined = [];
     // ── Others' selections (shared presence): outlines in each person's colour ──
     this.presenceLines = [];
@@ -38724,6 +40524,7 @@ var Marks = class {
     this.highlightIds = null;
     this.calloutsShown = true;
     this.outlineMat = null;
+    this.sectionListeners = /* @__PURE__ */ new Set();
     this.sectionFrame = null;
     this.calloutHighlight = { ids: null };
     this.outlineGroup.renderOrder = 999;
@@ -38779,7 +40580,7 @@ var Marks = class {
         t.updateMatrixWorld(true);
         t.traverse((c) => {
           if (!c.userData.surface) return;
-          const line = new THREE9.LineSegments(new THREE9.EdgesGeometry(c.geometry, 30), this._outlineMaterial());
+          const line = new THREE10.LineSegments(new THREE10.EdgesGeometry(c.geometry, 30), this._outlineMaterial());
           line.matrixAutoUpdate = false;
           line.matrix.copy(c.matrixWorld);
           line.renderOrder = 999;
@@ -38793,7 +40594,7 @@ var Marks = class {
       if (!t) continue;
       t.traverse((child) => {
         const m = child.material;
-        if (m && m.emissive instanceof THREE9.Color) {
+        if (m && m.emissive instanceof THREE10.Color) {
           this.selectionMaterials.set(child.uuid, {
             mat: m,
             oldEmissive: m.emissive.clone(),
@@ -38801,7 +40602,7 @@ var Marks = class {
             oldOpacity: m.opacity,
             oldDepthWrite: m.depthWrite
           });
-          m.emissive = new THREE9.Color(3725737);
+          m.emissive = new THREE10.Color(3725737);
           m.emissiveIntensity = 0.35;
           if (ghost && child.userData.surface) {
             m.opacity = 0.85;
@@ -38841,7 +40642,7 @@ var Marks = class {
         t.updateMatrixWorld(true);
         t.traverse((c) => {
           if (!c.userData.surface) return;
-          const line = new THREE9.LineSegments(new THREE9.EdgesGeometry(c.geometry, 30), mat);
+          const line = new THREE10.LineSegments(new THREE10.EdgesGeometry(c.geometry, 30), mat);
           line.matrixAutoUpdate = false;
           line.matrix.copy(c.matrixWorld);
           line.renderOrder = 998;
@@ -38855,20 +40656,28 @@ var Marks = class {
   _presenceMaterial(color) {
     let m = this.presenceMats.get(color);
     if (!m) {
-      m = new THREE9.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 });
+      m = new THREE10.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 });
       this.presenceMats.set(color, m);
     }
     m.clippingPlanes = this.sectionClip ? [this.sectionClip] : null;
     return m;
   }
   _outlineMaterial() {
-    if (!this.outlineMat) this.outlineMat = new THREE9.LineBasicMaterial({ color: 2063072, depthTest: false, transparent: true, opacity: 0.95 });
+    if (!this.outlineMat) this.outlineMat = new THREE10.LineBasicMaterial({ color: 2063072, depthTest: false, transparent: true, opacity: 0.95 });
     this.outlineMat.clippingPlanes = this.sectionClip ? [this.sectionClip] : null;
     return this.outlineMat;
   }
+  /** Hear every change of the section, from the shading bar or from code. */
+  onSection(listener) {
+    this.sectionListeners.add(listener);
+    return () => {
+      this.sectionListeners.delete(listener);
+    };
+  }
   setSection(section) {
+    const changed = JSON.stringify(section) !== JSON.stringify(this.sectionReq);
     this.sectionReq = section;
-    const axis = section && new THREE9.Vector3(section.axis === "x" ? 1 : 0, section.axis === "y" ? 1 : 0, section.axis === "z" ? 1 : 0);
+    const axis = section && new THREE10.Vector3(section.axis === "x" ? 1 : 0, section.axis === "y" ? 1 : 0, section.axis === "z" ? 1 : 0);
     this.sectionClip = section && axis ? sectionPlane(section, axis, section.coordinate === void 0 ? this.core.contentBox() : null) : null;
     this.core.renderer.localClippingEnabled = !!this.sectionClip;
     this.calloutCheckDirty = true;
@@ -38876,6 +40685,7 @@ var Marks = class {
     if (this.outlineMat) this._outlineMaterial();
     for (const c of this.presenceMats.keys()) this._presenceMaterial(c);
     this.core.requestRender();
+    if (changed) for (const l of [...this.sectionListeners]) l(section && { ...section });
   }
   get section() {
     return this.sectionReq;
@@ -38886,7 +40696,7 @@ var Marks = class {
     if (!req) return null;
     if (req.coordinate !== void 0) return req.coordinate;
     const box = this.core.contentBox();
-    return box.isEmpty() ? 0 : THREE9.MathUtils.lerp(box.min[req.axis], box.max[req.axis], req.at ?? 0.5);
+    return box.isEmpty() ? 0 : THREE10.MathUtils.lerp(box.min[req.axis], box.max[req.axis], req.at ?? 0.5);
   }
   /** Show the cut as a thin frame around the content, while it is being moved. */
   showSectionPlane(on) {
@@ -38898,25 +40708,25 @@ var Marks = class {
     }
     const req = this.sectionReq, c = this.sectionCoordinate(), box = this.core.contentBox();
     if (on && req && c !== null && !box.isEmpty()) {
-      const pad = box.getSize(new THREE9.Vector3()).multiplyScalar(0.06);
+      const pad = box.getSize(new THREE10.Vector3()).multiplyScalar(0.06);
       const lo = box.min.clone().sub(pad), hi = box.max.clone().add(pad);
       const [u, v] = req.axis === "x" ? ["y", "z"] : req.axis === "y" ? ["x", "z"] : ["x", "y"];
       const corner2 = (a, b) => {
-        const p = new THREE9.Vector3();
+        const p = new THREE10.Vector3();
         p[req.axis] = c;
         p[u] = a;
         p[v] = b;
         return p;
       };
-      const geo = new THREE9.BufferGeometry().setFromPoints([corner2(lo[u], lo[v]), corner2(hi[u], lo[v]), corner2(hi[u], hi[v]), corner2(lo[u], hi[v])]);
-      this.sectionFrame = new THREE9.LineLoop(geo, new THREE9.LineBasicMaterial({ color: 16777215, transparent: true, opacity: 0.75, depthTest: false }));
+      const geo = new THREE10.BufferGeometry().setFromPoints([corner2(lo[u], lo[v]), corner2(hi[u], lo[v]), corner2(hi[u], hi[v]), corner2(lo[u], hi[v])]);
+      this.sectionFrame = new THREE10.LineLoop(geo, new THREE10.LineBasicMaterial({ color: 16777215, transparent: true, opacity: 0.75, depthTest: false }));
       this.sectionFrame.renderOrder = 1e3;
       this.core.threeScene.add(this.sectionFrame);
     }
     this.core.requestRender();
   }
   setSectionColour(colour) {
-    this.sectionColour = colour === null ? null : new THREE9.Color(colour).getHex();
+    this.sectionColour = colour === null ? null : new THREE10.Color(colour).getHex();
     if (this.sectionReq) this.setSection(this.sectionReq);
   }
   /** Clip one object's materials with the live section (or unclip it) and give its
@@ -38930,6 +40740,7 @@ var Marks = class {
         old.push(c);
         return;
       }
+      if (c.userData.inkPoche) c.visible = !!plane;
       const m = c.material;
       if (m) {
         for (const one of Array.isArray(m) ? m : [m]) {
@@ -38945,7 +40756,7 @@ var Marks = class {
     if (!plane || this.core.gScene.renderMode === "hiddenline" || this.core.gScene.renderMode === "ghost") return;
     const mat = this._poche(plane);
     for (const s of surfaces) {
-      const p = new THREE9.Mesh(s.geometry, mat);
+      const p = new THREE10.Mesh(s.geometry, mat);
       p.userData.poche = true;
       p.renderOrder = -1;
       p.raycast = () => {
@@ -38959,9 +40770,9 @@ var Marks = class {
     const m = this.pocheMat;
     if (m && m.color.getHex() === colour && m.clippingPlanes?.[0] === plane) return m;
     m?.dispose();
-    this.pocheMat = new THREE9.MeshBasicMaterial({
+    this.pocheMat = new THREE10.MeshBasicMaterial({
       color: colour,
-      side: THREE9.BackSide,
+      side: THREE10.BackSide,
       clippingPlanes: [plane],
       toneMapped: false,
       polygonOffset: true,
@@ -39003,7 +40814,7 @@ var Marks = class {
   _measureCallouts() {
     this.calloutsDirty = false;
     this.calloutAnchors.clear();
-    const box = new THREE9.Box3();
+    const box = new THREE10.Box3();
     for (const id of this.callouts?.ids ?? []) {
       const groups = [];
       for (const objects of this.callouts.groupsOf(id)) {
@@ -39030,11 +40841,11 @@ var Marks = class {
     const pending = this.calloutPending;
     if (!pending) return;
     const cam = this.core.activeCamera;
-    const ray = new THREE9.Raycaster();
-    const eye = cam.getWorldPosition(new THREE9.Vector3());
-    const view = cam.getWorldDirection(new THREE9.Vector3());
+    const ray = new THREE10.Raycaster();
+    const eye = cam.getWorldPosition(new THREE10.Vector3());
+    const view = cam.getWorldDirection(new THREE10.Vector3());
     const ortho = cam.isOrthographicCamera;
-    const ndc = new THREE9.Vector3(), dir = new THREE9.Vector3();
+    const ndc = new THREE10.Vector3(), dir = new THREE10.Vector3();
     const full = () => pending.left >= pending.capacity && pending.right >= pending.capacity;
     const w = this.core.container.clientWidth || 1;
     while ((pending.current || pending.queue.length) && !full() && performance.now() < deadline) {
@@ -39098,7 +40909,7 @@ var Marks = class {
     const forced = this.callouts?.sideOf(id);
     if (forced) return forced;
     const groups = this.calloutAnchors.get(id) ?? [];
-    const v = new THREE9.Vector3();
+    const v = new THREE10.Vector3();
     let x = 0;
     for (const g of groups) x += v.copy(g.samples[0]).project(cam).x;
     return groups.length && x / groups.length >= 0 ? "right" : "left";
@@ -39149,7 +40960,7 @@ var Marks = class {
       this._checkCalloutVisibility(now3 + CALLOUT_BUDGET_MS);
       if (this.calloutPending) this.core.requestRender();
     }
-    const v = new THREE9.Vector3();
+    const v = new THREE10.Vector3();
     const anchors = [];
     if (this.calloutHandlers.labels === false) {
       const out = [];
@@ -39211,15 +41022,15 @@ var Marks = class {
 };
 
 // src/viewer/three/FadingGrid.ts
-var THREE10 = __toESM(require("three"));
-var srgb = (hex3) => new THREE10.Vector3((hex3 >> 16 & 255) / 255, (hex3 >> 8 & 255) / 255, (hex3 & 255) / 255);
+var THREE11 = __toESM(require("three"));
+var srgb = (hex3) => new THREE11.Vector3((hex3 >> 16 & 255) / 255, (hex3 >> 8 & 255) / 255, (hex3 & 255) / 255);
 var FadingGrid = class {
   /** The page changed (a hidden-line drawing's paper): the lines a step off the new one. */
   setBackground(background) {
     this.mesh.material.uniforms.uLine.value = srgb(gridLineColour(background));
   }
   constructor(background, zUp) {
-    const material = new THREE10.ShaderMaterial({
+    const material = new THREE11.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       // Behind whatever lies on the ground: a section's poché floor, a slab at z = 0.
@@ -39231,7 +41042,7 @@ var FadingGrid = class {
         // A plain vector of sRGB components, not a Color: a ShaderMaterial writes its colour
         // to the screen as is, without the linear-to-sRGB step other materials get.
         uLine: { value: srgb(gridLineColour(background)) },
-        uCentre: { value: new THREE10.Vector2() },
+        uCentre: { value: new THREE11.Vector2() },
         uMinor: { value: 1 },
         uMajor: { value: 5 },
         uFadeFrom: { value: 10 },
@@ -39268,7 +41079,7 @@ var FadingGrid = class {
           gl_FragColor = vec4(uLine, line * fade);
         }`
     });
-    this.mesh = new THREE10.Mesh(new THREE10.PlaneGeometry(1, 1), material);
+    this.mesh = new THREE11.Mesh(new THREE11.PlaneGeometry(1, 1), material);
     if (!zUp) this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.renderOrder = -2;
     this.mesh.raycast = () => {
@@ -39295,40 +41106,81 @@ var FadingGrid = class {
   }
 };
 
+// src/ui/viewButtons.ts
+var viewIcon = (body) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+var ZOOM_ICONS = {
+  // A magnifier with a plus or a minus.
+  zoomIn: viewIcon(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>`),
+  zoomOut: viewIcon(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5"/>`),
+  // The corners of a view around a dot.
+  frame: viewIcon(`<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>`)
+};
+var ZOOM_STEP = 1.25;
+function ensureStyle() {
+  if (document.getElementById("tekto-view-buttons")) return;
+  const style = document.createElement("style");
+  style.id = "tekto-view-buttons";
+  style.textContent = "@media (pointer:coarse){.tekto-view-button{min-width:32px;min-height:30px;}.tekto-view-column .tekto-view-button{min-width:38px;min-height:38px;}}";
+  document.head.appendChild(style);
+}
+function viewButton(icon, title, on, run) {
+  ensureStyle();
+  const b = document.createElement("button");
+  b.className = "tekto-view-button";
+  b.type = "button";
+  b.title = title;
+  b.setAttribute("aria-label", title);
+  b.innerHTML = icon;
+  b.style.cssText = "display:flex;flex:none;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:5px;cursor:pointer;";
+  const paint = () => {
+    const active = on();
+    b.setAttribute("aria-pressed", String(active));
+    b.style.background = active ? "#e8ebf0" : "transparent";
+    b.style.color = active ? "#1e1e1e" : "rgba(232,235,240,.72)";
+  };
+  b.onmouseenter = () => {
+    if (!on()) b.style.color = "#fff";
+  };
+  b.onmouseleave = paint;
+  b.onclick = run;
+  paint();
+  return { el: b, paint };
+}
+function viewButtonColumn() {
+  const nav = document.createElement("div");
+  nav.className = "tekto-view-column";
+  nav.style.cssText = "position:absolute;z-index:5;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:7px;background:rgba(30,30,30,.9);border:1px solid rgba(255,255,255,.08);user-select:none;";
+  return nav;
+}
+
 // src/viewer/three/ShadingBar.ts
-var svg = (body) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 var RAYS = "M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4";
-var HORIZON = (arrow2) => svg(
+var HORIZON = (arrow2) => viewIcon(
   `<path d="M3 19h18M7.5 19a4.5 4.5 0 0 1 9 0M12 9.5V3M4.6 13.6l1.4 1.4M19.4 13.6 18 15"/><path d="${arrow2}"/>`
 );
 var SHADING_ICONS = {
-  flat: svg(`<circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.35"/>`),
-  studio: svg(`<circle cx="12" cy="12" r="8"/><path d="M20 12a8 8 0 0 1-8 8a10 10 0 0 0 8-8z" fill="currentColor" fill-opacity="0.55" stroke="none"/><circle cx="9" cy="9" r="1.7" fill="currentColor" stroke="none"/>`),
-  noon: svg(`<circle cx="12" cy="12" r="4"/><path d="${RAYS}"/>`),
+  flat: viewIcon(`<circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.35"/>`),
+  studio: viewIcon(`<circle cx="12" cy="12" r="8"/><path d="M20 12a8 8 0 0 1-8 8a10 10 0 0 0 8-8z" fill="currentColor" fill-opacity="0.55" stroke="none"/><circle cx="9" cy="9" r="1.7" fill="currentColor" stroke="none"/>`),
+  noon: viewIcon(`<circle cx="12" cy="12" r="4"/><path d="${RAYS}"/>`),
   morning: HORIZON("M9 5.5 12 2.5l3 3"),
   sunset: HORIZON("M9 6.5l3 3 3-3"),
   // The sun for a date: a calendar sheet.
-  date: svg(`<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>`),
+  date: viewIcon(`<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>`),
   // The sky: a dome over a horizon.
-  sky: svg(`<path d="M3 17.5h18M5 17.5a7 7 0 0 1 14 0"/><path d="M8.2 17.5a3.8 3.8 0 0 1 7.6 0" fill="currentColor" fill-opacity="0.4" stroke="none"/>`),
+  sky: viewIcon(`<path d="M3 17.5h18M5 17.5a7 7 0 0 1 14 0"/><path d="M8.2 17.5a3.8 3.8 0 0 1 7.6 0" fill="currentColor" fill-opacity="0.4" stroke="none"/>`),
   // Ambient occlusion: two faces meeting, darkened into the corner.
-  ao: svg(`<path d="M5 4v15h15"/><path d="M5 9.5v9.5h9.5A9.5 9.5 0 0 0 5 9.5z" fill="currentColor" fill-opacity="0.5" stroke="none"/>`),
+  ao: viewIcon(`<path d="M5 4v15h15"/><path d="M5 9.5v9.5h9.5A9.5 9.5 0 0 0 5 9.5z" fill="currentColor" fill-opacity="0.5" stroke="none"/>`),
   // Overlays: two overlapping rings, as Blender draws it.
-  overlays: svg(`<circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5"/>`),
-  // Frame: the corners of a view around a dot.
-  frame: svg(`<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>`),
+  overlays: viewIcon(`<circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5"/>`),
   // Snapshot: a camera.
-  snapshot: svg(`<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>`),
+  snapshot: viewIcon(`<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>`),
   // A box with a slice through it.
-  section: svg(`<path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5z"/><path d="M4 12.5 12 16l8-3.5M4 12.5 12 9l8 3.5" fill="currentColor" fill-opacity="0.35"/>`),
-  flip: svg(`<path d="M8 4v15M5 7l3-3 3 3M16 20V5M13 17l3 3 3-3"/>`),
-  // Zoom in / out: a magnifier with a plus or a minus.
-  zoomIn: svg(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>`),
-  zoomOut: svg(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5"/>`),
+  section: viewIcon(`<path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5z"/><path d="M4 12.5 12 16l8-3.5M4 12.5 12 9l8 3.5" fill="currentColor" fill-opacity="0.35"/>`),
+  flip: viewIcon(`<path d="M8 4v15M5 7l3-3 3 3M16 20V5M13 17l3 3 3-3"/>`),
+  ...ZOOM_ICONS,
   // The hand: four fingers up, the thumb out to the left.
-  hand: svg(`<path d="M7 14V7.3a1.3 1.3 0 0 1 2.6 0V11M9.6 11V5.3a1.3 1.3 0 0 1 2.6 0V11M12.2 11V6.3a1.3 1.3 0 0 1 2.6 0V11M14.8 11.5V8.3a1.3 1.3 0 0 1 2.6 0V15a6 6 0 0 1-6 6h-1a5 5 0 0 1-3.9-1.9L3.6 15.4a1.4 1.4 0 0 1 2.1-1.8L7 15"/>`)
+  hand: viewIcon(`<path d="M7 14V7.3a1.3 1.3 0 0 1 2.6 0V11M9.6 11V5.3a1.3 1.3 0 0 1 2.6 0V11M12.2 11V6.3a1.3 1.3 0 0 1 2.6 0V11M14.8 11.5V8.3a1.3 1.3 0 0 1 2.6 0V15a6 6 0 0 1-6 6h-1a5 5 0 0 1-3.9-1.9L3.6 15.4a1.4 1.4 0 0 1 2.1-1.8L7 15"/>`)
 };
-var ZOOM_STEP = 1.25;
 var MODES = [["solid", "Solid"], ["wireframe", "Wireframe"], ["hiddenline", "Hidden line"], ["ghost", "Ghost"]];
 var LIGHTS = [["flat", "Flat lighting"], ["studio", "Studio lighting: soft shadows"]];
 var SUN_PLACE_KEY = "tekto.sunPlace";
@@ -39362,6 +41214,12 @@ var ShadingBar = class {
     this.overlayPaints = [];
     this.setCut = null;
     this.paints = [];
+    this.fits = null;
+    /** Tools beyond an edge of the header: that edge fades out, so one sees there is more. */
+    this.fade = () => {
+      const el = this.full, l = el.scrollLeft > 1, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      el.style.maskImage = l || r ? `linear-gradient(90deg,${l ? "transparent,#000 28px" : "#000"},${r ? "#000 calc(100% - 28px),transparent" : "#000"})` : "";
+    };
     this.toolsHidden = false;
     // ── The sun for a date and a place ──────────────────────────────────────────────────────
     /** What the Date sun's fields hold: the place last chosen (remembered), today, 13:30. */
@@ -39403,9 +41261,13 @@ var ShadingBar = class {
       end.dataset.tektoHeaderSlot = "end";
       this.header = { left, right, end };
       this.root.append(left, spacer, this.full, this.flat, right, end);
-      this.nav = document.createElement("div");
+      left.style.flex = right.style.flex = end.style.flex = "none";
+      this.full.style.cssText = "display:flex;align-items:center;gap:2px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;";
+      this.full.addEventListener("scroll", this.fade);
+      this.fits = new ResizeObserver(this.fade);
+      this.fits.observe(this.full);
+      this.nav = viewButtonColumn();
       this.nav.dataset.tektoNavColumn = "";
-      this.nav.style.cssText = "position:absolute;z-index:5;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:7px;background:rgba(30,30,30,.9);border:1px solid rgba(255,255,255,.08);user-select:none;";
       host.appendChild(this.nav);
     } else {
       this.root.style.cssText = `position:absolute;${v}:10px;${h}:10px;z-index:5;display:flex;align-items:center;gap:2px;padding:3px;border-radius:7px;background:rgba(30,30,30,.9);border:1px solid rgba(255,255,255,.08);box-shadow:0 2px 8px rgba(0,0,0,.3);user-select:none;`;
@@ -39435,7 +41297,7 @@ var ShadingBar = class {
     });
     group(tools.light, () => {
       for (const [mode, label] of LIGHTS) this.button(SHADING_ICONS[mode], label, () => scene.lightingMode === mode, () => scene.setLightingMode(mode));
-      this.button(SHADING_ICONS.ao, "Ambient occlusion: darker where surfaces meet (Solid, perspective)", () => this.ao.enabled, () => this.ao.set(!this.ao.enabled));
+      if (tools.ao !== false) this.button(SHADING_ICONS.ao, "Ambient occlusion: darker where surfaces meet (Solid, perspective)", () => this.ao.enabled, () => this.ao.set(!this.ao.enabled));
     });
     const sunAndSection = tools.sun !== false || tools.sky !== false || tools.section !== false;
     group(sunAndSection, () => {
@@ -39498,10 +41360,11 @@ var ShadingBar = class {
         const overlayPop = this.popover(v, h);
         overlayPop.style.flexDirection = "column";
         overlayPop.style.minWidth = "120px";
-        this.openers.set(overlayPop, this.button(SHADING_ICONS.overlays, "Overlays: grid, axes, wireframe, labels, notes", () => this.openPop === overlayPop, () => this.toggle(overlayPop)));
+        this.openers.set(overlayPop, this.button(SHADING_ICONS.overlays, typeof tools.overlays === "object" ? "Overlays: what is drawn over the model" : "Overlays: grid, axes, wireframe, labels, notes", () => this.openPop === overlayPop, () => this.toggle(overlayPop)));
         let listed = "";
         this.paints.push(() => {
-          const names = Object.keys(this.view.overlays);
+          const offered = tools.overlays;
+          const names = Object.keys(this.view.overlays).filter((n) => typeof offered !== "object" || offered.includes(n));
           if (names.join() === listed) return;
           listed = names.join();
           overlayPop.replaceChildren();
@@ -39552,7 +41415,7 @@ var ShadingBar = class {
     this.paints.push(() => {
       const flat2 = !this.view.orbitRotateEnabled;
       this.root.dataset.palette = flat2 ? "2d" : "3d";
-      this.full.style.display = flat2 || this.toolsHidden ? "none" : "contents";
+      this.full.style.display = flat2 || this.toolsHidden ? "none" : isHeader ? "flex" : "contents";
       this.flat.style.display = flat2 && !this.toolsHidden ? "contents" : "none";
       if (this.nav) this.nav.style.display = this.toolsHidden || tools.zoom === false ? "none" : "flex";
       hand.style.display = flat2 ? "flex" : "none";
@@ -39608,7 +41471,7 @@ var ShadingBar = class {
   /** In the header: a popover under its button, kept inside the header's width. */
   placePop(pop) {
     const opener = this.header ? this.openers.get(pop) : void 0;
-    if (opener) pop.style.left = `${Math.max(0, Math.min(opener.offsetLeft, this.root.clientWidth - pop.offsetWidth - 4))}px`;
+    if (opener) pop.style.left = `${Math.max(0, Math.min(opener.offsetLeft - this.full.scrollLeft, this.root.clientWidth - pop.offsetWidth - 4))}px`;
   }
   // ── The sky ─────────────────────────────────────────────────────────────────────────────
   /** The sky popover: a tile per sample sky (and none), how strong, and whether it shows behind the model. */
@@ -39976,33 +41839,17 @@ var ShadingBar = class {
     this.paint();
   }
   button(icon, title, on, run, parent = this.group, paints = this.paints) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.title = title;
-    b.setAttribute("aria-label", title);
-    b.innerHTML = icon;
-    b.style.cssText = "display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:5px;cursor:pointer;";
-    const paint = () => {
-      const active = on();
-      b.setAttribute("aria-pressed", String(active));
-      b.style.background = active ? "#e8ebf0" : "transparent";
-      b.style.color = active ? "#1e1e1e" : "rgba(232,235,240,.72)";
-    };
-    b.onmouseenter = () => {
-      if (!on()) b.style.color = "#fff";
-    };
-    b.onmouseleave = paint;
-    b.onclick = () => {
+    const { el, paint } = viewButton(icon, title, on, () => {
       run();
       this.paint();
-    };
+    });
     paints.push(paint);
-    parent.appendChild(b);
-    return b;
+    parent.appendChild(el);
+    return el;
   }
   separator() {
     const s = document.createElement("div");
-    s.style.cssText = "width:1px;height:18px;margin:0 3px;background:rgba(255,255,255,.14);";
+    s.style.cssText = "flex:none;width:1px;height:18px;margin:0 3px;background:rgba(255,255,255,.14);";
     this.group.appendChild(s);
   }
   dispose() {
@@ -40010,6 +41857,7 @@ var ShadingBar = class {
     this.marks.showSectionPlane(false);
     this.root.remove();
     this.nav?.remove();
+    this.fits?.disconnect();
   }
 };
 function escapeHtml2(s) {
@@ -40040,11 +41888,11 @@ function downloadSnapshot(renderer, wrap, fileName = "view.png") {
 }
 
 // src/viewer/three/AmbientOcclusion.ts
-var THREE12 = __toESM(require("three"));
+var THREE13 = __toESM(require("three"));
 var import_Pass2 = require("three/examples/jsm/postprocessing/Pass.js");
 
 // src/viewer/three/GtaoPass.ts
-var THREE11 = __toESM(require("three"));
+var THREE12 = __toESM(require("three"));
 var import_Pass = require("three/examples/jsm/postprocessing/Pass.js");
 
 // src/viewer/three/gtaoShaders.ts
@@ -40416,24 +42264,24 @@ var GtaoPass = class {
   constructor(scene, width2, height) {
     this.scene = scene;
     /** Draws the normals; its clipping planes are the section's. */
-    this.normalMaterial = new THREE11.MeshNormalMaterial({ blending: THREE11.NoBlending });
+    this.normalMaterial = new THREE12.MeshNormalMaterial({ blending: THREE12.NoBlending });
     this.magicSquare = magicSquareNoise(5);
     this.noise = denoiseNoise(64);
     this.quad = new import_Pass.FullScreenQuad();
     this.hidden = [];
-    this.clearColor = new THREE11.Color();
-    const depth = new THREE11.DepthTexture(width2, height);
-    depth.format = THREE11.DepthStencilFormat;
-    depth.type = THREE11.UnsignedInt248Type;
-    this.normals = new THREE11.WebGLRenderTarget(width2, height, {
-      minFilter: THREE11.NearestFilter,
-      magFilter: THREE11.NearestFilter,
-      type: THREE11.HalfFloatType,
+    this.clearColor = new THREE12.Color();
+    const depth = new THREE12.DepthTexture(width2, height);
+    depth.format = THREE12.DepthStencilFormat;
+    depth.type = THREE12.UnsignedInt248Type;
+    this.normals = new THREE12.WebGLRenderTarget(width2, height, {
+      minFilter: THREE12.NearestFilter,
+      magFilter: THREE12.NearestFilter,
+      type: THREE12.HalfFloatType,
       depthTexture: depth
     });
-    this.ao = new THREE11.WebGLRenderTarget(width2, height, { type: THREE11.HalfFloatType, depthBuffer: false });
+    this.ao = new THREE12.WebGLRenderTarget(width2, height, { type: THREE12.HalfFloatType, depthBuffer: false });
     this.denoised = this.ao.clone();
-    this.aoMaterial = new THREE11.ShaderMaterial({
+    this.aoMaterial = new THREE12.ShaderMaterial({
       defines: {
         PERSPECTIVE_CAMERA: 1,
         SAMPLES: AO_SAMPLES,
@@ -40447,12 +42295,12 @@ var GtaoPass = class {
         tNormal: { value: this.normals.texture },
         tDepth: { value: depth },
         tNoise: { value: this.magicSquare },
-        resolution: { value: new THREE11.Vector2(width2, height) },
+        resolution: { value: new THREE12.Vector2(width2, height) },
         cameraNear: { value: 0 },
         cameraFar: { value: 0 },
-        cameraProjectionMatrix: { value: new THREE11.Matrix4() },
-        cameraProjectionMatrixInverse: { value: new THREE11.Matrix4() },
-        cameraWorldMatrix: { value: new THREE11.Matrix4() },
+        cameraProjectionMatrix: { value: new THREE12.Matrix4() },
+        cameraProjectionMatrixInverse: { value: new THREE12.Matrix4() },
+        cameraWorldMatrix: { value: new THREE12.Matrix4() },
         radius: { value: 0.25 },
         distanceExponent: { value: 1.5 },
         thickness: { value: 1 },
@@ -40461,11 +42309,11 @@ var GtaoPass = class {
       },
       vertexShader: FULLSCREEN_VERTEX,
       fragmentShader: GTAO_FRAGMENT,
-      blending: THREE11.NoBlending,
+      blending: THREE12.NoBlending,
       depthTest: false,
       depthWrite: false
     });
-    this.denoiseMaterial = new THREE11.ShaderMaterial({
+    this.denoiseMaterial = new THREE12.ShaderMaterial({
       defines: {
         SAMPLES: DENOISE_SAMPLES,
         SAMPLE_VECTORS: poissonDisk(DENOISE_SAMPLES, DENOISE_RINGS),
@@ -40477,8 +42325,8 @@ var GtaoPass = class {
         tNormal: { value: this.normals.texture },
         tDepth: { value: depth },
         tNoise: { value: this.noise },
-        resolution: { value: new THREE11.Vector2(width2, height) },
-        cameraProjectionMatrixInverse: { value: new THREE11.Matrix4() },
+        resolution: { value: new THREE12.Vector2(width2, height) },
+        cameraProjectionMatrixInverse: { value: new THREE12.Matrix4() },
         lumaPhi: { value: 10 },
         depthPhi: { value: 2 },
         normalPhi: { value: 3 },
@@ -40490,20 +42338,20 @@ var GtaoPass = class {
       depthTest: false,
       depthWrite: false
     });
-    this.blendMaterial = new THREE11.ShaderMaterial({
+    this.blendMaterial = new THREE12.ShaderMaterial({
       uniforms: { tDiffuse: { value: this.denoised.texture }, intensity: { value: 1 } },
       vertexShader: FULLSCREEN_VERTEX,
       fragmentShader: BLEND_FRAGMENT,
       transparent: true,
       depthTest: false,
       depthWrite: false,
-      blending: THREE11.CustomBlending,
-      blendEquation: THREE11.AddEquation,
-      blendEquationAlpha: THREE11.AddEquation,
-      blendSrc: THREE11.DstColorFactor,
-      blendDst: THREE11.ZeroFactor,
-      blendSrcAlpha: THREE11.DstAlphaFactor,
-      blendDstAlpha: THREE11.ZeroFactor
+      blending: THREE12.CustomBlending,
+      blendEquation: THREE12.AddEquation,
+      blendEquationAlpha: THREE12.AddEquation,
+      blendSrc: THREE12.DstColorFactor,
+      blendDst: THREE12.ZeroFactor,
+      blendSrcAlpha: THREE12.DstAlphaFactor,
+      blendDstAlpha: THREE12.ZeroFactor
     });
   }
   /** How far the occlusion reaches, in the scene's units. */
@@ -40617,8 +42465,8 @@ function denoiseNoise(size2) {
   return repeating(Uint8Array.from({ length: size2 * size2 * 4 }, () => random() * 255), size2);
 }
 function repeating(data, size2) {
-  const texture = new THREE11.DataTexture(data, size2, size2);
-  texture.wrapS = texture.wrapT = THREE11.RepeatWrapping;
+  const texture = new THREE12.DataTexture(data, size2, size2);
+  texture.wrapS = texture.wrapT = THREE12.RepeatWrapping;
   texture.needsUpdate = true;
   return texture;
 }
@@ -40629,8 +42477,8 @@ var AmbientOcclusion = class {
     this.core = core;
     this.gtao = null;
     this.quad = null;
-    this.size = new THREE12.Vector2();
-    this.last = new THREE12.Vector2();
+    this.size = new THREE13.Vector2();
+    this.last = new THREE13.Vector2();
     this.ratio = 0;
     this.clip = null;
     this.enabled = false;
@@ -40739,24 +42587,26 @@ var ThreeRenderer = class {
     this.externalObjects = /* @__PURE__ */ new Map();
     this.resizeObserver = null;
     this.page = null;
+    this.hiddenNames = /* @__PURE__ */ new Set();
+    this.hiddenListeners = /* @__PURE__ */ new Set();
     this.drawListeners = /* @__PURE__ */ new Set();
     this.gScene = gScene;
     this.container = container;
     this.config = { ...DEFAULTS5, ...config };
     this.isZUp = this.config.up === "z";
     const cfg = this.config;
-    this.threeScene = new THREE13.Scene();
-    this.threeScene.background = new THREE13.Color(cfg.backgroundColor);
+    this.threeScene = new THREE14.Scene();
+    this.threeScene.background = new THREE14.Color(cfg.backgroundColor);
     const aspect = container.clientWidth / container.clientHeight || 1;
-    this.camera = new THREE13.PerspectiveCamera(cfg.fov, aspect, 0.1, 1e3);
+    this.camera = new THREE14.PerspectiveCamera(cfg.fov, aspect, 0.1, 1e3);
     if (this.isZUp) this.camera.up.set(0, 0, 1);
     this.camera.position.set(...cfg.cameraPosition);
     this.camera.lookAt(...cfg.cameraTarget);
-    const orthoCam = new THREE13.OrthographicCamera(-10, 10, 10, -10, 0.01, 2e3);
+    const orthoCam = new THREE14.OrthographicCamera(-10, 10, 10, -10, 0.01, 2e3);
     if (this.isZUp) orthoCam.up.set(0, 0, 1);
     orthoCam.position.set(...cfg.cameraPosition);
     orthoCam.lookAt(...cfg.cameraTarget);
-    this.renderer = new THREE13.WebGLRenderer({ antialias: cfg.antialias });
+    this.renderer = new THREE14.WebGLRenderer({ antialias: cfg.antialias });
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(this.renderer.domElement);
@@ -40796,7 +42646,7 @@ var ThreeRenderer = class {
       this.buildLineGrid(this.pageColor());
     }
     if (cfg.showAxes) {
-      this.axesHelper = new THREE13.AxesHelper(cfg.axesSize);
+      this.axesHelper = new THREE14.AxesHelper(cfg.axesSize);
       this.threeScene.add(this.axesHelper);
     }
     this.syncPage();
@@ -40894,12 +42744,12 @@ var ThreeRenderer = class {
     t.userData.pickable = obj.pickable !== false;
     t.userData.objType = obj.type;
     t.userData.styleVisible = obj.style.visible;
-    t.visible = obj.style.visible && !(this.hideHelpers && this._isHelper(obj.type));
+    t.visible = this._visible(obj);
     this.applyTransform(t, obj);
     if (this.lighting.currentLighting === "studio") {
       const cast = this.gScene.renderMode !== "ghost";
       t.traverse((child) => {
-        if (child instanceof THREE13.Mesh) {
+        if (child instanceof THREE14.Mesh) {
           child.castShadow = cast;
           child.receiveShadow = true;
         }
@@ -40921,9 +42771,12 @@ var ThreeRenderer = class {
     if (paint && !this._repaint(t, obj)) return false;
     if ("visible" in patch) {
       t.userData.styleVisible = obj.style.visible;
-      t.visible = obj.style.visible && !(this.hideHelpers && this._isHelper(obj.type));
+      t.visible = this._visible(obj);
     }
     return true;
+  }
+  _visible(obj) {
+    return obj.style.visible && !(this.hideHelpers && this._isHelper(obj.type)) && !(this.hiddenNames.size > 0 && (this.hiddenNames.has(obj.id) || !!obj.key && this.hiddenNames.has(obj.key)));
   }
   /** Set colour + opacity on a single-material object exactly as convert() would build
    *  it: lines (segment, polyline, circle), tube segments and unlabelled points. Meshes,
@@ -40991,7 +42844,7 @@ var ThreeRenderer = class {
   // ── The page ──
   /** The colour behind the model now: the background, or in hidden line the drawing's page. */
   pageColor() {
-    const background = new THREE13.Color(this.config.backgroundColor).getHex();
+    const background = new THREE14.Color(this.config.backgroundColor).getHex();
     return this.gScene.renderMode === "hiddenline" ? hiddenLinePage(background, this.config.hiddenLineInverse) : background;
   }
   /** Put the page behind the model and rule the grid for it. True if the page changed. */
@@ -41014,8 +42867,8 @@ var ThreeRenderer = class {
   }
   /** The grid of lines, ruled for the page it lies on: dark greys on a dark page, pale ones on paper. */
   buildLineGrid(page) {
-    const [major, minor] = luminance(page) > 0.5 && page !== new THREE13.Color(this.config.backgroundColor).getHex() ? [11842740, 14342874] : [3815994, 2500134];
-    const grid = new THREE13.GridHelper(this.config.gridSize, this.config.gridDivisions, major, minor);
+    const [major, minor] = luminance(page) > 0.5 && page !== new THREE14.Color(this.config.backgroundColor).getHex() ? [11842740, 14342874] : [3815994, 2500134];
+    const grid = new THREE14.GridHelper(this.config.gridSize, this.config.gridDivisions, major, minor);
     if (this.isZUp) grid.rotation.x = Math.PI / 2;
     this.gridHelper = grid;
     this.threeScene.add(grid);
@@ -41068,11 +42921,36 @@ var ThreeRenderer = class {
     this.hideHelpers = !visible;
     if (this.gridHelper) this.gridHelper.visible = visible && this.overlayState.grid;
     if (this.axesHelper) this.axesHelper.visible = visible && this.overlayState.axes;
-    this.threeScene.traverse((o) => {
-      if (this._isHelper(o.userData?.objType)) {
-        o.visible = visible ? o.userData.styleVisible ?? true : false;
-      }
-    });
+    this._paintVisible();
+  }
+  /** What is hidden in this view (`setHidden`): record keys and scene ids. */
+  get hidden() {
+    return [...this.hiddenNames];
+  }
+  /**
+   * Hide these in the view, and show everything else: record keys (`"walls/k3f9"`, which hide a
+   * record through its rebuilds) or scene ids. It is this view's own: the model, its files and
+   * the objects' `visible` style stay as they are. `[]` shows all.
+   */
+  setHidden(names) {
+    const next2 = new Set(names);
+    if (next2.size === this.hiddenNames.size && [...next2].every((n) => this.hiddenNames.has(n))) return;
+    this.hiddenNames = next2;
+    this._paintVisible();
+    for (const l of [...this.hiddenListeners]) l(this.hidden);
+  }
+  /** Hear when what is hidden changes. Returns the unsubscribe. */
+  onHidden(listener) {
+    this.hiddenListeners.add(listener);
+    return () => {
+      this.hiddenListeners.delete(listener);
+    };
+  }
+  _paintVisible() {
+    for (const [id, t] of this.objectMap) {
+      const obj = this.gScene.get(id);
+      if (obj) t.visible = this._visible(obj);
+    }
     this.requestRender();
   }
   /**
@@ -41138,9 +43016,9 @@ var ThreeRenderer = class {
    *  selected: this box (world coordinates) instead of everything shown, say the model without
    *  its site. `null`: everything shown again. */
   setFrameBounds(bounds2) {
-    this.frameBounds = bounds2 && new THREE13.Box3(
-      new THREE13.Vector3(bounds2.min.x, bounds2.min.y, bounds2.min.z),
-      new THREE13.Vector3(bounds2.max.x, bounds2.max.y, bounds2.max.z)
+    this.frameBounds = bounds2 && new THREE14.Box3(
+      new THREE14.Vector3(bounds2.min.x, bounds2.min.y, bounds2.min.z),
+      new THREE14.Vector3(bounds2.max.x, bounds2.max.y, bounds2.max.z)
     );
   }
   /** Save the view as a PNG, as a person sees it (with notes and drawings over it), named
@@ -41152,7 +43030,7 @@ var ThreeRenderer = class {
   objectBounds(id) {
     const t = this.objectMap.get(id);
     if (!t) return null;
-    const b = new THREE13.Box3().setFromObject(t);
+    const b = new THREE14.Box3().setFromObject(t);
     if (b.isEmpty()) return null;
     return { min: new Vec3(b.min.x, b.min.y, b.min.z), max: new Vec3(b.max.x, b.max.y, b.max.z) };
   }
@@ -41170,7 +43048,7 @@ var ThreeRenderer = class {
   }
   /** Bounds of what the scene shows. */
   contentBox() {
-    const box = new THREE13.Box3();
+    const box = new THREE14.Box3();
     for (const t of this.objectMap.values()) if (t.visible) box.expandByObject(t);
     return box;
   }
@@ -41187,7 +43065,7 @@ var ThreeRenderer = class {
     if (this.gridDirty && this.fadingGrid) {
       this.gridDirty = false;
       const box = this.contentBox();
-      this.fadingGrid.fit(box.isEmpty() ? new THREE13.Sphere(new THREE13.Vector3(), 10) : box.getBoundingSphere(new THREE13.Sphere()));
+      this.fadingGrid.fit(box.isEmpty() ? new THREE14.Sphere(new THREE14.Vector3(), 10) : box.getBoundingSphere(new THREE14.Sphere()));
     }
     this.marks.followOutlines();
     this.renderer.render(this.threeScene, this.activeCamera);
@@ -41228,6 +43106,7 @@ var ThreeRenderer = class {
     this._draw();
     return true;
   }
+  /** Draw on every frame, changed or not; `renderIfNeeded()` in a loop of your own spares the frames where nothing did. Returns the stop. */
   startLoop() {
     let running = true;
     const loop = () => {
@@ -41242,6 +43121,7 @@ var ThreeRenderer = class {
     };
   }
   // ── Resize ──
+  /** Fit the view to its container's size now (it does so by itself when the container changes). */
   resize() {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
@@ -41290,6 +43170,7 @@ var ThreeRenderer = class {
       }
     });
   }
+  /** Take the view off the page and free what it holds on the graphics card. */
   dispose() {
     this.unsub?.();
     this.clearThree();
@@ -41371,6 +43252,14 @@ var ThreeRenderer = class {
   setSunAt(site) {
     this.lighting.sunAt(site);
     this.shadingBar?.paint();
+  }
+  /**
+   * Hear every move of the sun, whoever made it: the shading bar, `setSunDirection`,
+   * `setSunPreset`, `setSunAt`, a view put back. Gets its direction, and the preset or the date
+   * and place it stands for. Returns a function that stops it.
+   */
+  onSun(listener) {
+    return this.lighting.onSun(listener);
   }
   /** The date and place last set (`setSunAt`), or null once the sun was moved another way. */
   get sunSite() {
@@ -41648,6 +43537,18 @@ var ThreeRenderer = class {
   onPick(listener) {
     return this.pointer.onPick(listener);
   }
+  /**
+   * Hear a right click on the view (a press and release in place: a drag moves the view), or
+   * Ctrl-click on a Mac: the object under it, or null, and where to open a menu. `appShell` and
+   * `sketch` answer it with theirs. Returns the unsubscribe.
+   */
+  onContextMenu(listener) {
+    return this.pointer.onContextMenu(listener);
+  }
+  /** The objects highlighted as selected (`setSelectionHighlight`). */
+  get highlighted() {
+    return this.marks.highlighted;
+  }
   /** Raycast at viewport coordinates and return the topmost pickable scene id (or null). */
   pickAt(clientX, clientY) {
     return this.pointer.pickAt(clientX, clientY);
@@ -41713,15 +43614,19 @@ var ThreeRenderer = class {
   setHandleSelected(name) {
     this.pointer.setHandleSelected(name);
   }
+  /** What the handles of `attachGizmo` do: move, rotate or scale; `"none"` hides them. */
   setGizmoMode(mode) {
     this.pointer.setGizmoMode(mode);
   }
+  /** The mode set by `setGizmoMode`. */
   getGizmoMode() {
     return this.pointer.getGizmoMode();
   }
+  /** Put handles on an object, by its scene id, to move, rotate or scale it by hand. */
   attachGizmo(id) {
     this.pointer.attachGizmo(id);
   }
+  /** Take the handles off again. */
   detachGizmo() {
     this.pointer.detachGizmo();
   }
@@ -41774,6 +43679,14 @@ var ThreeRenderer = class {
     if (!Number.isFinite(cutHeight)) throw new Error(`setSectionLevels: cutHeight must be finite, got ${opts.cutHeight}`);
     this.shadingBar?.setLevels(levels, cutHeight);
   }
+  /**
+   * Hear every change of the section, whoever made it: the shading bar's slider (at each step of
+   * a drag), `setSection`, a view put back. Gets the section now in force, or null. For an app
+   * that shows the cut somewhere of its own. Returns a function that stops it.
+   */
+  onSection(listener) {
+    return this.marks.onSection(listener);
+  }
   /** The section in force, or null. */
   get section() {
     return this.marks.section;
@@ -41808,15 +43721,15 @@ var ThreeRenderer = class {
 };
 
 // src/viewer/three/Figure.ts
-var THREE14 = __toESM(require("three"));
+var THREE15 = __toESM(require("three"));
 var sphere = null;
 var capsules = /* @__PURE__ */ new Map();
 function solidFor(part) {
-  if (part.solid === "sphere") return sphere ?? (sphere = new THREE14.SphereGeometry(1, 20, 14));
+  if (part.solid === "sphere") return sphere ?? (sphere = new THREE15.SphereGeometry(1, 20, 14));
   const key = [part.ratio, ...part.ends].map((v) => v.toFixed(2)).join(" ");
   let g = capsules.get(key);
   if (!g) {
-    g = new THREE14.LatheGeometry(capsuleOutline(part, 6).map(([r, y]) => new THREE14.Vector2(r, y)), 18);
+    g = new THREE15.LatheGeometry(capsuleOutline(part, 6).map(([r, y]) => new THREE15.Vector2(r, y)), 18);
     capsules.set(key, g);
   }
   return g;
@@ -41824,14 +43737,14 @@ function solidFor(part) {
 var Figure = class {
   constructor(opts = {}) {
     /** On the ground under the body, Z up, +X the way the figure faces. Place and turn this. */
-    this.root = new THREE14.Group();
+    this.root = new THREE15.Group();
     /** Where in the stride the figure is, 0–1. `advance` moves it on. */
     this.phase = 0;
     this.solids = [];
     this.last = { speed: 0 };
     this._body = figureBody(opts.height, opts.sex, opts.model);
     const color = opts.color ?? 13224393;
-    this.material = opts.finish === "plastic" ? new THREE14.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE14.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
+    this.material = opts.finish === "plastic" ? new THREE15.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE15.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
     this.root.name = "figure";
     this.update({ speed: 0 });
   }
@@ -41876,7 +43789,7 @@ var Figure = class {
       const p = parts[i];
       let mesh = this.solids[i];
       if (!mesh) {
-        mesh = new THREE14.Mesh(solidFor(p), this.material);
+        mesh = new THREE15.Mesh(solidFor(p), this.material);
         mesh.name = p.name;
         mesh.matrixAutoUpdate = false;
         mesh.castShadow = true;
@@ -42206,6 +44119,7 @@ var SheetCanvas = class {
     this.pickFns = [];
     this.drawFns = [];
     this.frame = 0;
+    this.buttons = null;
     this.opts = opts;
     this.canvas = document.createElement("canvas");
     this.canvas.dataset.tektoOverlay = "";
@@ -42214,6 +44128,15 @@ var SheetCanvas = class {
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
     this.off = this.wire();
+    if (opts.zoomButtons !== false) {
+      this.buttons = viewButtonColumn();
+      this.buttons.dataset.tektoSheetButtons = "";
+      const add3 = (icon, title, run) => this.buttons.appendChild(viewButton(icon, title, () => false, run).el);
+      add3(ZOOM_ICONS.zoomIn, "Zoom in", () => this.zoomBy(ZOOM_STEP));
+      add3(ZOOM_ICONS.zoomOut, "Zoom out", () => this.zoomBy(1 / ZOOM_STEP));
+      add3(ZOOM_ICONS.frame, "Fit the drawing", () => this.fit());
+      container.appendChild(this.buttons);
+    }
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.resize();
@@ -42247,8 +44170,18 @@ var SheetCanvas = class {
       this.redraw();
       return;
     }
-    this.t = fitSheet(boundsOf(this.prims), width2, height, this.opts.margin ?? 24);
+    const top = this.headerInset();
+    const t = fitSheet(boundsOf(this.prims), width2, height - top, this.opts.margin ?? 24);
+    this.t = { ...t, y: t.y + top };
     this.fitted = true;
+    this.redraw();
+  }
+  /** Zoom in (`factor` > 1) or out (< 1) about a point of the canvas (CSS pixels; default: its middle). */
+  zoomBy(factor, at2) {
+    if (!(factor > 0)) throw new Error(`zoomBy: factor must be > 0 (got ${factor})`);
+    const { width: width2, height } = this.size(), top = this.headerInset();
+    const p = at2 ?? { x: width2 / 2, y: top + (height - top) / 2 };
+    this.t = { scale: this.t.scale * factor, x: p.x - (p.x - this.t.x) * factor, y: p.y - (p.y - this.t.y) * factor };
     this.redraw();
   }
   toSheet(x, y) {
@@ -42312,15 +44245,29 @@ var SheetCanvas = class {
     cancelAnimationFrame(this.frame);
     this.ro.disconnect();
     this.off();
+    this.buttons?.remove();
     this.canvas.remove();
   }
   size() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     return { width: this.canvas.clientWidth, height: this.canvas.clientHeight, dpr };
   }
+  /** How much of the canvas's top is under an app's view header (laid over a 3D view, it reaches below it). */
+  headerInset() {
+    const c = this.canvas.getBoundingClientRect();
+    for (const h of document.querySelectorAll("[data-tekto-viewer-header]")) {
+      const r = h.getBoundingClientRect();
+      if (r.height && r.left < c.right && r.right > c.left && r.top <= c.top + 1 && r.bottom > c.top && r.bottom < c.bottom) return r.bottom - c.top;
+    }
+    return 0;
+  }
   resize() {
     const { width: width2, height, dpr } = this.size();
     if (!width2 || !height) return;
+    if (this.buttons) {
+      this.buttons.style.top = `${this.headerInset() + 8}px`;
+      this.buttons.style.right = "12px";
+    }
     this.canvas.width = Math.round(width2 * dpr);
     this.canvas.height = Math.round(height * dpr);
     if (!this.fitted && this._sheet) this.fit();
@@ -42334,35 +44281,44 @@ var SheetCanvas = class {
     };
     const onWheel = (e) => {
       e.preventDefault();
-      const p = local(e), k = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 15e-4));
-      this.t = { scale: this.t.scale * k, x: p.x - (p.x - this.t.x) * k, y: p.y - (p.y - this.t.y) * k };
-      this.redraw();
+      this.zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 15e-4)), local(e));
     };
-    let drag = null;
+    const down2 = /* @__PURE__ */ new Map();
+    let start = { x: 0, y: 0 }, moved = false;
+    const grip = () => {
+      const [a, b] = [...down2.values()];
+      return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { ...a, d: 0 };
+    };
     const onDown = (e) => {
       if (e.button !== 0 && e.button !== 1) return;
-      const p = local(e);
-      drag = { id: e.pointerId, x: p.x, y: p.y, t: { ...this.t }, moved: false };
+      if (down2.size === 2) return;
+      down2.set(e.pointerId, local(e));
+      if (down2.size === 1) {
+        start = local(e);
+        moved = false;
+      } else moved = true;
       c.setPointerCapture(e.pointerId);
     };
     const onMove = (e) => {
-      if (!drag || e.pointerId !== drag.id) return;
+      if (!down2.has(e.pointerId)) return;
       const p = local(e);
-      if (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) < 4) return;
-      drag.moved = true;
-      this.t = { ...drag.t, x: drag.t.x + p.x - drag.x, y: drag.t.y + p.y - drag.y };
+      if (!moved) {
+        if (Math.hypot(p.x - start.x, p.y - start.y) < 4) return;
+        moved = true;
+      }
+      const from = grip();
+      down2.set(e.pointerId, p);
+      const to = grip(), k = from.d > 0 && to.d > 0 ? to.d / from.d : 1;
+      this.t = { scale: this.t.scale * k, x: to.x - (from.x - this.t.x) * k, y: to.y - (from.y - this.t.y) * k };
       this.redraw();
     };
     const onUp = (e) => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const wasClick = !drag.moved && e.button === 0;
-      drag = null;
-      if (!wasClick) return;
+      if (!down2.delete(e.pointerId) || down2.size || moved || e.button !== 0) return;
       const p = local(e), prim = this.pick(p.x, p.y);
       for (const fn of this.pickFns) fn(prim, { shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey });
     };
-    const onCancel = () => {
-      drag = null;
+    const onCancel = (e) => {
+      down2.delete(e.pointerId);
     };
     const onDbl = () => this.fit();
     c.addEventListener("wheel", onWheel, { passive: false });
@@ -42471,15 +44427,15 @@ function ensureSwatchStyle(doc) {
   `;
   doc.head.appendChild(el);
 }
-var svg2 = (body) => `<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
+var svg = (body) => `<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
 var BULB_GLASS = "M8 1.5a4.5 4.5 0 0 0-2.7 8.1c.5.4.7.9.7 1.4v.5h4v-.5c0-.5.2-1 .7-1.4A4.5 4.5 0 0 0 8 1.5z";
 var BULB_BASE = `<path d="M6.2 13.5h3.6M6.8 15h2.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>`;
 var ICON = {
-  check: svg2(`<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`),
-  bulbOn: svg2(`<path d="${BULB_GLASS}" fill="currentColor"/>${BULB_BASE}`),
-  bulbOff: svg2(`<path d="${BULB_GLASS}" fill="none" stroke="currentColor" stroke-width="1.2"/>${BULB_BASE}`),
-  lockClosed: svg2(`<rect x="3.5" y="7" width="9" height="7" rx="1" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/>`),
-  lockOpen: svg2(`<rect x="3.5" y="7" width="9" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0" fill="none" stroke="currentColor" stroke-width="1.2"/>`)
+  check: svg(`<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`),
+  bulbOn: svg(`<path d="${BULB_GLASS}" fill="currentColor"/>${BULB_BASE}`),
+  bulbOff: svg(`<path d="${BULB_GLASS}" fill="none" stroke="currentColor" stroke-width="1.2"/>${BULB_BASE}`),
+  lockClosed: svg(`<rect x="3.5" y="7" width="9" height="7" rx="1" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/>`),
+  lockOpen: svg(`<rect x="3.5" y="7" width="9" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0" fill="none" stroke="currentColor" stroke-width="1.2"/>`)
 };
 var LayerPanel = class {
   constructor(opts) {
@@ -42686,16 +44642,17 @@ function buildSketchLayout(container, config, t) {
   `;
   if (showHeader) {
     const header = document.createElement("div");
+    header.className = "tekto-titlebar";
     header.style.cssText = `
       grid-column:1/-1; display:flex; align-items:center; padding:0 16px; gap:12px;
       background:${t.panelBg};
       border-bottom:1px solid ${t.border};
     `;
     header.innerHTML = `
-      <span style="font-weight:600;font-size:14px;color:${t.accent}">
+      <span style="font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${t.accent}">
         &#x2B21; ${escapeHtml(config.title ?? "Tekto Sketch")}
       </span>
-      <span style="font-size:9px;padding:2px 6px;border-radius:3px;
+      <span class="tekto-live" style="font-size:10px;padding:2px 6px;border-radius:3px;
         background:${t.hoverBg};color:${t.accent}">LIVE</span>
     `;
     menuHost = document.createElement("div");
@@ -42750,7 +44707,13 @@ function fileCommands(exports2, imports) {
         input.accept = it.accept ?? "";
         input.onchange = async () => {
           const f2 = input.files?.[0];
-          if (f2) await it.handler(f2);
+          if (!f2) return;
+          try {
+            await it.handler(f2);
+          } catch (e) {
+            console.error(`import ${it.name}:`, e);
+            message(`Couldn't read ${f2.name}: ${e instanceof Error ? e.message : e}`, { kind: "error" });
+          }
         };
         input.click();
       }
@@ -42764,15 +44727,122 @@ function fileCommands(exports2, imports) {
   ];
 }
 
+// src/app/appTools.ts
+var reason = (e) => e instanceof Error ? e.message : String(e);
+function appTools(o) {
+  const { commands, theme } = o;
+  const palette = commandPalette(commands, { theme, keys: o.keys ? "Mod+K" : null, target: o.keys ?? void 0, more: () => o.panel()?.find() ?? [] });
+  const bar = o.menuHost ? menuBar(commands, { theme, onSearch: () => palette.open() }) : null;
+  if (bar) o.menuHost.appendChild(bar.el);
+  const offError = commands.onError((c, err) => {
+    message(`${c.label.replace(/…$/, "")}: ${reason(err)}`, { kind: "error", theme });
+  });
+  let build = null;
+  let menu = null;
+  const openMenu = (id, at2, point, extra = []) => {
+    const { renderer, scene } = o.view;
+    const object = id ? scene.get(id) : void 0;
+    const hit = object ? { id: object.id, object, ...point ? { point } : {}, ...object.key ? { key: object.key } : {} } : null;
+    const entry = (e) => {
+      if (typeof e !== "string" || e === "-") return [e];
+      const c = commands.list().find((x) => x.id === e);
+      if (!c) throw new Error(`contextMenu: there is no command "${e}"`);
+      return [{ id: c.id, label: c.label, keys: c.keys[0], enabled: c.enabled, run: () => commands.launch(c.id) }];
+    };
+    const own = (build?.(hit) ?? []).flatMap(entry);
+    menu = popupMenu([
+      ...own,
+      ...extra,
+      "-",
+      ...viewEntries(renderer, scene, hit),
+      "-",
+      { label: "Find a command\u2026", keys: "Mod+K", run: () => palette.open() }
+    ], at2, {
+      theme,
+      label: "View",
+      onError: (item, err) => {
+        console.error(`${item.label}:`, err);
+        message(`${item.label}: ${reason(err)}`, { kind: "error", theme });
+      }
+    });
+  };
+  const offMenu = o.view?.renderer.onContextMenu((id, at2) => {
+    queueMicrotask(() => openMenu(id, at2, id ? o.view.renderer.hitAt(at2.x, at2.y)?.point : void 0));
+  });
+  return {
+    setContextMenu(b) {
+      build = b;
+    },
+    openMenu: (id, at2, extra) => {
+      if (o.view) openMenu(id, at2, void 0, extra);
+    },
+    dispose() {
+      offMenu?.();
+      offError();
+      menu?.close();
+      palette.dispose();
+      bar?.dispose();
+    }
+  };
+}
+function meant(renderer, scene, hit) {
+  const lit = renderer.highlighted;
+  const nameOf = (id) => scene.get(id)?.key ?? id;
+  const name = hit && (hit.key ?? hit.id);
+  const names = new Set(!name || lit.some((id) => nameOf(id) === name) ? lit.map(nameOf) : [name]);
+  const ids = scene.all().filter((x) => names.has(x.key ?? x.id)).map((x) => x.id);
+  const parts = scene.all().flatMap((x) => x.key && scene.parentsOf(x.key).some((k) => names.has(k)) ? [x.key] : []);
+  return { names: [.../* @__PURE__ */ new Set([...names, ...parts])], ids };
+}
+var only = (renderer, scene, names) => {
+  const keep = new Set(names);
+  renderer.setHidden(new Set(scene.all().map((x) => x.key ?? x.id).filter((n) => !keep.has(n))));
+};
+function viewEntries(renderer, scene, hit) {
+  const showAll = renderer.hidden.length ? [{ label: "Show all", run: () => renderer.setHidden([]) }] : [];
+  if (!hit) {
+    return [
+      { label: "Frame all", run: () => renderer.fitAll() },
+      ...showAll,
+      "-",
+      { label: "Plan (top)", run: () => renderer.setView("top", { animate: true }) },
+      { label: "Iso", run: () => renderer.setView("iso", { animate: true }) }
+    ];
+  }
+  const { names, ids } = meant(renderer, scene, hit);
+  return [
+    { label: "Frame", run: () => renderer.fitTo(ids) },
+    // An object without a record is made anew by the next run: hiding it would not hold.
+    ...hit.key ? [
+      { label: "Hide", run: () => renderer.setHidden([...renderer.hidden, ...names]) },
+      { label: "Show only this", run: () => only(renderer, scene, names) }
+    ] : [],
+    ...showAll
+  ];
+}
+function hideCommands(renderer, scene) {
+  const some = () => renderer.highlighted.length > 0;
+  return [
+    { id: "view.hideSelected", label: "Hide selected", group: "View", enabled: some, run: () => renderer.setHidden([...renderer.hidden, ...meant(renderer, scene, null).names]) },
+    { id: "view.showOnlySelected", label: "Show only selected", group: "View", enabled: some, run: () => only(renderer, scene, meant(renderer, scene, null).names) },
+    { id: "view.showAll", label: "Show all", group: "View", enabled: () => renderer.hidden.length > 0, run: () => renderer.setHidden([]) }
+  ];
+}
+
 // src/app/panelFrame.ts
 var MIN_WIDTH = 180;
 var MAX_WIDTH = 800;
+var NARROW2 = 600;
+var SHEET_AUTO = 0.42;
+var SHEET_MIN = 90;
+var SHEET_MAX = 0.8;
 var FOLDED_INSET = 32;
 function ensureFoldedStyle() {
   if (document.getElementById("tekto-panel-folded")) return;
   const style = document.createElement("style");
   style.id = "tekto-panel-folded";
-  style.textContent = `[data-tekto-panel=folded] [data-tekto-viewer-header]{padding-left:${FOLDED_INSET}px !important}[data-tekto-panel=folded] [data-tekto-shading-bar]:not([data-tekto-viewer-header]){margin-left:${FOLDED_INSET - 6}px}`;
+  const folded = "[data-tekto-panel=folded]:not([data-tekto-narrow])";
+  style.textContent = `${folded} [data-tekto-viewer-header]{padding-left:${FOLDED_INSET}px !important}${folded} [data-tekto-shading-bar]:not([data-tekto-viewer-header]){margin-left:${FOLDED_INSET - 6}px}[data-tekto-narrow] .tekto-live{display:none}[data-tekto-narrow] .tekto-titlebar{padding:0 8px !important;gap:4px !important}[data-tekto-narrow] .tekto-markup-word{display:none}`;
   document.head.appendChild(style);
 }
 var PANEL_TOP_H = 34;
@@ -42800,6 +44870,20 @@ function panelFrame(o) {
   let folded = read3(foldKey) === "1";
   const defaultWidth = () => clamp3(o.width === "auto" ? o.preferred?.() ?? 260 : o.width);
   let width2 = chosen ?? defaultWidth();
+  const heightKey = `tekto.panelHeight.${o.storageKey}`;
+  const isNarrow = () => root.clientWidth > 0 && root.clientWidth < NARROW2 && root.clientHeight > root.clientWidth;
+  let narrow = isNarrow();
+  const draggedHeight = parseInt(read3(heightKey) ?? "", 10);
+  let chosenHeight = Number.isFinite(draggedHeight) ? draggedHeight : null;
+  let needed = 0;
+  const sheetHeight = () => {
+    if (chosenHeight !== null) return Math.round(Math.max(SHEET_MIN, Math.min(root.clientHeight * SHEET_MAX, chosenHeight)));
+    return Math.round(Math.max(SHEET_MIN, Math.min(root.clientHeight * SHEET_AUTO, needed || Infinity)));
+  };
+  const measure = () => {
+    needed = Math.max(needed, PANEL_TOP_H + [...panelEl.children].reduce((h, c) => h + c.offsetHeight, 0));
+  };
+  const wide = { position: panelEl.style.position, column: panelEl.style.gridColumn, row: panelEl.style.gridRow };
   const handle = document.createElement("div");
   handle.title = "Drag to resize the panel \xB7 double-click to reset";
   const idle = "transparent", hover = t.isDark ? "rgba(255,255,255,.3)" : "rgba(0,0,0,.25)";
@@ -42816,23 +44900,33 @@ function panelFrame(o) {
     width2 = defaultWidth();
     apply();
   });
-  handle.addEventListener("mousedown", (e) => {
+  handle.style.touchAction = "none";
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
     e.preventDefault();
     const x0 = e.clientX, w0 = width2;
-    const move = (ev) => {
+    follow(e, "col-resize", (ev) => {
       chosen = width2 = clamp3(w0 + ev.clientX - x0);
       write(widthKey, String(width2));
       apply();
+    });
+  });
+  function follow(e, cursor, move) {
+    const mine = (ev) => {
+      if (ev.pointerId === e.pointerId) move(ev);
     };
-    const up = () => {
-      document.removeEventListener("mousemove", move);
-      document.removeEventListener("mouseup", up);
+    const up = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      document.removeEventListener("pointermove", mine);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
       document.body.style.cursor = "";
     };
-    document.body.style.cursor = "col-resize";
-    document.addEventListener("mousemove", move);
-    document.addEventListener("mouseup", up);
-  });
+    document.body.style.cursor = cursor;
+    document.addEventListener("pointermove", mine);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
+  }
   const top = document.createElement("div");
   top.dataset.tektoPanelTop = "";
   const named = !!o.title;
@@ -42845,7 +44939,7 @@ function panelFrame(o) {
   const name = document.createElement("span");
   name.textContent = o.title ?? "";
   name.title = o.title ?? "";
-  name.style.cssText = t.plain ? `font:600 13px/1 ${t.font};color:${t.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;` : `font:500 10px/1 ${t.font};letter-spacing:1.6px;text-transform:uppercase;color:${t.textDim};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
+  name.style.cssText = t.plain ? `font:600 13px/1 ${t.font};color:${t.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;` : `font:600 12px/1 ${t.font};color:${t.textDim};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
   top.appendChild(name);
   panelEl.style.marginTop = `${PANEL_TOP_H}px`;
   panelEl.dataset.tektoControls = "";
@@ -42860,14 +44954,75 @@ function panelFrame(o) {
     font:13px/1 ui-monospace,monospace; border-radius:4px;
     border:1px solid ${t.controlBorder}; background:${t.panelBg}; color:${t.accent};
   `;
-  chevron.addEventListener("click", () => {
-    folded = !folded;
+  const fold = (to) => {
+    folded = to;
     write(foldKey, folded ? "1" : "0");
     apply();
+  };
+  chevron.addEventListener("click", () => fold(!folded));
+  top.addEventListener("pointerdown", (e) => {
+    if (!narrow || e.button !== 0) return;
+    e.preventDefault();
+    const y0 = e.clientY, h0 = folded ? PANEL_TOP_H : sheetHeight();
+    let moved = false;
+    follow(e, "row-resize", (ev) => {
+      const dy = y0 - ev.clientY;
+      if (!moved && Math.abs(dy) < 5) return;
+      moved = true;
+      if (h0 + dy < SHEET_MIN * 0.75) {
+        if (!folded) fold(true);
+        return;
+      }
+      chosenHeight = Math.max(SHEET_MIN, Math.min(root.clientHeight * SHEET_MAX, h0 + dy));
+      write(heightKey, String(Math.round(chosenHeight)));
+      if (folded) fold(false);
+      else apply();
+    });
+    const tap = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      document.removeEventListener("pointerup", tap);
+      if (!moved) fold(!folded);
+    };
+    document.addEventListener("pointerup", tap);
   });
   const isEmpty = () => !panelEl.textContent?.trim() && !panelEl.querySelector("input,button,select,textarea,canvas,svg,img");
   let empty = isEmpty();
   ensureFoldedStyle();
+  const sheet = () => {
+    root.dataset.tektoNarrow = "";
+    root.style.boxSizing = "border-box";
+    root.style.gridTemplateColumns = "0px minmax(0,1fr)";
+    const st = panelEl.style;
+    st.position = "absolute";
+    st.gridColumn = st.gridRow = "auto";
+    st.left = st.right = st.bottom = "0";
+    st.marginTop = "0";
+    st.borderRightWidth = "0";
+    if (!folded && !empty) {
+      st.height = "auto";
+      measure();
+    }
+    const h = empty ? 0 : folded ? PANEL_TOP_H : sheetHeight();
+    st.height = `${Math.max(0, h - PANEL_TOP_H)}px`;
+    root.style.paddingBottom = `${h}px`;
+    top.style.display = empty ? "none" : "flex";
+    Object.assign(top.style, { width: "100%", top: "auto", bottom: `${h - PANEL_TOP_H}px`, borderTop: `1px solid var(--tekto-panel-border, ${t.border})`, cursor: "row-resize", touchAction: "none", zIndex: "24" });
+    Object.assign(chevron.style, { left: "auto", right: "8px", top: "auto", bottom: `${h - PANEL_TOP_H + (PANEL_TOP_H - 24) / 2}px`, width: "32px", transform: "none", zIndex: "25" });
+    handle.style.display = "none";
+  };
+  const column = () => {
+    delete root.dataset.tektoNarrow;
+    root.style.boxSizing = root.style.paddingBottom = "";
+    const st = panelEl.style;
+    st.position = wide.position;
+    st.gridColumn = wide.column;
+    st.gridRow = wide.row;
+    st.left = st.right = st.bottom = st.height = "";
+    st.marginTop = `${PANEL_TOP_H}px`;
+    st.borderRightWidth = "1px";
+    Object.assign(top.style, { top: `${o.top}px`, bottom: "", borderTop: "", cursor: "", touchAction: "", zIndex: "9" });
+    Object.assign(chevron.style, { right: "", top: `${o.top + (PANEL_TOP_H - 24) / 2}px`, bottom: "", width: "20px" });
+  };
   const apply = () => {
     root.style.gridTemplateColumns = `${empty || folded ? 0 : width2}px 1fr`;
     root.dataset.tektoPanel = empty ? "none" : folded ? "folded" : "open";
@@ -42879,7 +45034,9 @@ function panelFrame(o) {
     handle.style.display = folded || empty ? "none" : "";
     handle.style.left = `${width2 - 3}px`;
     chevron.style.left = `${folded ? 6 : width2 - 26}px`;
-    chevron.textContent = folded ? "\u203A" : "\u2039";
+    if (narrow) sheet();
+    else if (root.dataset.tektoNarrow !== void 0) column();
+    chevron.innerHTML = `<span style="display:block;transform:rotate(${narrow ? -90 : 0}deg)">${folded ? "\u203A" : "\u2039"}</span>`;
     chevron.title = folded ? "Show the panel" : "Hide the panel";
     chevron.setAttribute("aria-label", chevron.title);
     chevron.setAttribute("aria-expanded", String(!folded));
@@ -42891,12 +45048,23 @@ function panelFrame(o) {
   root.append(top, handle, chevron);
   apply();
   const sync = () => {
-    const now3 = isEmpty();
-    if (now3 !== empty) {
+    const now3 = isEmpty(), more = narrow && !folded && chosenHeight === null ? needed : 0;
+    if (more) measure();
+    if (now3 !== empty || needed > more && more) {
       empty = now3;
       apply();
     }
   };
+  const sizes = new ResizeObserver(() => {
+    const now3 = isNarrow();
+    if (now3 !== narrow || now3 && root.clientHeight !== lastHeight) {
+      narrow = now3;
+      lastHeight = root.clientHeight;
+      apply();
+    }
+  });
+  let lastHeight = root.clientHeight;
+  sizes.observe(root);
   let queued = 0;
   const watch = new MutationObserver(() => {
     if (!queued) queued = requestAnimationFrame(() => {
@@ -42917,10 +45085,12 @@ function panelFrame(o) {
     },
     dispose() {
       watch.disconnect();
+      sizes.disconnect();
       if (queued) cancelAnimationFrame(queued);
       top.remove();
       handle.remove();
       chevron.remove();
+      if (narrow) column();
       panelEl.style.marginTop = "";
     }
   };
@@ -43564,6 +45734,7 @@ function paramSchema(store) {
       ...d.min !== void 0 ? { min: d.min } : {},
       ...d.max !== void 0 ? { max: d.max } : {},
       ...d.step !== void 0 ? { step: d.step } : {},
+      ...d.unit ? { unit: d.unit } : {},
       ...d.options !== void 0 ? { options: d.options } : {},
       ...d.default !== void 0 ? { default: d.default } : {},
       value: values[key]
@@ -43689,10 +45860,10 @@ function safeJson(v) {
 function callSite() {
   const limit = Error.stackTraceLimit;
   Error.stackTraceLimit = 40;
-  const stack2 = new Error().stack ?? "";
+  const stack3 = new Error().stack ?? "";
   Error.stackTraceLimit = limit;
   let own;
-  for (const line of stack2.split("\n").slice(1)) {
+  for (const line of stack3.split("\n").slice(1)) {
     const m = line.match(/(https?:\/\/[^\s)]+):(\d+):(\d+)/) ?? line.match(/@(\S+):(\d+):(\d+)$/);
     if (!m) continue;
     const url = m[1];
@@ -43737,7 +45908,7 @@ var MarkupOverlay = class {
     vp.appendChild(this.chips);
     const btnCss = "font:12px system-ui,sans-serif;padding:5px 10px;border-radius:5px;border:1px solid #d0d0d6;background:#fff;color:#222;cursor:pointer;";
     this.toggleBtn = document.createElement("button");
-    this.toggleBtn.textContent = "\u270E Markup";
+    this.label(false);
     this.toggleBtn.title = TOGGLE_TITLE;
     this.toggleBtn.style.cssText = host.buttonHost ? `${btnCss}padding:3px 9px;` : `position:absolute;top:10px;right:10px;z-index:22;${btnCss}`;
     this.toggleBtn.addEventListener("click", () => this.setActive(!this.active));
@@ -43793,6 +45964,11 @@ var MarkupOverlay = class {
     this.canvas.addEventListener("pointermove", (e) => this.move(e));
     this.canvas.addEventListener("pointerup", (e) => this.up(e));
   }
+  /** The button's text; on an upright phone just the pen (`panelFrame` hides the word). */
+  label(on) {
+    this.toggleBtn.innerHTML = on ? "Done" : `\u270E<span class="tekto-markup-word"> Markup</span>`;
+    this.toggleBtn.setAttribute("aria-label", on ? "Done" : "\u270E Markup");
+  }
   setActive(on) {
     if (on === this.active) return;
     this.active = on;
@@ -43800,7 +45976,7 @@ var MarkupOverlay = class {
     this.canvas.style.display = on ? "block" : "none";
     this.chips.style.display = on ? "block" : "none";
     this.bar.style.display = on ? "flex" : "none";
-    this.toggleBtn.textContent = on ? "Done" : "\u270E Markup";
+    this.label(on);
     this.toggleBtn.title = on ? "Close Markup (Esc). Marks that were not saved or pinned are dropped." : TOGGLE_TITLE;
     this.message = "";
     if (on) {
@@ -44464,10 +46640,10 @@ var StepsPanel = class {
     const canvas = document.createElement("div");
     canvas.style.cssText = `position:relative;width:${width2}px;height:${height}px;`;
     const svgNS = "http://www.w3.org/2000/svg";
-    const svg3 = document.createElementNS(svgNS, "svg");
-    svg3.setAttribute("width", String(width2));
-    svg3.setAttribute("height", String(height));
-    svg3.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;";
+    const svg2 = document.createElementNS(svgNS, "svg");
+    svg2.setAttribute("width", String(width2));
+    svg2.setAttribute("height", String(height));
+    svg2.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;";
     for (const e of edges.values()) {
       const a0 = at2.get(e.from), b0 = at2.get(e.to);
       if (!a0 || !b0) continue;
@@ -44483,7 +46659,7 @@ var StepsPanel = class {
       path.setAttribute("fill", "none");
       path.setAttribute("stroke", hot ? "#ffffff" : "rgba(255,255,255,.35)");
       path.setAttribute("stroke-width", hot ? "1.6" : "1.1");
-      svg3.append(path);
+      svg2.append(path);
       const label = document.createElementNS(svgNS, "text");
       label.setAttribute("x", String(x2 - 5));
       label.setAttribute("y", String(y2 - 3));
@@ -44491,9 +46667,9 @@ var StepsPanel = class {
       label.setAttribute("fill", hot ? "#ffffff" : "rgba(232,235,240,.55)");
       label.setAttribute("font-size", "9.5");
       label.textContent = e.input;
-      svg3.append(label);
+      svg2.append(label);
     }
-    canvas.append(svg3);
+    canvas.append(svg2);
     const own = new Map(a.slowest.map((s) => [s.id, s.share]));
     const unused = new Set(a.unused);
     for (const s of top) {
@@ -44747,7 +46923,8 @@ var SketchInstance = class {
     this._stepMarks = [];
     // Export ▾ / Import ▾ in the sketch's own header (a shell's top bar does it otherwise).
     this._menuHost = null;
-    this._menuBar = null;
+    /** Menu bar, command search, right-click menu. */
+    this._tools = null;
     this.history = new ParamHistory(this.store);
     this._trackSource = false;
     this._srcById = /* @__PURE__ */ new Map();
@@ -44813,10 +46990,14 @@ var SketchInstance = class {
     this.commands.add(viewCommands(this.renderer));
     this._unbindCommandKeys = this.commands.bindKeys();
     const slot = menuSlot(this._menuHost);
-    if (slot) {
-      this._menuBar = menuBar(this.commands, { theme: this.theme });
-      slot.appendChild(this._menuBar.el);
-    }
+    this._tools = appTools({
+      commands: this.commands,
+      theme: this.theme,
+      panel: () => this.panel,
+      menuHost: slot,
+      keys: window,
+      ...this.config.contextMenu === false ? {} : { view: { renderer: this.renderer, scene: this.scene } }
+    });
     this.wireInput();
     this.runSketch();
     this.startLoop();
@@ -45047,6 +47228,7 @@ var SketchInstance = class {
     this._onceSeq = 0;
     for (const c of this._runCommands) this.commands.remove(c.id);
     this._runCommands = [];
+    this._tools?.setContextMenu(null);
     this._onMouseClicked = null;
     this._onMouseDragged = null;
     this._onKeyPressed = null;
@@ -45161,8 +47343,17 @@ var SketchInstance = class {
         const key = `slider:${opts?.group ?? ""}:${label}`;
         return declare(
           key,
-          { type: "float", min, max, default: defaultValue, step: opts?.step ?? (max - min) / 100, label },
+          { type: "float", min, max, default: defaultValue, step: opts?.step ?? (max - min) / 100, unit: opts?.unit, label },
           { key, group: opts?.group ?? "Parameters", tab: opts?.tab, menu: opts?.menu, accent: opts?.color },
+          opts?.display
+        );
+      },
+      number(label, defaultValue, opts) {
+        const key = `number:${opts?.group ?? ""}:${label}`;
+        return declare(
+          key,
+          { type: "number", default: defaultValue, min: opts?.min, max: opts?.max, step: opts?.step, unit: opts?.unit, label },
+          { key, group: opts?.group ?? "Parameters", tab: opts?.tab },
           opts?.display
         );
       },
@@ -45291,6 +47482,10 @@ var SketchInstance = class {
         self.commands.add(list);
         self._runCommands.push(...list);
       },
+      contextMenu(build) {
+        self._tools?.setContextMenu(build);
+      },
+      message: (text2, opts) => message(text2, { theme: self.theme, ...opts }),
       registerExport(opts) {
         self.exports.set(opts.name, { ...opts });
         for (const l of self._exportListeners) l();
@@ -46034,7 +48229,7 @@ var SketchInstance = class {
     this.markup?.dispose();
     this.bridge?.dispose();
     this._unbindCommandKeys?.();
-    this._menuBar?.dispose();
+    this._tools?.dispose();
     if (this._boundKeyDown) window.removeEventListener("keydown", this._boundKeyDown);
     if (this._boundKeyUp) window.removeEventListener("keyup", this._boundKeyUp);
     this._boundKeyDown = null;
@@ -46054,7 +48249,7 @@ function viewerToolbar(scene, renderer, opts = {}) {
   const tag = (label) => {
     const el = document.createElement("span");
     el.textContent = label;
-    el.style.cssText = `color:${t.textFaint}; text-transform:uppercase; letter-spacing:1px; font-size:9px;`;
+    el.style.cssText = `color:${t.textDim}; font-size:11px;`;
     return el;
   };
   function segmented(opts2, initial, onSel, follow) {
@@ -46301,6 +48496,75 @@ function buildSun(renderer, t) {
   pop.append(hourWrap, readout, follow);
   apply();
   return wrap;
+}
+
+// src/app/sceneObjectList.ts
+function sceneObjectList(app, opts) {
+  const { scene, renderer, panel, tools } = app;
+  const tab = opts.tab ?? "Objects";
+  const idsOf = (keys) => {
+    const want = new Set(keys);
+    return scene.all().filter((o) => o.key && want.has(o.key)).map((o) => o.id);
+  };
+  const rows = () => {
+    const out = /* @__PURE__ */ new Map(), over = /* @__PURE__ */ new Set();
+    for (const o of scene.all()) {
+      const key = o.key;
+      if (!key || out.has(key) || opts.filter?.(key, o) === false) continue;
+      const slash = key.indexOf("/"), info = scene.described(key);
+      out.set(key, {
+        key,
+        label: opts.label?.(key, o) || info?.label || o.style.label || key.slice(slash + 1),
+        parent: info?.parent,
+        // Under the thing it is part of, or under its layer.
+        group: opts.group?.(key, o) ?? info?.group ?? (info?.parent ? void 0 : o.style.layer ?? (slash > 0 ? key.slice(0, slash) : void 0)),
+        swatch: opts.swatches ? o.style.color : void 0,
+        note: opts.note?.(key, o)
+      });
+    }
+    for (const key of out.keys()) for (const k of scene.parentsOf(key)) if (!out.has(k)) over.add(k);
+    const heads = over.size ? scene.describedKeys().filter((k) => over.has(k)).map((k) => {
+      const info = scene.described(k);
+      return { key: k, label: info.label || k.slice(k.indexOf("/") + 1), parent: info.parent, group: info.group, heading: true };
+    }) : [];
+    return [...heads, ...out.values()];
+  };
+  const list = new ObjectList({
+    rows,
+    selection: opts.selection,
+    rename: opts.rename,
+    theme: app.theme,
+    hidden: { get: () => renderer.hidden, set: (keys) => renderer.setHidden(keys), onChange: (cb) => renderer.onHidden(cb) },
+    onFrame: (keys) => {
+      const ids = idsOf(keys);
+      if (ids.length) renderer.fitTo(ids);
+    },
+    onMenu: (key, at2, heading2) => {
+      const id = idsOf([key])[0];
+      if (id) tools.openMenu(id, at2, opts.rename && !heading2 ? [{ label: "Rename", keys: "F2", run: () => list.startRename(key) }] : []);
+    }
+  });
+  let queued = 0;
+  const refresh = () => {
+    if (!queued) queued = requestAnimationFrame(() => {
+      queued = 0;
+      list.refresh();
+    });
+  };
+  const offScene = scene.on((e) => {
+    if (e.type === "object:add" || e.type === "object:remove" || e.type === "scene:clear" || e.type === "record:describe" || e.type === "object:style" && ("label" in e.style || "layer" in e.style || opts.swatches && "color" in e.style)) refresh();
+  });
+  const offTab = panel.addTab({ name: tab, render: (host) => host.appendChild(list.el) });
+  return {
+    refresh: () => list.refresh(),
+    show: () => panel.showTab(tab),
+    dispose() {
+      offScene();
+      if (queued) cancelAnimationFrame(queued);
+      offTab();
+      list.dispose();
+    }
+  };
 }
 
 // src/app/Notes.ts
@@ -46591,15 +48855,16 @@ function appShell(config) {
     font-size:12px; color:${t.text}; background:${t.panelBg};
   `;
   const header = document.createElement("div");
+  header.className = "tekto-titlebar";
   header.style.cssText = `
     grid-column:1/-1; display:flex; align-items:center; padding:0 16px; gap:12px;
     background:${t.panelBg}; border-bottom:1px solid ${t.border};
   `;
   header.innerHTML = `
-    <span style="font-weight:600;font-size:14px;color:${t.accent}">
+    <span style="font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${t.accent}">
       &#x2B21; ${escapeHtml(config.title ?? "Tekto App")}
     </span>
-    <span style="font-size:9px;padding:2px 6px;border-radius:3px;
+    <span class="tekto-live" style="font-size:10px;padding:2px 6px;border-radius:3px;
       background:${t.hoverBg};color:${t.accent}">LIVE</span>
   `;
   if (showHeader) root.appendChild(header);
@@ -46712,9 +48977,15 @@ function appShell(config) {
   commands.add(history.commands());
   commands.add(viewCommands(renderer));
   const unbindKeys = commands.bindKeys();
-  const menuHost = menuSlot(showHeader ? header : null);
-  const menus = menuHost ? menuBar(commands, { theme: t }) : null;
-  if (menus) menuHost.appendChild(menus.el);
+  commands.add(hideCommands(renderer, scene));
+  const tools = appTools({
+    commands,
+    theme: t,
+    panel: () => panel,
+    keys: window,
+    menuHost: menuSlot(showHeader ? header : null),
+    ...config.contextMenu === false ? {} : { view: { renderer, scene } }
+  });
   const toolbar = !config.topBar ? null : viewerToolbar(scene, renderer, { ...config.topBar === true ? {} : config.topBar, theme: t });
   if (toolbar) header.appendChild(toolbar.el);
   const notesCfg = config.notes ? "doc" in config.notes ? config.notes : { doc: config.notes } : null;
@@ -46772,6 +49043,13 @@ function appShell(config) {
     panel,
     commands,
     notes,
+    objectList(opts) {
+      return sceneObjectList({ scene, renderer, panel, tools, theme: t }, opts);
+    },
+    contextMenu(build2) {
+      tools.setContextMenu(build2);
+    },
+    message: (text2, opts) => message(text2, { theme: t, ...opts }),
     onAnimate(fn) {
       animateFn = fn;
     },
@@ -46805,7 +49083,7 @@ function appShell(config) {
       bridge.dispose();
       unbindKeys();
       toolbar?.dispose();
-      menus?.dispose();
+      tools.dispose();
       notes?.dispose();
       panel.dispose();
       renderer.dispose();
@@ -46919,11 +49197,17 @@ var PresenceBar = class {
     this.people.style.cssText = "display:flex;gap:3px;align-items:center;";
     this.btn = document.createElement("button");
     this.btn.style.cssText = slot ? "font:11px system-ui,sans-serif;padding:3px 8px;border-radius:5px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#e8ebf0;cursor:pointer;" : "font:12px system-ui,sans-serif;padding:3px 8px;border-radius:5px;border:1px solid #d0d0d6;background:#fff;color:#222;cursor:pointer;";
-    this.btn.addEventListener("click", () => void (store.user ? store.signOut() : store.signIn()));
+    this.btn.addEventListener("click", () => void (store.user ? store.signOut() : this.signIn()));
     this.el.append(this.dot, this.people, this.btn);
     (slot ?? host).appendChild(this.el);
     this.unsubs.push(store.onPresence(() => this.render()), store.onStatus(() => this.render()), store.onUser(() => this.render()));
     this.render();
+  }
+  async signIn() {
+    const last = this.store.guestName;
+    if (last === void 0) return this.store.signIn();
+    const name = await promptDialog({ title: "Edit together", label: "Your name, as the others see it", value: last, ok: "Sign in", check: (s) => s.trim() ? null : "A name, please" });
+    if (name) await this.store.signIn(name);
   }
   destroy() {
     for (const u of this.unsubs) u();
@@ -47089,18 +49373,18 @@ var ProposalBar = class {
       rows.push(e);
     }
     const foot = make("div", "display:flex;gap:6px;align-items:center;");
-    const reason = make("input", `flex:1;min-width:0;padding:5px 8px;border-radius:5px;border:1px solid ${t.controlBorder};background:transparent;color:${t.text};font:inherit;`);
-    reason.placeholder = "Reason, if you reject";
-    reason.setAttribute("aria-label", "Reason for rejecting");
+    const reason2 = make("input", `flex:1;min-width:0;padding:5px 8px;border-radius:5px;border:1px solid ${t.controlBorder};background:transparent;color:${t.text};font:inherit;`);
+    reason2.placeholder = "Reason, if you reject";
+    reason2.setAttribute("aria-label", "Reason for rejecting");
     const reject = () => {
-      rejectProposal(this.doc, p.id, { by: this.decider(), reason: reason.value.trim() || void 0 });
+      rejectProposal(this.doc, p.id, { by: this.decider(), reason: reason2.value.trim() || void 0 });
       this.render();
     };
-    reason.addEventListener("keydown", (e) => {
+    reason2.addEventListener("keydown", (e) => {
       if (e.key === "Enter") reject();
       e.stopPropagation();
     });
-    foot.append(reason, button2("Reject", false, reject), button2("Accept", true, () => {
+    foot.append(reason2, button2("Reject", false, reject), button2("Accept", true, () => {
       const r = acceptProposal(this.doc, p.id, { schema: this.opts.schema, by: this.decider() });
       this.error = r.ok ? "" : `It no longer applies:
 ${r.rejected.map((x) => `${x.key}: ${x.message}`).join("\n")}`;
@@ -47388,15 +49672,16 @@ var Sketch2DInstance = class {
     let menuHost = null;
     if (showHeader) {
       const header = document.createElement("div");
+      header.className = "tekto-titlebar";
       header.style.cssText = `
         grid-column:1/-1; display:flex; align-items:center; padding:0 16px; gap:12px;
         background:${t.panelBg}; border-bottom:1px solid ${t.border};
       `;
       header.innerHTML = `
-        <span style="font-weight:600;font-size:14px;color:${t.accent}">
+        <span style="font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${t.accent}">
           &#x2B21; ${escapeHtml(this.config.title ?? "Tekto Sketch2D")}
         </span>
-        <span style="font-size:9px;padding:2px 6px;border-radius:3px;
+        <span class="tekto-live" style="font-size:10px;padding:2px 6px;border-radius:3px;
           background:${t.hoverBg};color:${t.accent}">2D</span>
       `;
       root.appendChild(header);
@@ -47410,10 +49695,7 @@ var Sketch2DInstance = class {
     }
     if (keys) this.unbindKeys = this.commands.bindKeys(keys === "app" ? root : window);
     const slot = paper ? null : menuSlot(menuHost);
-    if (slot) {
-      this.menus = menuBar(this.commands, { theme: t });
-      slot.appendChild(this.menus.el);
-    }
+    this.menus = appTools({ commands: this.commands, theme: t, panel: () => this.panel, menuHost: slot, keys: !keys ? null : keys === "app" ? root : window });
     this.panelEl = document.createElement("div");
     this.panelEl.style.cssText = `
       grid-column:1; grid-row:${showHeader ? 2 : 1}; overflow-y:auto; overflow-x:hidden; padding:0;
@@ -47680,13 +49962,22 @@ var Sketch2DInstance = class {
       } };
     }
     return {
+      message: (text2, opts) => message(text2, { theme: getTheme(self.config.theme), ...opts }),
       slider(label, min, max, def, opts) {
         const group = opts?.group ?? "Parameters";
         const key = `slider:${opts?.group ?? ""}:${label}`;
         return makeParam(
           key,
-          { type: "float", min, max, default: def, step: opts?.step ?? (max - min) / 100, label },
+          { type: "float", min, max, default: def, step: opts?.step ?? (max - min) / 100, unit: opts?.unit, label },
           { key, group, tab: opts?.tab }
+        );
+      },
+      number(label, def, opts) {
+        const key = `number:${opts?.group ?? ""}:${label}`;
+        return makeParam(
+          key,
+          { type: "number", default: def, min: opts?.min, max: opts?.max, step: opts?.step, unit: opts?.unit, label },
+          { key, group: opts?.group ?? "Parameters", tab: opts?.tab }
         );
       },
       toggle(label, def = false, opts) {
@@ -47933,6 +50224,7 @@ var Sketch2DInstance = class {
   NurbsSurface,
   OBB2D,
   ObjFile,
+  ObjectList,
   OpeningType,
   PGFace,
   PGHalfEdge,
@@ -48043,6 +50335,7 @@ var Sketch2DInstance = class {
   acceptProposal,
   aciFromHex,
   activateLayer,
+  addIfcModel,
   agentDoc,
   appShell,
   applyPatch,
@@ -48063,8 +50356,10 @@ var Sketch2DInstance = class {
   cltLayers,
   collabColor,
   colorLegend,
+  commandPalette,
   computeEffectiveLock,
   computeEffectiveVisibility,
+  confirmDialog,
   contactBetween,
   createLayout,
   createParams,
@@ -48111,6 +50406,7 @@ var Sketch2DInstance = class {
   memoryAdapter,
   menuBar,
   menuSlot,
+  message,
   modeBackground,
   nearestAxis,
   neighboursOf,
@@ -48127,10 +50423,12 @@ var Sketch2DInstance = class {
   polygonFromVertices,
   polygonIntersection,
   polylinesToSVG,
+  popupMenu,
   printSlices,
   printSpiral,
   printStats,
   processWorkerRequest,
+  promptDialog,
   propose,
   rasterizeSheet,
   readDxf,

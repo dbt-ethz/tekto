@@ -1,6 +1,6 @@
-import { c as StandardView, M as Mesh, x as VisualStyle, V as Vec3, F as FlatMeshData, d as Vec2, g as LightSpec, b as SectionRequest, R as RenderMode, L as LightingMode, S as Scene } from './Plane-DBeDXFjz.js';
-import { S as ShadingBarPlacement, V as ViewerTools, U as UiStyle } from './ShadingBar-BeVqla2r.js';
-import { A as Algo, I as MeshFactory, M as MathUtils, a0 as SheetPrim, _ as Sheet, V as Pt } from './download-C_2C_8o4.js';
+import { c as StandardView, a as SceneObject, V as Vec3, M as Mesh, y as VisualStyle, F as FlatMeshData, d as Vec2, g as LightSpec, b as SectionRequest, R as RenderMode, L as LightingMode, S as Scene } from './Plane-CKpnQaLH.mjs';
+import { T as Theme, S as ShadingBarPlacement, V as ViewerTools, U as UiStyle } from './ShadingBar-D0zLv13F.mjs';
+import { A as Algo, I as MeshFactory, M as MathUtils, a0 as SheetPrim, _ as Sheet, V as Pt } from './download-7rkc5dau.mjs';
 
 /**
  * Commands — what a user (or an agent) can do in an app, with the keys that do it.
@@ -77,6 +77,16 @@ declare class Commands {
     list(): CommandInfo[];
     /** Run a command by id. False if there is none or it can't run now. */
     run(id: string): Promise<boolean>;
+    private errorListeners;
+    /**
+     * Run a command because a person asked (a menu, a key, the search): nothing to wait for. If it
+     * fails, the error goes to the console and to whoever listens (`onError`: an app says so).
+     */
+    launch(id: string): void;
+    /** Hear when a launched command fails. Returns the unsubscribe. */
+    onError(cb: (command: Command, error: unknown) => void): () => void;
+    /** Does this key event press this binding, on this platform? */
+    pressed(binding: string, e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">): boolean;
     /** The command a key event presses, if any (and enabled). */
     match(e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">, mac?: boolean): Command | undefined;
     /**
@@ -90,6 +100,66 @@ declare class Commands {
     private canRun;
     private emit;
 }
+
+/**
+ * What an app says to the person: a short message that goes by itself (`message`), and a dialog
+ * that waits for an answer (`confirmDialog`, `promptDialog`) in place of the browser's own
+ * `alert`, `confirm` and `prompt`, which stop the page and look like an error.
+ */
+
+/** Options for `message`. */
+interface MessageOptions {
+    /** `"error"` stays longer, is marked red and read out at once. Default `"info"`. */
+    kind?: "info" | "error";
+    /** One button in it: `{ label: "Undo", run: () => doc.undo() }`. */
+    action?: {
+        label: string;
+        run(): unknown;
+    };
+    /** How long it stays (default 4, an error or one with a button 8). It stays on while the pointer is over it; 0: until closed. */
+    seconds?: number;
+    theme?: Theme;
+}
+/**
+ * Say something briefly at the bottom of the window: "Saved site.json". The same text again
+ * while it shows only keeps it up longer. Returns a function that takes it away.
+ *
+ *   message("3 parts deleted", { action: { label: "Undo", run: () => doc.undo() } });
+ *   message("Couldn't read plan.dxf: no lines in it", { kind: "error" });
+ */
+declare function message(text: string, opts?: MessageOptions): () => void;
+/** Options for `confirmDialog`. */
+interface ConfirmOptions {
+    /** The question, in full: "Delete 12 walls?" */
+    title: string;
+    /** What it means, if the question does not say: "The openings in them go too." */
+    text?: string;
+    /** The button that does it, named for what it does: "Delete". Default "OK". */
+    ok?: string;
+    cancel?: string;
+    /** What is lost cannot be had back: the button is red, and Enter does not press it. */
+    danger?: boolean;
+    theme?: Theme;
+}
+/** Options for `promptDialog`. */
+interface PromptOptions extends Omit<ConfirmOptions, "danger"> {
+    /** What is asked for, beside the field. */
+    label?: string;
+    value?: string;
+    placeholder?: string;
+    /** Says what is wrong with a text, or nothing if it will do: `(s) => s ? null : "A name, please"`. */
+    check?(text: string): string | null | undefined;
+}
+/**
+ * Ask a yes-or-no question and wait: true if the person agrees, false if they cancel, press
+ * Escape or click beside it. For what cannot be undone; for the rest, do it and offer Undo in a
+ * `message`.
+ *
+ *   if (await confirmDialog({ title: "Replace the model?", text: "Unsaved changes are lost.", ok: "Replace", danger: true })) load(file);
+ */
+declare function confirmDialog(opts: ConfirmOptions): Promise<boolean>;
+/** Ask for a line of text and wait: the text, or null if the person cancels. */
+declare function promptDialog(opts: PromptOptions): Promise<string | null>;
 
 /**
  * LayerPanel — reusable tree-based layer panel, laid out like Rhino's:
@@ -212,6 +282,76 @@ declare class LayerPanel {
 }
 
 /**
+ * A popup menu: the one the menu bar opens, the one a right click opens, and any an app opens
+ * itself. Mouse and keyboard alike: ↑ ↓ move, a letter jumps, Enter runs, Escape closes.
+ */
+
+/** One line of a menu. */
+interface MenuItem {
+    label: string;
+    /** Does it. */
+    run(): unknown;
+    /** The keys that do the same, shown on the right: `"Mod+D"`. (They are bound by `Commands`, not here.) */
+    keys?: string;
+    /** Shown greyed and not run when false. */
+    enabled?: boolean;
+    /** A switch: a tick before it when on, room for one when off. */
+    checked?: boolean;
+    /** A name for tests and agents: the command it runs. */
+    id?: string;
+}
+/** A menu's lines: items, and `"-"` for a rule between them (none is drawn at the ends or twice). */
+type MenuEntry = MenuItem | "-";
+/** Options for `popupMenu`. */
+interface PopupMenuOptions {
+    theme?: Theme;
+    /** What the menu is called, for a screen reader. */
+    label?: string;
+    /** The button it belongs to: a press on it does not close the menu, so the button can. */
+    anchor?: HTMLElement;
+    onClose?(): void;
+    /** ← or → pressed: a menu bar goes to its next menu. */
+    onSide?(direction: -1 | 1): void;
+    /** Something in an item failed. Default: the console. */
+    onError?(item: MenuItem, error: unknown): void;
+}
+/**
+ * Open a menu with its corner at `at` (page coordinates, as a pointer event's `clientX/Y`), moved
+ * to stay in the window. One menu is open at a time. Returns its element and `close()`.
+ *
+ *   canvas.addEventListener("contextmenu", (e) => { e.preventDefault();
+ *     popupMenu([{ label: "Delete", run: remove }, "-", { label: "Grid", checked: grid, run: toggle }], { x: e.clientX, y: e.clientY }); });
+ */
+declare function popupMenu(entries: readonly MenuEntry[], at: {
+    x: number;
+    y: number;
+}, opts?: PopupMenuOptions): {
+    el: HTMLElement;
+    close(): void;
+};
+
+/**
+ * What every tekto app has around its commands: the menu bar, the command search (⌘K), a message
+ * when a command fails, and over a 3D view the menu of a right click. `sketch`, `sketch2d` and
+ * `appShell` each set it up once.
+ */
+
+/** What was right-clicked in a 3D view. */
+interface ContextHit {
+    /** The scene id of the object. */
+    id: string;
+    object: SceneObject;
+    /** The document record it shows, if any. */
+    key?: string;
+    /** Where on it; not known when it was clicked in the object list. */
+    point?: Vec3;
+}
+/** A line of the menu a right click opens: an item, `"-"` for a rule, or the id of a command (`"edit.delete"`), which brings its name, keys and whether it can run. */
+type ContextMenuEntry = MenuEntry | string;
+/** The app's own lines for a right click: on an object, or on nothing (null). */
+type ContextMenuBuilder = (hit: ContextHit | null) => readonly ContextMenuEntry[] | null | undefined | void;
+
+/**
  * Sketch public type definitions.
  *
  * Extracted from `Sketch.ts` to keep the implementation file focused on
@@ -270,6 +410,8 @@ interface SketchConfig {
      *  (`lab.setOrbitRotateEnabled(false)`) the header keeps the snapshot and ✎ Markup, the column the
      *  zoom. A corner (`true` = top left) is the compact bar instead; `false` hides it. */
     shadingBar?: boolean | ShadingBarPlacement;
+    /** A right click on the view opens a menu (`lab.contextMenu` adds to it). `false` for a sketch that answers the click itself. */
+    contextMenu?: boolean;
     /** Which of the viewer's tools to show (`{ sun: false, section: false }`): each is on unless false. */
     viewerTools?: ViewerTools;
     /** The scene's unit (`"m"`, `"mm"`…): readouts show coordinates in it. Unset (default):
@@ -312,11 +454,27 @@ interface LayerTree extends Reactive<LayerMap, Record<string, Partial<LayerState
 /** Options for slider */
 interface SliderOpts {
     step?: number;
+    /** Shown behind the value ("m", "°"); with a length unit, a typed "35 cm" is converted. */
+    unit?: string;
     label?: string;
     group?: string;
     tab?: string;
     menu?: string;
     color?: string;
+    /** Display-only param: changes run the `lab.onDisplay` pass instead of a full re-run. */
+    display?: boolean;
+}
+/** Options for `lab.number`: a range if it has one, the step of its arrows, and where it goes in the panel. */
+interface NumberOpts {
+    /** No limit unless given; values outside are clamped. */
+    min?: number;
+    max?: number;
+    /** What an arrow or a stretch of dragging adds (default 0.1); a typed value need not fit it. */
+    step?: number;
+    /** Shown behind the value ("m", "°"); with a length unit, a typed "35 cm" is converted. */
+    unit?: string;
+    group?: string;
+    tab?: string;
     /** Display-only param: changes run the `lab.onDisplay` pass instead of a full re-run. */
     display?: boolean;
 }
@@ -449,6 +607,12 @@ interface HandleSetOpts<T> {
 interface Lab {
     slider(label: string, min: number, max: number, defaultValue: number, opts?: SliderOpts): Reactive<number>;
     /**
+     * A number field, for an exact size or a value without a natural range: typed ("2.735",
+     * "3*0.625", "275 cm" in metres), stepped with its arrows, or dragged sideways.
+     * `lab.number("Width", 2.4, { min: 0, unit: "m" })`
+     */
+    number(label: string, defaultValue: number, opts?: NumberOpts): Reactive<number>;
+    /**
      * Programmatically set an existing slider's value — updates both the value the
      * sketch reads and the on-screen slider control. Identify the slider by its
      * `label` and (if it was created with one) its `group`. No-op if not found.
@@ -540,6 +704,18 @@ interface Lab {
      * Declared per run like `lab.button`; `Mod` is ⌘ on a Mac and Ctrl elsewhere.
      */
     command(cmd: Command | readonly Command[]): void;
+    /**
+     * The sketch's own lines in the menu a right click on the view opens, above the view's. Asked
+     * at each click, with what is under it or null. Declared per run, as `lab.command` is.
+     *
+     *   lab.contextMenu((hit) => hit ? [{ label: "Remove", run: () => remove(hit.object.pickTag) }] : ["shape.reset"]);
+     */
+    contextMenu(build: ContextMenuBuilder): void;
+    /**
+     * Say something briefly at the bottom of the window, from a button, a command or an event (not
+     * from the sketch's own body, which runs again with every slider): `lab.message("Saved")`.
+     */
+    message(text: string, opts?: MessageOptions): () => void;
     /**
      * A layer over the 3D view, kept across re-runs: mount a 2D view there once, update it
      * every run, hide it to show the model again —
@@ -994,10 +1170,14 @@ interface DragHandle2DOpts {
 /** The lab context passed to the sketch function */
 interface Lab2D {
     slider(label: string, min: number, max: number, defaultValue: number, opts?: SliderOpts): Reactive<number>;
+    /** A number field, for an exact size or a value without a natural range: typed ("2.735", "3*0.625", "275 cm" in metres), stepped with its arrows, or dragged sideways. */
+    number(label: string, defaultValue: number, opts?: Omit<NumberOpts, "display">): Reactive<number>;
     toggle(label: string, defaultValue?: boolean, opts?: {
         group?: string;
         tab?: string;
     }): Reactive<boolean>;
+    /** Say something briefly at the bottom of the window, from a button or an event: `lab.message("Saved")`. */
+    message(text: string, opts?: MessageOptions): () => void;
     select<T extends string>(label: string, options: readonly T[], defaultValue?: T, opts?: SelectOpts): Reactive<T>;
     colorPicker(label: string, defaultValue?: string, opts?: {
         group?: string;
@@ -1207,7 +1387,7 @@ declare function fitSheet(bounds: {
 } | null, width: number, height: number, margin?: number): SheetTransform;
 /** Draw the sheet's primitives with `t`; the canvas transform (e.g. device-pixel ratio) is kept. */
 declare function drawSheet(ctx: CanvasRenderingContext2D, sheet: Sheet, t: SheetTransform, opts?: DrawSheetOptions): void;
-/** Options for `new SheetCanvas(...)`: the sheet to show, paper colour, pick tolerance, fit margin and highlight colour. */
+/** Options for `new SheetCanvas(...)`: the sheet to show, paper colour, pick tolerance, fit margin, highlight colour and zoom buttons. */
 interface SheetCanvasOptions {
     sheet?: Sheet | null;
     /** Paper colour (default white; "transparent" shows what is underneath). */
@@ -1217,6 +1397,8 @@ interface SheetCanvasOptions {
     /** Margin when fitting, in CSS pixels (default 24). */
     margin?: number;
     highlightColor?: string;
+    /** The buttons in the top right corner: zoom in, zoom out, fit (default true). */
+    zoomButtons?: boolean;
 }
 type Mods = {
     shiftKey: boolean;
@@ -1225,8 +1407,9 @@ type Mods = {
 };
 /**
  * A sheet in a container: fills it, fits the drawing, zooms with the wheel (about the
- * cursor), pans by dragging, fits again on double-click. A click picks the primitive under
- * it (`onPick` — its `key` names the record); `setHighlight(keys)` shows a selection.
+ * cursor), two fingers or its buttons (as the 3D view's), pans by dragging, fits again on
+ * double-click. A click picks the primitive under it (`onPick` — its `key` names the
+ * record); `setHighlight(keys)` shows a selection.
  * `onDraw` paints on top in screen pixels (handles, markers that keep their size), with
  * `toScreen` / `toSheet` to convert. The canvas is marked `data-tekto-overlay`, so over
  * an `appShell()` viewport (`app.overlay()`) it shows in snapshots.
@@ -1245,6 +1428,7 @@ declare class SheetCanvas {
     private ro;
     private off;
     private opts;
+    private buttons;
     constructor(container: HTMLElement, opts?: SheetCanvasOptions);
     get sheet(): Sheet | null;
     /** The primitives on screen (the sheet, exploded once per `setSheet`). */
@@ -1257,6 +1441,11 @@ declare class SheetCanvas {
     }): void;
     setTransform(t: SheetTransform): void;
     fit(): void;
+    /** Zoom in (`factor` > 1) or out (< 1) about a point of the canvas (CSS pixels; default: its middle). */
+    zoomBy(factor: number, at?: {
+        x: number;
+        y: number;
+    }): void;
     toSheet(x: number, y: number): Pt;
     toScreen(p: Pt): {
         x: number;
@@ -1276,8 +1465,10 @@ declare class SheetCanvas {
     paint(): void;
     dispose(): void;
     private size;
+    /** How much of the canvas's top is under an app's view header (laid over a 3D view, it reaches below it). */
+    private headerInset;
     private resize;
     private wire;
 }
 
-export { type AnimateFn as A, computeEffectiveLock as B, Commands as C, type DragHandle2DOpts as D, type ExportRegistration as E, computeEffectiveVisibility as F, drawSheet as G, fitSheet as H, type ImportRegistration as I, formatKeys as J, keyMatches as K, type Lab as L, type MeshHandle as M, layerDefaults as N, sketch2d as O, type PointHandle as P, viewCommands as Q, type Reactive as R, type SketchConfig as S, type View2D as V, type Command as a, type CommandInfo as b, type DrawFn as c, type DrawSheetOptions as d, type Lab2D as e, type LayerColumns as f, type LayerMap as g, type LayerNode as h, LayerPanel as i, type LayerState as j, type LayerTree as k, type LineHandle as l, type Pointer2D as m, type PointerFn as n, type SelectOpts as o, type ShapeHandle as p, type ShapeMode as q, SheetCanvas as r, type SheetCanvasOptions as s, type SheetTransform as t, type Sketch2DConfig as u, type Sketch2DFn as v, Sketch2DInstance as w, type SliderOpts as x, type ViewControl as y, activateLayer as z };
+export { keyMatches as $, type AnimateFn as A, SheetCanvas as B, Commands as C, type DragHandle2DOpts as D, type ExportRegistration as E, type SheetCanvasOptions as F, type SheetTransform as G, type Sketch2DConfig as H, type ImportRegistration as I, type Sketch2DFn as J, Sketch2DInstance as K, type Lab as L, type MessageOptions as M, type NumberOpts as N, type SliderOpts as O, type PointHandle as P, type ViewControl as Q, type Reactive as R, type SketchConfig as S, activateLayer as T, computeEffectiveLock as U, type View2D as V, computeEffectiveVisibility as W, confirmDialog as X, drawSheet as Y, fitSheet as Z, formatKeys as _, type Command as a, layerDefaults as a0, message as a1, popupMenu as a2, promptDialog as a3, sketch2d as a4, viewCommands as a5, type ContextMenuBuilder as b, type CommandInfo as c, type ConfirmOptions as d, type ContextHit as e, type ContextMenuEntry as f, type DrawFn as g, type DrawSheetOptions as h, type Lab2D as i, type LayerColumns as j, type LayerMap as k, type LayerNode as l, LayerPanel as m, type LayerState as n, type LayerTree as o, type LineHandle as p, type MenuEntry as q, type MenuItem as r, type MeshHandle as s, type Pointer2D as t, type PointerFn as u, type PopupMenuOptions as v, type PromptOptions as w, type SelectOpts as x, type ShapeHandle as y, type ShapeMode as z };

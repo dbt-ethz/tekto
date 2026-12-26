@@ -7,7 +7,7 @@ import {
   aciFromHex,
   clipEars,
   writeDxf2D
-} from "./chunk-3KUH25UN.mjs";
+} from "./chunk-PVHANJMH.mjs";
 
 // src/kernel/math/noise.ts
 var P = [
@@ -361,8 +361,9 @@ var ParamStore = class {
   set(key, value) {
     const def = this.schema[key];
     if (!def || def.type === "button") return;
-    if (def.type === "float" || def.type === "int") {
-      value = Math.max(def.min, Math.min(def.max, value));
+    if (def.type === "float" || def.type === "int" || def.type === "number") {
+      value = Math.max(def.min ?? -Infinity, Math.min(def.max ?? Infinity, value));
+      if (Number.isNaN(value)) return;
       if (def.type === "int") value = Math.round(value);
     }
     if (def.type === "vec3" && Array.isArray(value)) {

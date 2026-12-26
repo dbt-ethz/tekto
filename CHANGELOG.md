@@ -6,6 +6,14 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+## 0.14.0 — 2026-12-26
+
+The interface, gone through as a whole: numbers can be typed, every command and control is found
+with ⌘K, a right click opens a menu, the parts of a model are a tree in the panel, and apps work on
+a phone and a tablet. IFC files come in with their own structure. Panels look different, so look at
+your app once after upgrading; in code there is **one breaking change**: `onPick` no longer hears a
+right or middle click.
+
 - **Numbers can be typed.** The value beside every slider is a field: click it and type `2.735`,
   `2,735`, a sum (`3*0.625`), or, when the control has a length `unit`, another unit (`275 cm` in a
   field in metres). A typed value need not fit the slider's steps; it stays inside its range.
@@ -58,6 +66,8 @@ before 1.0, breaking changes bump the minor version. See
   a bundler gives it. New playground page: IFC Viewer.
 - **Changed: a panel's section headings are tabs one under the other**, without triangles: the open
   one is bright and joined to its controls, a folded one lies a shade behind.
+- **Fixed: a panel's menus keep their arrow beside the name**; five of them in a narrow panel broke
+  each over two lines.
 - **New: `panel.addTab({ name, render })`** adds a tab that stays when the panel is drawn again, and
   `panel.showTab(name)` goes to one.
 - **New: `app.message` / `lab.message`** says something briefly, with a button if there is a way

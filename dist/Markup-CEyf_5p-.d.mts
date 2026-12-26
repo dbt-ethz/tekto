@@ -1,8 +1,218 @@
-import { b as SectionRequest, c as StandardView, S as Scene, V as Vec3, P as Plane } from './Plane-DBeDXFjz.mjs';
+import { b as SectionRequest, c as StandardView, V as Vec3, S as Scene, P as Plane } from './Plane-CKpnQaLH.mjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { S as SunPreset, d as SunSite, e as SkyName, C as CameraState, V as ViewState, D as Doc } from './Doc-Dr4i6MA3.mjs';
-import { S as ShadingBarPlacement, V as ViewerTools, T as Theme } from './ShadingBar-BeVqla2r.mjs';
+import { S as SunPreset, d as SunSite, e as SkyName, C as CameraState, V as ViewState, D as Doc } from './Doc-CQOGJW2z.mjs';
+import { S as ShadingBarPlacement, V as ViewerTools, T as Theme } from './ShadingBar-D0zLv13F.mjs';
+
+/** What the host wants said about one thing in the scene. */
+interface CalloutItem {
+    id: string;
+    /** the line that is read. Keep it short: this is a margin, not a panel. */
+    text: string;
+    /** a quieter second line, for a grade or a count */
+    detail?: string;
+    /** a swatch, so a callout and the element it points at agree by colour */
+    colour?: string;
+    /** What it points at: scene object ids, or record keys (`"walls/w1"`, which follow their
+     *  record through rebuilds). The anchor is the centre of their combined bounds. */
+    objects: readonly string[];
+    /**
+     * One leader to the centre of everything in `objects` (the default), or one to each entry
+     * of it: an object id, or a record key and everything drawn for it. "each" is for a label
+     * that names what many things share, a product or a material: the margin holds one label
+     * per thing rather than one per element, and every element still has its line. Only the
+     * entries the reader can see get one.
+     */
+    leaders?: "one" | "each";
+    /** The margin this label keeps to, rather than the one nearer its anchor: a column of
+     *  products down the left reads as a key. */
+    side?: "left" | "right";
+    /** The leader's shape: an elbow (the default), a level run and then a straight line, as a
+     *  drawing does; or a curve that leaves the label level and arrives level, as a diagram's
+     *  edges do, which stays readable where many leaders leave one label. */
+    leaderShape?: "elbow" | "curve";
+}
+/**
+ * How a set of callouts is laid out, and who hears about clicks and hovers on the labels.
+ *
+ * `stack: "anchors"` (the default) sets each label level with what it points at, pushed
+ * clear of its neighbours: the labels move with the model. `stack: "list"` stacks them from
+ * the top of their margin in the order given, on a column of their own headed by `title`,
+ * like a key: they stay put while the model turns and only the leaders move, and a label
+ * whose things are all hidden behind others stays in the list, without a leader.
+ */
+interface CalloutOptions {
+    onPick?: (id: string) => void;
+    onHover?: (id: string | null) => void;
+    stack?: "anchors" | "list";
+    /** the list's heading, with `stack: "list"` */
+    title?: string;
+    /**
+     * `false`: draw no labels, and report instead where each callout's leaders would end
+     * (`onEnds`), for an app that lists the labels itself, outside the view, and draws its own
+     * leaders into it. The visibility rule is the same: only the things the reader can see.
+     */
+    labels?: boolean;
+    /** Each callout's leader ends, in pixels within the view, after every frame drawn: only the
+     *  entries seen, none for a callout with nothing in sight. With `labels: false`. */
+    onEnds?: (ends: {
+        id: string;
+        ends: {
+            x: number;
+            y: number;
+        }[];
+    }[]) => void;
+}
+/** One label, placed. Pixel coordinates within the host. */
+interface Placement {
+    id: string;
+    side: "left" | "right";
+    /** where the label's own box sits */
+    x: number;
+    y: number;
+    /** where its leader ends: for a label with several leaders, the middle of their ends */
+    anchorX: number;
+    anchorY: number;
+    /** each leader's end, for a label with `leaders: "each"` */
+    ends?: {
+        x: number;
+        y: number;
+    }[];
+}
+/**
+ * How wide a label may be in a host of this width.
+ *
+ * Fixed at 150 px this was fine in a full-window viewport and useless in a
+ * panel: two 150 px margins in a 374 px column leave 74 px of drawing, so the
+ * annotation covered the thing it annotated. A share of the width instead,
+ * floored at something a product code still fits in and capped so a wide
+ * viewport does not grow billboards.
+ */
+declare function labelWidthFor(hostWidth: number): number;
+/** Options for `layoutLabels`: the host size in pixels, and optionally the row pitch, label width and edge inset. */
+interface LayoutOptions {
+    width: number;
+    height: number;
+    /** vertical pitch between labels, which is a label's height plus its gap */
+    rowHeight?: number;
+    /** how wide a label is allowed to be */
+    labelWidth?: number;
+    /** clearance from the host's edges */
+    inset?: number;
+    /** level with the anchors (the default), or listed from the top in the order given */
+    stack?: "anchors" | "list";
+    /** room kept at the top of each margin, for a list's title */
+    top?: number;
+}
+/** What a layout could place, and what it could not. */
+interface Layout {
+    placed: Placement[];
+    /**
+     * Ids there was no room for, in the order they were given.
+     *
+     * Reported rather than clipped. A margin holds a fixed number of rows, and
+     * the first version of this let the surplus run off the bottom edge into an
+     * `overflow: hidden`, so eleven of thirty labels simply were not there and
+     * nothing said so. A reader counting labelled elements would have counted
+     * wrong. The caller is expected to say how many are missing.
+     */
+    dropped: string[];
+}
+/**
+ * Stack labels into the left and right margins without overlapping.
+ *
+ * Each label wants to sit level with its own anchor and is pushed down until
+ * it clears the one above; if that runs the column off the bottom, the whole
+ * column is lifted back inside. Labels keep the vertical order of their
+ * anchors, which is what makes the leaders readable: leaders that cross each
+ * other are worse than no leaders, because the reader follows the wrong one
+ * and believes the answer.
+ *
+ * Anchors on the left half of the screen get the left margin. Not because the
+ * side matters, but because a leader that crosses the whole drawing to reach
+ * the far margin passes over everything in between. An anchor that names its
+ * `side` keeps to it.
+ *
+ * More labels than rows is resolved by *input order*, which is the caller's
+ * priority, and never by compressing the pitch: labels printed on top of each
+ * other are not more information, they are less.
+ */
+declare function layoutLabels(anchors: {
+    id: string;
+    x: number;
+    y: number;
+    side?: "left" | "right";
+    ends?: {
+        x: number;
+        y: number;
+    }[];
+}[], opts: LayoutOptions): Layout;
+/**
+ * The DOM layer: labels, leaders, and clicks.
+ *
+ * Knows nothing about cameras or meshes. It is handed placements in pixels and
+ * renders them, which is what keeps the layout rule above testable.
+ */
+declare class Callouts {
+    private opts;
+    private root;
+    private svg;
+    private labels;
+    private items;
+    private overflow;
+    private labelWidth;
+    /** A list's column, per margin, and its title (`setList`). */
+    private columns;
+    private list;
+    /** Labels shown as the ones meant, and in what colour (`setHighlight`). */
+    private highlighted;
+    private highlightColour;
+    constructor(host: HTMLElement, opts?: {
+        labelWidth?: number;
+        onPick?: (id: string) => void;
+        onHover?: (id: string | null) => void;
+    });
+    /** What there is to say. Placements arrive separately, each frame. */
+    setItems(items: CalloutItem[]): void;
+    /** Lay the labels out as a list, on a column of their own under `title`, or not. */
+    setList(on: boolean, title?: string): void;
+    /** The column behind a margin's list: full height, as wide as a label and its clearance. */
+    private column;
+    /**
+     * Show these labels, and their leaders, as the ones meant: what the pointer is over in the
+     * model, say, so a reader sees which label names it; null clears. Only the look changes.
+     */
+    setHighlight(ids: Iterable<string> | null, colour?: string): void;
+    private paint;
+    /** Track the host's width, so labels stay a share of it rather than a
+     *  constant that only suits one panel size. */
+    setLabelWidth(px: number): void;
+    /** The objects a caller must measure to anchor each callout. */
+    objectsOf(id: string): readonly string[];
+    /** What each of a callout's leaders points at (`calloutGroups`). */
+    groupsOf(id: string): (readonly string[])[];
+    /** The margin a callout keeps to, if it names one. */
+    sideOf(id: string): "left" | "right" | undefined;
+    /** Whether a callout has a leader to each of its entries. */
+    fans(id: string): boolean;
+    get ids(): string[];
+    /**
+     * Draw this frame's placements. Anything not placed is hidden, not removed:
+     * an element that comes back into view keeps its element rather than
+     * flickering a new one in.
+     *
+     * `unplaced` is how many the margins had no room for, and it is shown. A
+     * reader who can see fifteen labels and is not told there were twenty-two
+     * has been given a wrong count, quietly, which is the failure this whole
+     * project is arranged against. `upTo`: some of them were never looked at
+     * (the margins were full), so it is how many there could be: "up to n".
+     */
+    update(placements: Placement[], unplaced?: number, upTo?: boolean): void;
+    private showOverflow;
+    private make;
+    setVisible(on: boolean): void;
+    dispose(): void;
+}
 
 /**
  * The rules a 3D view draws by — what each render mode paints, where a named view puts the
@@ -216,214 +426,23 @@ declare function orthoFrustum(distance: number, fovDeg: number, aspect: number):
     bottom: number;
 };
 
-/** What the host wants said about one thing in the scene. */
-interface CalloutItem {
-    id: string;
-    /** the line that is read. Keep it short: this is a margin, not a panel. */
-    text: string;
-    /** a quieter second line, for a grade or a count */
-    detail?: string;
-    /** a swatch, so a callout and the element it points at agree by colour */
-    colour?: string;
-    /** What it points at: scene object ids, or record keys (`"walls/w1"`, which follow their
-     *  record through rebuilds). The anchor is the centre of their combined bounds. */
-    objects: readonly string[];
-    /**
-     * One leader to the centre of everything in `objects` (the default), or one to each entry
-     * of it: an object id, or a record key and everything drawn for it. "each" is for a label
-     * that names what many things share, a product or a material: the margin holds one label
-     * per thing rather than one per element, and every element still has its line. Only the
-     * entries the reader can see get one.
-     */
-    leaders?: "one" | "each";
-    /** The margin this label keeps to, rather than the one nearer its anchor: a column of
-     *  products down the left reads as a key. */
-    side?: "left" | "right";
-    /** The leader's shape: an elbow (the default), a level run and then a straight line, as a
-     *  drawing does; or a curve that leaves the label level and arrives level, as a diagram's
-     *  edges do, which stays readable where many leaders leave one label. */
-    leaderShape?: "elbow" | "curve";
+/** Where the sun is, as `renderer.onSun` tells it. */
+interface SunState {
+    /** Towards the sun, unit length, as `setSunDirection` takes it. */
+    direction: Vec3;
+    /** The named sun it is, or null. */
+    preset: SunPreset | null;
+    /** The date, hour and place it is for, or null. */
+    site: SunSite | null;
 }
-/**
- * How a set of callouts is laid out, and who hears about clicks and hovers on the labels.
- *
- * `stack: "anchors"` (the default) sets each label level with what it points at, pushed
- * clear of its neighbours: the labels move with the model. `stack: "list"` stacks them from
- * the top of their margin in the order given, on a column of their own headed by `title`,
- * like a key: they stay put while the model turns and only the leaders move, and a label
- * whose things are all hidden behind others stays in the list, without a leader.
- */
-interface CalloutOptions {
-    onPick?: (id: string) => void;
-    onHover?: (id: string | null) => void;
-    stack?: "anchors" | "list";
-    /** the list's heading, with `stack: "list"` */
-    title?: string;
-    /**
-     * `false`: draw no labels, and report instead where each callout's leaders would end
-     * (`onEnds`), for an app that lists the labels itself, outside the view, and draws its own
-     * leaders into it. The visibility rule is the same: only the things the reader can see.
-     */
-    labels?: boolean;
-    /** Each callout's leader ends, in pixels within the view, after every frame drawn: only the
-     *  entries seen, none for a callout with nothing in sight. With `labels: false`. */
-    onEnds?: (ends: {
-        id: string;
-        ends: {
-            x: number;
-            y: number;
-        }[];
-    }[]) => void;
-}
-/** One label, placed. Pixel coordinates within the host. */
-interface Placement {
-    id: string;
-    side: "left" | "right";
-    /** where the label's own box sits */
-    x: number;
-    y: number;
-    /** where its leader ends: for a label with several leaders, the middle of their ends */
-    anchorX: number;
-    anchorY: number;
-    /** each leader's end, for a label with `leaders: "each"` */
-    ends?: {
-        x: number;
-        y: number;
-    }[];
-}
-/**
- * How wide a label may be in a host of this width.
- *
- * Fixed at 150 px this was fine in a full-window viewport and useless in a
- * panel: two 150 px margins in a 374 px column leave 74 px of drawing, so the
- * annotation covered the thing it annotated. A share of the width instead,
- * floored at something a product code still fits in and capped so a wide
- * viewport does not grow billboards.
- */
-declare function labelWidthFor(hostWidth: number): number;
-/** Options for `layoutLabels`: the host size in pixels, and optionally the row pitch, label width and edge inset. */
-interface LayoutOptions {
-    width: number;
-    height: number;
-    /** vertical pitch between labels, which is a label's height plus its gap */
-    rowHeight?: number;
-    /** how wide a label is allowed to be */
-    labelWidth?: number;
-    /** clearance from the host's edges */
-    inset?: number;
-    /** level with the anchors (the default), or listed from the top in the order given */
-    stack?: "anchors" | "list";
-    /** room kept at the top of each margin, for a list's title */
-    top?: number;
-}
-/** What a layout could place, and what it could not. */
-interface Layout {
-    placed: Placement[];
-    /**
-     * Ids there was no room for, in the order they were given.
-     *
-     * Reported rather than clipped. A margin holds a fixed number of rows, and
-     * the first version of this let the surplus run off the bottom edge into an
-     * `overflow: hidden`, so eleven of thirty labels simply were not there and
-     * nothing said so. A reader counting labelled elements would have counted
-     * wrong. The caller is expected to say how many are missing.
-     */
-    dropped: string[];
-}
-/**
- * Stack labels into the left and right margins without overlapping.
- *
- * Each label wants to sit level with its own anchor and is pushed down until
- * it clears the one above; if that runs the column off the bottom, the whole
- * column is lifted back inside. Labels keep the vertical order of their
- * anchors, which is what makes the leaders readable: leaders that cross each
- * other are worse than no leaders, because the reader follows the wrong one
- * and believes the answer.
- *
- * Anchors on the left half of the screen get the left margin. Not because the
- * side matters, but because a leader that crosses the whole drawing to reach
- * the far margin passes over everything in between. An anchor that names its
- * `side` keeps to it.
- *
- * More labels than rows is resolved by *input order*, which is the caller's
- * priority, and never by compressing the pitch: labels printed on top of each
- * other are not more information, they are less.
- */
-declare function layoutLabels(anchors: {
-    id: string;
-    x: number;
-    y: number;
-    side?: "left" | "right";
-    ends?: {
-        x: number;
-        y: number;
-    }[];
-}[], opts: LayoutOptions): Layout;
-/**
- * The DOM layer: labels, leaders, and clicks.
- *
- * Knows nothing about cameras or meshes. It is handed placements in pixels and
- * renders them, which is what keeps the layout rule above testable.
- */
-declare class Callouts {
-    private opts;
-    private root;
-    private svg;
-    private labels;
-    private items;
-    private overflow;
-    private labelWidth;
-    /** A list's column, per margin, and its title (`setList`). */
-    private columns;
-    private list;
-    /** Labels shown as the ones meant, and in what colour (`setHighlight`). */
-    private highlighted;
-    private highlightColour;
-    constructor(host: HTMLElement, opts?: {
-        labelWidth?: number;
-        onPick?: (id: string) => void;
-        onHover?: (id: string | null) => void;
-    });
-    /** What there is to say. Placements arrive separately, each frame. */
-    setItems(items: CalloutItem[]): void;
-    /** Lay the labels out as a list, on a column of their own under `title`, or not. */
-    setList(on: boolean, title?: string): void;
-    /** The column behind a margin's list: full height, as wide as a label and its clearance. */
-    private column;
-    /**
-     * Show these labels, and their leaders, as the ones meant: what the pointer is over in the
-     * model, say, so a reader sees which label names it; null clears. Only the look changes.
-     */
-    setHighlight(ids: Iterable<string> | null, colour?: string): void;
-    private paint;
-    /** Track the host's width, so labels stay a share of it rather than a
-     *  constant that only suits one panel size. */
-    setLabelWidth(px: number): void;
-    /** The objects a caller must measure to anchor each callout. */
-    objectsOf(id: string): readonly string[];
-    /** What each of a callout's leaders points at (`calloutGroups`). */
-    groupsOf(id: string): (readonly string[])[];
-    /** The margin a callout keeps to, if it names one. */
-    sideOf(id: string): "left" | "right" | undefined;
-    /** Whether a callout has a leader to each of its entries. */
-    fans(id: string): boolean;
-    get ids(): string[];
-    /**
-     * Draw this frame's placements. Anything not placed is hidden, not removed:
-     * an element that comes back into view keeps its element rather than
-     * flickering a new one in.
-     *
-     * `unplaced` is how many the margins had no room for, and it is shown. A
-     * reader who can see fifteen labels and is not told there were twenty-two
-     * has been given a wrong count, quietly, which is the failure this whole
-     * project is arranged against. `upTo`: some of them were never looked at
-     * (the margins were full), so it is how many there could be: "up to n".
-     */
-    update(placements: Placement[], unplaced?: number, upTo?: boolean): void;
-    private showOverflow;
-    private make;
-    setVisible(on: boolean): void;
-    dispose(): void;
+
+type GizmoMode = "translate" | "rotate" | "scale" | "none";
+/** Modifier keys held during a pick (a click on the viewport). */
+interface PickInfo {
+    shiftKey: boolean;
+    metaKey: boolean;
+    ctrlKey: boolean;
+    altKey: boolean;
 }
 
 /**
@@ -440,15 +459,6 @@ declare class Callouts {
 interface AmbientOcclusionOptions {
     radius?: number;
     intensity?: number;
-}
-
-type GizmoMode = "translate" | "rotate" | "scale" | "none";
-/** Modifier keys held during a pick (a click on the viewport). */
-interface PickInfo {
-    shiftKey: boolean;
-    metaKey: boolean;
-    ctrlKey: boolean;
-    altKey: boolean;
 }
 
 /**
@@ -612,6 +622,7 @@ declare class ThreeRenderer {
     /** Apply a style patch to the existing three object if it only touches colour,
      *  opacity, visibility or inert keys. False → the caller rebuilds the object. */
     private _restyleInPlace;
+    private _visible;
     /** Set colour + opacity on a single-material object exactly as convert() would build
      *  it: lines (segment, polyline, circle), tube segments and unlabelled points. Meshes,
      *  polygons, planes and labelled points have mode- or label-dependent materials → false. */
@@ -647,6 +658,19 @@ declare class ThreeRenderer {
      * objects and to all future ones until changed.
      */
     setHelpersVisible(visible: boolean): void;
+    private hiddenNames;
+    private hiddenListeners;
+    /** What is hidden in this view (`setHidden`): record keys and scene ids. */
+    get hidden(): string[];
+    /**
+     * Hide these in the view, and show everything else: record keys (`"walls/k3f9"`, which hide a
+     * record through its rebuilds) or scene ids. It is this view's own: the model, its files and
+     * the objects' `visible` style stay as they are. `[]` shows all.
+     */
+    setHidden(names: Iterable<string>): void;
+    /** Hear when what is hidden changes. Returns the unsubscribe. */
+    onHidden(listener: (names: string[]) => void): () => void;
+    private _paintVisible;
     /**
      * What is drawn over the model besides it, each on or off: `grid`, `axes`, `wireframe`
      * (the faint triangles on solid surfaces), `labels` (callouts), and any overlay an app
@@ -708,7 +732,9 @@ declare class ThreeRenderer {
      * objects otherwise costs a full draw on every animation frame.
      */
     renderIfNeeded(): boolean;
+    /** Draw on every frame, changed or not; `renderIfNeeded()` in a loop of your own spares the frames where nothing did. Returns the stop. */
     startLoop(): () => void;
+    /** Fit the view to its container's size now (it does so by itself when the container changes). */
     resize(): void;
     /** Scene ids, or record keys resolved through the scene, to the three objects drawn for them. */
     private resolve;
@@ -717,6 +743,7 @@ declare class ThreeRenderer {
     /** Set the viewport background color. */
     setBackground(color: number | string): void;
     private disposeObject;
+    /** Take the view off the page and free what it holds on the graphics card. */
     dispose(): void;
     /**
      * Set the Studio-mode default PBR material applied to meshes that don't
@@ -759,6 +786,12 @@ declare class ThreeRenderer {
      *   renderer.setSunAt({ latitude: 47.37, longitude: 8.55, date: "2026-06-21", hour: 17 });
      */
     setSunAt(site: SunSite): void;
+    /**
+     * Hear every move of the sun, whoever made it: the shading bar, `setSunDirection`,
+     * `setSunPreset`, `setSunAt`, a view put back. Gets its direction, and the preset or the date
+     * and place it stands for. Returns a function that stops it.
+     */
+    onSun(listener: (sun: SunState) => void): () => void;
     /** The date and place last set (`setSunAt`), or null once the sun was moved another way. */
     get sunSite(): SunSite | null;
     /**
@@ -959,6 +992,17 @@ declare class ThreeRenderer {
     /** Subscribe to pick events. Returns unsubscribe. `id` is null when the user clicked background;
      *  `info` carries the modifier keys (Shift/⌘-click to add to a selection). */
     onPick(listener: (id: string | null, info: PickInfo) => void): () => void;
+    /**
+     * Hear a right click on the view (a press and release in place: a drag moves the view), or
+     * Ctrl-click on a Mac: the object under it, or null, and where to open a menu. `appShell` and
+     * `sketch` answer it with theirs. Returns the unsubscribe.
+     */
+    onContextMenu(listener: (id: string | null, at: {
+        x: number;
+        y: number;
+    }) => void): () => void;
+    /** The objects highlighted as selected (`setSelectionHighlight`). */
+    get highlighted(): readonly string[];
     /** Raycast at viewport coordinates and return the topmost pickable scene id (or null). */
     pickAt(clientX: number, clientY: number): string | null;
     /** Only objects `filter` accepts can be picked or hovered; a rejected one lets the pick
@@ -1002,9 +1046,13 @@ declare class ThreeRenderer {
     getActiveDragHandle(): string | null;
     /** Programmatically select / deselect a drag handle (visual + callback). */
     setHandleSelected(name: string | null): void;
+    /** What the handles of `attachGizmo` do: move, rotate or scale; `"none"` hides them. */
     setGizmoMode(mode: GizmoMode): void;
+    /** The mode set by `setGizmoMode`. */
     getGizmoMode(): GizmoMode;
+    /** Put handles on an object, by its scene id, to move, rotate or scale it by hand. */
     attachGizmo(id: string): void;
+    /** Take the handles off again. */
     detachGizmo(): void;
     /**
      * How `setSelectionHighlight` marks a selection: `"tint"` (default) lights it up in the
@@ -1046,6 +1094,12 @@ declare class ThreeRenderer {
     }[], opts?: {
         cutHeight?: number;
     }): void;
+    /**
+     * Hear every change of the section, whoever made it: the shading bar's slider (at each step of
+     * a drag), `setSection`, a view put back. Gets the section now in force, or null. For an app
+     * that shows the cut somewhere of its own. Returns a function that stops it.
+     */
+    onSection(listener: (section: SectionRequest | null) => void): () => void;
     /** The section in force, or null. */
     get section(): SectionRequest | null;
     /** Paint the cut this colour; null follows the render mode (dark, pale in ghost). */
@@ -1346,4 +1400,4 @@ declare function markup(renderer: MarkupRenderer, scene: Scene, opts?: {
     dispose(): void;
 };
 
-export { type AmbientOcclusionOptions as A, modeBackground as B, type CalloutItem as C, DEFAULT_BACKGROUND as D, nearestAxis as E, type FlatLighting as F, notesLayer as G, orbitFor as H, orthoFrustum as I, sectionAppearance as J, sectionPlane as K, type LayoutOptions as L, type MarkupRenderer as M, NotesLayer as N, shortestTurn as O, type PickInfo as P, standardOrbit as Q, studioLights as R, type StudioLighting as S, ThreeRenderer as T, surfaceAppearance as U, type ViewMode as V, viewerToolbar as W, type TopBarOptions as a, type ThreeAccess as b, type ThreeRendererConfig as c, type NoteInfo as d, type Appearance as e, type CalloutOptions as f, Callouts as g, type MarkKind as h, type MarkupBundle as i, type MarkupCaptureOptions as j, type MarkupObjectRef as k, type Note as l, type NoteReply as m, type NotesRenderer as n, type Placement as o, easeInOut as p, edgeStyle as q, fitRadius as r, flatLights as s, groundAppearance as t, hiddenLinePage as u, inkOn as v, labelWidthFor as w, layoutLabels as x, lightBalance as y, markup as z };
+export { type AmbientOcclusionOptions as A, markup as B, type CalloutItem as C, DEFAULT_BACKGROUND as D, modeBackground as E, type FlatLighting as F, nearestAxis as G, notesLayer as H, orbitFor as I, orthoFrustum as J, sectionAppearance as K, type LayoutOptions as L, type MarkupRenderer as M, NotesLayer as N, sectionPlane as O, type PickInfo as P, shortestTurn as Q, standardOrbit as R, type StudioLighting as S, ThreeRenderer as T, studioLights as U, type ViewMode as V, surfaceAppearance as W, viewerToolbar as X, type TopBarOptions as a, type ThreeAccess as b, type ThreeRendererConfig as c, type NoteInfo as d, type Appearance as e, type CalloutOptions as f, Callouts as g, type MarkKind as h, type MarkupBundle as i, type MarkupCaptureOptions as j, type MarkupObjectRef as k, type Note as l, type NoteReply as m, type NotesRenderer as n, type Placement as o, type SunState as p, easeInOut as q, edgeStyle as r, fitRadius as s, flatLights as t, groundAppearance as u, hiddenLinePage as v, inkOn as w, labelWidthFor as x, layoutLabels as y, lightBalance as z };

@@ -1,12 +1,14 @@
 import {
+  METRES,
   applyPatch,
   download,
   listProposals,
   patchedCollections,
   propose
-} from "./chunk-3KUH25UN.mjs";
+} from "./chunk-PVHANJMH.mjs";
 
 // src/ui/theme.ts
+var UI_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif";
 var DARK = {
   isDark: true,
   bg: "#0b0b0b",
@@ -20,7 +22,7 @@ var DARK = {
   accent: "#ffffff",
   hoverBg: "rgba(255,255,255,.08)",
   fieldBg: "#141414",
-  font: "'IBM Plex Mono',ui-monospace,monospace"
+  font: UI_FONT
 };
 var VIEW_BG_DARK = 723723;
 var LIGHT = {
@@ -36,7 +38,7 @@ var LIGHT = {
   accent: "#16182c",
   hoverBg: "rgba(0,0,0,.05)",
   fieldBg: "#f4f5f8",
-  font: "'IBM Plex Mono',ui-monospace,monospace"
+  font: UI_FONT
 };
 var PAPER = {
   isDark: false,
@@ -51,7 +53,7 @@ var PAPER = {
   accent: "#111111",
   hoverBg: "rgba(0,0,0,.05)",
   fieldBg: "#ffffff",
-  font: "'IBM Plex Mono',ui-monospace,monospace",
+  font: UI_FONT,
   plain: true
 };
 function getTheme(mode = "dark") {
@@ -353,6 +355,7 @@ function paramSchema(store) {
       ...d.min !== void 0 ? { min: d.min } : {},
       ...d.max !== void 0 ? { max: d.max } : {},
       ...d.step !== void 0 ? { step: d.step } : {},
+      ...d.unit ? { unit: d.unit } : {},
       ...d.options !== void 0 ? { options: d.options } : {},
       ...d.default !== void 0 ? { default: d.default } : {},
       value: values[key]
@@ -500,10 +503,273 @@ function libraryRoot(url) {
   return src ? src[1] : path.slice(0, path.lastIndexOf("/") + 1);
 }
 
+// src/ui/numberField.ts
+function parseNumber(text, unit) {
+  const s = text.trim().toLowerCase().replace(/,/g, ".").replace(/[×·]/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+  const own = unit?.trim().toLowerCase() ?? "";
+  let i = 0;
+  const space = () => {
+    while (s[i] === " ") i++;
+  };
+  const take = (c) => {
+    space();
+    if (s[i] !== c) return false;
+    i++;
+    return true;
+  };
+  const fail = () => {
+    throw new Error("not a number");
+  };
+  const factor = () => {
+    const m = /^\s*([a-z°"'%]+)/.exec(s.slice(i));
+    if (!m) return 1;
+    i += m[0].length;
+    const u = m[1] === '"' ? "in" : m[1] === "'" ? "ft" : m[1];
+    if (u === own || own === "\xB0" && u === "deg") return 1;
+    if (u in METRES && own in METRES) return METRES[u] / METRES[own];
+    return fail();
+  };
+  const atom = () => {
+    space();
+    if (take("(")) {
+      const v = sum();
+      if (!take(")")) fail();
+      return v;
+    }
+    if (/^(pi|π)/.test(s.slice(i))) {
+      i += s[i] === "\u03C0" ? 1 : 2;
+      return Math.PI;
+    }
+    const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(i));
+    if (!m) return fail();
+    i += m[0].length;
+    return Number(m[0]) * factor();
+  };
+  const power = () => {
+    const b = atom();
+    return take("^") ? b ** signed() : b;
+  };
+  const signed = () => take("-") ? -signed() : take("+") ? signed() : power();
+  const product = () => {
+    let v = signed();
+    for (; ; ) {
+      if (take("*")) v *= signed();
+      else if (take("/")) v /= signed();
+      else return v;
+    }
+  };
+  const sum = () => {
+    let v = product();
+    for (; ; ) {
+      if (take("+")) v += product();
+      else if (take("-")) v -= product();
+      else return v;
+    }
+  };
+  try {
+    const v = sum();
+    space();
+    return i === s.length && Number.isFinite(v) ? v : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function stepDecimals(step) {
+  if (step >= 1 && Number.isInteger(step)) return 0;
+  if (step >= 1e-3) return Math.abs(step * 100 - Math.round(step * 100)) < 1e-9 ? 2 : 3;
+  return Math.min(-Math.floor(Math.log10(step) + 1e-9), 10);
+}
+function formatNumber(v, step, from = 0) {
+  const decimals = stepDecimals(step);
+  const k = (v - from) / step;
+  if (Math.abs(k - Math.round(k)) < 1e-6) return v.toFixed(decimals);
+  const shown = v.toFixed(decimals), exact = v.toFixed(Math.max(6, decimals));
+  return Number(shown) === Number(exact) ? shown : exact.replace(/0+$/, "");
+}
+var PX_PER_STEP = 4;
+function numberField(o) {
+  const t = o.theme;
+  const min = o.min ?? -Infinity, max = o.max ?? Infinity;
+  let value = o.value;
+  let before = value;
+  const format = (v) => o.integer ? String(Math.round(v)) : formatNumber(v, o.step, Number.isFinite(min) ? min : 0);
+  const el = document.createElement("span");
+  el.className = o.spinner ? "tekto-number tekto-spinner" : "tekto-number";
+  el.style.cssText = `--tekto-line:${o.spinner ? t.controlBorder : "transparent"};--tekto-line-over:${t.textFaint};background:${o.spinner ? t.fieldBg : "transparent"};color:${t.accent};`;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.inputMode = "decimal";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("role", "spinbutton");
+  input.setAttribute("aria-label", o.unit ? `${o.label} (${o.unit})` : o.label);
+  if (Number.isFinite(min)) input.setAttribute("aria-valuemin", String(min));
+  if (Number.isFinite(max)) input.setAttribute("aria-valuemax", String(max));
+  el.appendChild(input);
+  const paint = () => {
+    input.value = format(value);
+    input.setAttribute("aria-valuenow", String(value));
+  };
+  const valid = (ok) => {
+    el.classList.toggle("tekto-invalid", !ok);
+    if (ok) input.removeAttribute("aria-invalid");
+    else input.setAttribute("aria-invalid", "true");
+  };
+  const change = (v) => {
+    v = Math.min(max, Math.max(min, o.integer ? Math.round(v) : v));
+    v = Number(v.toPrecision(12));
+    const moved = v !== value;
+    value = v;
+    if (moved) o.onInput(v);
+    return moved;
+  };
+  const by = (e) => o.step * (e.shiftKey ? 10 : e.altKey && !o.integer ? 0.1 : 1);
+  const read = () => {
+    if (input.value === format(value)) {
+      valid(true);
+      return true;
+    }
+    const v = parseNumber(input.value, o.unit);
+    if (v === void 0) {
+      valid(false);
+      return false;
+    }
+    valid(true);
+    if (change(v)) o.onCommit();
+    paint();
+    return true;
+  };
+  let entered = false;
+  input.addEventListener("focus", () => {
+    before = value;
+    entered = true;
+    input.select();
+  });
+  input.addEventListener("input", () => {
+    if (el.classList.contains("tekto-invalid")) valid(parseNumber(input.value, o.unit) !== void 0);
+  });
+  input.addEventListener("blur", () => {
+    entered = false;
+    if (!read()) {
+      valid(true);
+      paint();
+    }
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      if (read()) input.select();
+      e.preventDefault();
+    } else if (e.key === "Escape") {
+      valid(true);
+      if (change(before)) o.onCommit();
+      paint();
+      input.blur();
+      e.stopPropagation();
+    } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!read()) return;
+      change(value + by(e) * (e.key === "ArrowUp" ? 1 : -1));
+      paint();
+      input.select();
+    }
+  });
+  input.addEventListener("keyup", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") o.onCommit();
+  });
+  if (o.unit) {
+    const unit = document.createElement("span");
+    unit.className = "tekto-unit";
+    unit.style.color = t.textFaint;
+    unit.textContent = o.unit;
+    el.appendChild(unit);
+  }
+  if (o.spinner) {
+    const arrows = document.createElement("span");
+    arrows.className = "tekto-arrows";
+    for (const dir of [1, -1]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.tabIndex = -1;
+      b.setAttribute("aria-hidden", "true");
+      b.style.color = t.textDim;
+      b.innerHTML = `<svg width="7" height="4" viewBox="0 0 7 4" fill="currentColor"><path d="${dir > 0 ? "M0 4 3.5 0 7 4z" : "M0 0 3.5 4 7 0z"}"/></svg>`;
+      let timer = 0;
+      const stop = () => {
+        if (!timer) return;
+        clearTimeout(timer);
+        timer = 0;
+        o.onCommit();
+      };
+      b.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (entered) read();
+        try {
+          b.setPointerCapture(e.pointerId);
+        } catch {
+        }
+        const step = (wait) => {
+          change(value + by(e) * dir);
+          paint();
+          timer = window.setTimeout(() => step(60), wait);
+        };
+        step(400);
+      });
+      b.addEventListener("pointerup", stop);
+      b.addEventListener("pointercancel", stop);
+      b.addEventListener("lostpointercapture", stop);
+      arrows.appendChild(b);
+    }
+    el.appendChild(arrows);
+    input.addEventListener("pointerdown", (e) => {
+      if (entered || e.button !== 0) return;
+      e.preventDefault();
+      const x0 = e.clientX, start = value;
+      let dragging = false;
+      const move = (m) => {
+        if (!dragging && Math.abs(m.clientX - x0) < 3) return;
+        if (!dragging) {
+          dragging = true;
+          try {
+            input.setPointerCapture(e.pointerId);
+          } catch {
+          }
+        }
+        change(start + Math.round((m.clientX - x0) / PX_PER_STEP) * by(m));
+        paint();
+      };
+      const up = (u) => {
+        input.removeEventListener("pointermove", move);
+        input.removeEventListener("pointerup", up);
+        input.removeEventListener("pointercancel", up);
+        if (dragging) o.onCommit();
+        else if (u.type === "pointerup") input.focus();
+      };
+      input.addEventListener("pointermove", move);
+      input.addEventListener("pointerup", up);
+      input.addEventListener("pointercancel", up);
+    });
+  }
+  paint();
+  return {
+    el,
+    input,
+    set(v) {
+      value = v;
+      if (!entered) paint();
+      else input.setAttribute("aria-valuenow", String(v));
+    }
+  };
+}
+
 export {
+  UI_FONT,
   VIEW_BG_DARK,
   getTheme,
   escapeHtml,
+  formatNumber,
+  numberField,
   snapshotWithOverlays,
   downloadSnapshot,
   installAgentBridge,

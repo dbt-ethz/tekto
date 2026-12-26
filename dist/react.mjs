@@ -3,12 +3,15 @@ import {
   markup,
   viewModeIconShapes,
   viewerToolbar
-} from "./chunk-AQVUG7ZS.mjs";
-import "./chunk-K6TRNMUB.mjs";
+} from "./chunk-NO2QARM2.mjs";
+import {
+  UI_FONT,
+  formatNumber
+} from "./chunk-LB734JTF.mjs";
 import {
   Scene
-} from "./chunk-GWYK52SE.mjs";
-import "./chunk-3KUH25UN.mjs";
+} from "./chunk-MCKG2QLK.mjs";
+import "./chunk-PVHANJMH.mjs";
 
 // src/react/components.tsx
 import React, {
@@ -88,7 +91,26 @@ function ParamPanel({ store, layout, title, style, className }) {
               style: sliderStyle
             }
           ),
-          /* @__PURE__ */ jsx("span", { style: valueStyle, children: def.type === "int" ? values[key] : values[key]?.toFixed(2) })
+          /* @__PURE__ */ jsx("span", { style: valueStyle, children: def.type === "int" ? values[key] : formatNumber(values[key], def.step ?? (def.max - def.min) / 100, def.min) })
+        ] }, key);
+      case "number":
+        return /* @__PURE__ */ jsxs("div", { style: rowStyle, children: [
+          /* @__PURE__ */ jsx("label", { style: labelStyle, children: label }),
+          /* @__PURE__ */ jsx(
+            "input",
+            {
+              type: "number",
+              min: def.min,
+              max: def.max,
+              step: def.step ?? 0.1,
+              value: values[key],
+              onChange: (e) => {
+                if (e.target.value !== "") set(key, parseFloat(e.target.value));
+              },
+              style: textStyle
+            }
+          ),
+          def.unit && /* @__PURE__ */ jsx("span", { style: { ...valueStyle, width: "auto" }, children: def.unit })
         ] }, key);
       case "bool":
         return /* @__PURE__ */ jsxs("div", { style: rowStyle, children: [
@@ -246,8 +268,8 @@ function InspectorPanel({
             borderLeft: `3px solid ${obj.style.color}`
           },
           children: [
-            /* @__PURE__ */ jsx("span", { style: { color: "#808080", fontSize: 11, fontFamily: "monospace" }, children: obj.type }),
-            /* @__PURE__ */ jsx("span", { style: { color: "#9aa0b8", fontSize: 11, fontFamily: "monospace" }, children: obj.id }),
+            /* @__PURE__ */ jsx("span", { style: { color: "#808080", fontSize: 11, fontFamily: "inherit" }, children: obj.type }),
+            /* @__PURE__ */ jsx("span", { style: { color: "#9aa0b8", fontSize: 11, fontFamily: "inherit" }, children: obj.id }),
             obj.style.label && /* @__PURE__ */ jsxs("span", { style: { color: "#6a7090", fontSize: 10, fontStyle: "italic" }, children: [
               '"',
               obj.style.label,
@@ -291,7 +313,7 @@ function Toolbar({
           color: a.active ? "#93c5fd" : "#6a7090",
           cursor: "pointer",
           fontSize: 12,
-          fontFamily: "'DM Sans', sans-serif",
+          fontFamily: UI_FONT,
           transition: "all 0.12s",
           whiteSpace: "nowrap"
         },
@@ -310,7 +332,7 @@ var panelStyle = {
   borderRadius: 8,
   border: "1px solid #252526",
   color: "#c8cad8",
-  fontFamily: "'DM Sans', sans-serif",
+  fontFamily: UI_FONT,
   fontSize: 13,
   maxHeight: "100%",
   overflowY: "auto"
@@ -322,7 +344,7 @@ var panelTitleStyle = {
   letterSpacing: "1.2px",
   color: "#808080",
   marginBottom: 12,
-  fontFamily: "monospace"
+  fontFamily: "inherit"
 };
 var rowStyle = {
   display: "flex",
@@ -348,8 +370,8 @@ var valueStyle = {
   width: 48,
   textAlign: "right",
   fontSize: 11,
-  fontFamily: "monospace",
-  color: "#6ee7b7"
+  fontFamily: "inherit",
+  color: "#e6e6e6"
 };
 var checkStyle = {
   accentColor: "#3b82f6",
@@ -393,7 +415,7 @@ var buttonStyle = {
   color: "#8a90a8",
   cursor: "pointer",
   fontSize: 12,
-  fontFamily: "monospace",
+  fontFamily: "inherit",
   transition: "all 0.15s"
 };
 var ACCORDION_MIN = 40;

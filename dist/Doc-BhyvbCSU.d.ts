@@ -1,4 +1,4 @@
-import { V as Vec3, R as RenderMode, L as LightingMode, b as SectionRequest, S as Scene } from './Plane-DBeDXFjz.mjs';
+import { V as Vec3, R as RenderMode, L as LightingMode, b as SectionRequest, S as Scene } from './Plane-CKpnQaLH.js';
 
 /** A UTC instant and a site (latitude/longitude in degrees) for `SunPosition.compute`. */
 interface SunPositionInput {
@@ -123,6 +123,64 @@ declare const SKIES: readonly {
 }[];
 
 /**
+ * What a view shows, as plain data: where the camera stands and how the model is drawn.
+ * `renderer.viewState()` reads it and `renderer.setViewState(state)` puts it back, so a view
+ * can be kept with a document, sent to someone else's window, or handed to an agent. JSON all
+ * the way down: no three.js, no DOM.
+ */
+
+/**
+ * Where a camera stands (`renderer.cameraState()`, `renderer.setCameraState(state)`).
+ * `height` is how much of the world the view shows at its target, top to bottom, in model
+ * units: in an orthographic view it is the zoom, and what a plan needs to come back at the
+ * same size; in perspective it follows from the distance and the lens.
+ */
+type CameraState = {
+    projection: "perspective" | "orthographic";
+    /** The eye, [x, y, z]. */
+    position: number[];
+    /** The point the camera looks at and orbits, [x, y, z]. */
+    target: number[];
+    /** The up direction, [x, y, z]. */
+    up: number[];
+    /** The perspective lens: vertical field of view in degrees. */
+    fov: number;
+    /** The world height the view shows at the target (see above). */
+    height: number;
+    /** Standing inside, after `walkTo`: the next named view or fit gives the outside lens back. */
+    inside: boolean;
+};
+/**
+ * A whole view (`renderer.viewState()`, `renderer.setViewState(state)`): the camera, and how
+ * the model is drawn and lit. A sky of your own (an image or an .hdr) is named "custom" and
+ * cannot be put back from data: `setViewState` leaves the sky that is up alone for it.
+ */
+type ViewState = {
+    camera: CameraState;
+    renderMode: RenderMode;
+    lighting: LightingMode;
+    /** The sun: one of the named suns, a date and a place, or a plain direction towards it. */
+    sun: {
+        preset: SunPreset;
+    } | {
+        site: SunSite;
+    } | {
+        direction: number[];
+    };
+    /** Light that follows the sun's height (Studio lighting). */
+    daylight: boolean;
+    sky: {
+        name: SkyName | "custom";
+        intensity: number;
+        background: boolean;
+    } | null;
+    ambientOcclusion: boolean;
+    section: SectionRequest | null;
+    /** Grid, axes, wireframe, labels and the app's own overlays, by name. */
+    overlays: Record<string, boolean>;
+};
+
+/**
  * Tekto Parameter System
  *
  * Declare parameters, get reactive values + auto-generated UI.
@@ -131,6 +189,7 @@ declare const SKIES: readonly {
  *   const params = createParams({
  *     radius: { type: "float", min: 0.1, max: 5, default: 1, step: 0.1, label: "Radius" },
  *     segments: { type: "int", min: 3, max: 64, default: 16, label: "Segments" },
+ *     width: { type: "number", default: 2.4, min: 0, unit: "m", label: "Width" },
  *     algorithm: { type: "select", options: ["delaunay", "greedy"], default: "delaunay" },
  *     wireframe: { type: "bool", default: false },
  *     color: { type: "color", default: "#6ee7b7" },
@@ -149,6 +208,8 @@ interface FloatParam {
     default: number;
     step?: number;
     label?: string;
+    /** Shown behind the value ("m", "°"). With a length unit, a typed "35 cm" is converted. */
+    unit?: string;
 }
 /** An integer slider from `min` to `max`; values are clamped and rounded. */
 interface IntParam {
@@ -157,6 +218,24 @@ interface IntParam {
     max: number;
     default: number;
     step?: number;
+    label?: string;
+    /** Shown behind the value ("m", "°"). With a length unit, a typed "35 cm" is converted. */
+    unit?: string;
+}
+/**
+ * A number field: for an exact size, or a value without a natural range, where a slider is for
+ * trying one out. Typed ("2.735", "3*0.625", "275 cm"), stepped with its arrows or dragged sideways.
+ */
+interface NumberParam {
+    type: "number";
+    default: number;
+    /** No lower or upper limit unless given; values outside are clamped. */
+    min?: number;
+    max?: number;
+    /** What an arrow or a stretch of dragging adds (default 0.1); a typed value need not fit it. */
+    step?: number;
+    /** Shown behind the value ("m", "°"). With a length unit, a typed "35 cm" is converted. */
+    unit?: string;
     label?: string;
 }
 /** An on/off toggle. */
@@ -200,18 +279,18 @@ interface ButtonParam {
     label?: string;
     action: () => void;
 }
-/** One control in a schema — slider, toggle, select, colour, text, vec3 or button — plus the `display` flag. */
-type ParamDef = (FloatParam | IntParam | BoolParam | SelectParam | ColorParam | StringParam | Vec3Param | ButtonParam) & {
+/** One control in a schema — slider, number field, toggle, select, colour, text, vec3 or button — plus the `display` flag. */
+type ParamDef = (FloatParam | IntParam | NumberParam | BoolParam | SelectParam | ColorParam | StringParam | Vec3Param | ButtonParam) & {
     /** Display-only param: `appShell` routes its changes to `onDisplay`
      *  (restyle existing objects) instead of `onBuild` (regenerate geometry). */
     display?: boolean;
 };
 /** Controls by key — what `new ParamStore(schema)` and `createParams` take; the store's values are typed from it. */
 type ParamSchema = Record<string, ParamDef>;
-/** The value a param definition holds: `float`/`int` → number, `bool` → boolean,
+/** The value a param definition holds: `float`/`int`/`number` → number, `bool` → boolean,
  *  `select`/`color`/`string` → string, `vec3` → [x, y, z], `button` → undefined. */
 type ParamValue<D> = D extends {
-    type: "float" | "int";
+    type: "float" | "int" | "number";
 } ? number : D extends {
     type: "bool";
 } ? boolean : D extends {
@@ -227,8 +306,8 @@ type ParamValues<S extends ParamSchema> = {
 };
 type ParamChangeListener = (key: string, value: any, allValues: Record<string, any>) => void;
 /**
- * The one parameter model: a schema of controls (`float`, `int`, `bool`, `select`, `color`,
- * `string`, `vec3`, `button`) and their values, typed from the schema. Every harness keeps
+ * The one parameter model: a schema of controls (`float`, `int`, `number`, `bool`, `select`,
+ * `color`, `string`, `vec3`, `button`) and their values, typed from the schema. Every harness keeps
  * its controls here. `setByName` sets by label for tools and agents.
  *
  *   const p = new ParamStore({ r: { type: "float", min: 0, max: 5, default: 1 } }); p.get("r"); // number
@@ -313,64 +392,6 @@ interface ParamLayout {
 declare function createLayout(folders: ParamFolder[]): ParamLayout;
 
 /**
- * What a view shows, as plain data: where the camera stands and how the model is drawn.
- * `renderer.viewState()` reads it and `renderer.setViewState(state)` puts it back, so a view
- * can be kept with a document, sent to someone else's window, or handed to an agent. JSON all
- * the way down: no three.js, no DOM.
- */
-
-/**
- * Where a camera stands (`renderer.cameraState()`, `renderer.setCameraState(state)`).
- * `height` is how much of the world the view shows at its target, top to bottom, in model
- * units: in an orthographic view it is the zoom, and what a plan needs to come back at the
- * same size; in perspective it follows from the distance and the lens.
- */
-type CameraState = {
-    projection: "perspective" | "orthographic";
-    /** The eye, [x, y, z]. */
-    position: number[];
-    /** The point the camera looks at and orbits, [x, y, z]. */
-    target: number[];
-    /** The up direction, [x, y, z]. */
-    up: number[];
-    /** The perspective lens: vertical field of view in degrees. */
-    fov: number;
-    /** The world height the view shows at the target (see above). */
-    height: number;
-    /** Standing inside, after `walkTo`: the next named view or fit gives the outside lens back. */
-    inside: boolean;
-};
-/**
- * A whole view (`renderer.viewState()`, `renderer.setViewState(state)`): the camera, and how
- * the model is drawn and lit. A sky of your own (an image or an .hdr) is named "custom" and
- * cannot be put back from data: `setViewState` leaves the sky that is up alone for it.
- */
-type ViewState = {
-    camera: CameraState;
-    renderMode: RenderMode;
-    lighting: LightingMode;
-    /** The sun: one of the named suns, a date and a place, or a plain direction towards it. */
-    sun: {
-        preset: SunPreset;
-    } | {
-        site: SunSite;
-    } | {
-        direction: number[];
-    };
-    /** Light that follows the sun's height (Studio lighting). */
-    daylight: boolean;
-    sky: {
-        name: SkyName | "custom";
-        intensity: number;
-        background: boolean;
-    } | null;
-    ambientOcclusion: boolean;
-    section: SectionRequest | null;
-    /** Grid, axes, wireframe, labels and the app's own overlays, by name. */
-    overlays: Record<string, boolean>;
-};
-
-/**
  * SharedStore — a document of keyed records that several people (and agents) edit together.
  *
  * Each record is one value under one key ("map:ch218.0" → the curve's control points). The
@@ -434,7 +455,9 @@ interface CollabAdapter {
     broadcast(doc: string, session: string, event: string, payload: unknown): void;
     /** The current user, or null when nobody is signed in. */
     user(): Promise<CollabUser | null>;
-    signIn?(): Promise<void>;
+    signIn?(name?: string): Promise<void>;
+    /** Signing in takes just a name (`signIn(name)`): whoever offers it asks for one. Holds the name used last. */
+    readonly guestName?: string;
     signOut?(): Promise<void>;
     /** Called with the user whenever sign-in changes. Returns the unsubscribe. */
     onUser?(cb: (user: CollabUser | null) => void): () => void;
@@ -504,7 +527,9 @@ declare class SharedStore<T = unknown> {
     broadcast(event: string, payload: unknown): void;
     get user(): CollabUser | null;
     get status(): CollabStatus;
-    signIn(): Promise<void>;
+    signIn(name?: string): Promise<void>;
+    /** The guest name used last, where signing in takes only a name; undefined where it does not. */
+    get guestName(): string | undefined;
     signOut(): Promise<void>;
     onChange(cb: (keys: string[], source: "local" | "remote") => void): () => void;
     onPresence(cb: (list: Presence[]) => void): () => void;
@@ -834,6 +859,8 @@ interface SceneBinding {
  *     app.scene.addMesh(m, { color: "#ccc" });
  *   });
  *   blocks.recordOf(pickedSceneId);   // → the block id
+ *
+ * `render` may also say what the record is called and part of: `scene.describe("blocks/" + id, { … })`.
  */
 declare function bindScene<S extends DocSchema, C extends keyof S & string>(doc: Doc<S>, collection: C, scene: Scene, render: (record: S[C], id: string) => void): SceneBinding;
 /**
@@ -878,6 +905,10 @@ interface PickingView {
         metaKey: boolean;
         ctrlKey: boolean;
     }) => void): () => void;
+    onContextMenu?(listener: (sceneId: string | null, at: {
+        x: number;
+        y: number;
+    }) => void): () => void;
     setSelectionHighlight(sceneIds: readonly string[] | null): void;
 }
 /**
@@ -905,4 +936,4 @@ interface PresenceView {
  */
 declare function shareSelection(selection: Selection, store: SharedStore<any>, view?: PresenceView, scene?: Scene): () => void;
 
-export { createLayout as $, SKIES as A, type BoolParam as B, type CameraState as C, Doc as D, SUN_PLACES as E, type FloatParam as F, type SchemaIssue as G, type SelectParam as H, type IntParam as I, Selection as J, type SharedRecord as K, type SharedStoreOptions as L, type StringParam as M, type SunPlace as N, SunPosition as O, ParamStore as P, type SunPositionInput as Q, type RecordSchema as R, type SunPreset as S, type SunPositionResult as T, type SupabaseLike as U, type ViewState as V, type Vec3Param as W, applyPatch as X, bindScene as Y, checkRecord as Z, collabColor as _, type ParamLayout as a, createParams as a0, devServerAdapter as a1, localAdapter as a2, memoryAdapter as a3, selectOnClick as a4, shareSelection as a5, sunFor as a6, supabaseAdapter as a7, type ParamSchema as b, type ParamValues as c, type SunSite as d, type SkyName as e, SharedStore as f, type Presence as g, type DocPatch as h, type PatchResult as i, type SceneBinding as j, type ParamDef as k, type ButtonParam as l, type CollabAdapter as m, type CollabEvents as n, type CollabStatus as o, type CollabUser as p, type ColorParam as q, type DocChange as r, type DocChangeSource as s, type DocEditOptions as t, type DocJSON as u, type DocOptions as v, type DocSchema as w, type ParamFolder as x, type PickingView as y, type PresenceView as z };
+export { collabColor as $, SKIES as A, type BoolParam as B, type CameraState as C, Doc as D, SUN_PLACES as E, type FloatParam as F, type SchemaIssue as G, type SelectParam as H, type IntParam as I, Selection as J, type SharedRecord as K, type SharedStoreOptions as L, type StringParam as M, type NumberParam as N, type SunPlace as O, ParamStore as P, SunPosition as Q, type RecordSchema as R, type SunPreset as S, type SunPositionInput as T, type SunPositionResult as U, type ViewState as V, type SupabaseLike as W, type Vec3Param as X, applyPatch as Y, bindScene as Z, checkRecord as _, type ParamLayout as a, createLayout as a0, createParams as a1, devServerAdapter as a2, localAdapter as a3, memoryAdapter as a4, selectOnClick as a5, shareSelection as a6, sunFor as a7, supabaseAdapter as a8, type ParamSchema as b, type ParamValues as c, type SunSite as d, type SkyName as e, SharedStore as f, type Presence as g, type DocPatch as h, type PatchResult as i, type SceneBinding as j, type ParamDef as k, type ButtonParam as l, type CollabAdapter as m, type CollabEvents as n, type CollabStatus as o, type CollabUser as p, type ColorParam as q, type DocChange as r, type DocChangeSource as s, type DocEditOptions as t, type DocJSON as u, type DocOptions as v, type DocSchema as w, type ParamFolder as x, type PickingView as y, type PresenceView as z };

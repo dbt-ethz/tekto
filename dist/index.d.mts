@@ -12,8 +12,8 @@ import { P as ParamStore, b as ParamSchema, D as Doc, f as SharedStore, g as Pre
 export { B as BoolParam, l as ButtonParam, C as CameraState, m as CollabAdapter, n as CollabEvents, o as CollabStatus, p as CollabUser, q as ColorParam, r as DocChange, s as DocChangeSource, t as DocEditOptions, u as DocJSON, v as DocOptions, w as DocSchema, F as FloatParam, I as IntParam, x as ParamFolder, a as ParamLayout, y as PickingView, z as PresenceView, A as SKIES, E as SUN_PLACES, G as SchemaIssue, H as SelectParam, J as Selection, K as SharedRecord, L as SharedStoreOptions, e as SkyName, M as StringParam, N as SunPlace, O as SunPosition, Q as SunPositionInput, T as SunPositionResult, S as SunPreset, d as SunSite, U as SupabaseLike, W as Vec3Param, V as ViewState, X as applyPatch, Y as bindScene, Z as checkRecord, _ as collabColor, $ as createLayout, a0 as createParams, a1 as devServerAdapter, a2 as localAdapter, a3 as memoryAdapter, a4 as selectOnClick, a5 as shareSelection, a6 as sunFor, a7 as supabaseAdapter } from './Doc-Dr4i6MA3.mjs';
 import { T as Theme, V as ViewerTools } from './ShadingBar-BeVqla2r.mjs';
 export { a as ShadingBarCorner, S as ShadingBarPlacement, U as UiStyle, g as getTheme } from './ShadingBar-BeVqla2r.mjs';
-import { C as Commands, a as Command, E as ExportRegistration, I as ImportRegistration, L as Lab, S as SketchConfig, R as Reactive } from './2d-DK4x-yE1.mjs';
-export { A as AnimateFn, b as CommandInfo, D as DragHandle2DOpts, c as DrawFn, d as DrawSheetOptions, e as Lab2D, f as LayerColumns, g as LayerMap, h as LayerNode, i as LayerPanel, j as LayerState, k as LayerTree, l as LineHandle, M as MeshHandle, P as PointHandle, m as Pointer2D, n as PointerFn, o as SelectOpts, p as ShapeHandle, q as ShapeMode, r as SheetCanvas, s as SheetCanvasOptions, t as SheetTransform, u as Sketch2DConfig, v as Sketch2DFn, w as Sketch2DInstance, x as SliderOpts, V as View2D, y as ViewControl, z as activateLayer, B as computeEffectiveLock, F as computeEffectiveVisibility, G as drawSheet, H as fitSheet, J as formatKeys, K as keyMatches, N as layerDefaults, O as sketch2d, Q as viewCommands } from './2d-DK4x-yE1.mjs';
+import { C as Commands, a as Command, E as ExportRegistration, I as ImportRegistration, L as Lab, S as SketchConfig, R as Reactive } from './2d-ClV6Yx4W.mjs';
+export { A as AnimateFn, b as CommandInfo, D as DragHandle2DOpts, c as DrawFn, d as DrawSheetOptions, e as Lab2D, f as LayerColumns, g as LayerMap, h as LayerNode, i as LayerPanel, j as LayerState, k as LayerTree, l as LineHandle, M as MeshHandle, P as PointHandle, m as Pointer2D, n as PointerFn, o as SelectOpts, p as ShapeHandle, q as ShapeMode, r as SheetCanvas, s as SheetCanvasOptions, t as SheetTransform, u as Sketch2DConfig, v as Sketch2DFn, w as Sketch2DInstance, x as SliderOpts, V as View2D, y as ViewControl, z as activateLayer, B as computeEffectiveLock, F as computeEffectiveVisibility, G as drawSheet, H as fitSheet, J as formatKeys, K as keyMatches, N as layerDefaults, O as sketch2d, Q as viewCommands } from './2d-ClV6Yx4W.mjs';
 import { b as ThreeAccess, c as ThreeRendererConfig, a as TopBarOptions, T as ThreeRenderer, N as NotesLayer, d as NoteInfo } from './Markup-kORZCKVk.mjs';
 export { A as AmbientOcclusionOptions, e as Appearance, C as CalloutItem, f as CalloutOptions, g as Callouts, D as DEFAULT_BACKGROUND, F as FlatLighting, L as LayoutOptions, h as MarkKind, i as MarkupBundle, j as MarkupCaptureOptions, k as MarkupObjectRef, M as MarkupRenderer, l as Note, m as NoteReply, n as NotesRenderer, P as PickInfo, o as Placement, S as StudioLighting, V as ViewMode, p as easeInOut, q as edgeStyle, r as fitRadius, s as flatLights, t as groundAppearance, u as hiddenLinePage, v as inkOn, w as labelWidthFor, x as layoutLabels, y as lightBalance, z as markup, B as modeBackground, E as nearestAxis, G as notesLayer, H as orbitFor, I as orthoFrustum, J as sectionAppearance, K as sectionPlane, O as shortestTurn, Q as standardOrbit, R as studioLights, U as surfaceAppearance, W as viewerToolbar } from './Markup-kORZCKVk.mjs';
 import * as THREE from 'three';
@@ -583,6 +583,12 @@ interface ControlPanelConfig {
     onRender?: () => void;
     /** Where the tabs are: a bar on top (default), or a list down the panel's left side, which holds more and longer names. */
     tabs?: "top" | "side";
+    /**
+     * How many sections are open. "auto" (default): all of them while they fit the panel's height;
+     * when they do not, one at a time, so every heading stays in view: opening one closes the
+     * other, Shift+click keeps it open. "one": always one at a time. "all": never.
+     */
+    sections?: "auto" | "one" | "all";
 }
 /**
  * The panel every tekto GUI uses (`sketch`, `sketch2d`, `appShell`): sliders, toggles, selects, colours, text, buttons, menus, tabs and accordion groups for the values in a `ParamStore`.
@@ -599,7 +605,17 @@ declare class ControlPanel {
     private store;
     private theme;
     private cfg;
+    /** Folded by the person, while all sections may be open. */
     private collapsedGroups;
+    /** The sections with a heading on show now. */
+    private sections;
+    /** One section open at a time now (see `ControlPanelConfig.sections`). */
+    private oneOpen;
+    /** Per tab, while one is open at a time: the open sections (more than one after a Shift+click). */
+    private openIn;
+    /** Per tab: the section the person opened or used last. */
+    private lastUsed;
+    private sizes;
     private activeTab;
     private activeMenu;
     private items;
@@ -637,6 +653,21 @@ declare class ControlPanel {
     /** The tabs as a list down the panel's left side: a name, and how many controls it holds. */
     private buildTabList;
     private buildSection;
+    /** A press on a section's heading. `keep` (Shift): leave the other sections as they are. */
+    private pressHeading;
+    /** The open sections of this tab while one is open at a time: never none. */
+    private openSections;
+    private paintSections;
+    /** The element the panel scrolls in, if it is in one. */
+    private scroller;
+    /**
+     * One section open at a time, or all of them? "auto" compares what every section open takes
+     * with the height there is; it depends on nothing else, so it cannot flip back and
+     * forth. The footer (an app's log) does not count: it grows as the app runs.
+     */
+    private arrange;
+    /** Arrange again when the height there is changes: the window, or the panel dragged wider. */
+    private watchHeight;
     private buildButtonRow;
     private buildControl;
 }
@@ -1187,6 +1218,8 @@ interface AppShellConfig<S extends ParamSchema = ParamSchema> {
     panelTitle?: string;
     /** Tabs as a bar on top of the panel (default) or as a list down its left side. */
     tabs?: "top" | "side";
+    /** Sections open in the panel: "auto" (default) all while they fit its height, else one at a time (Shift+click keeps others open); "one" or "all": always so. */
+    sections?: "auto" | "one" | "all";
     /** Renderer config overrides */
     renderer?: Partial<ThreeRendererConfig>;
     /** The older text toolbar in the title bar (Light / Mode / Cam / Cut / Sun, the sun for a

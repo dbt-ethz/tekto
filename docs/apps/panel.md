@@ -42,8 +42,10 @@ Sections show what belongs to one thing; tabs change what the panel is about. Wh
 
 ![Tabs down the side of the panel](/shots/ui-panel-tabs.webp)
 
-- `tabs: "top"` (the default) is a bar across the panel; `tabs: "side"` a list down its left edge, for more and longer names.
-- `panel.addTab({ name, render })` adds a tab with content of your own; the [object list](/apps/app-shell#what-to-know) is one.
+- They are an **accordion**: the names lie one under the other, and the open one has its controls below it. Any number of names of any length fit, and they stay in view while the controls scroll. That is the default, `tabs: "stack"`.
+- `tabs: "top"` is a bar across the panel, for two to four short names. `tabs: "side"` (in the picture) is a list down its left edge; the panel is wider by that list.
+- The same name in two tabs ("Width" under Building and under Windows) is two controls.
+- `panel.addTab({ name, render })` adds a tab with content of your own; the [object list](/apps/app-shell#what-to-know) is one. In an app without other tabs it is one more heading below the sections.
 
 ## Width and folding
 

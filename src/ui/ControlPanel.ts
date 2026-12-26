@@ -27,7 +27,7 @@ export interface ControlItem {
   key: string;
   /** Accordion section (default "Parameters") */
   group?: string;
-  /** Tab name — panel shows a tab bar when 2+ distinct tabs exist */
+  /** Tab name — the panel has tabs when 2+ distinct ones exist (see `ControlPanelConfig.tabs`) */
   tab?: string;
   /** Menu name — control renders inside a top menu dropdown instead of a section (toggles only) */
   menu?: string;
@@ -83,8 +83,12 @@ export interface ControlPanelConfig {
   onTabChange?: (tab: string) => void;
   /** The panel rebuilt its controls (a frame with an automatic width re-fits). */
   onRender?: () => void;
-  /** Where the tabs are: a bar on top (default), or a list down the panel's left side, which holds more and longer names. */
-  tabs?: "top" | "side";
+  /**
+   * How the tabs lie. "stack" (default): one under the other as an accordion, the open one's
+   * controls below its name, so any number of names of any length fit. "top": a bar across
+   * the panel, for a few short names. "side": a list down the panel's left side.
+   */
+  tabs?: "stack" | "top" | "side";
   /**
    * How many sections are open. "auto" (default): all of them while they fit the panel's height;
    * when they do not, one at a time, so every heading stays in view: opening one closes the
@@ -190,6 +194,12 @@ export class ControlPanel {
   private lastUsed = new Map<string, string>();
   private sizes: ResizeObserver | null = null;
   private activeTab = "";
+  /** The tab whose sections are on show (see `openIn`). */
+  private sectionTab = "";
+  /** The headings of the stacked tabs, in order. */
+  private tabHeads: { name: string; el: HTMLElement }[] = [];
+  /** The sections stand in the stack themselves, beside the tabs added by `addTab`. */
+  private flat = false;
   private activeMenu = "";
 
   // Rebuilt on each render — current structure + live-DOM value updaters
@@ -253,6 +263,7 @@ export class ControlPanel {
     if (name === this.activeTab) return;
     this.activeTab = name;
     this.render(this.items, this.customRows, this.extraTabs);
+    if (this.tabHeads.length) { const box = this.scroller(); if (box) box.scrollTop = 0; }   // its beginning
     this.cfg.onTabChange?.(name);
   }
 
@@ -268,6 +279,8 @@ export class ControlPanel {
     this.extraTabs = extraTabs;
     this.updaters.clear();
     this.sections = [];
+    this.tabHeads = [];
+    this.flat = false;
     this.el.innerHTML = "";
     this.railWidth = 0;
 
@@ -308,8 +321,10 @@ export class ControlPanel {
       for (const b of pinnedButtons) strip.appendChild(this.buildButtonRow(b));
       this.el.appendChild(strip);
     }
-    // Tabs on top: a bar, then the sections. Tabs on the side: a list beside the sections.
+    // Stacked: a heading per tab, the sections below the open one's. On top: a bar, then the
+    // sections. On the side: a list beside the sections.
     const side = hasTabs && this.cfg.tabs === "side";
+    const stack = hasTabs && !side && this.cfg.tabs !== "top";
     let body = this.el;
     // (single properties: the owner may have styled the element itself)
     this.el.style.display = side ? "flex" : "";
@@ -322,16 +337,22 @@ export class ControlPanel {
       body.style.cssText = "flex:1;min-width:0;";
       row.append(this.buildTabList(tabOrder, items, buttons), body);
       this.el.appendChild(row);
-    } else if (hasTabs) this.el.appendChild(this.buildTabBar(tabOrder));
+    } else if (hasTabs && !stack) this.el.appendChild(this.buildTabBar(tabOrder));
 
     // An extra tab (the sketch's Info) renders its own content, below the controls declared in
     // that tab if there are any — so a sketch can put settings beside its log.
     const activeExtra = hasTabs ? extraTabs.find(et => et.name === this.activeTab) : undefined;
 
+    // Tabs that are only there beside the app's own sections (an object list): those sections
+    // stand in the stack with them, one level and not two. Controls without a heading cannot.
+    this.flat = stack && this.loneTab
+      && ![...items, ...buttons, ...customRows].some((x) => !("menu" in x && x.menu) && (x.group || DEFAULT_GROUP) === DEFAULT_GROUP);
+    this.sectionTab = this.flat ? DEFAULT_GROUP : this.activeTab;
+
     // ── Sections (accordion groups), filtered to the active tab. With tabs present, tab-less controls
     //    are in the pinned strip above — exclude them here. ──
     const inTab = (tab?: string, menu?: string) =>
-      !menu && (hasTabs ? (!!tab && tab === this.activeTab) : true);
+      !menu && (hasTabs ? (!!tab && tab === this.sectionTab) : true);
 
     const groups = new Map<string, { items: ControlItem[]; buttons: PanelButton[]; rows: CustomRow[] }>();
     const groupOf = (name?: string) => {
@@ -346,15 +367,33 @@ export class ControlPanel {
     // The default group first (the controls in no group, or a group named "Parameters"): no
     // heading over it. "Parameters" there says nothing — the panel's own top row, or the tab,
     // names it already. Further down it keeps its heading, or it would read as the group above.
-    let first = true;
-    for (const [name, content] of groups) {
-      body.appendChild(this.buildSection(name, content, first && name === DEFAULT_GROUP));
-      first = false;
-    }
-    if (activeExtra) {
+    const addSections = () => {
+      let first = true;
+      for (const [name, content] of groups) {
+        body.appendChild(this.buildSection(name, content, first && name === DEFAULT_GROUP));
+        first = false;
+      }
+    };
+    const addExtra = () => {
+      if (!activeExtra) return;
       const host = document.createElement("div");
       activeExtra.render(host);
       body.appendChild(host);
+    };
+    if (!stack) { addSections(); addExtra(); }
+    else for (const tab of tabOrder) {
+      if (this.flat && tab === DEFAULT_GROUP) { addSections(); continue; }
+      body.appendChild(this.buildTabHeading(tab));
+      if (tab !== this.activeTab) continue;
+      if (this.flat) { addExtra(); continue; }
+      // The open tab's bar runs down all that is in it: its sections are not tabs.
+      const panel = body;
+      body = document.createElement("div");
+      body.style.cssText = `border-left:2px solid ${t.accent};`;
+      addSections();
+      addExtra();
+      panel.appendChild(body);
+      body = panel;
     }
 
     body.appendChild(this.footer);
@@ -409,6 +448,9 @@ export class ControlPanel {
     const row = this.labelWidth + 8 + Math.min(control, CONTROL_MAX);
     return Math.ceil(this.railWidth + 2 * SECTION_PAD + Math.max(row, lone)) + 1;
   }
+
+  /** What tabs down the side take of the panel's width, in px (0 without them): a frame of a fixed width adds it. */
+  get sideWidth(): number { return this.railWidth; }
 
   /** Push a value into a live control without going through the store. */
   applyValue(key: string, value: any): void {
@@ -600,16 +642,40 @@ export class ControlPanel {
   /** The currently active tab name ("" when the panel has no tabs). */
   getActiveTab(): string { return this.activeTab; }
 
+  /** A stacked tab's name: a row across the panel, as a section's heading is. */
+  private buildTabHeading(tab: string): HTMLElement {
+    const t = this.theme, on = tab === this.activeTab;
+    const el = document.createElement("button");
+    el.type = "button";
+    el.textContent = tab;
+    el.dataset.tektoTab = tab;
+    el.setAttribute("aria-expanded", String(on));
+    el.style.cssText = `
+      display:block;width:100%;box-sizing:border-box;padding:10px 14px 10px 12px;text-align:left;cursor:pointer;
+      border:0;border-left:2px solid ${on ? t.accent : "transparent"};border-bottom:1px solid ${on ? "transparent" : t.border};
+      color:${on ? t.accent : t.textDim};font-family:inherit;font-size:${this.flat ? 11 : 12}px;font-weight:${on || !this.flat ? 600 : 500};line-height:1.3;
+    `;
+    el.addEventListener("mouseenter", () => { el.style.background = this.ground(t.hoverBg); });
+    el.addEventListener("mouseleave", () => { el.style.background = this.headingGround(el); });
+    el.addEventListener("click", () => {
+      this.showTab(tab);
+      this.tabHeads.find((h) => h.name === tab)?.el.focus({ preventScroll: true });
+    });
+    this.tabHeads.push({ name: tab, el });
+    return el;
+  }
+
   private buildTabBar(tabOrder: string[]): HTMLElement {
     const t = this.theme;
     const bar = document.createElement("div");
-    bar.style.cssText = `display:flex;border-bottom:1px solid ${t.border};flex-shrink:0;`;
+    bar.style.cssText = `display:flex;flex-wrap:wrap;border-bottom:1px solid ${t.border};flex-shrink:0;`;
     for (const tab of tabOrder) {
       const btn = document.createElement("button");
       btn.textContent = tab;
       const isActive = tab === this.activeTab;
       btn.style.cssText = `
-        flex:1;padding:9px 4px;border:none;
+        flex:1 0 auto;max-width:100%;padding:9px 6px;border:none;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
         border-bottom:2px solid ${isActive ? t.accent : "transparent"};
         background:transparent;color:${isActive ? t.accent : t.textDim};
         font-family:inherit;font-size:11px;font-weight:${isActive ? 600 : 500};
@@ -689,7 +755,7 @@ export class ControlPanel {
       padding:10px 14px 10px 12px;border-left:2px solid transparent;cursor:pointer;
       user-select:none;transition:background .1s;
     `;
-    header.addEventListener("mouseenter", () => { header.style.background = t.hoverBg; });
+    header.addEventListener("mouseenter", () => { header.style.background = this.inTab ? t.hoverBg : this.ground(t.hoverBg); });
     header.addEventListener("mouseleave", () => { header.style.background = this.headingGround(header); });
 
     const title = document.createElement("span");
@@ -699,7 +765,7 @@ export class ControlPanel {
     if (!bare) section.appendChild(header);
 
     const body = document.createElement("div");
-    body.style.cssText = `padding:${bare ? 10 : 0}px ${SECTION_PAD}px 10px;`;
+    body.style.cssText = `padding:${bare ? 10 : 0}px ${SECTION_PAD}px 10px ${this.inTab ? SECTION_PAD - 2 : SECTION_PAD}px;`;   // (beside the open tab's bar)
 
     for (const it of content.items) {
       const row = this.buildControl(it);
@@ -708,7 +774,7 @@ export class ControlPanel {
     for (const r of content.rows) {
       if (r.fullBleed) {
         const wrap = document.createElement("div");
-        wrap.style.cssText = `margin:0 -${SECTION_PAD}px;`;
+        wrap.style.cssText = `margin:0 -${SECTION_PAD}px 0 -${this.inTab ? SECTION_PAD - 2 : SECTION_PAD}px;`;
         wrap.appendChild(r.el);
         body.appendChild(wrap);
       } else {
@@ -723,7 +789,7 @@ export class ControlPanel {
     // A section without a heading cannot be folded: always open, and not counted.
     if (bare) return section;
     this.sections.push({ name, el: section, header, title, body });
-    const tab = this.activeTab;
+    const tab = this.sectionTab;
     const used = () => { this.lastUsed.set(tab, name); };
     body.addEventListener("pointerdown", used);
     body.addEventListener("focusin", used);
@@ -738,17 +804,27 @@ export class ControlPanel {
 
   /** A press on a section's heading. `keep` (Shift): leave the other sections as they are. */
   private pressHeading(name: string, keep: boolean): void {
+    if (this.aside) {                       // a tab beside the sections is open: back to them, at this one
+      this.collapsedGroups.delete(name);
+      this.openIn.set(this.sectionTab, new Set([name]));
+      this.lastUsed.set(this.sectionTab, name);
+      this.showTab(this.sectionTab);
+      const s = this.sections.find((x) => x.name === name);
+      s?.header.focus({ preventScroll: true });
+      s?.el.scrollIntoView({ block: "nearest" });
+      return;
+    }
     if (!this.oneOpen) {
-      if (this.collapsedGroups.delete(name)) this.lastUsed.set(this.activeTab, name);
+      if (this.collapsedGroups.delete(name)) this.lastUsed.set(this.sectionTab, name);
       else this.collapsedGroups.add(name);
     } else {
       const open = this.openSections();
       if (keep && open.has(name)) {
-        if (open.size > 1) { open.delete(name); this.lastUsed.delete(this.activeTab); }   // one stays open
+        if (open.size > 1) { open.delete(name); this.lastUsed.delete(this.sectionTab); }   // one stays open
       } else {
         if (!keep) open.clear();
         open.add(name);
-        this.lastUsed.set(this.activeTab, name);
+        this.lastUsed.set(this.sectionTab, name);
       }
     }
     this.paintSections();
@@ -756,22 +832,36 @@ export class ControlPanel {
     this.sections.find(s => s.name === name)?.header.scrollIntoView({ block: "nearest" });
   }
 
+  /** A tab that stands beside the sections is open, so all of them are closed. */
+  private get aside(): boolean { return this.flat && this.activeTab !== this.sectionTab; }
+
   /** The open sections of this tab while one is open at a time: never none. */
   private openSections(): Set<string> {
     const names = this.sections.map(s => s.name);
-    let open = this.openIn.get(this.activeTab);
-    if (!open) this.openIn.set(this.activeTab, open = new Set());
+    let open = this.openIn.get(this.sectionTab);
+    if (!open) this.openIn.set(this.sectionTab, open = new Set());
     for (const n of open) if (!names.includes(n)) open.delete(n);
     // The one the person worked in last stays open when the panel runs out of room.
-    const last = this.lastUsed.get(this.activeTab);
+    const last = this.lastUsed.get(this.sectionTab);
     if (last && names.includes(last) && !open.has(last)) { open.clear(); open.add(last); }
     if (!open.size && names.length) open.add(names[0]);
     return open;
   }
 
+  /** The sections are inside a stacked tab: a level below its heading, and drawn quieter. */
+  private get inTab(): boolean { return this.tabHeads.length > 0 && !this.flat; }
+
   /** A closed heading lies a shade back, as a tab behind the open one. */
   private headingGround(header: HTMLElement): string {
-    return header.getAttribute("aria-expanded") === "true" ? "transparent" : this.theme.isDark ? "rgba(0,0,0,.22)" : "rgba(0,0,0,.045)";
+    if (this.inTab && header.dataset.tektoSection !== undefined) return "transparent";
+    return this.ground(header.getAttribute("aria-expanded") === "true" ? "transparent" : this.theme.isDark ? "rgba(0,0,0,.22)" : "rgba(0,0,0,.045)");
+  }
+
+  /** The headings hold their place while the controls scroll under them. */
+  private held = false;
+  /** A heading's background: the shade, and under it the panel's own colour while it is held. */
+  private ground(shade: string): string {
+    return this.held ? `linear-gradient(${shade},${shade}),var(--tekto-panel-bg,${this.theme.panelBg})` : shade;
   }
 
   /**
@@ -779,17 +869,51 @@ export class ControlPanel {
    * controls, the others lie behind it. One open at a time, it is marked as the tabs on the side are.
    */
   private paintSections(): void {
-    const t = this.theme, one = this.oneOpen ? this.openSections() : null;
+    const t = this.theme, one = this.aside ? new Set<string>() : this.oneOpen ? this.openSections() : null;
     this.el.dataset.tektoSections = one ? "one" : "all";
     for (const s of this.sections) {
       const open = one ? one.has(s.name) : !this.collapsedGroups.has(s.name);
       s.body.style.display = open ? "" : "none";
       s.header.setAttribute("aria-expanded", String(open));
-      s.header.style.background = this.headingGround(s.header);
-      s.header.style.borderLeftColor = one && open ? t.accent : "transparent";
+      s.header.style.borderLeftColor = one && open && !this.inTab ? t.accent : "transparent";
+      s.header.style.borderLeftWidth = this.inTab ? "0" : "2px";
       s.title.style.color = open ? (one ? t.accent : t.text) : t.textDim;
       s.title.style.fontWeight = open ? "600" : "500";
-      s.header.title = one ? (open ? "" : "Shift+click keeps the other sections open") : open ? "Click to fold" : "Click to open";
+      s.header.title = this.aside ? "" : one ? (open ? "" : "Shift+click keeps the other sections open") : open ? "Click to fold" : "Click to open";
+    }
+    this.hold();
+  }
+
+  /**
+   * While one thing is open at a time, its headings stay in view: those above it at the panel's
+   * top and those below it at its bottom, with the open one's controls scrolling between them.
+   * Not when they would take more than half of the height.
+   */
+  private hold(): void {
+    const box = this.scroller();
+    // In the stack: the sections when they are its rows, and the tabs.
+    const rows = [
+      ...(this.flat || !this.tabHeads.length ? this.sections.map((s) => ({ el: s.header.getAttribute("aria-expanded") === "true" ? s.header : s.el, head: s.header })) : []),
+      ...this.tabHeads.map((h) => ({ el: h.el, head: h.el })),
+    ];
+    for (const s of this.sections) for (const el of [s.el, s.header]) el.style.position = el.style.top = el.style.bottom = el.style.zIndex = "";
+    const heights = rows.map((r) => r.el.offsetHeight), all = heights.reduce((a, b) => a + b, 0);
+    this.held = !!box && all > 0 && (this.oneOpen || this.tabHeads.length > 0) && all <= box.clientHeight / 2;
+    let above = 0, top = 0;
+    rows.forEach((r, i) => {
+      const h = heights[i];
+      Object.assign(r.el.style, this.held
+        ? { position: "sticky", top: `${above}px`, bottom: `${all - above - h}px`, zIndex: "2" }
+        : { position: "", top: "", bottom: "", zIndex: "" });
+      above += h;
+      if (r.head.getAttribute("aria-expanded") === "true") top = above;
+    });
+    for (const h of [...this.sections.map((s) => s.header), ...this.tabHeads.map((x) => x.el)]) h.style.background = this.headingGround(h);
+    // What scrolls into view, and what holds its own place in a tab (the object list's filter), stops there.
+    this.el.style.setProperty("--tekto-held", `${this.held ? top : 0}px`);
+    if (box) {
+      box.style.scrollPaddingTop = this.held ? `${top}px` : "";
+      box.style.scrollPaddingBottom = this.held ? `${all - top}px` : "";
     }
   }
 
@@ -815,8 +939,12 @@ export class ControlPanel {
       for (const s of this.sections) s.body.style.display = "";
       // No height: the panel is folded away or not in the page yet. Then it stays as it was.
       if (box?.clientHeight) {
-        const last = this.sections[this.sections.length - 1].el.getBoundingClientRect().bottom;
-        const needed = last - box.getBoundingClientRect().top + box.scrollTop;
+        // Measured in place: a held heading is not where it lies.
+        for (const s of this.sections) s.el.style.position = s.header.style.position = "";
+        for (const h of this.tabHeads) h.el.style.position = "";
+        const end = this.sections[this.sections.length - 1].el;
+        const below = this.tabHeads.reduce((sum, h) => sum + (end.compareDocumentPosition(h.el) & Node.DOCUMENT_POSITION_FOLLOWING ? h.el.offsetHeight : 0), 0);
+        const needed = end.getBoundingClientRect().bottom - box.getBoundingClientRect().top + box.scrollTop + below;
         this.oneOpen = needed > box.clientHeight + 1;
       }
     }
@@ -825,7 +953,7 @@ export class ControlPanel {
 
   /** Arrange again when the height there is changes: the window, or the panel dragged wider. */
   private watchHeight(): void {
-    if (typeof ResizeObserver === "undefined" || (this.cfg.sections ?? "auto") !== "auto") return;
+    if (typeof ResizeObserver === "undefined") return;
     let box: HTMLElement | null = null;
     const sizes = this.sizes = new ResizeObserver(() => {
       if (!box && (box = this.scroller())) {

@@ -145,3 +145,89 @@ test("five menus in a narrow panel: each name on one line, all inside the panel"
   expect(got.high).toBeLessThan(34);
   expect(got.right).toBeLessThanOrEqual(260);
 });
+
+test.describe("tabs as an accordion", () => {
+  const NAMES = ["Building", "Structure", "Windows and doors", "Roof and ground", "Stairs", "Materials and finishes", "Analysis", "Export"];
+  /** A sketch2d with eight tabs of twelve controls, all of them with the same names. */
+  const eight = async (page: Page, tabs?: "top" | "side", height = 700) => {
+    await page.goto("/testbench.html?page=primitives");
+    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(async ([url, names, tabs, height]) => {
+      const { sketch2d } = await import(/* @vite-ignore */ url as string);
+      const box = document.createElement("div");
+      box.id = "eight";
+      box.style.cssText = `position:fixed;left:0;top:0;width:900px;height:${height}px;z-index:100000;`;
+      document.body.appendChild(box);
+      sketch2d((lab: any) => {
+        const all: Record<string, number> = {};
+        for (const tab of names as string[]) for (let i = 0; i < 12; i++) all[`${tab} ${i}`] = lab.slider(`Size ${i}`, 0, 10, 1, { tab }).value;
+        (window as any).values = all;
+        lab.draw(() => {});
+      }, { container: box, title: "Eight", tabs });
+    }, [srcUrl("index.ts"), NAMES, tabs, height] as const);
+    return page.locator("#eight .tekto-panel");
+  };
+
+  test("eight long names: each on a row of its own, all in view while the controls scroll", async ({ page }) => {
+    const panel = await eight(page);
+    const heads = panel.locator("[data-tekto-tab]");
+    await expect(heads).toHaveText(NAMES);
+    await panel.getByRole("button", { name: "Stairs", exact: true }).click();
+    await expect(panel.locator("[data-tekto-tab][aria-expanded=true]")).toHaveText(["Stairs"]);
+    await expect(panel.locator("input[type=range]")).toHaveCount(12);
+    const box = page.locator("#eight [data-tekto-controls]");
+    for (const y of [0, 60, 9999]) {
+      await box.evaluate((e, y) => { e.scrollTop = y; }, y);
+      for (const h of await heads.all()) await expect(h).toBeInViewport({ ratio: 1 });
+      const tops = await heads.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().top));
+      expect(tops).toEqual([...tops].sort((a, b) => a - b));
+    }
+    // the last control is reached, above the headings below it
+    const last = (await panel.locator("input[type=range]").last().boundingBox())!, next = (await heads.nth(5).boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(next.y);
+  });
+
+  test("in a low panel the headings scroll with the controls, or they would be all there is", async ({ page }) => {
+    const panel = await eight(page, undefined, 400);
+    await page.locator("#eight [data-tekto-controls]").evaluate((e) => { e.scrollTop = 9999; });
+    await expect(panel.locator("[data-tekto-tab]").first()).not.toBeInViewport();
+  });
+
+  test("on top the names take more rows, at the side more width: nothing is cut off", async ({ page }) => {
+    for (const tabs of ["top", "side"] as const) {
+      const panel = await eight(page, tabs);
+      await expect(panel.locator("button", { hasText: "Export" })).toBeVisible();
+      const over = await page.locator("#eight [data-tekto-controls]").evaluate((e) => {
+        const edge = e.getBoundingClientRect().right;
+        return [...e.querySelectorAll("button,input,.tekto-number")].filter((x) => x.getBoundingClientRect().right > edge).length;
+      });
+      expect(over, tabs).toBe(0);
+    }
+  });
+
+  test("the same name in two tabs is two controls", async ({ page }) => {
+    const panel = await eight(page);
+    await panel.getByRole("button", { name: "Stairs", exact: true }).click();
+    const field = panel.locator("[data-tekto-row] input[type=text]").first();
+    await field.fill("7");
+    await field.press("Enter");
+    const values = () => page.evaluate(() => { const v = (window as any).values; return [v["Building 0"], v["Stairs 0"], v["Export 0"]]; });
+    await expect.poll(values).toEqual([1, 7, 1]);
+  });
+
+  test("an object list is one more heading under the app's sections", async ({ page }) => {
+    await page.goto("/testbench.html?page=site-editor");
+    const panel = page.locator(".tekto-panel");
+    const names = () => panel.locator("[data-tekto-section],[data-tekto-tab]").evaluateAll((els) =>
+      els.map((e) => `${(e as HTMLElement).dataset.tektoSection ?? (e as HTMLElement).dataset.tektoTab} ${e.getAttribute("aria-expanded")}`));
+    await expect.poll(names).toEqual(["Selected block true", "Actions true", "Objects false"]);
+    await panel.getByRole("button", { name: "Objects", exact: true }).click();
+    expect(await names()).toEqual(["Selected block false", "Actions false", "Objects true"]);
+    await expect(panel.getByRole("tree")).toBeVisible();
+    // back by the keyboard, which stays on the heading
+    await panel.locator('[data-tekto-section="Actions"]').focus();
+    await page.keyboard.press("Enter");
+    expect(await names()).toEqual(["Selected block true", "Actions true", "Objects false"]);
+    await expect(panel.locator('[data-tekto-section="Actions"]')).toBeFocused();
+  });
+});

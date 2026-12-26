@@ -67,6 +67,8 @@ export interface PanelFrameOptions {
   title?: string;
   /** The width the panel's controls need, for `width: "auto"`. */
   preferred?: () => number;
+  /** What tabs down the side take, added to a `width` in px so that the controls keep theirs. */
+  extra?: () => number;
   /** The view changed size (the panel was resized, folded or unfolded). */
   onResize?: () => void;
 }
@@ -95,7 +97,7 @@ export function panelFrame(o: PanelFrameOptions): PanelFrame {
   /** A width the person chose by dragging; null: the default. */
   let chosen: number | null = Number.isFinite(dragged) ? clamp(dragged) : null;
   let folded = read(foldKey) === "1";
-  const defaultWidth = () => clamp(o.width === "auto" ? (o.preferred?.() ?? 260) : o.width);
+  const defaultWidth = () => clamp(o.width === "auto" ? (o.preferred?.() ?? 260) : o.width + (o.extra?.() ?? 0));
   let width = chosen ?? defaultWidth();
 
   // The sheet of a narrow root: its height, by hand or as its controls need.
@@ -270,7 +272,7 @@ export function panelFrame(o: PanelFrameOptions): PanelFrame {
   return {
     fit() {
       sync();
-      if (chosen !== null || o.width !== "auto") return;
+      if (chosen !== null) return;
       const w = defaultWidth();
       if (w !== width) { width = w; apply(); }
     },

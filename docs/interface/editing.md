@@ -40,7 +40,7 @@ A **right click** on the view opens a menu for what is under the pointer: the ap
 
 ![The object list in the panel, and the block selected in it lit in the view](/shots/ui-objects.webp)
 
-Apps with many parts have a tab **Objects** in the panel: every part by name, under its layer. A building is a tree: storey, walls, a wall, its windows.
+Apps with many parts have a heading **Objects** in the panel: every part by name, under its layer. A building is a tree: storey, walls, a wall, its windows.
 
 ![A house as a tree: storeys, walls, and the parts of a wall](/shots/ui-objects-tree.webp)
 

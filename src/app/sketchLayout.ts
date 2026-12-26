@@ -11,6 +11,7 @@ import { download } from "../io/download";
 import type { SketchConfig, ExportRegistration, ImportRegistration } from "./SketchTypes";
 import type { Command } from "../ui/Commands";
 import { message } from "../ui/messages";
+import type { ControlItem } from "../ui/ControlPanel";
 
 export interface SketchLayout {
   root: HTMLElement;
@@ -148,4 +149,14 @@ export function fileCommands(exports: ExportRegistration[], imports: ImportRegis
       run: async () => download(await it.handler(), it.fileName, it.mimeType ? { type: it.mimeType } : {}),
     })),
   ];
+}
+
+/**
+ * A sketch control's key, from its kind, group and label. The same one declared again in
+ * another tab ("Width" under Building and under Windows) is a control of its own: its key
+ * carries the tab. The first keeps the plain key, as saved values know it.
+ */
+export function ownKey(key: string, item: ControlItem, used: ReadonlySet<string>, items: ReadonlyMap<string, ControlItem>): string {
+  if (!item.tab || !used.has(key) || items.get(key)?.tab === item.tab) return key;
+  return item.key = `${key}@${item.tab}`;
 }

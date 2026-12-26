@@ -400,7 +400,7 @@ Types: `AddIfcOptions`, `AddWallSystemOptions`, `Adjacency`, `AdjacencyOptions`,
 - `computeEffectiveVisibility` (function): Traverse a layer tree and return a map of id → effective visibility, where a node is effectively visible only when it AND all its ancestors are individually visible.
 - `confirmDialog` (function): Ask a yes-or-no question and wait: true if the person agrees, false if they cancel, press Escape or click beside it.
 - `ControlPanel` (class): The panel every tekto GUI uses (`sketch`, `sketch2d`, `appShell`): sliders, number fields, toggles, selects, colours, text, buttons, menus, tabs and accordion groups for the values in a `ParamStore`.
-  members: el, footer, dispose(), controls, addTab(), showTab(), render(), preferredWidth(), applyValue(), reveal(), find(), getActiveTab()
+  members: el, footer, dispose(), controls, addTab(), showTab(), render(), preferredWidth(), sideWidth, applyValue(), reveal(), find(), getActiveTab()
 - `DEFAULT_BACKGROUND` (const): The page shaded and hidden-line are drawn on, when the host names none.
 - `download` (function): Download `data` as `fileName`.
 - `drawSheet` (function): Draw the sheet's primitives with `t`; the canvas transform (e.g.

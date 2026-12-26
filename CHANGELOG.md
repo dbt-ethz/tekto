@@ -53,6 +53,11 @@ before 1.0, breaking changes bump the minor version. See
 - **New: `app.message` / `lab.message`** says something briefly, with a button if there is a way
   back (`{ action: { label: "Undo", run } }`). A command or an import that fails now says so in the
   window, not only in the console.
+- **New: a drawing has the 3D view's zoom buttons.** `SheetCanvas` shows zoom in, zoom out and fit
+  in its corner (`zoomButtons: false` leaves them out), zooms with two fingers, has `zoomBy(factor)`,
+  and fits the drawing into the part of the window an app's header leaves free.
+- **New in the documentation**: [the parts of an app](docs/apps/parts.md), [the panel](docs/apps/panel.md),
+  [menus and commands](docs/apps/menus.md); the interface pages and their pictures show today's look.
 - **New: `confirmDialog` and `promptDialog`** in place of the browser's `confirm` and `prompt`.
 - **Changed: menus work from the keyboard**: ↑ ↓, ← → along the bar, a letter, Enter, Escape.
 - **Changed: a right or middle click no longer selects** (`onPick`). With `selectOnClick`, a right

@@ -38,6 +38,8 @@ A **right click** on the view opens a menu for what is under the pointer: the ap
 
 ## The object list
 
+![The object list in the panel, and the block selected in it lit in the view](/shots/ui-objects.webp)
+
 Apps with many parts have a tab **Objects** in the panel: every part by name, under its layer.
 
 - **Click** a name to select the part, and select a part in the view to find its name. **Shift** takes a range, **⌘** (Ctrl) one more.

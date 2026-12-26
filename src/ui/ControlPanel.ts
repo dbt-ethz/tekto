@@ -62,7 +62,6 @@ export interface CustomRow {
   fullBleed?: boolean;
 }
 
-/** A tab whose content the owner renders itself (e.g. sketch's Info tab). */
 /** A tab whose content its owner renders (the sketch's Info: the log). Controls declared with the
  *  same `tab` show above that content. */
 export interface ExtraTab {
@@ -212,6 +211,7 @@ export class ControlPanel {
     this.watchHeight();
   }
 
+  /** Empty the panel and stop following the store. */
   dispose(): void {
     this.unsubStore();
     this.sizes?.disconnect();

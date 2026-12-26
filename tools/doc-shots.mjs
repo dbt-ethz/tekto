@@ -91,41 +91,50 @@ const SHOTS = [
   // pixel); `ui`, what a person does once the look is set (see `act`); `markers`, numbered discs
   // drawn in the page before the screenshot (see `placeMarkers`) with `markerSize`; `clip`, a
   // CSS selector to crop to, with `pad` pixels around it, instead of the view.
-  { name: "ui-tour", page: "framed-floor", viewport: [1200, 760], crop: false, o: { studio: true, frame: false },
-    ui: [{ click: { text: "AO" } }],
+  { name: "ui-tour", page: "framed-floor", viewport: [1200, 760], crop: false, o: { studio: true, ao: true, frame: false },
     markers: [
-      { n: 1, at: "#page-chooser", ax: 1, dx: 18 },
-      { n: 2, at: "span", text: "LIVE", ax: 1, dx: 18 },
-      { n: 3, at: "span", text: "Light", ax: 0, dx: -18 },
+      { n: 1, at: "#page-chooser", ax: 0.7 },
+      { n: 2, at: "[data-tekto-menubar]", ax: 0, dx: -12 },
+      { n: 3, at: 'button[aria-label^="Find a command"]', ax: 1, dx: 16 },
       { n: 4, at: "span", text: "Stair", ax: 1, dx: 18 },
       { n: 5, at: "input[type=range]", ax: 0.78, dy: -15 },
       { n: 6, at: "select", text: "straight_run", ax: 0.72 },
       { n: 7, at: "label:has(input[type=checkbox])", ax: 1, dx: 18 },
-      { n: 8, at: "button", text: "Export IFC", ax: 0.82 },
-      { n: 9, at: "[data-tekto-shading-bar]", ax: 1, dx: 18 },
+      { n: 8, at: '[data-tekto-shading-bar] button[title="Solid"]', ax: 0, dx: -18 },
+      { n: 9, at: "button", text: "✎ Markup", ay: 1, dy: 14 },
       { n: 10, world: [3, 2.25, 3.1] },
       { n: 11, at: "button", text: "Trimmer", ax: 0, dx: -18 },
-      { n: 12, at: "button", text: "✎ Markup", ax: 0, dx: -18 },
-      { n: 13, at: 'button[title^="Perspective or orthographic"]', ax: 0, dx: -44, dy: -44 },
+      { n: 12, at: 'button[title^="Perspective or orthographic"]', ax: 0, dx: -40, dy: -44 },
+      { n: 13, at: "[data-tekto-nav-column]", ax: 0, dx: -18 },
       { n: 14, at: "[data-tekto-status]", ax: 1, dx: 18 },
     ] },
-  { name: "ui-playground", page: "timber", viewport: [1200, 760], crop: false, markerSize: 18, o: { back: 1.7 },
-    ui: [{ select: { css: "#lighting-mode", value: "studio" } }],
+  { name: "ui-parts", page: "house", viewport: [1200, 760], crop: false, markerSize: 30, o: { studio: true, sun: "morning", ao: true, back: 1.2 },
     markers: [
-      { n: 1, at: "#page-chooser", ax: 1, dx: 16 },
-      { n: 2, at: "#render-mode", ay: 1, dy: 16 },
-      { n: 3, at: "#section-axis", ay: 1, dy: 16 },
-      { n: 4, at: "#light-group .label", ay: 1, dy: 21 },
-      { n: 5, at: "#sun-btn", ax: 1, dx: 11 },
-      { n: 6, at: "#export-btn", ax: 1, dx: 12 },
+      { n: 1, at: "[data-tekto-menubar]", ax: 1, dx: 26 },
+      { n: 2, at: ".tekto-panel", ay: 0.62 },
+      { n: 3, world: [5, 4, 3] },
+      { n: 4, at: "[data-tekto-status]", ax: 1, dx: 26 },
     ] },
-  // The app's own top bar by itself: `clip` is the toolbar element (it has no id; its inline style names it).
-  { name: "ui-app-toolbar", page: "app-shell", viewport: [1200, 760], scale: 3, clip: 'div[style*="margin-left: auto"][style*="gap: 16px"]', pad: [10, 7, 10, 7],
-    o: { studio: true }, ui: [{ click: { text: "AO" } }] },
-  { name: "ui-shading-bar", page: "house", viewport: [1200, 760], scale: 4, clip: "[data-tekto-shading-bar]", pad: [10, 10, 10, 30], markerSize: 15,
+  { name: "ui-controls", page: "controls", viewport: [1000, 640], crop: false, o: { studio: true, ao: true, frame: false } },
+  { name: "ui-panel-tabs", page: "panel-tabs", viewport: [1000, 600], crop: false, o: {}, ui: [{ click: { css: ".tekto-panel button >> text=Windows" } }] },
+  { name: "ui-search", page: "site-editor", viewport: [1000, 600], crop: false, o: { studio: true, ao: true, camera: [[27, -21, 19], [10, 5, 4]] },
+    before: [12, 6, 9, 4].flatMap((h) => [{ click: "Add block" }, { params: { Height: h } }]),
+    ui: [{ click: { css: 'button[aria-label^="Find a command"]' } }, { type: "de" }] },
+  { name: "ui-context-menu", page: "site-editor", viewport: [1000, 600], crop: false, o: { studio: true, ao: true, camera: [[27, -21, 19], [10, 5, 4]] },
+    before: [12, 6, 9, 4].flatMap((h) => [{ click: "Add block" }, { params: { Height: h } }]),
+    ui: [{ clickWorld: [14, 0, 5], button: "right" }] },
+  { name: "ui-objects", page: "site-editor", viewport: [1000, 600], crop: false, o: { studio: true, ao: true, camera: [[27, -21, 19], [10, 5, 4]] },
+    before: [12, 6, 9, 4, 15, 7, 10].flatMap((h) => [{ click: "Add block" }, { params: { Height: h } }]),
+    ui: [{ click: { text: "Objects" } }, { click: { css: ".tekto-panel [role=option] >> nth=3" } }] },
+  { name: "ui-playground", page: "timber", viewport: [1200, 760], crop: false, o: { studio: true, back: 1.7 },
+    markers: [
+      { n: 1, at: "#page-chooser", ax: 0.7 },
+      { n: 2, at: "#source-link", ax: 1, dx: 14 },
+    ] },
+  { name: "ui-shading-bar", page: "house", viewport: [1200, 760], scale: 4, clip: '[data-tekto-shading-bar] button[title="Solid"]', pad: [10, 6, 344, 28], markerSize: 15,
     o: { studio: true, sun: "morning", ao: true },
-    markers: ['[title="Solid"]', '[title="Wireframe"]', '[title="Hidden line"]', '[title="Ghost"]', '[title^="Flat lighting"]', '[title^="Studio lighting"]',
-      '[title^="Ambient occlusion"]', '[title^="Sun:"]', '[title^="Section:"]', '[title^="Overlays:"]', '[title^="Frame:"]', '[title^="Snapshot:"]']
+    markers: ['[title="Solid"]', '[title="Wireframe"]', '[title^="Hidden line"]', '[title="Ghost"]', '[title^="Flat lighting"]', '[title^="Studio lighting"]',
+      '[title^="Ambient occlusion"]', '[title^="Sun:"]', '[title^="Sky"]', '[title^="Section:"]', '[title^="Overlays:"]', '[title^="Snapshot:"]']
       .map((sel, i) => ({ n: i + 1, at: `[data-tekto-shading-bar] button${sel}`, ay: 1, dy: 16 })) },
   { name: "ui-section", page: "house", viewport: [1200, 760], o: { studio: true, ao: true, camera: [[4, -5.5, 17], [5, 4, 2.4]] },
     ui: [{ click: { title: "Section: cut the model" } }, { click: { title: "Plan of Ground floor: cut 1.2 m above 0 m" } }] },
@@ -232,7 +241,7 @@ function toScreen([x, y, z]) {
  * One step of a shot's `ui` list, taken as a person would:
  *   { click: { title } | { text } | { css } }   a control by its tooltip, its label, or a selector
  *   { select: { css, value } }                  an option of a dropdown
- *   { clickWorld: [x, y, z], shift }            a click on the model there (Shift adds to a selection)
+ *   { clickWorld: [x, y, z], shift, button }    a click on the model there (Shift adds to a selection; "right" opens its menu)
  *   { loop: [x, y, z], r }                      a loop of r pixels drawn round a point (✎ Markup)
  *   { stroke: [[x, y, z], …] }                  a stroke drawn through points (✎ Markup)
  *   { type: "text", enter }                     typed into whatever has the focus
@@ -248,7 +257,7 @@ async function act(page, step) {
   if (step.clickWorld) {
     const [x, y] = await page.evaluate(toScreen, step.clickWorld);
     if (step.shift) await page.keyboard.down("Shift");
-    await page.mouse.click(x, y);
+    await page.mouse.click(x, y, { button: step.button ?? "left" });
     if (step.shift) await page.keyboard.up("Shift");
   }
   if (step.loop || step.stroke) {

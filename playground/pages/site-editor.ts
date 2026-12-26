@@ -85,11 +85,16 @@ export default function (container: HTMLElement) {
   });
 
   // ── Commands ──
+  /** "Block 4": one more than the highest number in use. */
+  function nextName() {
+    const used = doc.ids("blocks").map((id) => Number(/^Block (\d+)$/.exec(doc.get("blocks", id)!.name ?? "")?.[1] ?? 0));
+    return `Block ${Math.max(0, ...used) + 1}`;
+  }
   function addBlock() {
     const n = doc.count("blocks");
     const id = doc.add("blocks", {
       x: (n % 4) * 7, y: Math.floor(n / 4) * 7,
-      w: app.params.get("w"), d: app.params.get("d"), h: app.params.get("h"),
+      w: app.params.get("w"), d: app.params.get("d"), h: app.params.get("h"), name: nextName(),
     }, { label: "Add block" });
     selection.select([`blocks/${id}`]);
   }
@@ -98,7 +103,7 @@ export default function (container: HTMLElement) {
     if (!ids.length) return;
     const copies = doc.transact("Duplicate", () => ids.map(id => {
       const b = doc.get("blocks", id)!;
-      return doc.add("blocks", { ...b, x: b.x + b.w + 1 });
+      return doc.add("blocks", { ...b, x: b.x + b.w + 1, name: nextName() });
     }));
     selection.select(copies.map(id => `blocks/${id}`));
   }
@@ -159,7 +164,7 @@ export default function (container: HTMLElement) {
 
   // A first block on an empty site, once the stored document has loaded.
   void doc.ready.then(() => {
-    if (doc.count("blocks") === 0) doc.add("blocks", { x: 0, y: 0, w: 4, d: 3, h: 6 }, { undoable: false });
+    if (doc.count("blocks") === 0) doc.add("blocks", { x: 0, y: 0, w: 4, d: 3, h: 6, name: nextName() }, { undoable: false });
     status();
   });
 

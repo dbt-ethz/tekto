@@ -29,8 +29,7 @@ export default function (container: HTMLElement): SketchInstance {
 
     const id = lab.selectedId;
     lab.log("Selected", id ? (names[id] ?? id) : "—");
-    lab.info("Click an object, then drag the gizmo. The selection survives the");
-    lab.info("re-run each click triggers, and changing a parameter below.");
+    lab.info("Click an object, then drag the gizmo. It stays selected when you change a control.");
   }, {
     container,
     title: "Pick & Gizmo",

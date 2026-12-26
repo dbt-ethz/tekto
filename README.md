@@ -502,8 +502,8 @@ elevations, `"iso"` the diagonal; the camera turns there at the same distance (p
 
 The **axis widget** (`navGizmo`) sits in a corner: click an axis for that view, drag it to
 orbit, double-click to square up to the nearest axis, and toggle persp/ortho under it.
-Ask for it with `navGizmo: true` in `appShell()` or `sketch()` (or a corner, `"top-left"`);
-it is off by default because an app may have its own panels in that corner.
+It is on by default, in the top right corner; `navGizmo: "top-left"` puts it in another
+(`appShell`), and `navGizmo: false` hides it, for an app with its own panels there.
 
 A few more things the renderer does for a model, none of which an app has to ask for:
 - **Creases are drawn in, a frame at a time.** Hidden line and ghost build their edges

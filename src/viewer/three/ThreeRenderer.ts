@@ -786,6 +786,7 @@ export class ThreeRenderer {
     return true;
   }
 
+  /** Draw on every frame, changed or not; `renderIfNeeded()` in a loop of your own spares the frames where nothing did. Returns the stop. */
   startLoop(): () => void {
     let running = true;
     const loop = () => {
@@ -799,6 +800,7 @@ export class ThreeRenderer {
 
   // ── Resize ──
 
+  /** Fit the view to its container's size now (it does so by itself when the container changes). */
   resize() {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
@@ -850,6 +852,7 @@ export class ThreeRenderer {
     });
   }
 
+  /** Take the view off the page and free what it holds on the graphics card. */
   dispose() {
     this.unsub?.();
     this.clearThree();
@@ -1267,12 +1270,16 @@ export class ThreeRenderer {
   /** Programmatically select / deselect a drag handle (visual + callback). */
   setHandleSelected(name: string | null): void { this.pointer.setHandleSelected(name); }
 
+  /** What the handles of `attachGizmo` do: move, rotate or scale; `"none"` hides them. */
   setGizmoMode(mode: GizmoMode): void { this.pointer.setGizmoMode(mode); }
 
+  /** The mode set by `setGizmoMode`. */
   getGizmoMode(): GizmoMode { return this.pointer.getGizmoMode(); }
 
+  /** Put handles on an object, by its scene id, to move, rotate or scale it by hand. */
   attachGizmo(id: string): void { this.pointer.attachGizmo(id); }
 
+  /** Take the handles off again. */
   detachGizmo(): void { this.pointer.detachGizmo(); }
 
   // ── Marks: selection, section, callouts ──

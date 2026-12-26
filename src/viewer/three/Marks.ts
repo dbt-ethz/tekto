@@ -212,7 +212,15 @@ export class Marks {
     return this.outlineMat;
   }
 
+  private sectionListeners = new Set<(section: SectionRequest | null) => void>();
+  /** Hear every change of the section, from the shading bar or from code. */
+  onSection(listener: (section: SectionRequest | null) => void): () => void {
+    this.sectionListeners.add(listener);
+    return () => { this.sectionListeners.delete(listener); };
+  }
+
   setSection(section: SectionRequest | null): void {
+    const changed = JSON.stringify(section) !== JSON.stringify(this.sectionReq);
     this.sectionReq = section;
     const axis = section && new THREE.Vector3(section.axis === "x" ? 1 : 0, section.axis === "y" ? 1 : 0, section.axis === "z" ? 1 : 0);
     this.sectionClip = section && axis ? sectionPlane(section, axis, section.coordinate === undefined ? this.core.contentBox() : null) : null;
@@ -222,6 +230,7 @@ export class Marks {
     if (this.outlineMat) this._outlineMaterial();
     for (const c of this.presenceMats.keys()) this._presenceMaterial(c);
     this.core.requestRender();
+    if (changed) for (const l of [...this.sectionListeners]) l(section && { ...section });
   }
 
   get section(): SectionRequest | null { return this.sectionReq; }

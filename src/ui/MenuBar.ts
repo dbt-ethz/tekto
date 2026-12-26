@@ -12,6 +12,7 @@
  */
 import { getTheme, type Theme } from "./theme";
 import { formatKeys, type CommandInfo, type Commands } from "./Commands";
+import { popupMenu, type MenuEntry } from "./menu";
 
 /** The menus every app has, in this order, before the app's own. */
 const STANDARD = ["File", "Edit", "View"];
@@ -19,6 +20,8 @@ const STANDARD = ["File", "Edit", "View"];
 /** Options for `menuBar(commands, …)`: the theme its colours come from (default: dark). */
 export interface MenuBarOptions {
   theme?: Theme;
+  /** Opens the command search: a magnifier at the end of the bar. */
+  onSearch?(): void;
 }
 
 /** The menu a command belongs to: its `group`, else its id's first part ("edit.undo" → "Edit"). */
@@ -42,74 +45,42 @@ export function menuBar(commands: Commands, opts: MenuBarOptions = {}): { el: HT
   el.setAttribute("aria-label", "Menus");
   el.style.cssText = `display:flex;align-items:center;gap:2px;font:12px ${t.font};user-select:none;`;
 
-  let open: { name: string; list: HTMLElement; btn: HTMLElement } | null = null;
+  let open: { name: string; close(): void } | null = null;
   let signature = "";
 
-  const close = () => {
-    if (!open) return;
-    open.list.remove();
-    open.btn.style.background = "transparent";
-    open.btn.style.color = t.textDim;
-    open.btn.setAttribute("aria-expanded", "false");
-    open = null;
-  };
+  const close = () => { open?.close(); };
 
   const show = (name: string, btn: HTMLElement) => {
     close();
-    const list = document.createElement("div");
-    list.setAttribute("role", "menu");
-    list.dataset.tektoMenu = name;
-    list.style.cssText = `position:fixed;z-index:100000;min-width:200px;max-height:70vh;overflow-y:auto;padding:4px;
-      background:${t.popupBg};border:1px solid ${t.controlBorder};border-radius:6px;
-      box-shadow:0 6px 22px rgba(0,0,0,${t.isDark ? ".45" : ".16"});font:12px ${t.font};color:${t.text};`;
+    const entries: MenuEntry[] = [];
     let family: string | null = null;
     for (const c of commands.list()) {
       if (menuOf(c) !== name) continue;
       const fam = familyOf(c.id);
-      if (family !== null && fam !== family) {
-        const rule = document.createElement("div");
-        rule.style.cssText = `height:1px;margin:4px 2px;background:${t.border};`;
-        list.appendChild(rule);
-      }
+      if (family !== null && fam !== family) entries.push("-");
       family = fam;
-      const item = document.createElement("button");
-      item.type = "button";
-      item.setAttribute("role", "menuitem");
-      item.dataset.command = c.id;
-      item.setAttribute("aria-label", c.label);       // the keys are told apart, not read as part of the name
-      item.disabled = !c.enabled;
-      item.style.cssText = `display:flex;width:100%;align-items:center;gap:24px;padding:6px 10px;border:0;border-radius:4px;
-        background:transparent;color:${c.enabled ? t.text : t.textFaint};opacity:${c.enabled ? 1 : 0.55};
-        font:inherit;text-align:left;cursor:${c.enabled ? "pointer" : "default"};`;
-      const label = document.createElement("span");
-      label.style.cssText = "flex:1;white-space:nowrap;";
-      label.textContent = c.label;
-      item.appendChild(label);
-      if (c.keys.length) {
-        const keys = document.createElement("span");
-        keys.style.cssText = `color:${t.textFaint};font-size:11px;white-space:nowrap;`;
-        keys.textContent = formatKeys(c.keys[0]);
-        item.setAttribute("aria-keyshortcuts", c.keys[0]);
-        item.appendChild(keys);
-      }
-      if (c.enabled) {
-        item.addEventListener("mouseenter", () => { item.style.background = t.hoverBg; });
-        item.addEventListener("mouseleave", () => { item.style.background = "transparent"; });
-        item.addEventListener("click", () => {
-          close();
-          void commands.run(c.id).catch((err) => console.error(`command ${c.id}:`, err));
-        });
-      }
-      list.appendChild(item);
+      entries.push({ id: c.id, label: c.label, keys: c.keys[0], enabled: c.enabled, run: () => commands.launch(c.id) });
     }
-    document.body.appendChild(list);
     const r = btn.getBoundingClientRect();
-    list.style.top = `${r.bottom + 2}px`;
-    list.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - list.offsetWidth - 4))}px`;
+    const menu = popupMenu(entries, { x: r.left, y: r.bottom + 2 }, {
+      theme: t, label: name, anchor: btn,
+      onClose: () => {
+        btn.style.background = "transparent";
+        btn.style.color = t.textDim;
+        btn.setAttribute("aria-expanded", "false");
+        if (open?.name === name) open = null;
+      },
+      onSide: (d) => {                                // ← → along the bar
+        const all = [...el.querySelectorAll<HTMLElement>("[data-menu]")];
+        const next = all[(all.indexOf(btn) + d + all.length) % all.length];
+        show(next.dataset.menu!, next);
+      },
+    });
+    menu.el.dataset.tektoMenu = name;
     btn.style.background = t.hoverBg;
     btn.style.color = t.accent;
     btn.setAttribute("aria-expanded", "true");
-    open = { name, list, btn };
+    open = { name, close: menu.close };
   };
 
   const render = () => {
@@ -137,15 +108,21 @@ export function menuBar(commands: Commands, opts: MenuBarOptions = {}): { el: HT
       btn.addEventListener("mouseenter", () => { if (open && open.name !== name) show(name, btn); });   // slide along the bar
       el.appendChild(btn);
     }
+    if (opts.onSearch) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = `Find a command or a control (${formatKeys("Mod+K")})`;
+      b.setAttribute("aria-label", "Find a command");
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 5 5"/></svg>`;
+      b.style.cssText = `display:flex;align-items:center;padding:5px 8px;border:0;border-radius:4px;background:transparent;color:${t.textDim};cursor:pointer;`;
+      b.addEventListener("click", () => opts.onSearch!());
+      el.appendChild(b);
+    }
   };
 
   // A sketch re-declares its commands on every run: redraw once per frame, not once per command.
   let pending = 0;
   const off = commands.onChange(() => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; render(); }); });
-  const onDoc = (e: Event) => { if (open && !open.list.contains(e.target as Node)) close(); };
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-  document.addEventListener("click", onDoc);
-  document.addEventListener("keydown", onKey);
   render();
 
   return {
@@ -153,8 +130,6 @@ export function menuBar(commands: Commands, opts: MenuBarOptions = {}): { el: HT
     dispose() {
       off();
       if (pending) cancelAnimationFrame(pending);
-      document.removeEventListener("click", onDoc);
-      document.removeEventListener("keydown", onKey);
       close();
       el.remove();
     },

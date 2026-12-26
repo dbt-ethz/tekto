@@ -33,6 +33,24 @@ before 1.0, breaking changes bump the minor version. See
   or a shell thinner than a pixel was filled with ink, wholly or by triangles.
 - **Changed: a curved surface's outline in hidden line** is a closed line, as fine as the other
   edges; it was a row of dots. Its lines are also built in about half the time.
+- **New: find a command.** ⌘K (Ctrl+K), or the magnifier in the menu bar, searches the menus' commands
+  and the panel's buttons and controls: "pitch" goes to the Roof pitch slider in whatever tab or
+  section it is. In every app; one with a command of its own on these keys keeps it. On its own:
+  `commandPalette(commands)`, `panel.reveal(key)`.
+- **New: a right click on the view opens a menu**: Frame, Hide, Show only this, Show all, views. An
+  app puts its own above: `app.contextMenu((hit) => hit?.key ? ["edit.duplicate", "edit.delete"] :
+  ["edit.add"])`, and `lab.contextMenu` in a sketch. `contextMenu: false` switches it off;
+  `renderer.onContextMenu` tells the click, `popupMenu(…)` opens any menu.
+- **New: `renderer.setHidden(keys)`** hides records in the view only: the model, its files and the
+  objects' style stay. In appShell also as commands (`view.hideSelected`, `view.showOnlySelected`,
+  `view.showAll`).
+- **New: `app.message` / `lab.message`** says something briefly, with a button if there is a way
+  back (`{ action: { label: "Undo", run } }`). A command or an import that fails now says so in the
+  window, not only in the console.
+- **New: `confirmDialog` and `promptDialog`** in place of the browser's `confirm` and `prompt`.
+- **Changed: menus work from the keyboard**: ↑ ↓, ← → along the bar, a letter, Enter, Escape.
+- **Changed: a right or middle click no longer selects** (`onPick`). With `selectOnClick`, a right
+  click selects what is under it if it was not selected, and the menu is about that.
 
 ## 0.13.1 — 2026-12-26
 

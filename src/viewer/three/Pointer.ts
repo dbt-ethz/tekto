@@ -18,6 +18,8 @@ export type GizmoMode = "translate" | "rotate" | "scale" | "none";
 /** Modifier keys held during a pick (a click on the viewport). */
 export interface PickInfo { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean; }
 
+const isMac = (): boolean => typeof navigator !== "undefined" && /Mac/.test(navigator.platform || "");
+
 export class Pointer {
   private raycaster = new THREE.Raycaster();
   private pickEnabled = false;
@@ -70,7 +72,42 @@ export class Pointer {
   }
 
 
+  private menuListeners = new Set<(id: string | null, at: { x: number; y: number }) => void>();
+  private menuDown: { x: number; y: number } | null = null;
+
+  onContextMenu(listener: (id: string | null, at: { x: number; y: number }) => void): () => void {
+    const dom = this.core.renderer.domElement;
+    if (!this.menuListeners.size) {
+      dom.addEventListener("pointerdown", this.onMenuDown);
+      dom.addEventListener("pointerup", this.onMenuUp);
+    }
+    this.menuListeners.add(listener);
+    return () => {
+      this.menuListeners.delete(listener);
+      if (this.menuListeners.size) return;
+      dom.removeEventListener("pointerdown", this.onMenuDown);
+      dom.removeEventListener("pointerup", this.onMenuUp);
+    };
+  }
+
+  /** The right button (or Ctrl and the left one, on a Mac), pressed and let go in place: a drag with it moves the view. */
+  private onMenuDown = (e: PointerEvent) => {
+    const asked = e.button === 2 || (e.button === 0 && e.ctrlKey && isMac());
+    this.menuDown = asked ? { x: e.clientX, y: e.clientY } : null;
+  };
+
+  private onMenuUp = (e: PointerEvent) => {
+    const d = this.menuDown;
+    this.menuDown = null;
+    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
+    const id = this.hitAt(e.clientX, e.clientY)?.id ?? null;
+    for (const l of [...this.menuListeners]) l(id, { x: e.clientX, y: e.clientY });
+  };
+
+
   private onPointerDown = (e: PointerEvent) => {
+    // The right and the middle button move the view, and the right one opens the menu: neither picks.
+    if (e.button !== 0 || (this.menuListeners.size && e.ctrlKey && isMac())) { this.pointerDown = null; return; }
     // Drag handle pick? — start dragging it, don't fire normal pick.
     const handleName = this.handMode ? null : this.dragHandleHitTest(e.clientX, e.clientY);
     if (handleName) {

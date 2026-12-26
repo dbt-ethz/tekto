@@ -620,6 +620,7 @@ export class Selection {
 export interface PickingView {
   setPickEnabled(enabled: boolean): void;
   onPick(listener: (sceneId: string | null, info: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => void): () => void;
+  onContextMenu?(listener: (sceneId: string | null, at: { x: number; y: number }) => void): () => void;
   setSelectionHighlight(sceneIds: readonly string[] | null): void;
 }
 
@@ -638,6 +639,11 @@ export function selectOnClick(view: PickingView, scene: Scene, selection: Select
     view.setSelectionHighlight(ids);
   };
   const offPick = view.onPick((sceneId, info) => selection.click(sceneId ? scene.get(sceneId)?.key : null, info));
+  // A right click means what is under it: a record not selected yet is selected, and the menu is about it.
+  const offMenu = view.onContextMenu?.((sceneId) => {
+    const key = sceneId ? scene.get(sceneId)?.key : undefined;
+    if (key && !selection.has(key)) selection.select([key]);
+  });
   const offSel = selection.onChange(highlight);
   // A rebuilt record gets new scene objects: highlight them once the rebuild is done.
   let queued = false;
@@ -649,7 +655,7 @@ export function selectOnClick(view: PickingView, scene: Scene, selection: Select
     queueMicrotask(() => { queued = false; highlight(); });
   });
   highlight();
-  return () => { offPick(); offSel(); offScene(); view.setSelectionHighlight(null); };
+  return () => { offPick(); offMenu?.(); offSel(); offScene(); view.setSelectionHighlight(null); };
 }
 
 /** What `shareSelection` draws others' selections with: structurally a ThreeRenderer. */

@@ -105,6 +105,7 @@ export default function (container: HTMLElement) {
     if (!ids.length) return;
     doc.transact(ids.length > 1 ? `Delete ${ids.length} blocks` : "Delete block", () => { for (const id of ids) doc.remove("blocks", id); });
     selection.clear();
+    app.message(ids.length > 1 ? `${ids.length} blocks deleted` : "Block deleted", { action: { label: "Undo", run: () => doc.undo() } });
   }
   function move(dx: number, dy: number) {
     const ids = selection.ids("blocks");
@@ -119,7 +120,7 @@ export default function (container: HTMLElement) {
       const f = input.files?.[0];
       if (!f) return;
       try { doc.load(JSON.parse(await f.text()) as DocJSON); selection.clear(); }
-      catch (e) { console.error("Open JSON:", e); }
+      catch (e) { app.message(`${f.name} is not a site: ${(e as Error).message}`, { kind: "error" }); }
     };
     input.click();
   }
@@ -141,6 +142,9 @@ export default function (container: HTMLElement) {
     { id: "move.up", label: "Move north", keys: "ArrowUp", group: "Move", run: () => move(0, STEP), enabled: selected },
     { id: "move.down", label: "Move south", keys: "ArrowDown", group: "Move", run: () => move(0, -STEP), enabled: selected },
   ]);
+
+  // A right click on the view: these, above the view's own (Frame, Hide, Show only this …).
+  app.contextMenu((hit) => (hit?.key ? ["edit.duplicate", "edit.delete"] : ["edit.add"]));
 
   // ── Status: count, selection, what Undo would do ──
   function status() {

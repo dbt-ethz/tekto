@@ -29,6 +29,8 @@ sketch((lab) => {
 - **Y-up by default.** Pass `{ up: "z" }` for CAD content, so plans, buildings and the sun agree.
 - **Set a control from code** with `handle.set(value)`; save and restore all of them with `getParams()` / `setParams()` on the returned `SketchInstance`.
 - **Commands are the menu bar.** `lab.command([{ id, label, keys, group, run }])` gives a person a menu item and a key, and an agent an id (`__tekto.run("…")`). `group` names the menu: File, Edit and View come first, then your own. `lab.registerExport` and `lab.registerImport` add to File.
+- **⌘K finds any control or command, a right click opens a menu**, as in every tekto app; `lab.contextMenu((hit) => [{ label: "Remove", run }])` adds lines to it.
+- **`lab.message("Saved")`** says something briefly, from a button or an event (the sketch's body runs again with every slider).
 - **Undo is built in.** Edit ▸ Undo and Redo (⌘Z / Ctrl+Z) step back through changes to the controls, one step per finished change.
 
 ## Sliders and numbers

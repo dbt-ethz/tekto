@@ -42,7 +42,9 @@ import { ControlPanel, ControlItem, PanelButton } from "../ui/ControlPanel";
 import { escapeHtml, getTheme, type UiStyle } from "../ui/theme";
 import { panelFrame, type PanelFrame } from "./panelFrame";
 import { Commands } from "../ui/Commands";
-import { menuBar, menuSlot } from "../ui/MenuBar";
+import { menuSlot } from "../ui/MenuBar";
+import { appTools, type AppTools } from "./appTools";
+import { message, type MessageOptions } from "../ui/messages";
 import { ParamHistory } from "../ui/ParamHistory";
 import type { Reactive, SliderOpts, NumberOpts, SelectOpts } from "./SketchTypes";
 import { installAgentBridge, plainBundle, type AgentBridge } from "./AgentBridge";
@@ -135,6 +137,8 @@ export interface Lab2D {
   /** A number field, for an exact size or a value without a natural range: typed ("2.735", "3*0.625", "275 cm" in metres), stepped with its arrows, or dragged sideways. */
   number(label: string, defaultValue: number, opts?: Omit<NumberOpts, "display">): Reactive<number>;
   toggle(label: string, defaultValue?: boolean, opts?: { group?: string; tab?: string }): Reactive<boolean>;
+  /** Say something briefly at the bottom of the window, from a button or an event: `lab.message("Saved")`. */
+  message(text: string, opts?: MessageOptions): () => void;
   select<T extends string>(label: string, options: readonly T[], defaultValue?: T, opts?: SelectOpts): Reactive<T>;
   colorPicker(label: string, defaultValue?: string, opts?: { group?: string; tab?: string }): Reactive<string>;
   button(label: string, action: () => void, opts?: { group?: string; tab?: string }): void;
@@ -268,7 +272,7 @@ export class Sketch2DInstance {
   /** What the sketch can do, with its keys: Undo and Redo over its controls, to begin with. */
   readonly commands = new Commands();
   private history = new ParamHistory(this.store);
-  private menus: { el: HTMLElement; dispose(): void } | null = null;
+  private menus: AppTools | null = null;
   private unbindKeys: (() => void) | null = null;
   private panel!: ControlPanel;
   private items = new Map<string, ControlItem>();
@@ -388,7 +392,7 @@ export class Sketch2DInstance {
     if (keys === "app") { root.tabIndex = -1; root.style.outline = "none"; }   // a click in the app focuses it
     if (keys) this.unbindKeys = this.commands.bindKeys(keys === "app" ? root : window);
     const slot = paper ? null : menuSlot(menuHost);
-    if (slot) { this.menus = menuBar(this.commands, { theme: t }); slot.appendChild(this.menus.el); }
+    this.menus = appTools({ commands: this.commands, theme: t, panel: () => this.panel, menuHost: slot, keys: !keys ? null : keys === "app" ? root : window });
 
     // Panel
     this.panelEl = document.createElement("div");
@@ -669,6 +673,8 @@ export class Sketch2DInstance {
     }
 
     return {
+      message: (text, opts) => message(text, { theme: getTheme(self.config.theme), ...opts }),
+
       slider(label, min, max, def, opts) {
         const group = opts?.group ?? "Parameters";
         const key = `slider:${opts?.group ?? ""}:${label}`;

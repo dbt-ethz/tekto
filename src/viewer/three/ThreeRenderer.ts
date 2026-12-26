@@ -396,7 +396,7 @@ export class ThreeRenderer {
     t.userData.pickable = obj.pickable !== false;
     t.userData.objType = obj.type;
     t.userData.styleVisible = obj.style.visible;
-    t.visible = obj.style.visible && !(this.hideHelpers && this._isHelper(obj.type));
+    t.visible = this._visible(obj);
     this.applyTransform(t, obj);
     // Apply the current lighting's shadow flags so freshly-added meshes
     // immediately participate in the shadow map (Studio mode) without
@@ -430,9 +430,14 @@ export class ThreeRenderer {
     if (paint && !this._repaint(t, obj)) return false;
     if ("visible" in patch) {
       t.userData.styleVisible = obj.style.visible;
-      t.visible = obj.style.visible && !(this.hideHelpers && this._isHelper(obj.type));
+      t.visible = this._visible(obj);
     }
     return true;
+  }
+
+  private _visible(obj: SceneObject): boolean {
+    return obj.style.visible && !(this.hideHelpers && this._isHelper(obj.type))
+      && !(this.hiddenNames.size > 0 && (this.hiddenNames.has(obj.id) || (!!obj.key && this.hiddenNames.has(obj.key))));
   }
 
   /** Set colour + opacity on a single-material object exactly as convert() would build
@@ -586,11 +591,39 @@ export class ThreeRenderer {
     this.hideHelpers = !visible;
     if (this.gridHelper) this.gridHelper.visible = visible && this.overlayState.grid;
     if (this.axesHelper) this.axesHelper.visible = visible && this.overlayState.axes;
-    this.threeScene.traverse((o) => {
-      if (this._isHelper(o.userData?.objType)) {
-        o.visible = visible ? (o.userData.styleVisible ?? true) : false;
-      }
-    });
+    this._paintVisible();
+  }
+
+  private hiddenNames = new Set<string>();
+  private hiddenListeners = new Set<(names: string[]) => void>();
+
+  /** What is hidden in this view (`setHidden`): record keys and scene ids. */
+  get hidden(): string[] { return [...this.hiddenNames]; }
+
+  /**
+   * Hide these in the view, and show everything else: record keys (`"walls/k3f9"`, which hide a
+   * record through its rebuilds) or scene ids. It is this view's own: the model, its files and
+   * the objects' `visible` style stay as they are. `[]` shows all.
+   */
+  setHidden(names: Iterable<string>): void {
+    const next = new Set(names);
+    if (next.size === this.hiddenNames.size && [...next].every((n) => this.hiddenNames.has(n))) return;
+    this.hiddenNames = next;
+    this._paintVisible();
+    for (const l of [...this.hiddenListeners]) l(this.hidden);
+  }
+
+  /** Hear when what is hidden changes. Returns the unsubscribe. */
+  onHidden(listener: (names: string[]) => void): () => void {
+    this.hiddenListeners.add(listener);
+    return () => { this.hiddenListeners.delete(listener); };
+  }
+
+  private _paintVisible(): void {
+    for (const [id, t] of this.objectMap) {
+      const obj = this.gScene.get(id);
+      if (obj) t.visible = this._visible(obj);
+    }
     this.requestRender();
   }
 
@@ -1160,6 +1193,16 @@ export class ThreeRenderer {
   /** Subscribe to pick events. Returns unsubscribe. `id` is null when the user clicked background;
    *  `info` carries the modifier keys (Shift/⌘-click to add to a selection). */
   onPick(listener: (id: string | null, info: PickInfo) => void): () => void { return this.pointer.onPick(listener); }
+
+  /**
+   * Hear a right click on the view (a press and release in place: a drag moves the view), or
+   * Ctrl-click on a Mac: the object under it, or null, and where to open a menu. `appShell` and
+   * `sketch` answer it with theirs. Returns the unsubscribe.
+   */
+  onContextMenu(listener: (id: string | null, at: { x: number; y: number }) => void): () => void { return this.pointer.onContextMenu(listener); }
+
+  /** The objects highlighted as selected (`setSelectionHighlight`). */
+  get highlighted(): readonly string[] { return this.marks.highlighted; }
 
   /** Raycast at viewport coordinates and return the topmost pickable scene id (or null). */
   pickAt(clientX: number, clientY: number): string | null { return this.pointer.pickAt(clientX, clientY); }

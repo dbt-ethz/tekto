@@ -30,6 +30,12 @@ Some apps put handles on what is selected: drag an arrow to move along it, a squ
 
 Every edit is one undo step, whoever made it: you, a script, or Claude.
 
+## Finding things
+
+**⌘K** (Ctrl+K), or the magnifier in the menu bar, opens a search over everything the app can do. Type a few letters and press **Enter**: a command runs, a button is pressed, and a control ("pitch") is brought into view, ready to type in.
+
+A **right click** on the view opens a menu for what is under the pointer: the app's own commands, then **Frame**, **Hide** and **Show only this**. **Show all** brings back what is hidden. Hiding changes only what you see, not the model. (Dragging with the right button still moves the view.)
+
 ## Numbers
 
 Every number in the panel can be typed: click the value beside a slider, or a number field, and write

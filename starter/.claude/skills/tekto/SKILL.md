@@ -19,6 +19,7 @@ Look for it in tekto before writing your own mesh class, undo stack, file writer
 
 - The design follows from its parameters → `sketch()`. The function runs again on every change and rebuilds everything.
 - People select, edit, undo, save, or you edit the model with them → `appShell()` + `Doc` + `bindScene`. Records hold decisions; meshes are derived. Don't build this on `sketch()`.
+- What the app can do is a command (`app.commands.add`, `lab.command`): that gives the menu, the key, the ⌘K search and agents at once. Tell people things with `app.message(…)`, ask with `confirmDialog(…)`, never `alert` or `confirm`.
 - Units are metres. Buildings, `appShell` and DXF have Z up; `sketch` has Y up unless you pass `up: "z"`.
 
 ## Check your work

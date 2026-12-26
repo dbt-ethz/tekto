@@ -135,6 +135,16 @@ export function ensureSliderStyle(doc: Document): void {
     .tekto-arrows{flex:none;align-self:stretch;width:16px;display:flex;flex-direction:column;border-left:1px solid var(--tekto-line);}
     .tekto-panel .tekto-arrows button{flex:1;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:transparent;cursor:pointer;touch-action:none;}
     .tekto-arrows button:hover{background:rgba(128,128,128,.25);}
+    @media (pointer:coarse){
+      .tekto-slider{height:30px;touch-action:pan-y;}
+      .tekto-slider::-webkit-slider-thumb{width:14px;height:26px;margin-top:-11px;}
+      .tekto-slider::-moz-range-thumb{width:14px;height:26px;}
+      .tekto-panel .tekto-row{min-height:36px !important;}
+      .tekto-panel :is(select,input[type=text],.tekto-number,button:not(.tekto-arrows button)){min-height:32px;}
+      .tekto-panel input[type=color]{width:44px !important;height:32px !important;}
+      .tekto-arrows{width:28px;}
+      .tekto-panel input:is([type=text],.tekto-number input):focus{font-size:16px !important;}
+    }
   `;
   doc.head.appendChild(el);
 }
@@ -857,6 +867,7 @@ export class ControlPanel {
 
     const row = document.createElement("div");
     row.dataset.tektoRow = it.key;
+    row.className = "tekto-row";
     row.style.cssText = "display:flex;align-items:center;gap:8px;margin-bottom:5px;min-height:26px;";
 
     // Tied to its control: a click on it goes there, and a screen reader reads it.

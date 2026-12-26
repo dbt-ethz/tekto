@@ -483,7 +483,7 @@ does (⇧⌘Z / Ctrl+Shift+Z). Every 3D app starts with the view commands (`view
 `window.__tekto.commands()` and run one with `__tekto.run(id)`; snapshots name them.
 
 People find them in the menu bar and with **⌘K / Ctrl+K**, which searches the commands and the
-panel's controls and buttons. A **right click** on the view opens a menu with the view's own lines
+panel's controls and buttons. A **right click** on the view (on a touch screen, a finger held still) opens a menu with the view's own lines
 (Frame, Hide, Show only this) under the app's:
 
 ```ts

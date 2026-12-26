@@ -13,6 +13,7 @@
 import { getTheme, type Theme } from "./theme";
 import { formatKeys, type CommandInfo, type Commands } from "./Commands";
 import { popupMenu, type MenuEntry } from "./menu";
+import { isTouch } from "./touch";
 
 /** The menus every app has, in this order, before the app's own. */
 const STANDARD = ["File", "Edit", "View"];
@@ -103,7 +104,7 @@ export function menuBar(commands: Commands, opts: MenuBarOptions = {}): { el: HT
       btn.dataset.menu = name;
       btn.setAttribute("aria-haspopup", "menu");
       btn.setAttribute("aria-expanded", "false");
-      btn.style.cssText = `padding:4px 9px;border:0;border-radius:4px;background:transparent;color:${t.textDim};font:inherit;cursor:pointer;`;
+      btn.style.cssText = `flex:none;padding:${isTouch() ? "8px 9px" : "4px 9px"};border:0;border-radius:4px;background:transparent;color:${t.textDim};font:inherit;cursor:pointer;`;
       btn.addEventListener("click", (e) => { e.stopPropagation(); if (open?.name === name) close(); else show(name, btn); });
       btn.addEventListener("mouseenter", () => { if (open && open.name !== name) show(name, btn); });   // slide along the bar
       el.appendChild(btn);
@@ -114,7 +115,7 @@ export function menuBar(commands: Commands, opts: MenuBarOptions = {}): { el: HT
       b.title = `Find a command or a control (${formatKeys("Mod+K")})`;
       b.setAttribute("aria-label", "Find a command");
       b.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 5 5"/></svg>`;
-      b.style.cssText = `display:flex;align-items:center;padding:5px 8px;border:0;border-radius:4px;background:transparent;color:${t.textDim};cursor:pointer;`;
+      b.style.cssText = `display:flex;flex:none;align-items:center;padding:${isTouch() ? "9px" : "5px 8px"};border:0;border-radius:4px;background:transparent;color:${t.textDim};cursor:pointer;`;
       b.addEventListener("click", () => opts.onSearch!());
       el.appendChild(b);
     }

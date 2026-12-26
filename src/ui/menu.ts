@@ -4,6 +4,7 @@
  */
 import { getTheme, type Theme } from "./theme";
 import { formatKeys } from "./Commands";
+import { isTouch } from "./touch";
 
 /** One line of a menu. */
 export interface MenuItem {
@@ -88,7 +89,7 @@ export function popupMenu(entries: readonly MenuEntry[], at: { x: number; y: num
     if (e.id) b.dataset.command = e.id;
     b.setAttribute("aria-label", e.label);       // the keys are told apart, not read as part of the name
     b.disabled = !on;
-    b.style.cssText = `display:flex;width:100%;align-items:center;gap:24px;padding:6px 10px;border:0;border-radius:4px;outline:none;
+    b.style.cssText = `display:flex;width:100%;align-items:center;gap:24px;padding:${isTouch() ? "11px 12px" : "6px 10px"};border:0;border-radius:4px;outline:none;
       background:transparent;color:${on ? t.text : t.textFaint};opacity:${on ? 1 : 0.55};font:inherit;text-align:left;cursor:${on ? "pointer" : "default"};`;
     const label = document.createElement("span");
     label.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";

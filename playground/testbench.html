@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tekto TestBench</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -42,6 +43,15 @@
     #topbar a.link { color: #a8a8a8; text-decoration: none; font-size: 12px; padding: 4px 9px; border-radius: 4px; }
     #topbar a.link:hover { color: #ffffff; background: rgba(255,255,255,.08); }
     #topbar a.link[hidden] { display: none; }
+
+    /* A phone: the page chooser and the app's menus; the rest is one tap away on a wider screen. */
+    @media (max-width: 640px) {
+      #topbar { gap: 4px; padding: 0 6px; }
+      #topbar .brand, #topbar .brand + .sep, #page-group .label, #topbar #link-group, #topbar #menu-sep, #topbar .spacer { display: none; }
+      #page-group { flex: 1 1 0; min-width: 0; }
+      #page-group select { width: 100%; min-width: 0; }
+    }
+    @media (pointer: coarse) { #topbar select { padding: 7px 8px; } }
 
     #app { position: absolute; left: 0; top: 36px; right: 0; bottom: 0; }
 

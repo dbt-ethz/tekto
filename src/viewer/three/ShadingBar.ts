@@ -166,6 +166,12 @@ export class ShadingBar {
       left.dataset.tektoHeaderSlot = "left"; right.dataset.tektoHeaderSlot = "right"; end.dataset.tektoHeaderSlot = "end";
       this.header = { left, right, end };
       this.root.append(left, spacer, this.full, this.flat, right, end);
+      // In a view too narrow for all of them, the tools scroll sideways; the slots keep their place.
+      left.style.flex = right.style.flex = end.style.flex = "none";
+      this.full.style.cssText = "display:flex;align-items:center;gap:2px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;";
+      this.full.addEventListener("scroll", this.fade);
+      this.fits = new ResizeObserver(this.fade);
+      this.fits.observe(this.full);
       this.nav = viewButtonColumn();
       this.nav.dataset.tektoNavColumn = "";
       host.appendChild(this.nav);
@@ -302,7 +308,7 @@ export class ShadingBar {
     this.paints.push(() => {
       const flat = !this.view.orbitRotateEnabled;
       this.root.dataset.palette = flat ? "2d" : "3d";
-      this.full.style.display = flat || this.toolsHidden ? "none" : "contents";
+      this.full.style.display = flat || this.toolsHidden ? "none" : isHeader ? "flex" : "contents";
       this.flat.style.display = flat && !this.toolsHidden ? "contents" : "none";
       if (this.nav) this.nav.style.display = this.toolsHidden || tools.zoom === false ? "none" : "flex";
       hand.style.display = flat ? "flex" : "none";            // a flat sheet's tool (the nav column shows in 3D too)
@@ -316,6 +322,13 @@ export class ShadingBar {
     this.off = scene.on((e) => { if (e.type === "scene:renderMode" || e.type === "scene:lightingMode") this.paint(); });
     this.paint();
   }
+
+  private fits: ResizeObserver | null = null;
+  /** Tools beyond an edge of the header: that edge fades out, so one sees there is more. */
+  private fade = () => {
+    const el = this.full, l = el.scrollLeft > 1, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    el.style.maskImage = l || r ? `linear-gradient(90deg,${l ? "transparent,#000 28px" : "#000"},${r ? "#000 calc(100% - 28px),transparent" : "#000"})` : "";
+  };
 
   private toolsHidden = false;
   /** Hide or show the tools (the header strip itself stays, with the app's slots and ✎ Markup). */
@@ -359,7 +372,7 @@ export class ShadingBar {
   /** In the header: a popover under its button, kept inside the header's width. */
   private placePop(pop: HTMLDivElement): void {
     const opener = this.header ? this.openers.get(pop) : undefined;
-    if (opener) pop.style.left = `${Math.max(0, Math.min(opener.offsetLeft, this.root.clientWidth - pop.offsetWidth - 4))}px`;
+    if (opener) pop.style.left = `${Math.max(0, Math.min(opener.offsetLeft - this.full.scrollLeft, this.root.clientWidth - pop.offsetWidth - 4))}px`;
   }
 
   // ── The sky ─────────────────────────────────────────────────────────────────────────────
@@ -732,7 +745,7 @@ export class ShadingBar {
 
   private separator(): void {
     const s = document.createElement("div");
-    s.style.cssText = "width:1px;height:18px;margin:0 3px;background:rgba(255,255,255,.14);";
+    s.style.cssText = "flex:none;width:1px;height:18px;margin:0 3px;background:rgba(255,255,255,.14);";
     this.group.appendChild(s);
   }
 
@@ -741,6 +754,7 @@ export class ShadingBar {
     this.marks.showSectionPlane(false);
     this.root.remove();
     this.nav?.remove();
+    this.fits?.disconnect();
   }
 }
 

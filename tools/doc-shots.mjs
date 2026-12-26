@@ -87,7 +87,7 @@ const SHOTS = [
   { name: "notes-with-claude", page: "house", query: "&agent-relay&tab=docshots", crop: false, notes: true, o: { studio: true, sun: "morning", ao: true, camera: [[15.5, -10.5, 8.5], [6.5, 4, 3]] } },
   // ── The interface ──
   // The app as a person meets it (docs/interface/): the real look, with its chrome, never cut by
-  // the crop. Beyond the fields above: `viewport` [w, h] and `scale` (device pixels per CSS
+  // the crop. Beyond the fields above: `viewport` [w, h], `touch` (a phone) and `scale` (device pixels per CSS
   // pixel); `ui`, what a person does once the look is set (see `act`); `markers`, numbered discs
   // drawn in the page before the screenshot (see `placeMarkers`) with `markerSize`; `clip`, a
   // CSS selector to crop to, with `pad` pixels around it, instead of the view.
@@ -116,6 +116,7 @@ const SHOTS = [
       { n: 4, at: "[data-tekto-status]", ax: 1, dx: 26 },
     ] },
   { name: "ui-controls", page: "controls", viewport: [1000, 640], crop: false, o: { studio: true, ao: true, frame: false } },
+  { name: "ui-phone", page: "controls", viewport: [390, 780], touch: true, crop: false, o: { studio: true, ao: true, frame: false } },
   { name: "ui-panel-tabs", page: "panel-tabs", viewport: [1000, 600], crop: false, o: {}, ui: [{ click: { css: ".tekto-panel button >> text=Windows" } }] },
   { name: "ui-search", page: "site-editor", viewport: [1000, 600], crop: false, o: { studio: true, ao: true, camera: [[27, -21, 19], [10, 5, 4]] },
     before: [12, 6, 9, 4].flatMap((h) => [{ click: "Add block" }, { params: { Height: h } }]),
@@ -336,7 +337,7 @@ let failed = 0;
 for (const shot of SHOTS) {
   if (ONLY?.length && !ONLY.includes(shot.name)) continue;
   const [vw, vh] = shot.viewport ?? [1600, 1000];
-  const page = await browser.newPage({ viewport: { width: vw, height: vh }, deviceScaleFactor: shot.scale ?? (shot.o.line ? 1 : 2) });   // a line drawing at the size it is shown: its lines stay a pixel wide
+  const page = await browser.newPage({ viewport: { width: vw, height: vh }, deviceScaleFactor: shot.scale ?? (shot.o.line ? 1 : 2), ...(shot.touch ? { hasTouch: true, isMobile: true } : {}) });   // a line drawing at the size it is shown: its lines stay a pixel wide
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

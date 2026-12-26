@@ -141,7 +141,7 @@ export class MarkupOverlay {
 
     const btnCss = "font:12px system-ui,sans-serif;padding:5px 10px;border-radius:5px;border:1px solid #d0d0d6;background:#fff;color:#222;cursor:pointer;";
     this.toggleBtn = document.createElement("button");
-    this.toggleBtn.textContent = "✎ Markup";
+    this.label(false);
     this.toggleBtn.title = TOGGLE_TITLE;
     this.toggleBtn.style.cssText = host.buttonHost ? `${btnCss}padding:3px 9px;` : `position:absolute;top:10px;right:10px;z-index:22;${btnCss}`;
     this.toggleBtn.addEventListener("click", () => this.setActive(!this.active));
@@ -194,6 +194,12 @@ export class MarkupOverlay {
     this.canvas.addEventListener("pointerup", (e) => this.up(e));
   }
 
+  /** The button's text; on an upright phone just the pen (`panelFrame` hides the word). */
+  private label(on: boolean): void {
+    this.toggleBtn.innerHTML = on ? "Done" : `✎<span class="tekto-markup-word"> Markup</span>`;
+    this.toggleBtn.setAttribute("aria-label", on ? "Done" : "✎ Markup");
+  }
+
   setActive(on: boolean) {
     if (on === this.active) return;
     this.active = on;
@@ -201,7 +207,7 @@ export class MarkupOverlay {
     this.canvas.style.display = on ? "block" : "none";
     this.chips.style.display = on ? "block" : "none";
     this.bar.style.display = on ? "flex" : "none";
-    this.toggleBtn.textContent = on ? "Done" : "✎ Markup";
+    this.label(on);
     this.toggleBtn.title = on ? "Close Markup (Esc). Marks that were not saved or pinned are dropped." : TOGGLE_TITLE;
     this.message = "";
     if (on) {

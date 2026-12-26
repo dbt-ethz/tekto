@@ -56,6 +56,13 @@ before 1.0, breaking changes bump the minor version. See
 - **New: a drawing has the 3D view's zoom buttons.** `SheetCanvas` shows zoom in, zoom out and fit
   in its corner (`zoomButtons: false` leaves them out), zooms with two fingers, has `zoomBy(factor)`,
   and fits the drawing into the part of the window an app's header leaves free.
+- **New: apps work on a phone and a tablet.** On a phone held upright the panel is a sheet under the
+  view, as high as its controls need: drag its top row for more, tap it to fold. Controls, buttons
+  and menus are larger where a finger is the pointer; a **finger held still** opens the right-click
+  menu, in the view and in the object list. An app embedded in a frame narrower than 600 px, and
+  taller than wide, gets the same layout. The page needs
+  `<meta name="viewport" content="width=device-width, initial-scale=1">` (the starter has it).
+- **Changed: in a narrow view the header's tools scroll sideways** instead of covering ✎ Markup.
 - **New in the documentation**: [the parts of an app](docs/apps/parts.md), [the panel](docs/apps/panel.md),
   [menus and commands](docs/apps/menus.md); the interface pages and their pictures show today's look.
 - **New: `confirmDialog` and `promptDialog`** in place of the browser's `confirm` and `prompt`.

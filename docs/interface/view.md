@@ -10,6 +10,7 @@ Turning, zooming, cutting and lighting change how you see the model, never the m
 | Move along (pan) | right-drag (two-finger click on a trackpad) | drag with two fingers |
 | Zoom | scroll (two fingers on a trackpad), or middle-drag | pinch |
 | Frame the selection, or everything | the frame button under the axes | the same |
+| The menu for a part | right click | hold a finger on it |
 
 The view glides to a stop after a drag. Under the axes are buttons to zoom in, zoom out and frame. A flat view, which does not turn, has a **hand** there too: switched on, a drag moves the view.
 

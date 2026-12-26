@@ -246,6 +246,8 @@ interface SketchConfig {
     panelTitle?: string;
     /** Tabs as a bar on top of the panel (default) or as a list down its left side. */
     tabs?: "top" | "side";
+    /** Sections open in the panel: "auto" (default) all while they fit its height, else one at a time (Shift+click keeps others open); "one" or "all": always so. */
+    sections?: "auto" | "one" | "all";
     /** Dark or light theme */
     theme?: "dark" | "light";
     /** Up-axis: "y" (Three.js default) or "z" (CAD convention, XY = ground plane) */
@@ -936,6 +938,8 @@ interface Sketch2DConfig {
     style?: UiStyle;
     /** Tabs as a bar on top of the panel (default) or as a list down its left side. */
     tabs?: "top" | "side";
+    /** Sections open in the panel: "auto" (default) all while they fit its height, else one at a time (Shift+click keeps others open); "one" or "all": always so. */
+    sections?: "auto" | "one" | "all";
     /**
      * Where the app's keys (Undo, Redo, its commands) are heard. "page" (default): anywhere on
      * the page. "app": only while the app has focus (a click in it gives it) — for several

@@ -14,7 +14,7 @@ import {
   panelFrame,
   sketch2d,
   viewCommands
-} from "./chunk-BA4TGMBE.mjs";
+} from "./chunk-PQDECG7S.mjs";
 import {
   Algo,
   ArcCurve,
@@ -9346,6 +9346,7 @@ var SketchInstance = class {
         this._onTabChange?.(tab);
       },
       tabs: this.config.tabs,
+      sections: this.config.sections,
       onRender: () => this.panelFrame?.fit()
     });
     this.panelEl.appendChild(this.panel.el);
@@ -10913,7 +10914,7 @@ function appShell(config) {
   const params = new ParamStore(config.params);
   let frame = null;
   const history = new ParamHistory(params);
-  const panel = new ControlPanel({ store: params, theme: t, tabs: config.tabs, onRender: () => frame?.fit(), onCommit: () => history.commit() });
+  const panel = new ControlPanel({ store: params, theme: t, tabs: config.tabs, sections: config.sections, onRender: () => frame?.fit(), onCommit: () => history.commit() });
   const groups = config.groups ?? { Parameters: Object.keys(config.params) };
   const items = [];
   for (const [groupName, keys] of Object.entries(groups)) {

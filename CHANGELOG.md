@@ -4,7 +4,11 @@ All notable changes to tekto. Versions follow [semantic versioning](https://semv
 before 1.0, breaking changes bump the minor version. See
 [CONTRIBUTING.md](CONTRIBUTING.md#releases-and-versions) for how releases are made.
 
-## Unreleased
+## 0.13.1 — 2026-12-26
+
+A panel with more sections than fit keeps all its headings in view and opens one section at a
+time. Nothing is renamed or removed. **One default changed:** an app with a long control panel
+now opens with one section open and the others shut; `sections: "all"` keeps it as it was.
 
 - **Changed: a control panel that is too long for its height opens one section at a time.** Every
   heading stays in view; opening a section closes the other, Shift+click keeps it open. A panel

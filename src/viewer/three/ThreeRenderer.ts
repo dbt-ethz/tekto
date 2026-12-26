@@ -786,7 +786,7 @@ export class ThreeRenderer {
     return true;
   }
 
-  /** Render on every frame of the browser (one is drawn only when something changed). Returns the stop. */
+  /** Draw on every frame, changed or not; `renderIfNeeded()` in a loop of your own spares the frames where nothing did. Returns the stop. */
   startLoop(): () => void {
     let running = true;
     const loop = () => {

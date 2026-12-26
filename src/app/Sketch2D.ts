@@ -39,6 +39,7 @@ import { noise } from "../kernel/math/noise";
 import { createRandom, SeededRandom } from "../kernel/math/random";
 import { ParamStore, ParamDef } from "../doc/Params";
 import { ControlPanel, ControlItem, PanelButton } from "../ui/ControlPanel";
+import { ownKey } from "./sketchLayout";
 import { escapeHtml, getTheme, type UiStyle } from "../ui/theme";
 import { panelFrame, type PanelFrame } from "./panelFrame";
 import { Commands } from "../ui/Commands";
@@ -74,8 +75,8 @@ export interface Sketch2DConfig {
    * in a book, white and minimal: no title bar, one ink, the drawing first.
    */
   style?: UiStyle;
-  /** Tabs as a bar on top of the panel (default) or as a list down its left side. */
-  tabs?: "top" | "side";
+  /** Tabs one under the other as an accordion (default), as a bar on top of the panel ("top": a few short names), or as a list down its left side. */
+  tabs?: "stack" | "top" | "side";
   /** Sections open in the panel: "auto" (default) all while they fit its height, else one at a time (Shift+click keeps others open); "one" or "all": always so. */
   sections?: "auto" | "one" | "all";
   /**
@@ -457,6 +458,7 @@ export class Sketch2DInstance {
       title: this.config.panelTitle ?? (paper ? (inShell ? "" : this.config.title ?? "") : "Parameters"),
       storageKey: this.config.title ?? "sketch2d",
       preferred: () => this.panel.preferredWidth(),
+      extra: () => this.panel.sideWidth,
     });
 
     // Resize canvas to match viewport
@@ -665,6 +667,7 @@ export class Sketch2DInstance {
     const self = this;
 
     function makeParam<T>(key: string, def: ParamDef, item: ControlItem): Reactive<T> {
+      key = ownKey(key, item, usedParams, self.items);
       usedParams.add(key);
       if (!self.store.has(key)) {
         self.store.define(key, def);

@@ -36,6 +36,7 @@ export default function (container: HTMLElement) {
     renderer: { gridStyle: "fading" },
     camera: [18, -15, 12], target: [4.5, 3, 2.5],
     params: { note: { type: "select", options: ["nothing", "type"], default: "type", label: "Beside each name", display: true } },
+    groups: { "The list": ["note"] },
   });
   app.renderer.setOverlays({ wireframe: false });
 

@@ -91,7 +91,7 @@ export class ObjectList {
     this.el.dataset.tektoObjects = "";
     this.el.style.cssText = `font:11px ${t.font};color:${t.text};user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;`;
     const top = document.createElement("div");
-    top.style.cssText = `position:sticky;top:0;z-index:1;padding:8px 10px;background:${t.panelBg};`;
+    top.style.cssText = `position:sticky;top:var(--tekto-held,0px);z-index:1;padding:8px 10px;background:${t.panelBg};`;
     this.filter = document.createElement("input");
     this.filter.type = "text";
     this.filter.placeholder = "Filter";
@@ -164,10 +164,12 @@ export class ObjectList {
     const i = this.lines.findIndex((l) => l.node === node);
     const s = this.scroller;
     if (i < 0 || !s || !this.el.isConnected) return;
-    const bar = this.filter.parentElement!.offsetHeight;
+    // The panel's held headings above and below, and the filter, lie over the rows.
+    const pad = getComputedStyle(s), under = parseFloat(pad.scrollPaddingBottom) || 0;
+    const bar = this.filter.parentElement!.offsetHeight + (parseFloat(pad.scrollPaddingTop) || 0);
     const y = this.sheet.getBoundingClientRect().top - s.getBoundingClientRect().top + i * ROW;
     if (y < bar) s.scrollTop += y - bar - ROW;
-    else if (y + ROW > s.clientHeight) s.scrollTop += y + 2 * ROW - s.clientHeight;
+    else if (y + ROW > s.clientHeight - under) s.scrollTop += y + 2 * ROW - s.clientHeight + under;
   }
 
   /** Edit a row's name in place. */

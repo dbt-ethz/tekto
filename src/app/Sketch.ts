@@ -46,7 +46,7 @@ import { ParamStore } from "../doc/Params";
 import { ControlPanel, ControlItem, PanelButton, CustomRow, ExtraTab } from "../ui/ControlPanel";
 import { escapeHtml, getTheme, Theme, VIEW_BG_DARK } from "../ui/theme";
 import { ThreeRenderer, type ThreeAccess } from "../viewer/three/ThreeRenderer";
-import { buildSketchLayout, fileCommands } from "./sketchLayout";
+import { buildSketchLayout, fileCommands, ownKey } from "./sketchLayout";
 import { menuSlot } from "../ui/MenuBar";
 import { appTools, type AppTools } from "./appTools";
 import { message } from "../ui/messages";
@@ -395,6 +395,7 @@ export class SketchInstance {
       title: this.config.panelTitle ?? "Parameters",
       storageKey: this.config.title ?? "default",
       preferred: () => this.panel.preferredWidth(),
+      extra: () => this.panel.sideWidth,
     });
     this.store.onChange((key) => {
       if (this._running || this._squelch) return;
@@ -758,6 +759,7 @@ export class SketchInstance {
       item: ControlItem,
       display?: boolean,
     ): Reactive<T> => {
+      key = ownKey(key, item, usedParams, this.items);
       usedParams.add(key);
       if (display) this._displayKeys.add(key);
       if (!this.store.has(key)) {

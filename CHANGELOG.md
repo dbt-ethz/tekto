@@ -6,6 +6,17 @@ before 1.0, breaking changes bump the minor version. See
 
 ## Unreleased
 
+- **Tabs in the panel are an accordion.** Their names lie one under the other, the open one with
+  its controls below, so any number of names of any length fit: eight tabs in the bar on top ran out
+  of the panel. This is the new default, `tabs: "stack"`, so an app with tabs looks different;
+  `tabs: "top"` brings the bar back, and `"side"` is as before. The object list is one more heading
+  under the app's own sections.
+- The headings of an accordion stay in view while a long section or list scrolls between them.
+- `tabs: "top"` puts names that do not fit on a further row, and `tabs: "side"` makes the panel wider
+  by its list, so the values beside the sliders are no longer cut off.
+- **Fixed:** two controls of the same kind and name in different tabs of a sketch ("Width" under
+  Building and under Windows) were one control, shown in the first tab only. Each tab has its own now.
+
 ## 0.14.0 — 2026-12-26
 
 The interface, gone through as a whole: numbers can be typed, every command and control is found

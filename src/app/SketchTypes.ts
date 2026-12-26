@@ -47,8 +47,8 @@ export interface SketchConfig {
   panelWidth?: number | "auto";
   /** The name in the panel's top row, beside the chevron that folds it. Default "Parameters"; "" leaves the row free. */
   panelTitle?: string;
-  /** Tabs as a bar on top of the panel (default) or as a list down its left side. */
-  tabs?: "top" | "side";
+  /** Tabs one under the other as an accordion (default), as a bar on top of the panel ("top": a few short names), or as a list down its left side. */
+  tabs?: "stack" | "top" | "side";
   /** Sections open in the panel: "auto" (default) all while they fit its height, else one at a time (Shift+click keeps others open); "one" or "all": always so. */
   sections?: "auto" | "one" | "all";
   /** Dark or light theme */

@@ -77,7 +77,8 @@ before 1.0, breaking changes bump the minor version. See
   [menus and commands](docs/apps/menus.md); the interface pages and their pictures show today's look.
 - **New: `confirmDialog` and `promptDialog`** in place of the browser's `confirm` and `prompt`.
 - **Changed: menus work from the keyboard**: ↑ ↓, ← → along the bar, a letter, Enter, Escape.
-- **Changed: a right or middle click no longer selects** (`onPick`). With `selectOnClick`, a right
+- **Breaking: a right or middle click no longer selects** (`onPick` is not called for it; for a right
+  click listen to `renderer.onContextMenu`). With `selectOnClick`, a right
   click selects what is under it if it was not selected, and the menu is about that.
 
 ## 0.13.1 — 2026-12-26

@@ -15,7 +15,7 @@ const PAGES = [
   "figures", "skies", "python",
   "app-shell", "controls", "site-editor", "drawing-sheet", "sketch-drawing",
   "pointer-2d", "panel-tabs", "axonometric",
-  "timber", "framed-wall", "framed-floor", "roofs", "custom-viewer", "dxf-test", "dxf-3d",
+  "timber", "ifc", "framed-wall", "framed-floor", "roofs", "custom-viewer", "dxf-test", "dxf-3d",
   // the lecture apps (pages/lecture/)
   ...["house", "subdivision", "grammar", "lsystem", "landscape", "pareto", "biomorph",
     "chain", "soft", "rigid", "boids", "walking", "isovist",

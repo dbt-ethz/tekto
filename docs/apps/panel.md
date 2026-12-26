@@ -47,6 +47,8 @@ When there are too many sections, sort them into tabs: `lab.slider("Pitch", 10, 
 
 `panelWidth` is a number of pixels (default 260) or `"auto"`, as wide as the longest label and control need. A person can drag the edge (double-click to go back) and fold the panel with the chevron; both are remembered. `panelTitle` is the name in its top row. An app without controls has no panel, and the view takes the whole width.
 
+On a phone held upright, or in any frame narrower than 600 px and taller than wide, the panel lies [under the view](/interface/tour#on-a-phone-or-a-tablet). It needs no code, only the usual line in the page's `<head>`: `<meta name="viewport" content="width=device-width, initial-scale=1">`.
+
 ## On its own
 
 Outside the harnesses, in a page of your own:

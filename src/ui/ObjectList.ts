@@ -8,6 +8,7 @@
  */
 import { getTheme, type Theme } from "./theme";
 import { ensureSliderStyle } from "./ControlPanel";
+import { isTouch, longPress } from "./touch";
 
 /** One thing in the list. */
 export interface ObjectRow {
@@ -43,7 +44,8 @@ export interface ObjectListOptions {
   empty?: string;
 }
 
-const ROW = 24;
+/** A row's height: more for a finger. */
+const ROW = isTouch() ? 36 : 24;
 const EYE = (open: boolean) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">`
   + (open ? `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>`
     : `<path d="M3 9.5c2 2.7 5 4.5 9 4.5s7-1.8 9-4.5M12 14v3.5M6.5 12.8 5 16M17.5 12.8 19 16"/>`) + "</svg>";
@@ -74,7 +76,7 @@ export class ObjectList {
     ensureSliderStyle(document);
     this.el = document.createElement("div");
     this.el.dataset.tektoObjects = "";
-    this.el.style.cssText = `font:11px ${t.font};color:${t.text};user-select:none;`;
+    this.el.style.cssText = `font:11px ${t.font};color:${t.text};user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;`;
     const top = document.createElement("div");
     top.style.cssText = `position:sticky;top:0;z-index:1;padding:8px 10px;background:${t.panelBg};`;
     this.filter = document.createElement("input");
@@ -100,6 +102,16 @@ export class ObjectList {
     this.field.appendChild(this.sheet);
     this.el.append(top, this.field);
     this.field.addEventListener("keydown", (e) => this.key(e));
+    // A right click, or a finger held still, on a row: the menu about it.
+    const menu = (target: EventTarget | null, at: { x: number; y: number }): boolean => {
+      const key = target instanceof HTMLInputElement ? undefined : (target as HTMLElement | null)?.closest<HTMLElement>("[data-key]")?.dataset.key;
+      if (!key || !this.o.onMenu) return false;
+      if (!new Set(this.o.selection.keys()).has(key)) this.press(key, { shiftKey: false, metaKey: false, ctrlKey: false });
+      this.o.onMenu(key, at);
+      return true;
+    };
+    this.field.addEventListener("contextmenu", (e) => { if (menu(e.target, { x: e.clientX, y: e.clientY })) e.preventDefault(); });
+    this.offs.push(longPress(this.field, (at, target) => menu(target, at)));
 
     this.offs.push(o.selection.onChange((keys) => {
       if (!this.own && keys.length) this.showKey(keys[keys.length - 1]);
@@ -264,12 +276,6 @@ export class ObjectList {
         el.addEventListener("pointerleave", () => { if (!sel.has(row.key)) el.style.background = "transparent"; });
         el.addEventListener("click", (e) => { if (!(e.target instanceof HTMLInputElement)) this.press(row.key, e); });
         el.addEventListener("dblclick", (e) => { if (!(e.target instanceof HTMLInputElement)) this.o.onFrame?.([row.key]); });
-        el.addEventListener("contextmenu", (e) => {
-          if (!this.o.onMenu || e.target instanceof HTMLInputElement) return;
-          e.preventDefault();
-          if (!sel.has(row.key)) this.press(row.key, { shiftKey: false, metaKey: false, ctrlKey: false });
-          this.o.onMenu(row.key, { x: e.clientX, y: e.clientY });
-        });
       }
       this.sheet.appendChild(el);
     }

@@ -12,6 +12,7 @@ import type { RendererCore } from "./RendererCore";
 import { shown } from "./viewRules";
 import type { ObjectBuilder } from "./ObjectBuilder";
 import type { Marks } from "./Marks";
+import { longPress } from "../../ui/touch";
 
 export type GizmoMode = "translate" | "rotate" | "scale" | "none";
 
@@ -74,12 +75,18 @@ export class Pointer {
 
   private menuListeners = new Set<(id: string | null, at: { x: number; y: number }) => void>();
   private menuDown: { x: number; y: number } | null = null;
+  private menuHold: (() => void) | null = null;
 
   onContextMenu(listener: (id: string | null, at: { x: number; y: number }) => void): () => void {
     const dom = this.core.renderer.domElement;
     if (!this.menuListeners.size) {
       dom.addEventListener("pointerdown", this.onMenuDown);
       dom.addEventListener("pointerup", this.onMenuUp);
+      this.menuHold = longPress(dom, (at) => {
+        if (this.activeDragHandle || this.transformControls?.dragging) return false;
+        this.pointerDown = null;                   // lifting the finger is no pick
+        this.askMenu(at.x, at.y);
+      });
     }
     this.menuListeners.add(listener);
     return () => {
@@ -87,10 +94,12 @@ export class Pointer {
       if (this.menuListeners.size) return;
       dom.removeEventListener("pointerdown", this.onMenuDown);
       dom.removeEventListener("pointerup", this.onMenuUp);
+      this.menuHold?.();
     };
   }
 
-  /** The right button (or Ctrl and the left one, on a Mac), pressed and let go in place: a drag with it moves the view. */
+  /** The right button (or Ctrl and the left one, on a Mac), pressed and let go in place: a drag with it moves the view.
+   *  A finger held still asks for the menu too (`longPress`). */
   private onMenuDown = (e: PointerEvent) => {
     const asked = e.button === 2 || (e.button === 0 && e.ctrlKey && isMac());
     this.menuDown = asked ? { x: e.clientX, y: e.clientY } : null;
@@ -100,9 +109,13 @@ export class Pointer {
     const d = this.menuDown;
     this.menuDown = null;
     if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
-    const id = this.hitAt(e.clientX, e.clientY)?.id ?? null;
-    for (const l of [...this.menuListeners]) l(id, { x: e.clientX, y: e.clientY });
+    this.askMenu(e.clientX, e.clientY);
   };
+
+  private askMenu(x: number, y: number): void {
+    const id = this.hitAt(x, y)?.id ?? null;
+    for (const l of [...this.menuListeners]) l(id, { x, y });
+  }
 
 
   private onPointerDown = (e: PointerEvent) => {

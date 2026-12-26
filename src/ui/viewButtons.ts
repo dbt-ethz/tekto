@@ -19,14 +19,25 @@ export const ZOOM_ICONS = {
 /** How much one click on zoom in / out zooms. */
 export const ZOOM_STEP = 1.25;
 
+/** On a touch screen the buttons on a view are larger: once per document. */
+function ensureStyle(): void {
+  if (document.getElementById("tekto-view-buttons")) return;
+  const style = document.createElement("style");
+  style.id = "tekto-view-buttons";
+  style.textContent = "@media (pointer:coarse){.tekto-view-button{min-width:32px;min-height:30px;}.tekto-view-column .tekto-view-button{min-width:38px;min-height:38px;}}";
+  document.head.appendChild(style);
+}
+
 /** An icon button on a view, and `paint` to show again whether it is `on`. */
 export function viewButton(icon: string, title: string, on: () => boolean, run: () => void): { el: HTMLButtonElement; paint: () => void } {
+  ensureStyle();
   const b = document.createElement("button");
+  b.className = "tekto-view-button";
   b.type = "button";
   b.title = title;
   b.setAttribute("aria-label", title);
   b.innerHTML = icon;
-  b.style.cssText = "display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;"
+  b.style.cssText = "display:flex;flex:none;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;"
     + "border-radius:5px;cursor:pointer;";
   const paint = () => {
     const active = on();
@@ -44,6 +55,7 @@ export function viewButton(icon: string, title: string, on: () => boolean, run: 
 /** The empty column the zoom buttons stand in: place it with `top` and `right`. */
 export function viewButtonColumn(): HTMLDivElement {
   const nav = document.createElement("div");
+  nav.className = "tekto-view-column";
   nav.style.cssText = "position:absolute;z-index:5;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:7px;"
     + "background:rgba(30,30,30,.9);border:1px solid rgba(255,255,255,.08);user-select:none;";
   return nav;

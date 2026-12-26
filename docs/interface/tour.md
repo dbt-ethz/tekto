@@ -28,6 +28,12 @@ Every tekto app has the same parts in the same places, whether Claude wrote it t
 - **Across the view and in its corner**: how you look at the model. Nothing there changes it.
 - **Bottom**: what the app tells you (status line), and in apps that record their steps, the [steps panel](/interface/editing#the-steps-panel).
 
+## On a phone or a tablet
+
+![An app on a phone: the view above, the panel as a sheet under it](/shots/ui-phone.webp){width=300}
+
+A tablet shows an app as a computer does, with larger controls. On a **phone held upright** the panel is a sheet under the view: drag its top row to make it higher or lower, tap the row to fold it away. Turn the phone, and the panel is beside the view again. **Hold a finger** on a part for the menu a right click opens. The tools across the top scroll sideways.
+
 An app shows only what it uses: an app without editing has no selection, one without steps no steps panel, a 2D app no axes.
 
 To build one, see [The parts of an app](/apps/parts).

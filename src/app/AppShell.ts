@@ -260,15 +260,16 @@ export function appShell<S extends ParamSchema>(config: AppShellConfig<S>): AppS
 
   // Header
   const header = document.createElement("div");
+  header.className = "tekto-titlebar";
   header.style.cssText = `
     grid-column:1/-1; display:flex; align-items:center; padding:0 16px; gap:12px;
     background:${t.panelBg}; border-bottom:1px solid ${t.border};
   `;
   header.innerHTML = `
-    <span style="font-weight:600;font-size:14px;color:${t.accent}">
+    <span style="font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${t.accent}">
       &#x2B21; ${escapeHtml(config.title ?? "Tekto App")}
     </span>
-    <span style="font-size:10px;padding:2px 6px;border-radius:3px;
+    <span class="tekto-live" style="font-size:10px;padding:2px 6px;border-radius:3px;
       background:${t.hoverBg};color:${t.accent}">LIVE</span>
   `;
   if (showHeader) root.appendChild(header);

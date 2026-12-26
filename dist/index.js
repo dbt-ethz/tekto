@@ -35874,13 +35874,13 @@ var ControlPanel = class {
   buildMenuBar(menuNames, items, buttons) {
     const t = this.theme;
     const bar = document.createElement("div");
-    bar.style.cssText = `display:flex;border-bottom:1px solid ${t.border};flex-shrink:0;position:relative;`;
+    bar.style.cssText = `display:flex;flex-wrap:wrap;padding:0 7px;border-bottom:1px solid ${t.border};flex-shrink:0;position:relative;`;
     for (const menuName of menuNames) {
       const btn = document.createElement("button");
       btn.dataset.menuBtn = menuName;
       btn.textContent = menuName + " \u25BE";
       btn.style.cssText = `
-        padding:8px 10px;border:none;background:transparent;
+        padding:8px 7px;border:none;background:transparent;white-space:nowrap;
         color:${t.textDim};font-family:inherit;font-size:11px;font-weight:500;
         cursor:pointer;transition:color .12s;
       `;

@@ -127,3 +127,21 @@ test.describe("sections", () => {
     expect(select).toBeLessThanOrEqual(panel);
   });
 });
+
+test("five menus in a narrow panel: each name on one line, all inside the panel", async ({ page }) => {
+  await page.goto("/testbench.html?page=primitives");
+  const src = "/@fs" + test.info().file.replace(/\\/g, "/").replace(/^(?!\/)/, "/").replace(/tests\/e2e\/[^/]+$/, "src/index.ts");
+  const got = await page.evaluate(async (url) => {
+    const { ControlPanel, ParamStore } = await import(/* @vite-ignore */ url);
+    const names = ["View", "Display", "Export", "Camera", "Actions"];
+    const store = new ParamStore(Object.fromEntries(names.map((n) => [n, { type: "bool", default: true }])));
+    const panel = new ControlPanel({ store });
+    panel.el.style.cssText += "position:fixed;left:0;top:0;width:260px;z-index:9999;";
+    document.body.appendChild(panel.el);
+    panel.render(names.map((n) => ({ key: n, menu: n })));
+    const boxes = [...panel.el.querySelectorAll("[data-menu-btn]")].map((b) => (b as HTMLElement).getBoundingClientRect());
+    return { high: Math.max(...boxes.map((b) => b.height)), right: Math.max(...boxes.map((b) => b.right)) };
+  }, src);
+  expect(got.high).toBeLessThan(34);
+  expect(got.right).toBeLessThanOrEqual(260);
+});

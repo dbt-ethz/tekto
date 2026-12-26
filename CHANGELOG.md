@@ -66,6 +66,8 @@ right or middle click.
   a bundler gives it. New playground page: IFC Viewer.
 - **Changed: a panel's section headings are tabs one under the other**, without triangles: the open
   one is bright and joined to its controls, a folded one lies a shade behind.
+- **Fixed: a panel's menus keep their arrow beside the name**; five of them in a narrow panel broke
+  each over two lines.
 - **New: `panel.addTab({ name, render })`** adds a tab that stays when the panel is drawn again, and
   `panel.showTab(name)` goes to one.
 - **New: `app.message` / `lab.message`** says something briefly, with a button if there is a way

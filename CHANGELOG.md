@@ -29,6 +29,10 @@ before 1.0, breaking changes bump the minor version. See
   names of the overlays to list: `["grid", "axes"]`.
 - **Fixed: a saved view of a Y-up scene** brings a sun set by its direction back where it was, not
   from another side.
+- **Fixed: hidden line no longer paints thin parts black** (#113). Seen from further away, a board
+  or a shell thinner than a pixel was filled with ink, wholly or by triangles.
+- **Changed: a curved surface's outline in hidden line** is a closed line, as fine as the other
+  edges; it was a row of dots. Its lines are also built in about half the time.
 
 ## 0.13.1 — 2026-12-26
 

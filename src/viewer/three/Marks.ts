@@ -273,6 +273,7 @@ export class Marks {
     const surfaces: THREE.Mesh[] = [];
     t.traverse((c) => {
       if (c.userData.poche) { old.push(c); return; }
+      if (c.userData.inkPoche) c.visible = !!plane;
       const m = (c as THREE.Mesh).material;
       if (m) {
         for (const one of Array.isArray(m) ? m : [m]) {
@@ -285,7 +286,7 @@ export class Marks {
       if (plane && c.userData.surface && !seeThrough((c as THREE.Mesh).material)) surfaces.push(c as THREE.Mesh);
     });
     for (const o of old) o.removeFromParent();
-    // Hidden line draws back faces in the edge colour already: the cut shows as poché. Ghost
+    // Hidden line has its own, in ink (`inkPoche`), switched on above. Ghost
     // and other see-through surfaces get none — their back faces show through them uncut.
     if (!plane || this.core.gScene.renderMode === "hiddenline" || this.core.gScene.renderMode === "ghost") return;
     const mat = this._poche(plane);

@@ -44,6 +44,12 @@ before 1.0, breaking changes bump the minor version. See
 - **New: `renderer.setHidden(keys)`** hides records in the view only: the model, its files and the
   objects' style stay. In appShell also as commands (`view.hideSelected`, `view.showOnlySelected`,
   `view.showAll`).
+- **New: a list of the objects** in a tab of the panel: `app.objectList({ selection })`. Every
+  record shown, by name and under its layer; it shares the selection with the view, filters, hides
+  with an eye, renames (with `rename`), and has the view's right-click menu. It draws only the rows
+  in sight, so thousands are fine. On its own, over any rows: `new ObjectList({ rows, selection })`.
+- **New: `panel.addTab({ name, render })`** adds a tab that stays when the panel is drawn again, and
+  `panel.showTab(name)` goes to one.
 - **New: `app.message` / `lab.message`** says something briefly, with a button if there is a way
   back (`{ action: { label: "Undo", run } }`). A command or an import that fails now says so in the
   window, not only in the console.

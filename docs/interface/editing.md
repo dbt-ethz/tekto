@@ -36,6 +36,15 @@ Every edit is one undo step, whoever made it: you, a script, or Claude.
 
 A **right click** on the view opens a menu for what is under the pointer: the app's own commands, then **Frame**, **Hide** and **Show only this**. **Show all** brings back what is hidden. Hiding changes only what you see, not the model. (Dragging with the right button still moves the view.)
 
+## The object list
+
+Apps with many parts have a tab **Objects** in the panel: every part by name, under its layer.
+
+- **Click** a name to select the part, and select a part in the view to find its name. **Shift** takes a range, **⌘** (Ctrl) one more.
+- **Double-click** to bring it into view; the **eye** hides it, or the whole layer.
+- Type in **Filter** to shorten the list.
+- **↑ ↓** move through it, **F2** renames where the app allows it, and a **right click** opens the same menu as in the view.
+
 ## Numbers
 
 Every number in the panel can be typed: click the value beside a slider, or a number field, and write

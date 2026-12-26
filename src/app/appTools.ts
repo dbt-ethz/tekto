@@ -21,8 +21,8 @@ export interface ContextHit {
   object: SceneObject;
   /** The document record it shows, if any. */
   key?: string;
-  /** Where on it. */
-  point: Vec3;
+  /** Where on it; not known when it was clicked in the object list. */
+  point?: Vec3;
 }
 
 /** A line of the menu a right click opens: an item, `"-"` for a rule, or the id of a command (`"edit.delete"`), which brings its name, keys and whether it can run. */
@@ -36,6 +36,8 @@ const reason = (e: unknown): string => (e instanceof Error ? e.message : String(
 export interface AppTools {
   /** The app's lines, above the view's own. */
   setContextMenu(build: ContextMenuBuilder | null): void;
+  /** Open the right-click menu for an object, as the object list does. `extra` lines come after the app's. */
+  openMenu(id: string, at: { x: number; y: number }, extra?: MenuEntry[]): void;
   dispose(): void;
 }
 
@@ -58,30 +60,31 @@ export function appTools(o: {
 
   let build: ContextMenuBuilder | null = null;
   let menu: { close(): void } | null = null;
-  const offMenu = o.view?.renderer.onContextMenu((id, at) => {
+  const openMenu = (id: string | null, at: { x: number; y: number }, point?: Vec3, extra: MenuEntry[] = []) => {
     const { renderer, scene } = o.view!;
-    // Once the app's own answer to the click is in: it may select what was clicked first.
-    queueMicrotask(() => {
-      const object = id ? scene.get(id) : undefined;
-      const point = object ? renderer.hitAt(at.x, at.y)?.point : undefined;
-      const hit: ContextHit | null = object && point ? { id: object.id, object, point, ...(object.key ? { key: object.key } : {}) } : null;
-      const entry = (e: ContextMenuEntry): MenuEntry[] => {
-        if (typeof e !== "string" || e === "-") return [e as MenuEntry];
-        const c = commands.list().find((x) => x.id === e);
-        if (!c) throw new Error(`contextMenu: there is no command "${e}"`);
-        return [{ id: c.id, label: c.label, keys: c.keys[0], enabled: c.enabled, run: () => commands.launch(c.id) }];
-      };
-      const own = (build?.(hit) ?? []).flatMap(entry);
-      menu = popupMenu([...own, "-", ...viewEntries(renderer, scene, hit), "-",
-        { label: "Find a command…", keys: "Mod+K", run: () => palette.open() }], at, {
-        theme, label: "View",
-        onError: (item, err) => { console.error(`${item.label}:`, err); message(`${item.label}: ${reason(err)}`, { kind: "error", theme }); },
-      });
+    const object = id ? scene.get(id) : undefined;
+    const hit: ContextHit | null = object ? { id: object.id, object, ...(point ? { point } : {}), ...(object.key ? { key: object.key } : {}) } : null;
+    const entry = (e: ContextMenuEntry): MenuEntry[] => {
+      if (typeof e !== "string" || e === "-") return [e as MenuEntry];
+      const c = commands.list().find((x) => x.id === e);
+      if (!c) throw new Error(`contextMenu: there is no command "${e}"`);
+      return [{ id: c.id, label: c.label, keys: c.keys[0], enabled: c.enabled, run: () => commands.launch(c.id) }];
+    };
+    const own = (build?.(hit) ?? []).flatMap(entry);
+    menu = popupMenu([...own, ...extra, "-", ...viewEntries(renderer, scene, hit), "-",
+      { label: "Find a command…", keys: "Mod+K", run: () => palette.open() }], at, {
+      theme, label: "View",
+      onError: (item, err) => { console.error(`${item.label}:`, err); message(`${item.label}: ${reason(err)}`, { kind: "error", theme }); },
     });
+  };
+  // Once the app's own answer to the click is in: it may select what was clicked first.
+  const offMenu = o.view?.renderer.onContextMenu((id, at) => {
+    queueMicrotask(() => openMenu(id, at, id ? o.view!.renderer.hitAt(at.x, at.y)?.point : undefined));
   });
 
   return {
     setContextMenu(b) { build = b; },
+    openMenu: (id, at, extra) => { if (o.view) openMenu(id, at, undefined, extra); },
     dispose() {
       offMenu?.();
       offError();

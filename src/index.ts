@@ -31,6 +31,8 @@ export { menuBar, menuSlot } from "./ui/MenuBar";
 export type { MenuBarOptions } from "./ui/MenuBar";
 export { popupMenu } from "./ui/menu";
 export type { MenuItem, MenuEntry, PopupMenuOptions } from "./ui/menu";
+export { ObjectList } from "./ui/ObjectList";
+export type { ObjectListOptions, ObjectRow } from "./ui/ObjectList";
 export { commandPalette } from "./ui/CommandPalette";
 export type { CommandPaletteOptions, PaletteItem } from "./ui/CommandPalette";
 // Said to the person: a short message, a question that waits for its answer.
@@ -100,7 +102,7 @@ export type {
 
 // App Shell (Level 2 — persistent-panel apps without React)
 export { appShell } from "./app/AppShell";
-export type { AppShellConfig, AppShellInstance } from "./app/AppShell";
+export type { AppShellConfig, AppShellInstance, AppObjectList, AppObjectListOptions } from "./app/AppShell";
 export { viewerToolbar } from "./app/ViewerToolbar";
 export type { TopBarOptions } from "./app/ViewerToolbar";
 

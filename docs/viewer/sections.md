@@ -33,6 +33,12 @@ app.renderer.setSectionLevels([{ name: "Ground floor", elevation: 0 }, { name: "
 
 `coordinate` is a position in model units; `at` is a fraction of the content's extent along the axis. `setSectionLevels` gives the shading bar a chip per storey that cuts a plan 1.2 m above its floor. An agent cuts the same way with the MCP tool `tekto_section`.
 
+An app that shows the cut somewhere of its own (a status bar, a plan beside the model) hears every change of it, whether it came from the header's slider, from code or from a saved view:
+
+```ts
+const stop = app.renderer.onSection((cut) => { status.textContent = cut ? `Cut ${cut.axis} ${cut.coordinate ?? ""}` : ""; });
+```
+
 ::: tip Playground
 [House](https://github.com/dbt-ethz/tekto/blob/main/playground/pages/house.ts) (`?page=house`): the section icon in the viewer header, one chip per storey.
 :::

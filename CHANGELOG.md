@@ -23,6 +23,16 @@ before 1.0, breaking changes bump the minor version. See
 - **Fixed: the keyboard shows which control it is on**, a control's label is tied to it (click it,
   or have it read out), and a param set to `NaN` keeps its value.
 - **Changed: the `Persp` / `Ortho` caption** below the axes is larger and darker, and written so.
+- **New: `renderer.onSection` and `renderer.onSun`** tell an app when the cut or the sun changes,
+  from the shading bar, from code or from a saved view (#112).
+- **New in `viewerTools`: `ao: false`** leaves out ambient occlusion alone, and `overlays` takes the
+  names of the overlays to list: `["grid", "axes"]`.
+- **Fixed: a saved view of a Y-up scene** brings a sun set by its direction back where it was, not
+  from another side.
+- **Fixed: hidden line no longer paints thin parts black** (#113). Seen from further away, a board
+  or a shell thinner than a pixel was filled with ink, wholly or by triangles.
+- **Changed: a curved surface's outline in hidden line** is a closed line, as fine as the other
+  edges; it was a row of dots. Its lines are also built in about half the time.
 
 ## 0.13.1 — 2026-12-26
 

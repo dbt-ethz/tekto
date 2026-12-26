@@ -18,6 +18,16 @@ const GROUND_SHADOW = 0.35;
 /** A sky that follows the sun is drawn again once the sun has moved this far, in radians (1°). */
 const SKY_SUN_STEP = Math.PI / 180;
 
+/** Where the sun is, as `renderer.onSun` tells it. */
+export interface SunState {
+  /** Towards the sun, unit length, as `setSunDirection` takes it. */
+  direction: Vec3;
+  /** The named sun it is, or null. */
+  preset: SunPreset | null;
+  /** The date, hour and place it is for, or null. */
+  site: SunSite | null;
+}
+
 export class Lighting {
   ambientLight: THREE.AmbientLight;
   dirLight: THREE.DirectionalLight;
@@ -139,9 +149,19 @@ export class Lighting {
     this.core.requestRender();
   }
 
-  setSunDirection(direction: Vec3, distance = 50): void {
-    this.currentSunPreset = null;
-    this.currentSunSite = null;
+  setSunDirection(direction: Vec3, distance = 50): void { this._setSun(direction, distance, null, null); }
+
+  private sunListeners = new Set<(sun: SunState) => void>();
+  /** Hear every move of the sun, from the shading bar or from code. */
+  onSun(listener: (sun: SunState) => void): () => void {
+    this.sunListeners.add(listener);
+    return () => { this.sunListeners.delete(listener); };
+  }
+
+  private _setSun(direction: Vec3, distance: number, preset: SunPreset | null, site: SunSite | null): void {
+    const before = JSON.stringify([this.sunDirection, this.currentSunPreset, this.currentSunSite]);
+    this.currentSunPreset = preset;
+    this.currentSunSite = site;
     const x = direction.x;
     const y = this.core.isZUp ? direction.y :  direction.z;
     const z = this.core.isZUp ? direction.z : -direction.y;
@@ -150,6 +170,10 @@ export class Lighting {
     this.sunDirty = true;
     this.fitSun();
     this.core.requestRender();
+    if (this.sunListeners.size && JSON.stringify([this.sunDirection, preset, site]) !== before) {
+      const [x, y, z] = this.sunDirection;
+      for (const l of [...this.sunListeners]) l({ direction: new Vec3(x, y, z), preset, site: site && { ...site } });
+    }
   }
 
 
@@ -190,10 +214,14 @@ export class Lighting {
     return Math.asin(Math.max(-1, Math.min(1, up))) * 180 / Math.PI;
   }
 
-  /** The last preset `sunPreset` set, until the sun is moved another way. */
-  /** The direction towards the sun, [x, y, z], unit length. */
-  get sunDirection(): number[] { return [this.sunDir.x, this.sunDir.y, this.sunDir.z]; }
+  /** The direction towards the sun, unit length, as `setSunDirection` takes it (Z up, in a Y-up
+   *  scene too): what a saved view keeps and gives back. */
+  get sunDirection(): number[] {
+    const { x, y, z } = this.sunDir;
+    return this.core.isZUp ? [x, y, z] : [x, 0 - z, y];
+  }
 
+  /** The last preset `sunPreset` set, until the sun is moved another way. */
   currentSunPreset: SunPreset | null = null;
 
   /** A named sun: Studio, the light following the sun, the sun where the preset puts it. */
@@ -203,8 +231,7 @@ export class Lighting {
     this.core.gScene.setLightingMode("studio");
     this.setDaylight(true);
     const d = sunDirection(p.azimuth, p.altitude);
-    this.setSunDirection(new Vec3(d.x, d.y, d.z));
-    this.currentSunPreset = name;
+    this._setSun(new Vec3(d.x, d.y, d.z), 50, name, null);
   }
 
   /** The date and place `sunAt` last set, until the sun is moved another way. */
@@ -215,8 +242,7 @@ export class Lighting {
     const sun = sunFor(site);
     this.core.gScene.setLightingMode("studio");
     this.setDaylight(true);
-    this.setSunDirection(sun.direction);
-    this.currentSunSite = { ...site };
+    this._setSun(sun.direction, 50, null, { ...site });
   }
 
   setDaylight(on: boolean): void {

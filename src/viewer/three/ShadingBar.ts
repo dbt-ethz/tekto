@@ -105,14 +105,17 @@ export interface ViewerTools {
   modes?: boolean;
   /** Flat / Studio lighting, and ambient occlusion beside it. */
   light?: boolean;
+  /** Ambient occlusion: false leaves its button out and keeps Flat / Studio. */
+  ao?: boolean;
   /** The sun: morning, noon, sunset, or a date, an hour and a place. */
   sun?: boolean;
   /** The sky: a sample sky that lights the model and stands behind it. */
   sky?: boolean;
   /** The section through the model. */
   section?: boolean;
-  /** The overlays' switches: grid, axes, wireframe, labels, notes. */
-  overlays?: boolean;
+  /** The overlays' switches: grid, axes, wireframe, labels, notes. A list offers only those it
+   *  names, for an app with its own control for one of them: `["grid", "axes"]`. */
+  overlays?: boolean | readonly string[];
   /** Save the view as a PNG. */
   snapshot?: boolean;
   /** Zoom in / out / to bounds (the column under the axis widget in the header layout). */
@@ -204,7 +207,7 @@ export class ShadingBar {
     });
     group(tools.light, () => {
       for (const [mode, label] of LIGHTS) this.button(SHADING_ICONS[mode], label, () => scene.lightingMode === mode, () => scene.setLightingMode(mode));
-      this.button(SHADING_ICONS.ao, "Ambient occlusion: darker where surfaces meet (Solid, perspective)", () => this.ao.enabled, () => this.ao.set(!this.ao.enabled));
+      if (tools.ao !== false) this.button(SHADING_ICONS.ao, "Ambient occlusion: darker where surfaces meet (Solid, perspective)", () => this.ao.enabled, () => this.ao.set(!this.ao.enabled));
     });
     const sunAndSection = tools.sun !== false || tools.sky !== false || tools.section !== false;
     group(sunAndSection, () => {
@@ -261,10 +264,11 @@ export class ShadingBar {
         const overlayPop = this.popover(v, h);
         overlayPop.style.flexDirection = "column";
         overlayPop.style.minWidth = "120px";
-        this.openers.set(overlayPop, this.button(SHADING_ICONS.overlays, "Overlays: grid, axes, wireframe, labels, notes", () => this.openPop === overlayPop, () => this.toggle(overlayPop)));
+        this.openers.set(overlayPop, this.button(SHADING_ICONS.overlays, typeof tools.overlays === "object" ? "Overlays: what is drawn over the model" : "Overlays: grid, axes, wireframe, labels, notes", () => this.openPop === overlayPop, () => this.toggle(overlayPop)));
         let listed = "";
         this.paints.push(() => {
-          const names = Object.keys(this.view.overlays);
+          const offered = tools.overlays;
+          const names = Object.keys(this.view.overlays).filter((n) => typeof offered !== "object" || offered.includes(n));
           if (names.join() === listed) return;                          // rebuilt only when the list changes
           listed = names.join();
           overlayPop.replaceChildren();

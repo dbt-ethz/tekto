@@ -9,11 +9,12 @@ import * as THREE from "three";
 import type { SceneObject } from "../../scene/Scene";
 import { Mesh as GMesh } from "../../kernel/geometry/mesh/Mesh";
 import { surfaceAppearance, edgeStyle, inkOn } from "./viewRules";
+import { ContourMaterial, featureEdges } from "./featureEdges";
 import type { RendererCore } from "./RendererCore";
 import type { Lighting } from "./Lighting";
 
 export class ObjectBuilder {
-  private edgeQueue: { line: THREE.LineSegments; source: THREE.BufferGeometry; angle: number }[] = [];
+  private edgeQueue: { line: THREE.LineSegments; source: THREE.BufferGeometry; angle: number; contour?: THREE.LineBasicMaterial }[] = [];
 
   constructor(private core: RendererCore, private lighting: Lighting) {}
 
@@ -369,20 +370,23 @@ export class ObjectBuilder {
       // object's own stays while it reads on the page.
       const ink = inkOn(this.core.pageColor(), s.edgeColor ?? 0x2f2f2f);
       const wireMat = new THREE.LineBasicMaterial({ color: ink, toneMapped: false });
-      group.add(this._edgeLines(geo, edgeAngle, wireMat));
+      group.add(this._edgeLines(geo, edgeAngle, wireMat, new ContourMaterial({ color: ink, toneMapped: false })));
 
-      // Pass 3: view-dependent SILHOUETTES for smooth geometry (pipes, posts,
-      // subdivision surfaces) — those have no dihedral above the threshold, so
-      // passes 1+2 leave them invisible. Render the same mesh as BACK faces in
-      // edge colour with no depth offset: the front occluder (offset +1) wins
-      // everywhere except along the contour rim, leaving a thin outline that
-      // tracks the view — each tube reads as its two silhouette lines.
-      const rimMat = new THREE.MeshBasicMaterial({
-        color: ink,
-        side: THREE.BackSide,
-        toneMapped: false,
-      });
-      group.add(new THREE.Mesh(geo, rimMat));
+      // Pass 3: the silhouettes of smooth geometry (pipes, posts, subdivision surfaces), which
+      // has no crease to draw: the folds that are on the contour from here. They come with the
+      // creases, see `buildEdges`. (Back faces in ink used to show past the offset front ones;
+      // they flooded a part thinner than a pixel, half a roof board at a time.)
+
+      // What a section opens shows its back faces in ink: the poché, switched on with the cut
+      // (`dressSection`). The offset is the poché's, so a thin part's own top still covers it.
+      const cut = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        color: ink, side: THREE.BackSide, toneMapped: false,
+        polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 0,
+      }));
+      cut.userData.inkPoche = true;
+      cut.visible = false;
+      cut.raycast = () => {};
+      group.add(cut);
 
     } else if (mode === "ghost") {
       // Every surface in its own colour, faint and without depth writes, so a part
@@ -499,10 +503,11 @@ export class ObjectBuilder {
   // ── Edges, a frame at a time ──
 
   /** Crease lines for `geo`, built on a later frame (see `buildEdges`): a mode switch on a
-   *  model of thousands of meshes no longer stalls the tab, it draws the creases in. */
-  private _edgeLines(geo: THREE.BufferGeometry, angle: number, mat: THREE.LineBasicMaterial): THREE.LineSegments {
+   *  model of thousands of meshes no longer stalls the tab, it draws the creases in. With a
+   *  `contour` material, a curved surface's contour is drawn too, as a child of the creases. */
+  private _edgeLines(geo: THREE.BufferGeometry, angle: number, mat: THREE.LineBasicMaterial, contour?: THREE.LineBasicMaterial): THREE.LineSegments {
     const line = new THREE.LineSegments(new THREE.BufferGeometry(), mat);
-    this.edgeQueue.push({ line, source: geo, angle });
+    this.edgeQueue.push({ line, source: geo, angle, contour });
     return line;
   }
 
@@ -513,12 +518,17 @@ export class ObjectBuilder {
     const t0 = performance.now();
     let built = 0;
     while (this.edgeQueue.length && (built === 0 || performance.now() - t0 < budgetMs)) {
-      const { line, source, angle } = this.edgeQueue.shift()!;
+      const { line, source, angle, contour } = this.edgeQueue.shift()!;
       let top: THREE.Object3D = line;
       while (top.parent) top = top.parent;
       if (top !== this.core.threeScene) continue;
       line.geometry.dispose();
-      line.geometry = new THREE.EdgesGeometry(source, angle);
+      const edges = featureEdges(source, angle);
+      line.geometry = edges.creases;
+      if (contour && edges.contours) {
+        contour.clippingPlanes = (line.material as THREE.Material).clippingPlanes;   // a section on already
+        line.add(new THREE.LineSegments(edges.contours, contour));
+      } else edges.contours?.dispose();
       built++;
     }
     this.core.requestRender();

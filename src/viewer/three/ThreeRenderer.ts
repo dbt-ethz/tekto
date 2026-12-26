@@ -23,7 +23,7 @@ import type { CalloutItem, CalloutOptions } from "../Callouts";
 import type { CameraState, ViewState } from "../ViewState";
 import type { RendererCore } from "./RendererCore";
 import { ObjectBuilder } from "./ObjectBuilder";
-import { Lighting } from "./Lighting";
+import { Lighting, type SunState } from "./Lighting";
 import { CameraRig } from "./CameraRig";
 import { Pointer, type GizmoMode, type PickInfo } from "./Pointer";
 import { Marks } from "./Marks";
@@ -899,6 +899,13 @@ export class ThreeRenderer {
    */
   setSunAt(site: SunSite): void { this.lighting.sunAt(site); this.shadingBar?.paint(); }
 
+  /**
+   * Hear every move of the sun, whoever made it: the shading bar, `setSunDirection`,
+   * `setSunPreset`, `setSunAt`, a view put back. Gets its direction, and the preset or the date
+   * and place it stands for. Returns a function that stops it.
+   */
+  onSun(listener: (sun: SunState) => void): () => void { return this.lighting.onSun(listener); }
+
   /** The date and place last set (`setSunAt`), or null once the sun was moved another way. */
   get sunSite(): SunSite | null { return this.lighting.currentSunSite; }
 
@@ -1270,6 +1277,13 @@ export class ThreeRenderer {
     if (!Number.isFinite(cutHeight)) throw new Error(`setSectionLevels: cutHeight must be finite, got ${opts.cutHeight}`);
     this.shadingBar?.setLevels(levels, cutHeight);
   }
+
+  /**
+   * Hear every change of the section, whoever made it: the shading bar's slider (at each step of
+   * a drag), `setSection`, a view put back. Gets the section now in force, or null. For an app
+   * that shows the cut somewhere of its own. Returns a function that stops it.
+   */
+  onSection(listener: (section: SectionRequest | null) => void): () => void { return this.marks.onSection(listener); }
 
   /** The section in force, or null. */
   get section(): SectionRequest | null { return this.marks.section; }

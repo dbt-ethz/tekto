@@ -488,7 +488,7 @@ panel's controls and buttons. A **right click** on the view (on a touch screen, 
 
 ```ts
 app.contextMenu((hit) => hit?.key ? ["edit.duplicate", "edit.delete"] : ["edit.add"]);   // command ids, or { label, run }
-app.objectList({ selection });                                                           // a tab with every record, by name
+app.objectList({ selection });                                                           // a tab with every record, by name; a tree where scene.describe says what is part of what
 app.message("Block deleted", { action: { label: "Undo", run: () => doc.undo() } });      // goes by itself
 if (await confirmDialog({ title: "Replace the site?", ok: "Replace", danger: true })) load(file);
 ```

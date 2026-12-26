@@ -32,11 +32,13 @@ Values are read and set in code: `app.params.get("length")`, `app.params.set("le
 
 Controls that belong together share a heading: `groups: { Size: ["length", "width"] }` in an `appShell`, `{ group: "Size" }` in a sketch.
 
-As long as all sections fit the panel's height, all are open and a click on a heading folds that one. When they do not fit, **one is open at a time**, so every heading stays in view; Shift+click keeps the others open. That is `sections: "auto"`. `"one"` and `"all"` make it always one, or always all.
+As long as all sections fit the panel's height, all are open and a click on a heading folds that one. When they do not fit, **one is open at a time**: the headings are then tabs one under the other, the open one bright and joined to its controls, and all of them stay in view. Shift+click keeps the others open. That is `sections: "auto"`. `"one"` and `"all"` make it always one, or always all.
+
+![Four sections as a stack of tabs: Size is open](/shots/ui-sections.webp)
 
 ## Tabs
 
-When there are too many sections, sort them into tabs: `lab.slider("Pitch", 10, 55, 30, { tab: "Roof" })`. A control without a tab stays above them, always on show.
+Sections show what belongs to one thing; tabs change what the panel is about. When there are too many sections, sort them into tabs: `lab.slider("Pitch", 10, 55, 30, { tab: "Roof" })`. A control without a tab stays above them, always on show.
 
 ![Tabs down the side of the panel](/shots/ui-panel-tabs.webp)
 

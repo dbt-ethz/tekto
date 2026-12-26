@@ -503,6 +503,8 @@ export interface SceneBinding {
  *     app.scene.addMesh(m, { color: "#ccc" });
  *   });
  *   blocks.recordOf(pickedSceneId);   // → the block id
+ *
+ * `render` may also say what the record is called and part of: `scene.describe("blocks/" + id, { … })`.
  */
 export function bindScene<S extends DocSchema, C extends keyof S & string>(
   doc: Doc<S>,
@@ -524,7 +526,7 @@ export function bindScene<S extends DocSchema, C extends keyof S & string>(
   };
   const draw = (id: string, record: S[C] | undefined) => {
     drop(id);
-    if (record === undefined) return;
+    if (record === undefined) { scene.describe(keyOf(id), null); return; }
     const added: string[] = [];
     capturing = added;
     try {
@@ -555,7 +557,7 @@ export function bindScene<S extends DocSchema, C extends keyof S & string>(
     },
     dispose: () => {
       unsubDoc(); unsubScene();
-      for (const id of [...objects.keys()]) drop(id);
+      for (const id of [...objects.keys()]) { drop(id); scene.describe(keyOf(id), null); }
     },
   };
 }

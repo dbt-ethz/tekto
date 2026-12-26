@@ -40,12 +40,17 @@ A **right click** on the view opens a menu for what is under the pointer: the ap
 
 ![The object list in the panel, and the block selected in it lit in the view](/shots/ui-objects.webp)
 
-Apps with many parts have a tab **Objects** in the panel: every part by name, under its layer.
+Apps with many parts have a tab **Objects** in the panel: every part by name, under its layer. A building is a tree: storey, walls, a wall, its windows.
+
+![A house as a tree: storeys, walls, and the parts of a wall](/shots/ui-objects-tree.webp)
 
 - **Click** a name to select the part, and select a part in the view to find its name. **Shift** takes a range, **⌘** (Ctrl) one more.
-- **Double-click** to bring it into view; the **eye** hides it, or the whole layer.
-- Type in **Filter** to shorten the list.
-- **↑ ↓** move through it, **F2** renames where the app allows it, and a **right click** opens the same menu as in the view.
+- **Click a heading** (a storey, "Walls") to select all that is in it.
+- **▶** opens a row and shows its parts; with **Alt**, everything in it.
+- **Double-click** a part to bring it into view.
+- The **eye** hides a part, or a heading with everything in it. Switched on again, it gives back what you had: a wall you hid before stays hidden.
+- Type in **Filter** to shorten the list: `ground wall` finds the walls of the ground floor.
+- **↑ ↓** move through it, **← →** fold and open, **F2** renames where the app allows it, and a **right click** opens the same menu as in the view.
 
 ## Numbers
 

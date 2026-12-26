@@ -181,7 +181,7 @@ export class ControlPanel {
   /** Folded by the person, while all sections may be open. */
   private collapsedGroups = new Set<string>();
   /** The sections with a heading on show now. */
-  private sections: { name: string; el: HTMLElement; header: HTMLElement; arrow: HTMLElement; body: HTMLElement }[] = [];
+  private sections: { name: string; el: HTMLElement; header: HTMLElement; title: HTMLElement; body: HTMLElement }[] = [];
   /** One section open at a time now (see `ControlPanelConfig.sections`). */
   private oneOpen = false;
   /** Per tab, while one is open at a time: the open sections (more than one after a Shift+click). */
@@ -686,18 +686,14 @@ export class ControlPanel {
     header.setAttribute("role", "button");
     header.tabIndex = 0;
     header.style.cssText = `
-      padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:6px;
+      padding:10px 14px 10px 12px;border-left:2px solid transparent;cursor:pointer;
       user-select:none;transition:background .1s;
     `;
     header.addEventListener("mouseenter", () => { header.style.background = t.hoverBg; });
-    header.addEventListener("mouseleave", () => { header.style.background = "transparent"; });
-
-    const arrow = document.createElement("span");
-    arrow.style.cssText = `font-size:8px;color:${t.textDim};transition:transform .15s;width:10px;`;
-    header.appendChild(arrow);
+    header.addEventListener("mouseleave", () => { header.style.background = this.headingGround(header); });
 
     const title = document.createElement("span");
-    title.style.cssText = `font-size:11px;font-weight:600;color:${t.text};`;
+    title.style.cssText = "font-size:11px;";
     title.textContent = name;
     header.appendChild(title);
     if (!bare) section.appendChild(header);
@@ -726,7 +722,7 @@ export class ControlPanel {
 
     // A section without a heading cannot be folded: always open, and not counted.
     if (bare) return section;
-    this.sections.push({ name, el: section, header, arrow, body });
+    this.sections.push({ name, el: section, header, title, body });
     const tab = this.activeTab;
     const used = () => { this.lastUsed.set(tab, name); };
     body.addEventListener("pointerdown", used);
@@ -773,17 +769,27 @@ export class ControlPanel {
     return open;
   }
 
+  /** A closed heading lies a shade back, as a tab behind the open one. */
+  private headingGround(header: HTMLElement): string {
+    return header.getAttribute("aria-expanded") === "true" ? "transparent" : this.theme.isDark ? "rgba(0,0,0,.22)" : "rgba(0,0,0,.045)";
+  }
+
+  /**
+   * The headings are tabs, one under the other: the open one is bright and joined to its
+   * controls, the others lie behind it. One open at a time, it is marked as the tabs on the side are.
+   */
   private paintSections(): void {
-    const one = this.oneOpen ? this.openSections() : null;
+    const t = this.theme, one = this.oneOpen ? this.openSections() : null;
     this.el.dataset.tektoSections = one ? "one" : "all";
     for (const s of this.sections) {
       const open = one ? one.has(s.name) : !this.collapsedGroups.has(s.name);
       s.body.style.display = open ? "" : "none";
-      s.arrow.textContent = open ? "▼" : "▶";
-      // A plain panel shows the arrow only on a folded section: the name alone is the heading.
-      if (this.theme.plain) s.arrow.style.display = open ? "none" : "";
       s.header.setAttribute("aria-expanded", String(open));
-      s.header.title = one && !open ? "Shift+click keeps the other sections open" : "";
+      s.header.style.background = this.headingGround(s.header);
+      s.header.style.borderLeftColor = one && open ? t.accent : "transparent";
+      s.title.style.color = open ? (one ? t.accent : t.text) : t.textDim;
+      s.title.style.fontWeight = open ? "600" : "500";
+      s.header.title = one ? (open ? "" : "Shift+click keeps the other sections open") : open ? "Click to fold" : "Click to open";
     }
   }
 

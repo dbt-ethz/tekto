@@ -23,6 +23,8 @@ import type { MeshData as FlatMeshData } from "../kernel/geometry/mesh/Mesh";
 export interface IfcParseOptions {
   /** Directory (with trailing slash) where web-ifc.wasm is served. Default: '/'. */
   wasmPath?: string;
+  /** The address of the wasm file itself, when a bundler names it: `import url from "web-ifc/web-ifc.wasm?url"`. Goes before `wasmPath`. */
+  wasmUrl?: string;
   /** Recenter the mesh so its bbox center sits at the origin. Avoids large
    *  site offsets (e.g. UTM coordinates) blowing up float precision in WebGL.
    *  Default: true. */
@@ -57,7 +59,7 @@ export const IfcFile = {
 
     const api = new IfcAPI();
     api.SetWasmPath(wasmPath);
-    await api.Init();
+    await (options.wasmUrl ? api.Init(() => options.wasmUrl!, true) : api.Init());
 
     const t0 = performance.now();
     const modelID = api.OpenModel(new Uint8Array(buffer));

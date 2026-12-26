@@ -37,7 +37,7 @@ import { Stair, StairType, type StairStructure } from "./stairs";
 import { IfcWriter } from "./IfcWriter";
 import { checkRecord, type RecordSchema } from "../doc/recordSchema";
 import type { Doc } from "../doc/Doc";
-import type { Scene } from "../scene/Scene";
+import type { RecordInfo, Scene } from "../scene/Scene";
 
 // ── Records ────────────────────────────────────────────────────────────────────
 
@@ -1009,8 +1009,8 @@ export interface BuildingBinding {
  * Keep a scene in step with the building records of a document. Every change to a building
  * collection rebuilds the building (a storey's walls trim at their joints, so one wall's edit
  * can move its neighbours' corners) and redraws it, each object keyed by its record
- * (`"walls/w3"`, `"openings/o1"`), so selection, Markup and callouts name records. Changes in
- * one turn of the event loop build once.
+ * (`"walls/w3"`, `"openings/o1"`), so selection, Markup and callouts name records, and described
+ * (`scene.describe`), so `app.objectList` shows storey › walls › window. Changes in one turn of the event loop build once.
  *
  *   const doc = new Doc<BuildingRecords>({ name: "house" });
  *   const house = bindBuilding(doc, app.scene);
@@ -1033,6 +1033,26 @@ export function bindBuilding(doc: Doc<any>, scene: Scene, opts: BindBuildingOpti
     objects.set(key, list);
   };
 
+  // What each record is called and part of: an opening of its wall, all else of its storey.
+  let told = new Set<string>();
+  const describe = () => {
+    const now = new Set<string>();
+    const say = (key: string, info: RecordInfo) => { now.add(key); scene.describe(key, info); };
+    const d = building.data;
+    for (const [id, r] of Object.entries(d.storeys ?? {})) say(keyOf("storeys", id), { label: r.name });
+    for (const c of ["walls", "slabs", "spaces", "roofs", "stairs"] as const) {
+      const group = c[0].toUpperCase() + c.slice(1);
+      for (const [id, r] of Object.entries(d[c] ?? {})) {
+        say(keyOf(c, id), { label: r.name || `${group.slice(0, -1)} ${id}`, parent: keyOf("storeys", r.storey), group });
+      }
+    }
+    for (const [id, r] of Object.entries(d.openings ?? {})) {
+      say(keyOf("openings", id), { label: r.name || `${r.kind === "door" ? "Door" : "Window"} ${id}`, parent: keyOf("walls", r.wall) });
+    }
+    for (const key of told) if (!now.has(key)) scene.describe(key, null);
+    told = now;
+  };
+
   const data = (): BuildingData => {
     const out: BuildingData = {};
     for (const c of BUILDING_COLLECTIONS) {
@@ -1046,6 +1066,7 @@ export function bindBuilding(doc: Doc<any>, scene: Scene, opts: BindBuildingOpti
     for (const ids of objects.values()) for (const id of ids) scene.remove(id);
     objects.clear();
     building = new Building(data(), types);
+    describe();
     for (const s of building.storeys) {
       const wallIds = new Map<Wall, string>([...s.walls].map(([id, w]) => [w, id]));
       for (const r of building.realizedWalls(s.id)) {
@@ -1126,6 +1147,7 @@ export function bindBuilding(doc: Doc<any>, scene: Scene, opts: BindBuildingOpti
       off();
       for (const ids of objects.values()) for (const id of ids) scene.remove(id);
       objects.clear();
+      for (const key of told) scene.describe(key, null);
       listeners.clear();
     },
   };

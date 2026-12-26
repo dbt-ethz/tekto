@@ -47,6 +47,7 @@ void doc.ready.then(() => {
 
 - `setDetail("framing")` draws studs, plates, joists and sheathing; `"envelope"` draws the wall and slab envelopes, much lighter.
 - `house.building` is the building as last built, `house.issues` its checks; `house.recordOf(sceneId)` finds the record of a clicked object.
+- `app.objectList({ selection })` shows the house as a tree, storey › walls › windows, with an eye on every row: the binding tells the scene what each record is called and part of.
 - The House page also exports IFC (`building.toIfc()`) and OBJ grouped by layer, saves and opens JSON, and keeps ✎ Markup's notes with the model.
 
 ::: tip Playground

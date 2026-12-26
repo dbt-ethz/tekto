@@ -39,6 +39,8 @@ const REL_TYPES = {
 export interface IfcParseElementsOptions {
   /** Directory (with trailing slash) where web-ifc.wasm is served. Default: '/'. */
   wasmPath?: string;
+  /** The address of the wasm file itself, when a bundler names it: `import url from "web-ifc/web-ifc.wasm?url"`. Goes before `wasmPath`. */
+  wasmUrl?: string;
   /** Recentre every element by the model bounding-box centre. Default: true. */
   recenter?: boolean;
   /** Read property and quantity sets. Costs a round trip per element on large
@@ -306,7 +308,7 @@ export const IfcModel = {
     const { IfcAPI } = await import("web-ifc");
     const api = new IfcAPI();
     api.SetWasmPath(wasmPath);
-    await api.Init();
+    await (options.wasmUrl ? api.Init(() => options.wasmUrl!, true) : api.Init());
 
     const modelID = api.OpenModel(new Uint8Array(buffer));
     if (modelID < 0) throw new Error("IfcModel.parse: failed to open IFC model");

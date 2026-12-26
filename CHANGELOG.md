@@ -48,6 +48,16 @@ before 1.0, breaking changes bump the minor version. See
   record shown, by name and under its layer; it shares the selection with the view, filters, hides
   with an eye, renames (with `rename`), and has the view's right-click menu. It draws only the rows
   in sight, so thousands are fine. On its own, over any rows: `new ObjectList({ rows, selection })`.
+- **New: the object list is a tree** where the scene knows what is part of what: storey › walls ›
+  wall › window. A click on a heading selects what is in it, its eye hides it and later gives back
+  what was hidden before; `swatches: true` shows colours, `note` a few words at the end of a row.
+  `bindBuilding` tells the scene by itself; your own records with **`scene.describe(key, { label,
+  parent, group })`**. Hiding a record from the menu hides its parts too.
+- **New: `addIfcModel(scene, model)`** shows an IFC file element by element, in its own structure,
+  coloured by class. `wasmUrl` in `IfcModel.parse` and `IfcFile.parse` takes the wasm's address as
+  a bundler gives it. New playground page: IFC Viewer.
+- **Changed: a panel's section headings are tabs one under the other**, without triangles: the open
+  one is bright and joined to its controls, a folded one lies a shade behind.
 - **New: `panel.addTab({ name, render })`** adds a tab that stays when the panel is drawn again, and
   `panel.showTab(name)` goes to one.
 - **New: `app.message` / `lab.message`** says something briefly, with a button if there is a way

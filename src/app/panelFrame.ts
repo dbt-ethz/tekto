@@ -121,7 +121,7 @@ export function panelFrame(o: PanelFrameOptions): PanelFrame {
   name.title = o.title ?? "";
   name.style.cssText = t.plain
     ? `font:600 13px/1 ${t.font};color:${t.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`
-    : `font:500 10px/1 ${t.font};letter-spacing:1.6px;text-transform:uppercase;color:${t.textDim};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
+    : `font:600 12px/1 ${t.font};color:${t.textDim};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
   top.appendChild(name);
   panelEl.style.marginTop = `${PANEL_TOP_H}px`;
   // Stable hooks for an embedder (see the frame's doc): the controls column, its colours as variables.

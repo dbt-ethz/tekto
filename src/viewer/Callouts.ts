@@ -312,8 +312,8 @@ export class Callouts {
       c.style.cssText = `position:absolute;top:0;bottom:0;${side}:0;pointer-events:none;
         box-sizing:border-box;background:rgba(248,250,252,.92);
         border-${side === "left" ? "right" : "left"}:1px solid rgba(90,100,110,.18);
-        font:600 9.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-        letter-spacing:.08em;text-transform:uppercase;color:#8a949e;padding:9px 8px 0`;
+        font:600 11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+        color:#5f6972;padding:9px 8px 0`;
       // under the leaders, so they leave it visibly
       this.root.insertBefore(c, this.svg);
       this.columns.set(side, c);

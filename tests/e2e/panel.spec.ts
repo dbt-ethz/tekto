@@ -13,7 +13,7 @@ async function open(page: Page, slug: string): Promise<string[]> {
   return errors;
 }
 
-const leaf = (page: Page, text: string) => page.locator("#app span", { hasText: new RegExp(`^${text}$`) });
+const leaf = (page: Page, text: string) => page.locator("#app :is(span,label)", { hasText: new RegExp(`^${text}$`) });
 
 test("tabs down the side: one tab at a time, an untabbed control above them", async ({ page }) => {
   const errors = await open(page, "panel-tabs");

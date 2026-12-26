@@ -124,11 +124,28 @@ export interface LayerTree extends Reactive<LayerMap, Record<string, Partial<Lay
 /** Options for slider */
 export interface SliderOpts {
   step?: number;
+  /** Shown behind the value ("m", "°"); with a length unit, a typed "35 cm" is converted. */
+  unit?: string;
   label?: string;
   group?: string;
   tab?: string;
   menu?: string;
   color?: string;
+  /** Display-only param: changes run the `lab.onDisplay` pass instead of a full re-run. */
+  display?: boolean;
+}
+
+/** Options for `lab.number`: a range if it has one, the step of its arrows, and where it goes in the panel. */
+export interface NumberOpts {
+  /** No limit unless given; values outside are clamped. */
+  min?: number;
+  max?: number;
+  /** What an arrow or a stretch of dragging adds (default 0.1); a typed value need not fit it. */
+  step?: number;
+  /** Shown behind the value ("m", "°"); with a length unit, a typed "35 cm" is converted. */
+  unit?: string;
+  group?: string;
+  tab?: string;
   /** Display-only param: changes run the `lab.onDisplay` pass instead of a full re-run. */
   display?: boolean;
 }
@@ -267,6 +284,12 @@ export interface HandleSetOpts<T> {
 export interface Lab {
   // ── GUI Controls (create UI + return reactive value) ──
   slider(label: string, min: number, max: number, defaultValue: number, opts?: SliderOpts): Reactive<number>;
+  /**
+   * A number field, for an exact size or a value without a natural range: typed ("2.735",
+   * "3*0.625", "275 cm" in metres), stepped with its arrows, or dragged sideways.
+   * `lab.number("Width", 2.4, { min: 0, unit: "m" })`
+   */
+  number(label: string, defaultValue: number, opts?: NumberOpts): Reactive<number>;
   /**
    * Programmatically set an existing slider's value — updates both the value the
    * sketch reads and the on-screen slider control. Identify the slider by its

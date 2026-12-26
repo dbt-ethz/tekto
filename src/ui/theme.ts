@@ -41,6 +41,9 @@ export interface Theme {
   plain?: boolean;
 }
 
+// The computer's own interface font: nothing to load, and never a fallback nobody chose.
+export const UI_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif";
+
 // Dark: neutral greys, as an editor's dark theme. The chrome (panels, bars, menus) is a dark
 // grey; the view behind it is darker still, almost black, so the model is what stands out.
 const DARK: Theme = {
@@ -56,7 +59,7 @@ const DARK: Theme = {
   accent: "#ffffff",
   hoverBg: "rgba(255,255,255,.08)",
   fieldBg: "#141414",
-  font: "'IBM Plex Mono',ui-monospace,monospace",
+  font: UI_FONT,
 };
 
 /** The dark theme's view background (a 3D view, a 2D canvas): almost black, darker than the chrome. */
@@ -75,7 +78,7 @@ const LIGHT: Theme = {
   accent: "#16182c",
   hoverBg: "rgba(0,0,0,.05)",
   fieldBg: "#f4f5f8",
-  font: "'IBM Plex Mono',ui-monospace,monospace",
+  font: UI_FONT,
 };
 
 // Paper: a figure in a book. White, one ink for every text, hairlines, no chrome.
@@ -92,7 +95,7 @@ const PAPER: Theme = {
   accent: "#111111",
   hoverBg: "rgba(0,0,0,.05)",
   fieldBg: "#ffffff",
-  font: "'IBM Plex Mono',ui-monospace,monospace",
+  font: UI_FONT,
   plain: true,
 };
 

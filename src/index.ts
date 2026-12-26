@@ -85,7 +85,7 @@ export { sketch, SketchInstance } from "./app/Sketch";
 export type {
   Lab, SketchConfig, Reactive, LayerTree,
   MeshHandle, PointHandle, LineHandle, ShapeHandle,
-  SliderOpts, SelectOpts, ShapeMode,
+  SliderOpts, NumberOpts, SelectOpts, ShapeMode,
   ExportRegistration, ImportRegistration,
 } from "./app/Sketch";
 

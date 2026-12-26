@@ -4,6 +4,26 @@ All notable changes to tekto. Versions follow [semantic versioning](https://semv
 before 1.0, breaking changes bump the minor version. See
 [CONTRIBUTING.md](CONTRIBUTING.md#releases-and-versions) for how releases are made.
 
+## Unreleased
+
+- **Numbers can be typed.** The value beside every slider is a field: click it and type `2.735`,
+  `2,735`, a sum (`3*0.625`), or, when the control has a length `unit`, another unit (`275 cm` in a
+  field in metres). A typed value need not fit the slider's steps; it stays inside its range.
+  Escape goes back, and what is no number is marked and changes nothing.
+- **New: `lab.number("Width", 2.4, { min: 0, unit: "m" })`** in `sketch` and `sketch2d`, and
+  `{ type: "number", … }` in a param schema: a number field with arrows, for an exact size or a
+  value without a natural range. The arrow keys step it (Shift ten times as far, Alt a tenth),
+  and it can be dragged sideways. The fields of a `vec3` work the same way.
+- **New: `unit`** on `lab.slider` and on `float` and `int` params, shown behind the value and
+  given to agents with the control.
+- **Changed: the panels are set in the computer's own interface font**, larger and in normal case.
+  They asked for a font that tekto never loaded, so most people saw Courier. A panel with
+  `panelWidth: "auto"` may come out a little narrower or wider.
+- **Changed: a value shows the decimals of its steps**: 0.625 in steps of 0.025 no longer reads 0.63.
+- **Fixed: the keyboard shows which control it is on**, a control's label is tied to it (click it,
+  or have it read out), and a param set to `NaN` keeps its value.
+- **Changed: the `Persp` / `Ortho` caption** below the axes is larger and darker, and written so.
+
 ## 0.13.1 — 2026-12-26
 
 A panel with more sections than fit keeps all its headings in view and opens one section at a

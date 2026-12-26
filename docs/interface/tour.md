@@ -10,7 +10,7 @@ Every tekto app has the same parts in the same places, whether Claude wrote it t
 2. **The app's name**. **LIVE** means the model is rebuilt as you change a control.
 3. **The app's top bar**: lighting (Flat or Studio, ambient occlusion), render mode, camera, section and sun. See [Looking at the model](/interface/view#the-app-s-top-bar).
 4. **A group of controls**. Click its title to fold it away.
-5. **A slider**: drag it, and the model rebuilds while you drag.
+5. **A slider**: drag it, and the model rebuilds while you drag. For an exact value, click the number beside it and type: `2.735`, or a sum such as `3*0.625`. See [Numbers](/interface/editing#numbers).
 6. **A choice**: here the stair's shape.
 7. **A switch**: here the sheathing and ceiling, on or off.
 8. **A button**: does one thing now, here the IFC export.

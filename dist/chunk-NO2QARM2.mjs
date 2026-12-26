@@ -5,10 +5,10 @@ import {
   sceneSummary,
   slug,
   snapshotWithOverlays
-} from "./chunk-K6TRNMUB.mjs";
+} from "./chunk-LB734JTF.mjs";
 import {
   SunPosition
-} from "./chunk-GWYK52SE.mjs";
+} from "./chunk-MCKG2QLK.mjs";
 
 // src/ui/viewModeIcons.ts
 var A = [3, 7.5];
@@ -92,7 +92,7 @@ var MarkupOverlay = class {
     vp.appendChild(this.chips);
     const btnCss = "font:12px system-ui,sans-serif;padding:5px 10px;border-radius:5px;border:1px solid #d0d0d6;background:#fff;color:#222;cursor:pointer;";
     this.toggleBtn = document.createElement("button");
-    this.toggleBtn.textContent = "\u270E Markup";
+    this.label(false);
     this.toggleBtn.title = TOGGLE_TITLE;
     this.toggleBtn.style.cssText = host.buttonHost ? `${btnCss}padding:3px 9px;` : `position:absolute;top:10px;right:10px;z-index:22;${btnCss}`;
     this.toggleBtn.addEventListener("click", () => this.setActive(!this.active));
@@ -148,6 +148,11 @@ var MarkupOverlay = class {
     this.canvas.addEventListener("pointermove", (e) => this.move(e));
     this.canvas.addEventListener("pointerup", (e) => this.up(e));
   }
+  /** The button's text; on an upright phone just the pen (`panelFrame` hides the word). */
+  label(on) {
+    this.toggleBtn.innerHTML = on ? "Done" : `\u270E<span class="tekto-markup-word"> Markup</span>`;
+    this.toggleBtn.setAttribute("aria-label", on ? "Done" : "\u270E Markup");
+  }
   setActive(on) {
     if (on === this.active) return;
     this.active = on;
@@ -155,7 +160,7 @@ var MarkupOverlay = class {
     this.canvas.style.display = on ? "block" : "none";
     this.chips.style.display = on ? "block" : "none";
     this.bar.style.display = on ? "flex" : "none";
-    this.toggleBtn.textContent = on ? "Done" : "\u270E Markup";
+    this.label(on);
     this.toggleBtn.title = on ? "Close Markup (Esc). Marks that were not saved or pinned are dropped." : TOGGLE_TITLE;
     this.message = "";
     if (on) {
@@ -681,7 +686,7 @@ function viewerToolbar(scene, renderer, opts = {}) {
   const tag = (label) => {
     const el = document.createElement("span");
     el.textContent = label;
-    el.style.cssText = `color:${t.textFaint}; text-transform:uppercase; letter-spacing:1px; font-size:9px;`;
+    el.style.cssText = `color:${t.textDim}; font-size:11px;`;
     return el;
   };
   function segmented(opts2, initial, onSel, follow) {

@@ -842,6 +842,9 @@ type SceneEvent = {
     type: "hover:change";
     id: string | null;
 } | {
+    type: "record:describe";
+    key: string;
+} | {
     type: "scene:clear";
 } | {
     type: "scene:renderMode";
@@ -855,6 +858,15 @@ type SceneEvent = {
 } | {
     type: "camera:change";
 };
+/** What a record is called and where it belongs, for people: see `scene.describe`. */
+interface RecordInfo {
+    /** Its name. */
+    label?: string;
+    /** The key of what it is part of: a wall's storey, a window's wall. It need not be drawn itself. */
+    parent?: string;
+    /** The heading it is under, among the parts of its parent: "Walls". */
+    group?: string;
+}
 /** A callback passed to `scene.on(...)`. */
 type SceneEventListener = (event: SceneEvent) => void;
 /**
@@ -873,6 +885,7 @@ declare class Scene {
     private hoveredId;
     private suspendDepth;
     private currentKey;
+    private records;
     renderMode: RenderMode;
     lightingMode: LightingMode;
     environmentEnabled: boolean;
@@ -897,6 +910,22 @@ declare class Scene {
     withKey<T>(key: string, fn: () => T): T;
     /** The objects showing one record (see `withKey`). */
     byKey(key: string): SceneObject[];
+    /**
+     * Say what a record is called and what it is part of; `null` takes it back. The scene itself
+     * stays a flat list of objects: this is the order a person looks for, building › storey ›
+     * wall › window, and `app.objectList` shows it as a tree. Hiding a record from the view's
+     * menu hides its parts too. `bindBuilding` and `addIfcModel` describe what they add; in an app:
+     *
+     *   scene.describe("floors/2", { label: "Second floor" });                     // nothing is drawn for it
+     *   scene.describe("rooms/k3", { label: "Kitchen", parent: "floors/2", group: "Rooms" });
+     */
+    describe(key: string, info: RecordInfo | null): void;
+    /** What `describe` said of a record. */
+    described(key: string): Readonly<RecordInfo> | undefined;
+    /** The keys of all described records, in the order they were first described. */
+    describedKeys(): string[];
+    /** What a record is part of, from the nearest outwards. */
+    parentsOf(key: string): string[];
     get(id: string): SceneObject | undefined;
     has(id: string): boolean;
     all(): SceneObject[];
@@ -991,6 +1020,8 @@ declare class Scene {
 /** What `scene.toJSON()` writes and `Scene.fromJSON` reads: the objects, with vectors and meshes as plain JSON. */
 interface SceneJSON {
     objects: any[];
+    /** What `scene.describe` said, by record key. */
+    records?: Record<string, RecordInfo>;
 }
 
 /**
@@ -1032,4 +1063,4 @@ declare class Plane {
     };
 }
 
-export { AABB as A, type FlatMeshData as F, type LightingMode as L, Mesh as M, ObjFile as O, Plane as P, type RenderMode as R, Scene as S, Triangle as T, Vec3 as V, type SceneObject as a, type SectionRequest as b, type StandardView as c, Vec2 as d, type MeshData$1 as e, type LegacyMeshJSON as f, type LightSpec as g, Mat4 as h, type MeshEdge as i, type MeshFace as j, type MeshJSON as k, type MeshNode as l, type MeshPart as m, type MeshPartInput as n, type MeshValidation as o, type ObjMaterial as p, type MeshData as q, type Projection as r, type SceneEvent as s, type SceneEventListener as t, type SceneJSON as u, type SceneObjectType as v, Vec4 as w, type VisualStyle as x };
+export { AABB as A, type FlatMeshData as F, type LightingMode as L, Mesh as M, ObjFile as O, Plane as P, type RenderMode as R, Scene as S, Triangle as T, Vec3 as V, type SceneObject as a, type SectionRequest as b, type StandardView as c, Vec2 as d, type MeshData$1 as e, type LegacyMeshJSON as f, type LightSpec as g, Mat4 as h, type MeshEdge as i, type MeshFace as j, type MeshJSON as k, type MeshNode as l, type MeshPart as m, type MeshPartInput as n, type MeshValidation as o, type ObjMaterial as p, type MeshData as q, type Projection as r, type RecordInfo as s, type SceneEvent as t, type SceneEventListener as u, type SceneJSON as v, type SceneObjectType as w, Vec4 as x, type VisualStyle as y };

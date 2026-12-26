@@ -2,22 +2,217 @@
  * tekto — API index for agents: ../llms.txt (start here: names, "use Y, not Z", five rules),
  * ../llms-full.txt (every export with its one-line doc), ../CHANGELOG.md (what changed per release).
  */
-import { V as Vec3, M as Mesh, R as RenderMode, S as Scene, b as SectionRequest, L as LightingMode } from './Plane-DBeDXFjz.js';
-export { A as AABB, F as ColoredMeshData, e as FlatMeshData, f as LegacyMeshJSON, g as LightSpec, h as Mat4, i as MeshEdge, j as MeshFace, k as MeshJSON, l as MeshNode, m as MeshPart, n as MeshPartInput, o as MeshValidation, O as ObjFile, p as ObjMaterial, q as ObjMeshData, P as Plane, r as Projection, s as SceneEvent, t as SceneEventListener, u as SceneJSON, a as SceneObject, v as SceneObjectType, c as StandardView, T as Triangle, d as Vec2, w as Vec4, x as VisualStyle } from './Plane-DBeDXFjz.js';
-import { D as DxfLayerDef, B as BspTree } from './download-C_2C_8o4.js';
-export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as BspNode, e as BspPolygon, f as DASH_PATTERNS, g as DRAWING_PALETTE, h as Dash, i as DepthOrder, j as DepthPiece, k as DimOptions, l as DrawOptions, m as Dxf2DArc, n as Dxf2DCircle, o as Dxf2DContent, p as Dxf2DLine, q as Dxf2DLook, r as Dxf2DPoint, s as Dxf2DPolyline, t as Dxf2DSolid, u as Dxf2DText, v as Dxf3DArc, w as Dxf3DCircle, x as Dxf3DContent, y as Dxf3DLine, z as Dxf3DPoint, C as Dxf3DPolyline, F as FilletResult, H as HMath, L as LSystem, E as LevelOptions, G as LineStyle, M as MathUtils, I as MeshFactory, J as MultiPoly2, O as OBB2D, P as Perspective, K as PerspectiveOptions, N as PerspectivePolygon, Q as Photo, R as PointClassification, S as Poly2, T as Polygon2D, U as PolygonBool, V as Pt, W as ResolvedStyle, X as Ring2, Y as SeededRandom, Z as Segment, _ as Sheet, $ as SheetOptions, a0 as SheetPrim, a1 as SheetRaster, a2 as SheetRasterOptions, a3 as SheetView, a4 as TextOptions, a5 as TitleBlockOptions, a6 as TurtleMark, a7 as TurtleOptions, a8 as TurtleSegment, a9 as ViewOptions, aa as aciFromHex, ab as closestPointOnSegment, ac as createRandom, ad as download, ae as encodePNG, af as noise, ag as pickPrim, ah as polygonFromVertices, ai as polygonIntersection, aj as rasterizeSheet, ak as segmentSegmentClosest, al as setClipSnap, am as sheetToPNG, an as stampName, ao as writeDxf2D, ap as writeDxf3D } from './download-C_2C_8o4.js';
+import { V as Vec3, M as Mesh, R as RenderMode, S as Scene, b as SectionRequest, L as LightingMode, a as SceneObject } from './Plane-CKpnQaLH.js';
+export { A as AABB, F as ColoredMeshData, e as FlatMeshData, f as LegacyMeshJSON, g as LightSpec, h as Mat4, i as MeshEdge, j as MeshFace, k as MeshJSON, l as MeshNode, m as MeshPart, n as MeshPartInput, o as MeshValidation, O as ObjFile, p as ObjMaterial, q as ObjMeshData, P as Plane, r as Projection, s as RecordInfo, t as SceneEvent, u as SceneEventListener, v as SceneJSON, w as SceneObjectType, c as StandardView, T as Triangle, d as Vec2, x as Vec4, y as VisualStyle } from './Plane-CKpnQaLH.js';
+import { D as DxfLayerDef, B as BspTree } from './download-mapR8NqO.js';
+export { A as Algo, a as AxoPolygon, b as Axonometric, c as AxonometricOptions, d as BspNode, e as BspPolygon, f as DASH_PATTERNS, g as DRAWING_PALETTE, h as Dash, i as DepthOrder, j as DepthPiece, k as DimOptions, l as DrawOptions, m as Dxf2DArc, n as Dxf2DCircle, o as Dxf2DContent, p as Dxf2DLine, q as Dxf2DLook, r as Dxf2DPoint, s as Dxf2DPolyline, t as Dxf2DSolid, u as Dxf2DText, v as Dxf3DArc, w as Dxf3DCircle, x as Dxf3DContent, y as Dxf3DLine, z as Dxf3DPoint, C as Dxf3DPolyline, F as FilletResult, H as HMath, L as LSystem, E as LevelOptions, G as LineStyle, M as MathUtils, I as MeshFactory, J as MultiPoly2, O as OBB2D, P as Perspective, K as PerspectiveOptions, N as PerspectivePolygon, Q as Photo, R as PointClassification, S as Poly2, T as Polygon2D, U as PolygonBool, V as Pt, W as ResolvedStyle, X as Ring2, Y as SeededRandom, Z as Segment, _ as Sheet, $ as SheetOptions, a0 as SheetPrim, a1 as SheetRaster, a2 as SheetRasterOptions, a3 as SheetView, a4 as TextOptions, a5 as TitleBlockOptions, a6 as TurtleMark, a7 as TurtleOptions, a8 as TurtleSegment, a9 as ViewOptions, aa as aciFromHex, ab as closestPointOnSegment, ac as createRandom, ad as download, ae as encodePNG, af as noise, ag as pickPrim, ah as polygonFromVertices, ai as polygonIntersection, aj as rasterizeSheet, ak as segmentSegmentClosest, al as setClipSnap, am as sheetToPNG, an as stampName, ao as writeDxf2D, ap as writeDxf3D } from './download-mapR8NqO.js';
 import { ColorRamp, FigureSex, FigureModel, FigureBody, FigureMotion, FigureJoints, ProposalInfo, StepRecord, StepTraceJSON } from './core.js';
-export { AddWallSystemOptions, Adjacency, AdjacencyOptions, ArcCurve, Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, BalloonFrameOptions, BeadOptions, BindBuildingOptions, BlobDetect, Box, Building, BuildingBinding, BuildingCollection, BuildingData, BuildingDetail, BuildingIssue, BuildingPlanOptions, BuildingRecords, BuildingSession, BuildingSessionOptions, BuildingSlabType, BuildingSpaceType, BuildingSummary, BuildingTypes, BuildingWallType, Capsule2D, CltConstruction, CltOptions, ConnectionType, Contact, CubicBezierCurve, Curvature, CurveCurveHit, CurvePlaneHit, CurveSurfaceHit, CurveUtils, CutListItem, Delaunay2D, DistanceTransform, DoorOperation, DxfContent, DxfLayer, DxfLook, DxfMesh, DxfSolid, DxfSpline, DxfText, DxfUnit, ExtrudedRibbon, ExtrudedRibbonOptions, FigureBuild, FigureFrame, FigureJointName, FigureMeshOptions, FigureModelPart, FigurePart, FigurePoint, FloodFill, GlbFile, GlbOptions, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, HolzrahmenBauOptions, ICurve, IMetricCurve, ISdf, IfcElementData, IfcFile, IfcModel, IfcModelData, IfcParseElementsOptions, IfcParseOptions, IfcRelations, IfcSpatialNode, IfcWriter, IfcWriterOptions, Intersect2DResult, Intersections, IsotropicRemeshOptions, JointKind, JointParticipant, JointStyle, JointTrim, JoistOrientationOptions, JoistedSlab, JoistedSlabOptions, LatticeType, LayerPosition, LengthUnit, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, MaterialLayer, MeshAnalysis, MeshBool, MeshBoolOptions, MeshBuffers, MeshBvh, MeshCleanup, MeshNearest, MeshRayHit, MeshRemesh, MeshSubdivide, MeshTransform, MicroPatternType, NoFitPolygon, NurbsContact, NurbsCurve, NurbsIntersect, NurbsSurface, OpeningFillPart, OpeningRecord, OpeningType, OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, PartProfile, Particles2D, Particles2DSpring, Pdf2DOptions, PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, PolylineCurve, PrintPath, PrintSlicesOptions, PrintSpiralOptions, PrintStats, PropertyMap, Proposal, ProposalChange, RGB, Ray, ReadDxfOptions, RealizedSlab, RealizedStorey, RealizedWall, RhinoContent, RhinoCurve, RhinoFile, RhinoLayer, RhinoLook, RhinoModel, RhinoOptions, RhinoPoint, RhinoPolyline, RhinoSurface, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, RigidBodyConfig, Roof, RoofGable, RoofKind, RoofOptions, RoofPlane, RoofRecord, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, SimplifyOptions, Slab, SlabConstruction, SlabContext, SlabOpening, SlabOpeningRecord, SlabOptions, SlabPart, SlabPartRole, SlabRecord, SlabType, SlabTypeOptions, SliceLayer, SliceLoop, SolidConstruction, SolidSlabConstruction, Space, SpaceOptions, SpaceRecord, Sphere, Spring, Spring2D, SpringConfig, SpringSystem3D, Stair, StairFlight, StairOpeningOptions, StairOptions, StairPart, StairRecord, StairShape, StairStructure, StairType, StairTypeOptions, StepAnalysis, StepEdge, StepFile, StepInput, StepReadOptions, StepTrace, StepWriteOptions, StlFile, StoreyRecord, StreamlineOptions, StreamlineTracer, SurfaceCurvature, SurfaceCurveOptions, SurfacePlaneCurve, SurfaceSurfaceCurve, TaskFunction, TaskState, TrimLoops, TrimmedSurface, UpAxis, VecMath, VertexCurvature, Voronoi2D, VoronoiCell, VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, WallConstruction, WallJoint, WallJointOptions, WallOpening, WallOptions, WallPart, WallPartRole, WallRecord, WallSystem, WallType, WindowPartitioning, WorkerTask, XY, acceptProposal, beadMesh, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, capsuleOutline, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, figureBody, figureMesh, figureModels, figureParts, figurePose, figureStride, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, printSlices, printSpiral, printStats, propose, readDxf, readFigureModel, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverseContact, serveTask, sliceMesh, validateBuilding, writeFigureModel, writePdf2D } from './core.js';
-import { P as ParamStore, b as ParamSchema, D as Doc, f as SharedStore, g as Presence, R as RecordSchema, h as DocPatch, i as PatchResult, j as SceneBinding, k as ParamDef } from './Doc-C4T9B_WM.js';
-export { B as BoolParam, l as ButtonParam, C as CameraState, m as CollabAdapter, n as CollabEvents, o as CollabStatus, p as CollabUser, q as ColorParam, r as DocChange, s as DocChangeSource, t as DocEditOptions, u as DocJSON, v as DocOptions, w as DocSchema, F as FloatParam, I as IntParam, x as ParamFolder, a as ParamLayout, y as PickingView, z as PresenceView, A as SKIES, E as SUN_PLACES, G as SchemaIssue, H as SelectParam, J as Selection, K as SharedRecord, L as SharedStoreOptions, e as SkyName, M as StringParam, N as SunPlace, O as SunPosition, Q as SunPositionInput, T as SunPositionResult, S as SunPreset, d as SunSite, U as SupabaseLike, W as Vec3Param, V as ViewState, X as applyPatch, Y as bindScene, Z as checkRecord, _ as collabColor, $ as createLayout, a0 as createParams, a1 as devServerAdapter, a2 as localAdapter, a3 as memoryAdapter, a4 as selectOnClick, a5 as shareSelection, a6 as sunFor, a7 as supabaseAdapter } from './Doc-C4T9B_WM.js';
-import { T as Theme, V as ViewerTools } from './ShadingBar-BeVqla2r.js';
-export { a as ShadingBarCorner, S as ShadingBarPlacement, U as UiStyle, g as getTheme } from './ShadingBar-BeVqla2r.js';
-import { C as Commands, a as Command, E as ExportRegistration, I as ImportRegistration, L as Lab, S as SketchConfig, R as Reactive } from './2d-CaKK6Q4N.js';
-export { A as AnimateFn, b as CommandInfo, D as DragHandle2DOpts, c as DrawFn, d as DrawSheetOptions, e as Lab2D, f as LayerColumns, g as LayerMap, h as LayerNode, i as LayerPanel, j as LayerState, k as LayerTree, l as LineHandle, M as MeshHandle, P as PointHandle, m as Pointer2D, n as PointerFn, o as SelectOpts, p as ShapeHandle, q as ShapeMode, r as SheetCanvas, s as SheetCanvasOptions, t as SheetTransform, u as Sketch2DConfig, v as Sketch2DFn, w as Sketch2DInstance, x as SliderOpts, V as View2D, y as ViewControl, z as activateLayer, B as computeEffectiveLock, F as computeEffectiveVisibility, G as drawSheet, H as fitSheet, J as formatKeys, K as keyMatches, N as layerDefaults, O as sketch2d, Q as viewCommands } from './2d-CaKK6Q4N.js';
-import { b as ThreeAccess, c as ThreeRendererConfig, a as TopBarOptions, T as ThreeRenderer, N as NotesLayer, d as NoteInfo } from './Markup-CFnItcHo.js';
-export { A as AmbientOcclusionOptions, e as Appearance, C as CalloutItem, f as CalloutOptions, g as Callouts, D as DEFAULT_BACKGROUND, F as FlatLighting, L as LayoutOptions, h as MarkKind, i as MarkupBundle, j as MarkupCaptureOptions, k as MarkupObjectRef, M as MarkupRenderer, l as Note, m as NoteReply, n as NotesRenderer, P as PickInfo, o as Placement, S as StudioLighting, V as ViewMode, p as easeInOut, q as edgeStyle, r as fitRadius, s as flatLights, t as groundAppearance, u as hiddenLinePage, v as inkOn, w as labelWidthFor, x as layoutLabels, y as lightBalance, z as markup, B as modeBackground, E as nearestAxis, G as notesLayer, H as orbitFor, I as orthoFrustum, J as sectionAppearance, K as sectionPlane, O as shortestTurn, Q as standardOrbit, R as studioLights, U as surfaceAppearance, W as viewerToolbar } from './Markup-CFnItcHo.js';
+export { AddIfcOptions, AddWallSystemOptions, Adjacency, AdjacencyOptions, ArcCurve, Axis, BUILDING_COLLECTIONS, BUILDING_SCHEMA, BalloonFrame, BalloonFrameOptions, BeadOptions, BindBuildingOptions, BlobDetect, Box, Building, BuildingBinding, BuildingCollection, BuildingData, BuildingDetail, BuildingIssue, BuildingPlanOptions, BuildingRecords, BuildingSession, BuildingSessionOptions, BuildingSlabType, BuildingSpaceType, BuildingSummary, BuildingTypes, BuildingWallType, Capsule2D, CltConstruction, CltOptions, ConnectionType, Contact, CubicBezierCurve, Curvature, CurveCurveHit, CurvePlaneHit, CurveSurfaceHit, CurveUtils, CutListItem, Delaunay2D, DistanceTransform, DoorOperation, DxfContent, DxfLayer, DxfLook, DxfMesh, DxfSolid, DxfSpline, DxfText, DxfUnit, ExtrudedRibbon, ExtrudedRibbonOptions, FigureBuild, FigureFrame, FigureJointName, FigureMeshOptions, FigureModelPart, FigurePart, FigurePoint, FloodFill, GlbFile, GlbOptions, Graph, GridGraph, HelixCurve, HolzrahmenBau, HolzrahmenBauJointStyle, HolzrahmenBauOptions, ICurve, IMetricCurve, ISdf, IfcElementData, IfcFile, IfcModel, IfcModelData, IfcParseElementsOptions, IfcParseOptions, IfcRelations, IfcSceneModel, IfcSpatialNode, IfcWriter, IfcWriterOptions, Intersect2DResult, Intersections, IsotropicRemeshOptions, JointKind, JointParticipant, JointStyle, JointTrim, JoistOrientationOptions, JoistedSlab, JoistedSlabOptions, LatticeType, LayerPosition, LengthUnit, LineCurve, MITER_LIMIT, MarchingCubes, MarchingSquares, MaterialLayer, MeshAnalysis, MeshBool, MeshBoolOptions, MeshBuffers, MeshBvh, MeshCleanup, MeshNearest, MeshRayHit, MeshRemesh, MeshSubdivide, MeshTransform, MicroPatternType, NoFitPolygon, NurbsContact, NurbsCurve, NurbsIntersect, NurbsSurface, OpeningFillPart, OpeningRecord, OpeningType, OpeningTypeOptions, PGFace, PGHalfEdge, PGVertex, PROPOSALS, PartProfile, Particles2D, Particles2DSpring, Pdf2DOptions, PerpSegment, PixelView, PlanarGraph, PlanarGraphCleanup, PlanarGraphRepair, PolylineCurve, PrintPath, PrintSlicesOptions, PrintSpiralOptions, PrintStats, PropertyMap, Proposal, ProposalChange, RGB, Ray, ReadDxfOptions, RealizedSlab, RealizedStorey, RealizedWall, RhinoContent, RhinoCurve, RhinoFile, RhinoLayer, RhinoLook, RhinoModel, RhinoOptions, RhinoPoint, RhinoPolyline, RhinoSurface, RibbonEndTrim, RibbonFrame, RibbonJoint, RibbonOpening, RibbonSystem, RigidBody2D, RigidBodyConfig, Roof, RoofGable, RoofKind, RoofOptions, RoofPlane, RoofRecord, SdfBlend, SdfBoundedExtrude, SdfBox, SdfCapsule, SdfCone, SdfCylinder, SdfEllipsoid, SdfExtrude, SdfGradient, SdfIntersect, SdfLattice, SdfLineField, SdfMicrostructure, SdfMirror, SdfOffset, SdfOnion, SdfOps, SdfPlaneField, SdfRadialArray, SdfRevolution, SdfShell, SdfSmoothSubtract, SdfSmoothUnion, SdfSphere, SdfSubtract, SdfTorus, SdfTransform, SdfTwist, SdfUnion, SdfUtils, SdfVoronoi, SimplifyOptions, Slab, SlabConstruction, SlabContext, SlabOpening, SlabOpeningRecord, SlabOptions, SlabPart, SlabPartRole, SlabRecord, SlabType, SlabTypeOptions, SliceLayer, SliceLoop, SolidConstruction, SolidSlabConstruction, Space, SpaceOptions, SpaceRecord, Sphere, Spring, Spring2D, SpringConfig, SpringSystem3D, Stair, StairFlight, StairOpeningOptions, StairOptions, StairPart, StairRecord, StairShape, StairStructure, StairType, StairTypeOptions, StepAnalysis, StepEdge, StepFile, StepInput, StepReadOptions, StepTrace, StepWriteOptions, StlFile, StoreyRecord, StreamlineOptions, StreamlineTracer, SurfaceCurvature, SurfaceCurveOptions, SurfacePlaneCurve, SurfaceSurfaceCurve, TaskFunction, TaskState, TrimLoops, TrimmedSurface, UpAxis, VecMath, VertexCurvature, Voronoi2D, VoronoiCell, VoronoiOptions, VoxelGrid, VoxelGrid2D, Wall, WallConstruction, WallJoint, WallJointOptions, WallOpening, WallOptions, WallPart, WallPartRole, WallRecord, WallSystem, WallType, WindowPartitioning, WorkerTask, XY, acceptProposal, addIfcModel, beadMesh, bindBuilding, boundingWalls, boxOf, buildCutList, buildingPlan, buildingSchema, capsuleOutline, chooseJoistDirection, clampedUniformKnots, cltLayers, contactBetween, defaultBuildingTypes, describeValue, edgeOutwardVisibility, figureBody, figureMesh, figureModels, figureParts, figurePose, figureStride, findAdjacent, holzrahmenbauLayers, joistDirectionFromBounds, joistDirectionFromPCA, joistDirectionFromSupports, lineClipPolygon, listProposals, neighboursOf, openingFill, patchChanges, patchedCollections, perpVisibility, perpVisibilityOfPolys, printSlices, printSpiral, printStats, propose, readDxf, readFigureModel, realize, realizeBuilding, realizeSlab, rejectProposal, repelBodies, reverseContact, serveTask, sliceMesh, validateBuilding, writeFigureModel, writePdf2D } from './core.js';
+import { P as ParamStore, b as ParamSchema, D as Doc, f as SharedStore, g as Presence, R as RecordSchema, h as DocPatch, i as PatchResult, j as SceneBinding, k as ParamDef } from './Doc-BhyvbCSU.js';
+export { B as BoolParam, l as ButtonParam, C as CameraState, m as CollabAdapter, n as CollabEvents, o as CollabStatus, p as CollabUser, q as ColorParam, r as DocChange, s as DocChangeSource, t as DocEditOptions, u as DocJSON, v as DocOptions, w as DocSchema, F as FloatParam, I as IntParam, N as NumberParam, x as ParamFolder, a as ParamLayout, y as PickingView, z as PresenceView, A as SKIES, E as SUN_PLACES, G as SchemaIssue, H as SelectParam, J as Selection, K as SharedRecord, L as SharedStoreOptions, e as SkyName, M as StringParam, O as SunPlace, Q as SunPosition, T as SunPositionInput, U as SunPositionResult, S as SunPreset, d as SunSite, W as SupabaseLike, X as Vec3Param, V as ViewState, Y as applyPatch, Z as bindScene, _ as checkRecord, $ as collabColor, a0 as createLayout, a1 as createParams, a2 as devServerAdapter, a3 as localAdapter, a4 as memoryAdapter, a5 as selectOnClick, a6 as shareSelection, a7 as sunFor, a8 as supabaseAdapter } from './Doc-BhyvbCSU.js';
+import { T as Theme, V as ViewerTools } from './ShadingBar-D0zLv13F.js';
+export { a as ShadingBarCorner, S as ShadingBarPlacement, U as UiStyle, g as getTheme } from './ShadingBar-D0zLv13F.js';
+import { C as Commands, a as Command, E as ExportRegistration, I as ImportRegistration, L as Lab, S as SketchConfig, R as Reactive, b as ContextMenuBuilder, M as MessageOptions } from './2d-Di-xKL4n.js';
+export { A as AnimateFn, c as CommandInfo, d as ConfirmOptions, e as ContextHit, f as ContextMenuEntry, D as DragHandle2DOpts, g as DrawFn, h as DrawSheetOptions, i as Lab2D, j as LayerColumns, k as LayerMap, l as LayerNode, m as LayerPanel, n as LayerState, o as LayerTree, p as LineHandle, q as MenuEntry, r as MenuItem, s as MeshHandle, N as NumberOpts, P as PointHandle, t as Pointer2D, u as PointerFn, v as PopupMenuOptions, w as PromptOptions, x as SelectOpts, y as ShapeHandle, z as ShapeMode, B as SheetCanvas, F as SheetCanvasOptions, G as SheetTransform, H as Sketch2DConfig, J as Sketch2DFn, K as Sketch2DInstance, O as SliderOpts, V as View2D, Q as ViewControl, T as activateLayer, U as computeEffectiveLock, W as computeEffectiveVisibility, X as confirmDialog, Y as drawSheet, Z as fitSheet, _ as formatKeys, $ as keyMatches, a0 as layerDefaults, a1 as message, a2 as popupMenu, a3 as promptDialog, a4 as sketch2d, a5 as viewCommands } from './2d-Di-xKL4n.js';
+import { b as ThreeAccess, c as ThreeRendererConfig, a as TopBarOptions, T as ThreeRenderer, N as NotesLayer, d as NoteInfo } from './Markup-CFzp2Q5J.js';
+export { A as AmbientOcclusionOptions, e as Appearance, C as CalloutItem, f as CalloutOptions, g as Callouts, D as DEFAULT_BACKGROUND, F as FlatLighting, L as LayoutOptions, h as MarkKind, i as MarkupBundle, j as MarkupCaptureOptions, k as MarkupObjectRef, M as MarkupRenderer, l as Note, m as NoteReply, n as NotesRenderer, P as PickInfo, o as Placement, S as StudioLighting, p as SunState, V as ViewMode, q as easeInOut, r as edgeStyle, s as fitRadius, t as flatLights, u as groundAppearance, v as hiddenLinePage, w as inkOn, x as labelWidthFor, y as layoutLabels, z as lightBalance, B as markup, E as modeBackground, G as nearestAxis, H as notesLayer, I as orbitFor, J as orthoFrustum, K as sectionAppearance, O as sectionPlane, Q as shortestTurn, R as standardOrbit, U as studioLights, W as surfaceAppearance, X as viewerToolbar } from './Markup-CFzp2Q5J.js';
 import * as THREE from 'three';
 import 'three/examples/jsm/controls/OrbitControls.js';
+
+/**
+ * ControlPanel — the shared panel/control renderer for all tekto GUIs.
+ *
+ * One implementation of sliders, number fields, toggles, selects, color pickers, text
+ * inputs, buttons, menus, tabs, and accordion groups — consumed by
+ * `sketch()` (3D), `sketch2d()` (2D canvas), and `appShell()` (persistent
+ * apps). Values live in a {@link ParamStore}; the panel renders its
+ * definitions and keeps the DOM in sync with the store in both directions.
+ *
+ * Pure DOM, no framework dependency. Styling comes from {@link Theme}
+ * (white-on-dark chrome — see CLAUDE.md "GUI defaults").
+ *
+ * Lifecycle: call `render(items, ...)` whenever the CONTROL STRUCTURE
+ * changes (params added/removed). Value-only changes never need a re-render
+ * — the store subscription updates the live controls in place, which is what
+ * preserves slider focus during a drag.
+ */
+
+/** One control to render: which store key, and where it goes in the panel. */
+interface ControlItem {
+    key: string;
+    /** Accordion section (default "Parameters") */
+    group?: string;
+    /** Tab name — panel shows a tab bar when 2+ distinct tabs exist */
+    tab?: string;
+    /** Menu name — control renders inside a top menu dropdown instead of a section (toggles only) */
+    menu?: string;
+    /** Per-control accent override (slider track thumb color) */
+    accent?: string;
+}
+/**
+ * An action button. Buttons are looked up at CLICK time via `getButtons`,
+ * because immediate-mode owners (sketch) recreate the action closures on
+ * every re-run while the panel DOM persists — capturing `action` directly
+ * would call a stale closure.
+ */
+interface PanelButton {
+    label: string;
+    action: () => void;
+    group?: string;
+    tab?: string;
+    menu?: string;
+    /** Display-only action (camera moves, restyling): skip the owner's
+     *  post-action hook (which typically re-runs the sketch). */
+    display?: boolean;
+}
+/** A caller-owned element hosted in the panel (e.g. a LayerPanel tree). */
+interface CustomRow {
+    key: string;
+    el: HTMLElement;
+    group?: string;
+    tab?: string;
+    /** Bleed past the section's horizontal padding (full-width components) */
+    fullBleed?: boolean;
+}
+/** A tab whose content its owner renders (the sketch's Info: the log). Controls declared with the
+ *  same `tab` show above that content. */
+interface ExtraTab {
+    name: string;
+    render: (container: HTMLElement) => void;
+}
+/** Options for `new ControlPanel(...)`: the `ParamStore` it shows, theme, buttons, and the commit/action/tab hooks of its owner. */
+interface ControlPanelConfig {
+    store: ParamStore;
+    theme?: Theme;
+    /** Current buttons — re-read at render AND click time (see PanelButton). */
+    getButtons?: () => PanelButton[];
+    /** Slider drag ended / discrete control committed a value. */
+    onCommit?: (key: string) => void;
+    /** A button or menu action ran (owners typically re-run the sketch). */
+    onAction?: () => void;
+    /** The user switched to another tab (panel re-renders itself first). */
+    onTabChange?: (tab: string) => void;
+    /** The panel rebuilt its controls (a frame with an automatic width re-fits). */
+    onRender?: () => void;
+    /** Where the tabs are: a bar on top (default), or a list down the panel's left side, which holds more and longer names. */
+    tabs?: "top" | "side";
+    /**
+     * How many sections are open. "auto" (default): all of them while they fit the panel's height;
+     * when they do not, one at a time, so every heading stays in view: opening one closes the
+     * other, Shift+click keeps it open. "one": always one at a time. "all": never.
+     */
+    sections?: "auto" | "one" | "all";
+}
+/**
+ * The panel every tekto GUI uses (`sketch`, `sketch2d`, `appShell`): sliders, number fields, toggles, selects, colours, text, buttons, menus, tabs and accordion groups for the values in a `ParamStore`.
+ * Call `render(items, …)` when the set of controls changes; value changes update the live controls in place (so a slider keeps focus mid-drag).
+ */
+declare class ControlPanel {
+    /** Mount this element in your panel container. */
+    readonly el: HTMLElement;
+    /**
+     * Persistent footer container, re-attached below the sections on every
+     * render. Owners park their info/log nodes here and update them in place.
+     */
+    readonly footer: HTMLElement;
+    private store;
+    /** Sets this panel's element ids apart from another's on the page. */
+    private readonly id;
+    private theme;
+    private cfg;
+    /** Folded by the person, while all sections may be open. */
+    private collapsedGroups;
+    /** The sections with a heading on show now. */
+    private sections;
+    /** One section open at a time now (see `ControlPanelConfig.sections`). */
+    private oneOpen;
+    /** Per tab, while one is open at a time: the open sections (more than one after a Shift+click). */
+    private openIn;
+    /** Per tab: the section the person opened or used last. */
+    private lastUsed;
+    private sizes;
+    private activeTab;
+    private activeMenu;
+    private items;
+    private customRows;
+    private extraTabs;
+    private updaters;
+    private unsubStore;
+    private docClick;
+    constructor(cfg: ControlPanelConfig);
+    /** Empty the panel and stop following the store. */
+    dispose(): void;
+    /** The controls it shows now, as given to `render`: to add some, render these and yours. */
+    get controls(): readonly ControlItem[];
+    private ownTabs;
+    /**
+     * Add a tab that stays through every `render` (an object list, a log). Controls in no tab get
+     * one of their own beside it, "Parameters", when there are no other tabs. Returns the remove.
+     */
+    addTab(tab: ExtraTab): () => void;
+    /** Go to a tab by its name. */
+    showTab(name: string): void;
+    /** Nothing has a tab but the tabs added by `addTab`: then what has none is in "Parameters". */
+    private get loneTab();
+    /** Rebuild the panel DOM for a new control structure. */
+    render(items: ControlItem[], customRows?: CustomRow[], extraTabs?: ExtraTab[]): void;
+    private measureCtx;
+    /** The width of `text` in the panel's font at `px`, in CSS pixels. */
+    private textWidth;
+    private labelWidth;
+    private railWidth;
+    /** Size the label column to the longest label of any tab (between LABEL_MIN and LABEL_MAX; longer ones wrap). */
+    private fitLabels;
+    /**
+     * The panel width its controls ask for, in px: the label column, a control beside it
+     * (wider for a select with long options), a button's text, and the tab list when the tabs
+     * are on the side. A frame with `panelWidth: "auto"` asks after every render.
+     */
+    preferredWidth(): number;
+    /** Push a value into a live control without going through the store. */
+    applyValue(key: string, value: any): void;
+    /** Go to a control: its tab, its section, into view, with the keyboard on it. False if the panel has none for `key`. */
+    reveal(key: string): boolean;
+    /** What is in the panel, for a search: its controls (`run` goes there) and its buttons (`run` presses them). */
+    find(): {
+        label: string;
+        group?: string;
+        run(): void;
+    }[];
+    /** Press a button as it is now: a sketch declares its buttons anew on every run. */
+    private press;
+    private closeMenus;
+    private buildMenuBar;
+    /** The currently active tab name ("" when the panel has no tabs). */
+    getActiveTab(): string;
+    private buildTabBar;
+    /** The tabs as a list down the panel's left side: a name, and how many controls it holds. */
+    private buildTabList;
+    private buildSection;
+    /** A press on a section's heading. `keep` (Shift): leave the other sections as they are. */
+    private pressHeading;
+    /** The open sections of this tab while one is open at a time: never none. */
+    private openSections;
+    /** A closed heading lies a shade back, as a tab behind the open one. */
+    private headingGround;
+    /**
+     * The headings are tabs, one under the other: the open one is bright and joined to its
+     * controls, the others lie behind it. One open at a time, it is marked as the tabs on the side are.
+     */
+    private paintSections;
+    /** The element the panel scrolls in, if it is in one. */
+    private scroller;
+    /**
+     * One section open at a time, or all of them? "auto" compares what every section open takes
+     * with the height there is; it depends on nothing else, so it cannot flip back and
+     * forth. The footer (an app's log) does not count: it grows as the app runs.
+     */
+    private arrange;
+    /** Arrange again when the height there is changes: the window, or the panel dragged wider. */
+    private watchHeight;
+    private buildButtonRow;
+    private buildControl;
+}
 
 /**
  * GPU-accelerated hidden-line removal using ID buffer rendering.
@@ -338,6 +533,8 @@ declare function polylinesToSVG(segments: ProjectedSegment[], bounds: {
 /** Options for `menuBar(commands, …)`: the theme its colours come from (default: dark). */
 interface MenuBarOptions {
     theme?: Theme;
+    /** Opens the command search: a magnifier at the end of the bar. */
+    onSearch?(): void;
 }
 /**
  * The menu bar of an app, from its commands. Mount `el` in a title bar; it follows commands
@@ -353,6 +550,150 @@ declare function menuBar(commands: Commands, opts?: MenuBarOptions): {
  * Null: the app shows no menu bar (its commands still run from their keys).
  */
 declare function menuSlot(own: HTMLElement | null): HTMLElement | null;
+
+/**
+ * The object list (an outliner): what is in the model, by name, as a tree (building › storey ›
+ * wall › window) or under headings, with a filter, the same selection as the view, and an eye for
+ * each to hide it in the view. Only the rows in sight are drawn, so ten thousand of them scroll
+ * like ten.
+ *
+ * It knows no scene and no document: it is given its rows and what a selection is. `appShell`'s
+ * `app.objectList({ selection })` builds it from the scene and puts it in a tab of the panel.
+ */
+
+/** One thing in the list. */
+interface ObjectRow {
+    /** Its name for the program: a record key (`"walls/k3f9"`). */
+    key: string;
+    /** Its name for a person. */
+    label: string;
+    /** The key of the row it is under: a window's wall, a wall's storey. */
+    parent?: string;
+    /** The heading it is under, among the rows of the same parent. */
+    group?: string;
+    /** Nothing itself, only what is under it (a storey): a click selects that, and empty it is not shown. */
+    heading?: boolean;
+    /** A colour, shown as a small square before the name. */
+    swatch?: string;
+    /** A few words at the end of the row: its material, the product chosen for it. */
+    note?: string;
+}
+/** Options for `new ObjectList(...)`. */
+interface ObjectListOptions {
+    /** What there is. Asked on every `refresh()`. */
+    rows(): readonly ObjectRow[];
+    /** What is selected: a `Selection`, or anything like it. */
+    selection: {
+        keys(): string[];
+        has(key: string): boolean;
+        select(keys: Iterable<string>): void;
+        onChange(cb: (keys: string[]) => void): () => void;
+    };
+    /** What is hidden: an eye on each row. It takes what is under the row with it, and gives that back as it was. Without this there are none. */
+    hidden?: {
+        get(): readonly string[];
+        set(keys: string[]): void;
+        onChange(cb: () => void): () => void;
+    };
+    /** Makes names editable: F2, or Rename in the menu. */
+    rename?(key: string, label: string): void;
+    /** A double click: go there. */
+    onFrame?(keys: string[]): void;
+    /** A right click: the row is selected by then. On a heading, all under it is, and `key` is the first. */
+    onMenu?(key: string, at: {
+        x: number;
+        y: number;
+    }, heading: boolean): void;
+    theme?: Theme;
+    /** What it says when there is nothing in it. */
+    empty?: string;
+}
+/** A list of what is in a model; see the file's head. Mount `el`, call `refresh()` when the rows change. */
+declare class ObjectList {
+    private o;
+    readonly el: HTMLElement;
+    private t;
+    private filter;
+    private field;
+    private sheet;
+    private tree;
+    private lines;
+    private flipped;
+    private hiddenKeys;
+    /** For what was hidden by its eye: what of it was hidden before, to give back. */
+    private before;
+    private anchor;
+    private cursor;
+    private renaming;
+    private own;
+    private offs;
+    private scroller;
+    private frame;
+    constructor(o: ObjectListOptions);
+    /** Read the rows again. */
+    refresh(): void;
+    /** Bring a row into sight, opening what it is in. */
+    showKey(key: string): void;
+    /** Edit a row's name in place. */
+    startRename(key: string): void;
+    dispose(): void;
+    private onScroll;
+    /** Find the element it scrolls in, once it is in the page. */
+    private attach;
+    private isOpen;
+    private setOpen;
+    /** Fold a row or open it; `all`: with everything in it. */
+    private fold;
+    /** The lines there are now, as the folding and the filter leave them. */
+    private layout;
+    private paint;
+    private line;
+    private readHidden;
+    /** A thing is hidden when it is; a heading, when all in it is. */
+    private isHidden;
+    private eye;
+    private wireRename;
+    private choose;
+    /** A click on a line: it alone (a heading: all in it); ⌘/Ctrl adds or takes it away; Shift takes all from the last one to here. */
+    private press;
+    private at;
+    private go;
+    private step;
+    /** → opens a row, then goes into it; ← folds it, then goes to what it is in. */
+    private side;
+    private key;
+}
+
+/**
+ * The command search: ⌘K / Ctrl+K, type a few letters, Enter. It finds the app's commands (the
+ * menus' items), its buttons, and its controls: "pitch" goes to the Roof pitch slider, in
+ * whatever tab or section it is.
+ */
+
+/** Something to find beside the commands. */
+interface PaletteItem {
+    label: string;
+    /** Where it is, shown behind the name: a menu, a panel section. */
+    group?: string;
+    run(): unknown;
+}
+/** Options for `commandPalette(commands, …)`. */
+interface CommandPaletteOptions {
+    theme?: Theme;
+    /** Opens it (default `"Mod+K"`), unless a command of the app has these keys; `null`: only `open()` does. */
+    keys?: string | null;
+    /** Keys are heard here (default: the window). */
+    target?: EventTarget;
+    /** More to find: asked each time it opens. */
+    more?(): PaletteItem[];
+}
+/** The command search of an app. `open()` shows it, `dispose()` unhooks its keys. */
+declare function commandPalette(commands: Commands, opts?: CommandPaletteOptions): {
+    open(): void;
+    close(): void;
+    readonly isOpen: boolean;
+    dispose(): void;
+};
 
 /**
  * ParamHistory — undo and redo for the values of a `ParamStore`.
@@ -504,173 +845,6 @@ interface ColorLegend {
  * @experimental No app uses this yet; it may still change.
  */
 declare function colorLegend(options: ColorLegendOptions): ColorLegend;
-
-/**
- * ControlPanel — the shared panel/control renderer for all tekto GUIs.
- *
- * One implementation of sliders, toggles, selects, color pickers, text
- * inputs, buttons, menus, tabs, and accordion groups — consumed by
- * `sketch()` (3D), `sketch2d()` (2D canvas), and `appShell()` (persistent
- * apps). Values live in a {@link ParamStore}; the panel renders its
- * definitions and keeps the DOM in sync with the store in both directions.
- *
- * Pure DOM, no framework dependency. Styling comes from {@link Theme}
- * (white-on-dark chrome — see CLAUDE.md "GUI defaults").
- *
- * Lifecycle: call `render(items, ...)` whenever the CONTROL STRUCTURE
- * changes (params added/removed). Value-only changes never need a re-render
- * — the store subscription updates the live controls in place, which is what
- * preserves slider focus during a drag.
- */
-
-/** One control to render: which store key, and where it goes in the panel. */
-interface ControlItem {
-    key: string;
-    /** Accordion section (default "Parameters") */
-    group?: string;
-    /** Tab name — panel shows a tab bar when 2+ distinct tabs exist */
-    tab?: string;
-    /** Menu name — control renders inside a top menu dropdown instead of a section (toggles only) */
-    menu?: string;
-    /** Per-control accent override (slider track thumb color) */
-    accent?: string;
-}
-/**
- * An action button. Buttons are looked up at CLICK time via `getButtons`,
- * because immediate-mode owners (sketch) recreate the action closures on
- * every re-run while the panel DOM persists — capturing `action` directly
- * would call a stale closure.
- */
-interface PanelButton {
-    label: string;
-    action: () => void;
-    group?: string;
-    tab?: string;
-    menu?: string;
-    /** Display-only action (camera moves, restyling): skip the owner's
-     *  post-action hook (which typically re-runs the sketch). */
-    display?: boolean;
-}
-/** A caller-owned element hosted in the panel (e.g. a LayerPanel tree). */
-interface CustomRow {
-    key: string;
-    el: HTMLElement;
-    group?: string;
-    tab?: string;
-    /** Bleed past the section's horizontal padding (full-width components) */
-    fullBleed?: boolean;
-}
-/** A tab whose content the owner renders itself (e.g. sketch's Info tab). */
-/** A tab whose content its owner renders (the sketch's Info: the log). Controls declared with the
- *  same `tab` show above that content. */
-interface ExtraTab {
-    name: string;
-    render: (container: HTMLElement) => void;
-}
-/** Options for `new ControlPanel(...)`: the `ParamStore` it shows, theme, buttons, and the commit/action/tab hooks of its owner. */
-interface ControlPanelConfig {
-    store: ParamStore;
-    theme?: Theme;
-    /** Current buttons — re-read at render AND click time (see PanelButton). */
-    getButtons?: () => PanelButton[];
-    /** Slider drag ended / discrete control committed a value. */
-    onCommit?: (key: string) => void;
-    /** A button or menu action ran (owners typically re-run the sketch). */
-    onAction?: () => void;
-    /** The user switched to another tab (panel re-renders itself first). */
-    onTabChange?: (tab: string) => void;
-    /** The panel rebuilt its controls (a frame with an automatic width re-fits). */
-    onRender?: () => void;
-    /** Where the tabs are: a bar on top (default), or a list down the panel's left side, which holds more and longer names. */
-    tabs?: "top" | "side";
-    /**
-     * How many sections are open. "auto" (default): all of them while they fit the panel's height;
-     * when they do not, one at a time, so every heading stays in view: opening one closes the
-     * other, Shift+click keeps it open. "one": always one at a time. "all": never.
-     */
-    sections?: "auto" | "one" | "all";
-}
-/**
- * The panel every tekto GUI uses (`sketch`, `sketch2d`, `appShell`): sliders, toggles, selects, colours, text, buttons, menus, tabs and accordion groups for the values in a `ParamStore`.
- * Call `render(items, …)` when the set of controls changes; value changes update the live controls in place (so a slider keeps focus mid-drag).
- */
-declare class ControlPanel {
-    /** Mount this element in your panel container. */
-    readonly el: HTMLElement;
-    /**
-     * Persistent footer container, re-attached below the sections on every
-     * render. Owners park their info/log nodes here and update them in place.
-     */
-    readonly footer: HTMLElement;
-    private store;
-    private theme;
-    private cfg;
-    /** Folded by the person, while all sections may be open. */
-    private collapsedGroups;
-    /** The sections with a heading on show now. */
-    private sections;
-    /** One section open at a time now (see `ControlPanelConfig.sections`). */
-    private oneOpen;
-    /** Per tab, while one is open at a time: the open sections (more than one after a Shift+click). */
-    private openIn;
-    /** Per tab: the section the person opened or used last. */
-    private lastUsed;
-    private sizes;
-    private activeTab;
-    private activeMenu;
-    private items;
-    private customRows;
-    private extraTabs;
-    private updaters;
-    private unsubStore;
-    private docClick;
-    constructor(cfg: ControlPanelConfig);
-    dispose(): void;
-    /** The controls it shows now, as given to `render`: to add some, render these and yours. */
-    get controls(): readonly ControlItem[];
-    /** Rebuild the panel DOM for a new control structure. */
-    render(items: ControlItem[], customRows?: CustomRow[], extraTabs?: ExtraTab[]): void;
-    private measureCtx;
-    /** The width of `text` in the panel's font at `px`, in CSS pixels. */
-    private textWidth;
-    private labelWidth;
-    private railWidth;
-    /** Size the label column to the longest label of any tab (between LABEL_MIN and LABEL_MAX; longer ones wrap). */
-    private fitLabels;
-    /**
-     * The panel width its controls ask for, in px: the label column, a control beside it
-     * (wider for a select with long options), a button's text, and the tab list when the tabs
-     * are on the side. A frame with `panelWidth: "auto"` asks after every render.
-     */
-    preferredWidth(): number;
-    /** Push a value into a live control without going through the store. */
-    applyValue(key: string, value: any): void;
-    private closeMenus;
-    private buildMenuBar;
-    /** The currently active tab name ("" when the panel has no tabs). */
-    getActiveTab(): string;
-    private buildTabBar;
-    /** The tabs as a list down the panel's left side: a name, and how many controls it holds. */
-    private buildTabList;
-    private buildSection;
-    /** A press on a section's heading. `keep` (Shift): leave the other sections as they are. */
-    private pressHeading;
-    /** The open sections of this tab while one is open at a time: never none. */
-    private openSections;
-    private paintSections;
-    /** The element the panel scrolls in, if it is in one. */
-    private scroller;
-    /**
-     * One section open at a time, or all of them? "auto" compares what every section open takes
-     * with the height there is; it depends on nothing else, so it cannot flip back and
-     * forth. The footer (an app's log) does not count: it grows as the app runs.
-     */
-    private arrange;
-    /** Arrange again when the height there is changes: the window, or the panel dragged wider. */
-    private watchHeight;
-    private buildButtonRow;
-    private buildControl;
-}
 
 /**
  * A person who stands and walks in a 3D view: an abstract figure in one colour, jointed like
@@ -877,7 +1051,7 @@ declare class NavGizmo {
     private makeBall;
     /**
      * The projection toggle: a caption that names the convention in force and
-     * changes it when clicked, rather than an icon nobody can read at 9 pixels.
+     * changes it when clicked, rather than an icon nobody can read that small.
      */
     private makeProjectionToggle;
     /** Tell the widget which projection is in force, so its caption is true. */
@@ -987,7 +1161,8 @@ declare class SketchInstance {
     /** Notes on steps on their way into a snapshot (`saveStepMarks`). */
     private _stepMarks;
     private _menuHost;
-    private _menuBar;
+    /** Menu bar, command search, right-click menu. */
+    private _tools;
     private history;
     private _trackSource;
     private _srcById;
@@ -1258,6 +1433,35 @@ interface AppShellConfig<S extends ParamSchema = ParamSchema> {
     /** The scene's unit (`"m"`, `"mm"`…): readouts show coordinates in it. Unset: relative to
      *  the content's extent. */
     units?: string;
+    /** A right click on the view opens a menu (`app.contextMenu` adds to it). `false` for an app that answers the click itself. */
+    contextMenu?: boolean;
+}
+/** Options for `app.objectList(...)`. */
+interface AppObjectListOptions {
+    /** The app's selection, the one `selectOnClick` uses. */
+    selection: ObjectListOptions["selection"];
+    /** A record's name, from its key (`"walls/k3f9"`) and one of the objects that show it. Default: what `scene.describe` said, else the object's `label`, else the key's id. */
+    label?(key: string, object: SceneObject): string | undefined;
+    /** The heading it is under. Default: what `scene.describe` said; for a record that is part of nothing, the object's layer, else the key's collection. */
+    group?(key: string, object: SceneObject): string | undefined;
+    /** Show the object's colour before each name. */
+    swatches?: boolean;
+    /** A few words at the end of a row: its type, its material. Asked again when the object is rebuilt, or by `refresh()`. */
+    note?(key: string, object: SceneObject): string | undefined;
+    /** Which records to list (default: all that are shown). */
+    filter?(key: string, object: SceneObject): boolean;
+    /** Makes the names editable (F2, or Rename in the menu): write the name into the record. */
+    rename?(key: string, name: string): void;
+    /** The tab's name (default "Objects"). */
+    tab?: string;
+}
+/** What `app.objectList(...)` returns. */
+interface AppObjectList {
+    /** Read the names again: after a change that rebuilds no object. */
+    refresh(): void;
+    /** Go to its tab. */
+    show(): void;
+    dispose(): void;
 }
 /** What `appShell()` returns: its params, scene, renderer, panel and commands, the build/display/animate hooks, the status line and overlays, and `dispose`. */
 interface AppShellInstance<S extends ParamSchema = ParamSchema> {
@@ -1271,6 +1475,30 @@ interface AppShellInstance<S extends ParamSchema = ParamSchema> {
      *  typing in a field); agents list and run them through `window.__tekto`. The view commands
      *  (`view.top`, `view.fitAll`, …) are there from the start, without keys. */
     commands: Commands;
+    /**
+     * The object list, in a tab of the panel ("Objects"): every record shown in the scene, by name
+     * and under its layer, with the view's selection, a filter, and an eye to hide it in the view.
+     * It is a tree (storey › wall › window) where the scene was told what is part of what:
+     * `bindBuilding` and `addIfcModel` do so, `scene.describe` does it for anything else.
+     * A right click opens the view's menu; a double click frames it. Call it once.
+     *
+     *   app.objectList({ selection, label: (key) => doc.get("walls", idOf(key))!.name });
+     */
+    objectList(opts: AppObjectListOptions): AppObjectList;
+    /**
+     * The app's own lines in the menu a right click opens, above the view's (Frame, Hide, Show
+     * only this …). Asked at each click, with what is under it or null; a command's id brings its
+     * name, its keys and whether it can run.
+     *
+     *   app.contextMenu((hit) => hit?.key ? ["edit.duplicate", "edit.delete"] : ["edit.add"]);
+     */
+    contextMenu(build: ContextMenuBuilder | null): void;
+    /**
+     * Say something briefly at the bottom of the window: `app.message("Saved site.json")`, or with
+     * a way back, `app.message("3 blocks deleted", { action: { label: "Undo", run: () => doc.undo() } })`.
+     * A command that fails is said so by itself. Returns a function that takes it away.
+     */
+    message(text: string, opts?: MessageOptions): () => void;
     /** The notes layer when `notes` was given: show, hide, go to, keep. */
     notes: NotesLayer | null;
     /**
@@ -1321,15 +1549,6 @@ interface AppShellInstance<S extends ParamSchema = ParamSchema> {
  */
 declare function appShell<S extends ParamSchema>(config: AppShellConfig<S>): AppShellInstance<S>;
 
-/**
- * PresenceBar — who is online in a SharedStore document: a dot for the connection, one round
- * badge per person (their colour, initials or GitHub avatar; tooltip = name and what they are
- * on), and a Sign in / Sign out button. In a view with the viewer header it sits in the header's
- * row, left of ✎ Markup, where nothing can lie over it; without a header it floats top right.
- * An agent working through someone's window (their presence `state.agent`, set by `agentDoc`)
- * gets a square badge beside that person: "Claude, through Ana's window: Agent: east window".
- */
-
 /** Options for `PresenceBar`: where it sits and what each person's tooltip says. */
 interface PresenceBarOptions {
     /** CSS for the bar's position inside the host, which then floats there (`"top:10px;right:100px;"`).
@@ -1353,6 +1572,7 @@ declare class PresenceBar {
     /** In the viewer header's (dark) row, not floating on its own white card. */
     private inHeader;
     constructor(store: SharedStore<unknown>, host: HTMLElement, opts?: PresenceBarOptions);
+    private signIn;
     destroy(): void;
     render(): void;
 }
@@ -1627,4 +1847,4 @@ declare class StepsPanel {
     private notifySelect;
 }
 
-export { type AgentDocApi, type AgentDocOptions, type AgentIssue, type AgentNotes, type AppShellConfig, type AppShellInstance, type BindScriptOptions, BspTree, type ColorLegend, type ColorLegendOptions, ColorRamp, Command, Commands, type ControlItem, ControlPanel, type ControlPanelConfig, type CustomRow, Doc, DocPatch, type DxfEdgeOptions, DxfExporter, DxfLayerDef, type DxfMeshOptions, type DxfSegment, type DxfView, type DxfWorkerRequest, type DxfWriteOptions, ExportRegistration, type ExtraTab, Figure, FigureBody, FigureJoints, FigureModel, FigureMotion, type FigureOptions, FigureSex, type IconShape, type IdBufferOptions, ImportRegistration, Lab, LightingMode, type MenuBarOptions, Mesh, NavGizmo, type NavGizmoOptions, NoteInfo, NotesLayer, type PanelButton, ParamDef, ParamHistory, ParamSchema, ParamStore, PatchResult, Presence, PresenceBar, type PresenceBarOptions, type ProjectedSegment, ProposalBar, type ProposalBarOptions, ProposalInfo, Reactive, RecordSchema, RenderMode, type SVGOptions, SVGRenderer, type SVGRendererConfig, Scene, SceneBinding, type ScriptBinding, type ScriptControl, type ScriptObject, type ScriptRecords, SectionRequest, SharedStore, SketchConfig, SketchInstance, type StepMark, StepRecord, StepTraceJSON, StepsPanel, type StepsPanelOptions, Theme, ThreeAccess, ThreeRenderer, ThreeRendererConfig, TopBarOptions, VIEW_MODE_ICON_CORNERS, VIEW_MODE_ICON_SVG, Vec3, ViewerTools, type VisibilityOptions, type VisibilityResult, type VisibilityView, agentDoc, appShell, bindScript, colorLegend, extractVisiblePolylines, hiddenLineIdBuffer, menuBar, menuSlot, polylinesToSVG, processWorkerRequest, scriptMesh, sketch, viewModeIconShapes, viewModeIconSvg };
+export { type AgentDocApi, type AgentDocOptions, type AgentIssue, type AgentNotes, type AppObjectList, type AppObjectListOptions, type AppShellConfig, type AppShellInstance, type BindScriptOptions, BspTree, type ColorLegend, type ColorLegendOptions, ColorRamp, Command, type CommandPaletteOptions, Commands, ContextMenuBuilder, type ControlItem, ControlPanel, type ControlPanelConfig, type CustomRow, Doc, DocPatch, type DxfEdgeOptions, DxfExporter, DxfLayerDef, type DxfMeshOptions, type DxfSegment, type DxfView, type DxfWorkerRequest, type DxfWriteOptions, ExportRegistration, type ExtraTab, Figure, FigureBody, FigureJoints, FigureModel, FigureMotion, type FigureOptions, FigureSex, type IconShape, type IdBufferOptions, ImportRegistration, Lab, LightingMode, type MenuBarOptions, Mesh, MessageOptions, NavGizmo, type NavGizmoOptions, NoteInfo, NotesLayer, ObjectList, type ObjectListOptions, type ObjectRow, type PaletteItem, type PanelButton, ParamDef, ParamHistory, ParamSchema, ParamStore, PatchResult, Presence, PresenceBar, type PresenceBarOptions, type ProjectedSegment, ProposalBar, type ProposalBarOptions, ProposalInfo, Reactive, RecordSchema, RenderMode, type SVGOptions, SVGRenderer, type SVGRendererConfig, Scene, SceneBinding, SceneObject, type ScriptBinding, type ScriptControl, type ScriptObject, type ScriptRecords, SectionRequest, SharedStore, SketchConfig, SketchInstance, type StepMark, StepRecord, StepTraceJSON, StepsPanel, type StepsPanelOptions, Theme, ThreeAccess, ThreeRenderer, ThreeRendererConfig, TopBarOptions, VIEW_MODE_ICON_CORNERS, VIEW_MODE_ICON_SVG, Vec3, ViewerTools, type VisibilityOptions, type VisibilityResult, type VisibilityView, agentDoc, appShell, bindScript, colorLegend, commandPalette, extractVisiblePolylines, hiddenLineIdBuffer, menuBar, menuSlot, polylinesToSVG, processWorkerRequest, scriptMesh, sketch, viewModeIconShapes, viewModeIconSvg };

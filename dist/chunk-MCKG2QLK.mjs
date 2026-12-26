@@ -8,7 +8,7 @@ import {
   Vec3,
   clipEars,
   closestPointOnSegment
-} from "./chunk-3KUH25UN.mjs";
+} from "./chunk-PVHANJMH.mjs";
 
 // src/kernel/geometry/Triangle.ts
 var Triangle = class {
@@ -2061,6 +2061,7 @@ var Scene = class _Scene {
     this.selectedIds = /* @__PURE__ */ new Set();
     this.hoveredId = null;
     this.suspendDepth = 0;
+    this.records = /* @__PURE__ */ new Map();
     this.renderMode = "solid";
     this.lightingMode = "flat";
     this.environmentEnabled = false;
@@ -2130,6 +2131,36 @@ var Scene = class _Scene {
     for (const o of this.objects.values()) if (o.key === key) out.push(o);
     return out;
   }
+  /**
+   * Say what a record is called and what it is part of; `null` takes it back. The scene itself
+   * stays a flat list of objects: this is the order a person looks for, building › storey ›
+   * wall › window, and `app.objectList` shows it as a tree. Hiding a record from the view's
+   * menu hides its parts too. `bindBuilding` and `addIfcModel` describe what they add; in an app:
+   *
+   *   scene.describe("floors/2", { label: "Second floor" });                     // nothing is drawn for it
+   *   scene.describe("rooms/k3", { label: "Kitchen", parent: "floors/2", group: "Rooms" });
+   */
+  describe(key, info) {
+    const was = this.records.get(key);
+    if (info ? was && was.label === info.label && was.parent === info.parent && was.group === info.group : !was) return;
+    if (info) this.records.set(key, { ...info });
+    else this.records.delete(key);
+    this.emit({ type: "record:describe", key });
+  }
+  /** What `describe` said of a record. */
+  described(key) {
+    return this.records.get(key);
+  }
+  /** The keys of all described records, in the order they were first described. */
+  describedKeys() {
+    return [...this.records.keys()];
+  }
+  /** What a record is part of, from the nearest outwards. */
+  parentsOf(key) {
+    const out = [];
+    for (let k = this.records.get(key)?.parent; k !== void 0 && k !== key && !out.includes(k); k = this.records.get(k)?.parent) out.push(k);
+    return out;
+  }
   get(id) {
     return this.objects.get(id);
   }
@@ -2161,6 +2192,7 @@ var Scene = class _Scene {
   }
   clear() {
     this.objects.clear();
+    this.records.clear();
     this.selectedIds.clear();
     this.hoveredId = null;
     this.idCounter = 0;
@@ -2500,7 +2532,8 @@ var Scene = class _Scene {
         center: obj.center?.toJSON(),
         normal: obj.normal?.toJSON(),
         mesh: obj.mesh?.toJSON()
-      }))
+      })),
+      ...this.records.size ? { records: Object.fromEntries(this.records) } : {}
     };
   }
   static fromJSON(json) {
@@ -2523,6 +2556,7 @@ var Scene = class _Scene {
         if (num > scene.idCounter) scene.idCounter = num;
       }
     }
+    for (const [key, info] of Object.entries(json.records ?? {})) scene.records.set(key, info);
     return scene;
   }
 };

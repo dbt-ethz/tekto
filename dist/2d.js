@@ -808,8 +808,9 @@ var ParamStore = class {
   set(key, value) {
     const def = this.schema[key];
     if (!def || def.type === "button") return;
-    if (def.type === "float" || def.type === "int") {
-      value = Math.max(def.min, Math.min(def.max, value));
+    if (def.type === "float" || def.type === "int" || def.type === "number") {
+      value = Math.max(def.min ?? -Infinity, Math.min(def.max ?? Infinity, value));
+      if (Number.isNaN(value)) return;
       if (def.type === "int") value = Math.round(value);
     }
     if (def.type === "vec3" && Array.isArray(value)) {
@@ -937,6 +938,7 @@ var ParamStore = class {
 };
 
 // src/ui/theme.ts
+var UI_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif";
 var DARK = {
   isDark: true,
   bg: "#0b0b0b",
@@ -950,7 +952,7 @@ var DARK = {
   accent: "#ffffff",
   hoverBg: "rgba(255,255,255,.08)",
   fieldBg: "#141414",
-  font: "'IBM Plex Mono',ui-monospace,monospace"
+  font: UI_FONT
 };
 var LIGHT = {
   isDark: false,
@@ -965,7 +967,7 @@ var LIGHT = {
   accent: "#16182c",
   hoverBg: "rgba(0,0,0,.05)",
   fieldBg: "#f4f5f8",
-  font: "'IBM Plex Mono',ui-monospace,monospace"
+  font: UI_FONT
 };
 var PAPER = {
   isDark: false,
@@ -980,7 +982,7 @@ var PAPER = {
   accent: "#111111",
   hoverBg: "rgba(0,0,0,.05)",
   fieldBg: "#ffffff",
-  font: "'IBM Plex Mono',ui-monospace,monospace",
+  font: UI_FONT,
   plain: true
 };
 function getTheme(mode = "dark") {
@@ -990,12 +992,277 @@ function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
+// src/io/units.ts
+var METRES = { mm: 1e-3, cm: 0.01, dm: 0.1, m: 1, km: 1e3, in: 0.0254, ft: 0.3048 };
+var IN_NODE = !!globalThis.process?.versions?.node && globalThis.process?.type !== "renderer";
+
+// src/ui/numberField.ts
+function parseNumber(text, unit) {
+  const s = text.trim().toLowerCase().replace(/,/g, ".").replace(/[×·]/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
+  const own = unit?.trim().toLowerCase() ?? "";
+  let i = 0;
+  const space = () => {
+    while (s[i] === " ") i++;
+  };
+  const take = (c) => {
+    space();
+    if (s[i] !== c) return false;
+    i++;
+    return true;
+  };
+  const fail = () => {
+    throw new Error("not a number");
+  };
+  const factor = () => {
+    const m = /^\s*([a-z°"'%]+)/.exec(s.slice(i));
+    if (!m) return 1;
+    i += m[0].length;
+    const u = m[1] === '"' ? "in" : m[1] === "'" ? "ft" : m[1];
+    if (u === own || own === "\xB0" && u === "deg") return 1;
+    if (u in METRES && own in METRES) return METRES[u] / METRES[own];
+    return fail();
+  };
+  const atom = () => {
+    space();
+    if (take("(")) {
+      const v = sum();
+      if (!take(")")) fail();
+      return v;
+    }
+    if (/^(pi|π)/.test(s.slice(i))) {
+      i += s[i] === "\u03C0" ? 1 : 2;
+      return Math.PI;
+    }
+    const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(i));
+    if (!m) return fail();
+    i += m[0].length;
+    return Number(m[0]) * factor();
+  };
+  const power = () => {
+    const b = atom();
+    return take("^") ? b ** signed() : b;
+  };
+  const signed = () => take("-") ? -signed() : take("+") ? signed() : power();
+  const product = () => {
+    let v = signed();
+    for (; ; ) {
+      if (take("*")) v *= signed();
+      else if (take("/")) v /= signed();
+      else return v;
+    }
+  };
+  const sum = () => {
+    let v = product();
+    for (; ; ) {
+      if (take("+")) v += product();
+      else if (take("-")) v -= product();
+      else return v;
+    }
+  };
+  try {
+    const v = sum();
+    space();
+    return i === s.length && Number.isFinite(v) ? v : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function stepDecimals(step) {
+  if (step >= 1 && Number.isInteger(step)) return 0;
+  if (step >= 1e-3) return Math.abs(step * 100 - Math.round(step * 100)) < 1e-9 ? 2 : 3;
+  return Math.min(-Math.floor(Math.log10(step) + 1e-9), 10);
+}
+function formatNumber(v, step, from = 0) {
+  const decimals = stepDecimals(step);
+  const k = (v - from) / step;
+  if (Math.abs(k - Math.round(k)) < 1e-6) return v.toFixed(decimals);
+  const shown = v.toFixed(decimals), exact = v.toFixed(Math.max(6, decimals));
+  return Number(shown) === Number(exact) ? shown : exact.replace(/0+$/, "");
+}
+var PX_PER_STEP = 4;
+function numberField(o) {
+  const t = o.theme;
+  const min = o.min ?? -Infinity, max = o.max ?? Infinity;
+  let value = o.value;
+  let before = value;
+  const format = (v) => o.integer ? String(Math.round(v)) : formatNumber(v, o.step, Number.isFinite(min) ? min : 0);
+  const el = document.createElement("span");
+  el.className = o.spinner ? "tekto-number tekto-spinner" : "tekto-number";
+  el.style.cssText = `--tekto-line:${o.spinner ? t.controlBorder : "transparent"};--tekto-line-over:${t.textFaint};background:${o.spinner ? t.fieldBg : "transparent"};color:${t.accent};`;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.inputMode = "decimal";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("role", "spinbutton");
+  input.setAttribute("aria-label", o.unit ? `${o.label} (${o.unit})` : o.label);
+  if (Number.isFinite(min)) input.setAttribute("aria-valuemin", String(min));
+  if (Number.isFinite(max)) input.setAttribute("aria-valuemax", String(max));
+  el.appendChild(input);
+  const paint = () => {
+    input.value = format(value);
+    input.setAttribute("aria-valuenow", String(value));
+  };
+  const valid = (ok) => {
+    el.classList.toggle("tekto-invalid", !ok);
+    if (ok) input.removeAttribute("aria-invalid");
+    else input.setAttribute("aria-invalid", "true");
+  };
+  const change = (v) => {
+    v = Math.min(max, Math.max(min, o.integer ? Math.round(v) : v));
+    v = Number(v.toPrecision(12));
+    const moved = v !== value;
+    value = v;
+    if (moved) o.onInput(v);
+    return moved;
+  };
+  const by = (e) => o.step * (e.shiftKey ? 10 : e.altKey && !o.integer ? 0.1 : 1);
+  const read2 = () => {
+    if (input.value === format(value)) {
+      valid(true);
+      return true;
+    }
+    const v = parseNumber(input.value, o.unit);
+    if (v === void 0) {
+      valid(false);
+      return false;
+    }
+    valid(true);
+    if (change(v)) o.onCommit();
+    paint();
+    return true;
+  };
+  let entered = false;
+  input.addEventListener("focus", () => {
+    before = value;
+    entered = true;
+    input.select();
+  });
+  input.addEventListener("input", () => {
+    if (el.classList.contains("tekto-invalid")) valid(parseNumber(input.value, o.unit) !== void 0);
+  });
+  input.addEventListener("blur", () => {
+    entered = false;
+    if (!read2()) {
+      valid(true);
+      paint();
+    }
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      if (read2()) input.select();
+      e.preventDefault();
+    } else if (e.key === "Escape") {
+      valid(true);
+      if (change(before)) o.onCommit();
+      paint();
+      input.blur();
+      e.stopPropagation();
+    } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!read2()) return;
+      change(value + by(e) * (e.key === "ArrowUp" ? 1 : -1));
+      paint();
+      input.select();
+    }
+  });
+  input.addEventListener("keyup", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") o.onCommit();
+  });
+  if (o.unit) {
+    const unit = document.createElement("span");
+    unit.className = "tekto-unit";
+    unit.style.color = t.textFaint;
+    unit.textContent = o.unit;
+    el.appendChild(unit);
+  }
+  if (o.spinner) {
+    const arrows = document.createElement("span");
+    arrows.className = "tekto-arrows";
+    for (const dir of [1, -1]) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.tabIndex = -1;
+      b.setAttribute("aria-hidden", "true");
+      b.style.color = t.textDim;
+      b.innerHTML = `<svg width="7" height="4" viewBox="0 0 7 4" fill="currentColor"><path d="${dir > 0 ? "M0 4 3.5 0 7 4z" : "M0 0 3.5 4 7 0z"}"/></svg>`;
+      let timer = 0;
+      const stop = () => {
+        if (!timer) return;
+        clearTimeout(timer);
+        timer = 0;
+        o.onCommit();
+      };
+      b.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (entered) read2();
+        try {
+          b.setPointerCapture(e.pointerId);
+        } catch {
+        }
+        const step = (wait) => {
+          change(value + by(e) * dir);
+          paint();
+          timer = window.setTimeout(() => step(60), wait);
+        };
+        step(400);
+      });
+      b.addEventListener("pointerup", stop);
+      b.addEventListener("pointercancel", stop);
+      b.addEventListener("lostpointercapture", stop);
+      arrows.appendChild(b);
+    }
+    el.appendChild(arrows);
+    input.addEventListener("pointerdown", (e) => {
+      if (entered || e.button !== 0) return;
+      e.preventDefault();
+      const x0 = e.clientX, start = value;
+      let dragging = false;
+      const move = (m) => {
+        if (!dragging && Math.abs(m.clientX - x0) < 3) return;
+        if (!dragging) {
+          dragging = true;
+          try {
+            input.setPointerCapture(e.pointerId);
+          } catch {
+          }
+        }
+        change(start + Math.round((m.clientX - x0) / PX_PER_STEP) * by(m));
+        paint();
+      };
+      const up = (u) => {
+        input.removeEventListener("pointermove", move);
+        input.removeEventListener("pointerup", up);
+        input.removeEventListener("pointercancel", up);
+        if (dragging) o.onCommit();
+        else if (u.type === "pointerup") input.focus();
+      };
+      input.addEventListener("pointermove", move);
+      input.addEventListener("pointerup", up);
+      input.addEventListener("pointercancel", up);
+    });
+  }
+  paint();
+  return {
+    el,
+    input,
+    set(v) {
+      value = v;
+      if (!entered) paint();
+      else input.setAttribute("aria-valuenow", String(v));
+    }
+  };
+}
+
 // src/ui/ControlPanel.ts
 var DEFAULT_GROUP = "Parameters";
 var LABEL_MIN = 56;
 var LABEL_MAX = 170;
-var CONTROL_MIN = 150;
+var CONTROL_MIN = 160;
 var CONTROL_MAX = 220;
+var VALUE_WIDTH = 54;
 var SECTION_PAD = 14;
 var SLIDER_STYLE_ID = "tekto-slider-style";
 function ensureSliderStyle(doc) {
@@ -1008,6 +1275,32 @@ function ensureSliderStyle(doc) {
     .tekto-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:7px;height:14px;margin-top:-5px;border-radius:0;background:var(--tekto-thumb,#ffffff);}
     .tekto-slider::-moz-range-track{height:4px;background:var(--tekto-track,#444444);}
     .tekto-slider::-moz-range-thumb{width:7px;height:14px;border-radius:0;border:none;background:var(--tekto-thumb,#ffffff);}
+    .tekto-slider:focus-visible{outline:1px solid var(--tekto-focus,#ffffff);outline-offset:2px;}
+    .tekto-panel{font-variant-numeric:tabular-nums;}
+    .tekto-panel :is(button,select,input,[role=button]):focus{outline:none;}
+    .tekto-panel :is(button,select,[role=button]):focus-visible,.tekto-panel input:is([type=text],[type=color],[type=range]):focus-visible{outline:1px solid var(--tekto-focus,#ffffff);outline-offset:1px;}
+    .tekto-panel [role=button]:focus-visible{outline-offset:-2px;}
+    .tekto-panel input[type=checkbox]:focus-visible+span{outline:1px solid var(--tekto-focus,#ffffff);outline-offset:2px;}
+    .tekto-number{box-sizing:border-box;display:inline-flex;align-items:center;height:22px;min-width:0;border:1px solid var(--tekto-line);border-radius:4px;font-size:11px;}
+    .tekto-number:hover{border-color:var(--tekto-line-over);}
+    .tekto-panel .tekto-number input{flex:1;width:0;min-width:0;height:100%;box-sizing:border-box;padding:0 4px;border:0;background:transparent;color:inherit;font:inherit;text-align:right;outline:none;}
+    .tekto-number:focus-within{border-color:var(--tekto-focus,#ffffff);}
+    .tekto-number.tekto-invalid{border-color:#e5484d;}
+    .tekto-spinner input:not(:focus){cursor:ew-resize;touch-action:pan-y;}
+    .tekto-unit{flex:none;padding-right:5px;font-size:11px;pointer-events:none;}
+    .tekto-arrows{flex:none;align-self:stretch;width:16px;display:flex;flex-direction:column;border-left:1px solid var(--tekto-line);}
+    .tekto-panel .tekto-arrows button{flex:1;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:transparent;cursor:pointer;touch-action:none;}
+    .tekto-arrows button:hover{background:rgba(128,128,128,.25);}
+    @media (pointer:coarse){
+      .tekto-slider{height:30px;touch-action:pan-y;}
+      .tekto-slider::-webkit-slider-thumb{width:14px;height:26px;margin-top:-11px;}
+      .tekto-slider::-moz-range-thumb{width:14px;height:26px;}
+      .tekto-panel .tekto-row{min-height:36px !important;}
+      .tekto-panel :is(select,input[type=text],.tekto-number,button:not(.tekto-arrows button)){min-height:32px;}
+      .tekto-panel input[type=color]{width:44px !important;height:32px !important;}
+      .tekto-arrows{width:28px;}
+      .tekto-panel input:is([type=text],.tekto-number input):focus{font-size:16px !important;}
+    }
   `;
   doc.head.appendChild(el);
 }
@@ -1015,8 +1308,11 @@ function labelFromKey(key) {
   const words = key.replace(/[_-]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
+var panels = 0;
 var ControlPanel = class {
   constructor(cfg) {
+    /** Sets this panel's element ids apart from another's on the page. */
+    this.id = `tekto-panel-${++panels}`;
     /** Folded by the person, while all sections may be open. */
     this.collapsedGroups = /* @__PURE__ */ new Set();
     /** The sections with a heading on show now. */
@@ -1035,6 +1331,7 @@ var ControlPanel = class {
     this.customRows = [];
     this.extraTabs = [];
     this.updaters = /* @__PURE__ */ new Map();
+    this.ownTabs = [];
     // ── Width ──
     this.measureCtx = null;
     this.labelWidth = LABEL_MIN;
@@ -1044,6 +1341,8 @@ var ControlPanel = class {
     this.theme = cfg.theme ?? getTheme();
     this.el = document.createElement("div");
     this.footer = document.createElement("div");
+    this.el.classList.add("tekto-panel");
+    this.el.style.setProperty("--tekto-focus", this.theme.accent);
     ensureSliderStyle(document);
     this.unsubStore = this.store.onChange((key, value) => {
       this.updaters.get(key)?.(value);
@@ -1059,6 +1358,7 @@ var ControlPanel = class {
     });
     this.watchHeight();
   }
+  /** Empty the panel and stop following the store. */
   dispose() {
     this.unsubStore();
     this.sizes?.disconnect();
@@ -1070,6 +1370,29 @@ var ControlPanel = class {
   get controls() {
     return this.items;
   }
+  /**
+   * Add a tab that stays through every `render` (an object list, a log). Controls in no tab get
+   * one of their own beside it, "Parameters", when there are no other tabs. Returns the remove.
+   */
+  addTab(tab) {
+    this.ownTabs.push(tab);
+    this.render(this.items, this.customRows, this.extraTabs);
+    return () => {
+      this.ownTabs = this.ownTabs.filter((x) => x !== tab);
+      this.render(this.items, this.customRows, this.extraTabs);
+    };
+  }
+  /** Go to a tab by its name. */
+  showTab(name) {
+    if (name === this.activeTab) return;
+    this.activeTab = name;
+    this.render(this.items, this.customRows, this.extraTabs);
+    this.cfg.onTabChange?.(name);
+  }
+  /** Nothing has a tab but the tabs added by `addTab`: then what has none is in "Parameters". */
+  get loneTab() {
+    return this.ownTabs.length > 0 && !this.extraTabs.length && ![...this.items, ...this.cfg.getButtons?.() ?? [], ...this.customRows].some((x) => x.tab);
+  }
   /** Rebuild the panel DOM for a new control structure. */
   render(items, customRows = [], extraTabs = []) {
     this.items = items;
@@ -1080,7 +1403,14 @@ var ControlPanel = class {
     this.el.innerHTML = "";
     this.railWidth = 0;
     const t = this.theme;
-    const buttons = this.cfg.getButtons?.() ?? [];
+    let buttons = this.cfg.getButtons?.() ?? [];
+    if (this.loneTab) {
+      const homed = (x) => x.menu ? x : { ...x, tab: DEFAULT_GROUP };
+      items = items.map(homed);
+      buttons = buttons.map(homed);
+      customRows = customRows.map(homed);
+    }
+    extraTabs = [...extraTabs, ...this.ownTabs];
     const menuNames = [];
     for (const it of items) if (it.menu && !menuNames.includes(it.menu)) menuNames.push(it.menu);
     for (const b of buttons) if (b.menu && !menuNames.includes(b.menu)) menuNames.push(b.menu);
@@ -1119,7 +1449,7 @@ var ControlPanel = class {
       row.append(this.buildTabList(tabOrder, items, buttons), body);
       this.el.appendChild(row);
     } else if (hasTabs) this.el.appendChild(this.buildTabBar(tabOrder));
-    const activeExtra = hasTabs ? this.extraTabs.find((et) => et.name === this.activeTab) : void 0;
+    const activeExtra = hasTabs ? extraTabs.find((et) => et.name === this.activeTab) : void 0;
     const inTab = (tab, menu) => !menu && (hasTabs ? !!tab && tab === this.activeTab : true);
     const groups = /* @__PURE__ */ new Map();
     const groupOf = (name) => {
@@ -1176,10 +1506,10 @@ var ControlPanel = class {
       if (def?.type === "select") {
         for (const opt of def.options ?? []) control = Math.max(control, this.textWidth(String(opt), 11) + 36);
       } else if (def?.type === "button") {
-        lone = Math.max(lone, this.textWidth(def.label ?? it.key, 10) + 24);
+        lone = Math.max(lone, this.textWidth(def.label ?? it.key, 11) + 24);
       }
     }
-    for (const b of this.cfg.getButtons?.() ?? []) if (!b.menu) lone = Math.max(lone, this.textWidth(b.label, 10) + 24);
+    for (const b of this.cfg.getButtons?.() ?? []) if (!b.menu) lone = Math.max(lone, this.textWidth(b.label, 11) + 24);
     const row = this.labelWidth + 8 + Math.min(control, CONTROL_MAX);
     return Math.ceil(this.railWidth + 2 * SECTION_PAD + Math.max(row, lone)) + 1;
   }
@@ -1187,13 +1517,53 @@ var ControlPanel = class {
   applyValue(key, value) {
     this.updaters.get(key)?.(value);
   }
+  /** Go to a control: its tab, its section, into view, with the keyboard on it. False if the panel has none for `key`. */
+  reveal(key) {
+    const it = this.items.find((i) => i.key === key && !i.menu);
+    if (!it) return false;
+    const tab = it.tab ?? (this.loneTab ? DEFAULT_GROUP : void 0);
+    if (tab) this.showTab(tab);
+    const s = this.sections.find((x) => x.name === (it.group || DEFAULT_GROUP));
+    if (s && s.header.getAttribute("aria-expanded") === "false") this.pressHeading(s.name, false);
+    const el = document.getElementById(`${this.id}-${key}`);
+    const row = el?.closest("[data-tekto-row]");
+    if (!el || !row) return !!s;
+    row.scrollIntoView({ block: "nearest" });
+    el.focus({ preventScroll: true });
+    row.animate?.([{ background: this.theme.hoverBg }, { background: this.theme.hoverBg, offset: 0.6 }, { background: "transparent" }], { duration: 1200 });
+    return true;
+  }
+  /** What is in the panel, for a search: its controls (`run` goes there) and its buttons (`run` presses them). */
+  find() {
+    const where = (tab, group) => [tab, group].filter((x) => x && x !== DEFAULT_GROUP).join(" \u203A ") || void 0;
+    const out = [];
+    for (const it of this.items) {
+      const def = this.store.getDef(it.key);
+      if (!def || it.menu) continue;
+      const label = def.label ?? labelFromKey(it.key);
+      out.push({ label, group: where(it.tab, it.group), run: () => {
+        if (def.type === "button") {
+          def.action();
+          this.cfg.onAction?.();
+        } else this.reveal(it.key);
+      } });
+    }
+    for (const b of this.cfg.getButtons?.() ?? []) out.push({ label: b.label, group: where(b.tab, b.group), run: () => this.press(b) });
+    return out;
+  }
+  /** Press a button as it is now: a sketch declares its buttons anew on every run. */
+  press(b) {
+    const now = (this.cfg.getButtons?.() ?? []).find((c) => c.label === b.label && c.group === b.group && c.menu === b.menu) ?? b;
+    now.action();
+    if (!now.display) this.cfg.onAction?.();
+  }
   closeMenus() {
     this.activeMenu = "";
     this.el.querySelectorAll("[data-menu-dropdown]").forEach((d) => {
       d.style.display = "none";
     });
     this.el.querySelectorAll("[data-menu-btn]").forEach((b) => {
-      b.style.color = this.theme.textFaint;
+      b.style.color = this.theme.textDim;
     });
   }
   // ── Menu bar ──
@@ -1207,14 +1577,14 @@ var ControlPanel = class {
       btn.textContent = menuName + " \u25BE";
       btn.style.cssText = `
         padding:8px 10px;border:none;background:transparent;
-        color:${t.textFaint};font-family:inherit;font-size:9px;font-weight:500;
-        text-transform:uppercase;letter-spacing:1.2px;cursor:pointer;transition:color .12s;
+        color:${t.textDim};font-family:inherit;font-size:11px;font-weight:500;
+        cursor:pointer;transition:color .12s;
       `;
       btn.addEventListener("mouseenter", () => {
         btn.style.color = t.accent;
       });
       btn.addEventListener("mouseleave", () => {
-        btn.style.color = this.activeMenu === menuName ? t.accent : t.textFaint;
+        btn.style.color = this.activeMenu === menuName ? t.accent : t.textDim;
       });
       const dropdown = document.createElement("div");
       dropdown.dataset.menuDropdown = menuName;
@@ -1309,9 +1679,9 @@ var ControlPanel = class {
         const btnLabel = b.label, btnMenu = b.menu, btnGroup = b.group;
         row.addEventListener("click", () => {
           this.closeMenus();
-          const current = (this.cfg.getButtons?.() ?? []).find((cb) => cb.label === btnLabel && cb.menu === btnMenu && cb.group === btnGroup);
-          current?.action();
-          if (!current?.display) this.cfg.onAction?.();
+          const current2 = (this.cfg.getButtons?.() ?? []).find((cb) => cb.label === btnLabel && cb.menu === btnMenu && cb.group === btnGroup);
+          current2?.action();
+          if (!current2?.display) this.cfg.onAction?.();
         });
         dropdown.appendChild(row);
       }
@@ -1353,9 +1723,9 @@ var ControlPanel = class {
       btn.style.cssText = `
         flex:1;padding:9px 4px;border:none;
         border-bottom:2px solid ${isActive ? t.accent : "transparent"};
-        background:transparent;color:${isActive ? t.accent : t.textFaint};
-        font-family:inherit;font-size:9px;font-weight:500;text-transform:uppercase;
-        letter-spacing:1.2px;cursor:pointer;transition:all .12s;
+        background:transparent;color:${isActive ? t.accent : t.textDim};
+        font-family:inherit;font-size:11px;font-weight:${isActive ? 600 : 500};
+        cursor:pointer;transition:all .12s;
       `;
       btn.addEventListener("click", () => {
         this.activeTab = tab;
@@ -1393,7 +1763,7 @@ var ControlPanel = class {
       btn.appendChild(name);
       if (n > 0) {
         const count = document.createElement("span");
-        count.style.cssText = `display:block;font-size:9px;color:${t.textFaint};`;
+        count.style.cssText = `display:block;font-size:10px;color:${t.textDim};`;
         count.textContent = `${n} control${n === 1 ? "" : "s"}`;
         btn.appendChild(count);
       }
@@ -1424,20 +1794,17 @@ var ControlPanel = class {
     header.setAttribute("role", "button");
     header.tabIndex = 0;
     header.style.cssText = `
-      padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:6px;
+      padding:10px 14px 10px 12px;border-left:2px solid transparent;cursor:pointer;
       user-select:none;transition:background .1s;
     `;
     header.addEventListener("mouseenter", () => {
       header.style.background = t.hoverBg;
     });
     header.addEventListener("mouseleave", () => {
-      header.style.background = "transparent";
+      header.style.background = this.headingGround(header);
     });
-    const arrow2 = document.createElement("span");
-    arrow2.style.cssText = `font-size:8px;color:${t.textFaint};transition:transform .15s;width:10px;`;
-    header.appendChild(arrow2);
     const title = document.createElement("span");
-    title.style.cssText = `font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:1.8px;color:${t.textFaint};`;
+    title.style.cssText = "font-size:11px;";
     title.textContent = name;
     header.appendChild(title);
     if (!bare) section.appendChild(header);
@@ -1462,7 +1829,7 @@ var ControlPanel = class {
     }
     section.appendChild(body);
     if (bare) return section;
-    this.sections.push({ name, el: section, header, arrow: arrow2, body });
+    this.sections.push({ name, el: section, header, title, body });
     const tab = this.activeTab;
     const used = () => {
       this.lastUsed.set(tab, name);
@@ -1512,16 +1879,26 @@ var ControlPanel = class {
     if (!open.size && names.length) open.add(names[0]);
     return open;
   }
+  /** A closed heading lies a shade back, as a tab behind the open one. */
+  headingGround(header) {
+    return header.getAttribute("aria-expanded") === "true" ? "transparent" : this.theme.isDark ? "rgba(0,0,0,.22)" : "rgba(0,0,0,.045)";
+  }
+  /**
+   * The headings are tabs, one under the other: the open one is bright and joined to its
+   * controls, the others lie behind it. One open at a time, it is marked as the tabs on the side are.
+   */
   paintSections() {
-    const one = this.oneOpen ? this.openSections() : null;
+    const t = this.theme, one = this.oneOpen ? this.openSections() : null;
     this.el.dataset.tektoSections = one ? "one" : "all";
     for (const s of this.sections) {
       const open = one ? one.has(s.name) : !this.collapsedGroups.has(s.name);
       s.body.style.display = open ? "" : "none";
-      s.arrow.textContent = open ? "\u25BC" : "\u25B6";
-      if (this.theme.plain) s.arrow.style.display = open ? "none" : "";
       s.header.setAttribute("aria-expanded", String(open));
-      s.header.title = one && !open ? "Shift+click keeps the other sections open" : "";
+      s.header.style.background = this.headingGround(s.header);
+      s.header.style.borderLeftColor = one && open ? t.accent : "transparent";
+      s.title.style.color = open ? one ? t.accent : t.text : t.textDim;
+      s.title.style.fontWeight = open ? "600" : "500";
+      s.header.title = one ? open ? "" : "Shift+click keeps the other sections open" : open ? "Click to fold" : "Click to open";
     }
   }
   /** The element the panel scrolls in, if it is in one. */
@@ -1576,7 +1953,7 @@ var ControlPanel = class {
     btn.textContent = b.label;
     btn.style.cssText = `
       width:100%;padding:7px 10px;border:1px solid ${t.border};border-radius:5px;
-      background:transparent;color:${t.textDim};font-family:inherit;font-size:10px;
+      background:transparent;color:${t.textDim};font-family:inherit;font-size:11px;
       cursor:pointer;transition:all .12s;
     `;
     btn.addEventListener("mouseenter", () => {
@@ -1589,12 +1966,7 @@ var ControlPanel = class {
       btn.style.borderColor = t.border;
       btn.style.color = t.textDim;
     });
-    const label = b.label, group = b.group, menu = b.menu;
-    btn.addEventListener("click", () => {
-      const current = (this.cfg.getButtons?.() ?? []).find((cb) => cb.label === label && cb.group === group && cb.menu === menu) ?? b;
-      current.action();
-      if (!current.display) this.cfg.onAction?.();
-    });
+    btn.addEventListener("click", () => this.press(b));
     row.appendChild(btn);
     return row;
   }
@@ -1606,10 +1978,15 @@ var ControlPanel = class {
       return this.buildButtonRow({ label: def.label ?? it.key, action: def.action, group: it.group });
     }
     const row = document.createElement("div");
+    row.dataset.tektoRow = it.key;
+    row.className = "tekto-row";
     row.style.cssText = "display:flex;align-items:center;gap:8px;margin-bottom:5px;min-height:26px;";
-    const label = document.createElement("span");
+    const id = `${this.id}-${it.key}`;
+    const label = document.createElement("label");
     label.style.cssText = `width:min(var(--tekto-label-w,80px),max(40%,100% - ${CONTROL_MIN + 8}px));flex-shrink:0;font-size:11px;color:${t.textDim};`;
-    label.textContent = def.label ?? labelFromKey(it.key);
+    const text = def.label ?? labelFromKey(it.key);
+    label.textContent = text;
+    if (def.type !== "vec3") label.htmlFor = id;
     row.appendChild(label);
     switch (def.type) {
       case "float":
@@ -1617,28 +1994,57 @@ var ControlPanel = class {
         const step = def.step ?? (def.type === "int" ? 1 : (def.max - def.min) / 100);
         const input = document.createElement("input");
         input.type = "range";
+        input.id = id;
         input.min = String(def.min);
         input.max = String(def.max);
         input.step = String(step);
         input.value = String(this.store.get(it.key));
         input.className = "tekto-slider";
         input.style.cssText = `flex:1;width:0;min-width:40px;--tekto-track:${t.controlBorder};--tekto-thumb:${it.accent || t.accent};`;
-        const valueSpan = document.createElement("span");
-        valueSpan.style.cssText = `width:42px;flex-shrink:0;white-space:nowrap;text-align:right;font-size:10px;color:${t.accent};`;
-        const isInt = def.type === "int" || step >= 1;
-        const rawDec = isInt ? 0 : Math.max(2, -Math.floor(Math.log10(step) - 1e-3));
-        const decimals = Math.min(Math.max(0, rawDec), 20);
-        const fmt = (v) => isInt ? String(Math.round(v)) : Number(v).toFixed(decimals);
-        valueSpan.textContent = fmt(this.store.get(it.key));
+        const field = numberField({
+          theme: t,
+          label: text,
+          value: this.store.get(it.key),
+          step,
+          min: def.min,
+          max: def.max,
+          unit: def.unit,
+          integer: def.type === "int",
+          onInput: (v) => this.store.set(it.key, v),
+          onCommit: () => this.cfg.onCommit?.(it.key)
+        });
+        const wide = Math.max(...[def.min, def.max].map((v) => this.textWidth(formatNumber(v, step, def.min), 11)));
+        const unitWidth = def.unit ? this.textWidth(def.unit, 11) + 5 : 0;
+        field.el.style.width = `${Math.max(VALUE_WIDTH, Math.ceil(wide + unitWidth) + 11)}px`;
+        field.el.style.flexShrink = "0";
         input.addEventListener("input", () => {
           this.store.set(it.key, parseFloat(input.value));
         });
         input.addEventListener("change", () => this.cfg.onCommit?.(it.key));
         this.updaters.set(it.key, (v) => {
           input.value = String(v);
-          valueSpan.textContent = fmt(v);
+          field.set(v);
         });
-        row.append(input, valueSpan);
+        row.append(input, field.el);
+        break;
+      }
+      case "number": {
+        const field = numberField({
+          theme: t,
+          label: text,
+          value: this.store.get(it.key),
+          spinner: true,
+          step: def.step ?? 0.1,
+          min: def.min,
+          max: def.max,
+          unit: def.unit,
+          onInput: (v) => this.store.set(it.key, v),
+          onCommit: () => this.cfg.onCommit?.(it.key)
+        });
+        field.input.id = id;
+        field.el.style.flex = "1";
+        this.updaters.set(it.key, (v) => field.set(v));
+        row.appendChild(field.el);
         break;
       }
       case "bool": {
@@ -1646,6 +2052,7 @@ var ControlPanel = class {
         wrap.style.cssText = "position:relative;width:32px;height:18px;cursor:pointer;flex-shrink:0;";
         const input = document.createElement("input");
         input.type = "checkbox";
+        input.id = id;
         input.checked = !!this.store.get(it.key);
         input.style.cssText = "position:absolute;opacity:0;width:0;height:0;";
         const track = document.createElement("span");
@@ -1671,10 +2078,11 @@ var ControlPanel = class {
       }
       case "select": {
         const select = document.createElement("select");
+        select.id = id;
         select.style.cssText = `
           flex:1;width:0;min-width:0;text-overflow:ellipsis;padding:4px 8px;background:${t.fieldBg};
           border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
-          font-family:inherit;font-size:11px;outline:none;cursor:pointer;
+          font-family:inherit;font-size:11px;cursor:pointer;
         `;
         for (const opt of def.options) {
           const el = document.createElement("option");
@@ -1696,10 +2104,11 @@ var ControlPanel = class {
       case "color": {
         const input = document.createElement("input");
         input.type = "color";
+        input.id = id;
         input.value = this.store.get(it.key);
         input.style.cssText = `width:32px;height:24px;border:1px solid ${t.controlBorder};border-radius:4px;padding:0;cursor:pointer;background:none;`;
         const valueSpan = document.createElement("span");
-        valueSpan.style.cssText = `font-size:10px;color:${t.textDim};`;
+        valueSpan.style.cssText = `font-size:11px;color:${t.textDim};`;
         valueSpan.textContent = this.store.get(it.key);
         input.addEventListener("input", () => {
           this.store.set(it.key, input.value);
@@ -1715,12 +2124,13 @@ var ControlPanel = class {
       case "string": {
         const input = document.createElement("input");
         input.type = "text";
+        input.id = id;
         input.value = this.store.get(it.key) ?? "";
         input.placeholder = def.placeholder ?? "";
         input.style.cssText = `
           flex:1;width:0;min-width:0;padding:4px 8px;background:${t.fieldBg};
           border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
-          font-family:inherit;font-size:11px;outline:none;
+          font-family:inherit;font-size:11px;
         `;
         input.addEventListener("input", () => {
           this.store.set(it.key, input.value);
@@ -1733,27 +2143,31 @@ var ControlPanel = class {
         break;
       }
       case "vec3": {
-        const inputs = [];
-        for (let i = 0; i < 3; i++) {
-          const input = document.createElement("input");
-          input.type = "number";
-          if (def.step != null) input.step = String(def.step);
-          input.value = String((this.store.get(it.key) ?? def.default)[i]);
-          input.style.cssText = `
-            flex:1;width:0;padding:3px 4px;background:${t.fieldBg};
-            border:1px solid ${t.controlBorder};border-radius:4px;color:inherit;
-            font-family:inherit;font-size:10px;outline:none;
-          `;
-          input.addEventListener("change", () => {
-            const next = inputs.map((el) => Number(el.value));
-            this.store.set(it.key, next);
-            this.cfg.onCommit?.(it.key);
+        const at = () => this.store.get(it.key) ?? def.default;
+        const fields = [0, 1, 2].map((i) => {
+          const field = numberField({
+            theme: t,
+            label: `${text} ${"xyz"[i]}`,
+            value: at()[i],
+            spinner: true,
+            step: def.step ?? 0.1,
+            min: def.min?.[i],
+            max: def.max?.[i],
+            onInput: (v) => {
+              const next = [...at()];
+              next[i] = v;
+              this.store.set(it.key, next);
+            },
+            onCommit: () => this.cfg.onCommit?.(it.key)
           });
-          inputs.push(input);
-          row.appendChild(input);
-        }
+          if (i === 0) field.input.id = id;
+          field.el.style.cssText += "flex:1;width:0;";
+          field.el.querySelector(".tekto-arrows")?.remove();
+          row.appendChild(field.el);
+          return field;
+        });
         this.updaters.set(it.key, (v) => {
-          for (let i = 0; i < 3; i++) inputs[i].value = String(v[i]);
+          for (let i = 0; i < 3; i++) fields[i].set(v[i]);
         });
         break;
       }
@@ -1765,12 +2179,17 @@ var ControlPanel = class {
 // src/app/panelFrame.ts
 var MIN_WIDTH = 180;
 var MAX_WIDTH = 800;
+var NARROW = 600;
+var SHEET_AUTO = 0.42;
+var SHEET_MIN = 90;
+var SHEET_MAX = 0.8;
 var FOLDED_INSET = 32;
 function ensureFoldedStyle() {
   if (document.getElementById("tekto-panel-folded")) return;
   const style = document.createElement("style");
   style.id = "tekto-panel-folded";
-  style.textContent = `[data-tekto-panel=folded] [data-tekto-viewer-header]{padding-left:${FOLDED_INSET}px !important}[data-tekto-panel=folded] [data-tekto-shading-bar]:not([data-tekto-viewer-header]){margin-left:${FOLDED_INSET - 6}px}`;
+  const folded = "[data-tekto-panel=folded]:not([data-tekto-narrow])";
+  style.textContent = `${folded} [data-tekto-viewer-header]{padding-left:${FOLDED_INSET}px !important}${folded} [data-tekto-shading-bar]:not([data-tekto-viewer-header]){margin-left:${FOLDED_INSET - 6}px}[data-tekto-narrow] .tekto-live{display:none}[data-tekto-narrow] .tekto-titlebar{padding:0 8px !important;gap:4px !important}[data-tekto-narrow] .tekto-markup-word{display:none}`;
   document.head.appendChild(style);
 }
 var PANEL_TOP_H = 34;
@@ -1798,6 +2217,20 @@ function panelFrame(o) {
   let folded = read(foldKey) === "1";
   const defaultWidth = () => clamp(o.width === "auto" ? o.preferred?.() ?? 260 : o.width);
   let width2 = chosen ?? defaultWidth();
+  const heightKey = `tekto.panelHeight.${o.storageKey}`;
+  const isNarrow = () => root.clientWidth > 0 && root.clientWidth < NARROW && root.clientHeight > root.clientWidth;
+  let narrow = isNarrow();
+  const draggedHeight = parseInt(read(heightKey) ?? "", 10);
+  let chosenHeight = Number.isFinite(draggedHeight) ? draggedHeight : null;
+  let needed = 0;
+  const sheetHeight = () => {
+    if (chosenHeight !== null) return Math.round(Math.max(SHEET_MIN, Math.min(root.clientHeight * SHEET_MAX, chosenHeight)));
+    return Math.round(Math.max(SHEET_MIN, Math.min(root.clientHeight * SHEET_AUTO, needed || Infinity)));
+  };
+  const measure = () => {
+    needed = Math.max(needed, PANEL_TOP_H + [...panelEl.children].reduce((h, c) => h + c.offsetHeight, 0));
+  };
+  const wide = { position: panelEl.style.position, column: panelEl.style.gridColumn, row: panelEl.style.gridRow };
   const handle = document.createElement("div");
   handle.title = "Drag to resize the panel \xB7 double-click to reset";
   const idle = "transparent", hover = t.isDark ? "rgba(255,255,255,.3)" : "rgba(0,0,0,.25)";
@@ -1814,23 +2247,33 @@ function panelFrame(o) {
     width2 = defaultWidth();
     apply();
   });
-  handle.addEventListener("mousedown", (e) => {
+  handle.style.touchAction = "none";
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
     e.preventDefault();
     const x0 = e.clientX, w0 = width2;
-    const move = (ev) => {
+    follow(e, "col-resize", (ev) => {
       chosen = width2 = clamp(w0 + ev.clientX - x0);
       write(widthKey, String(width2));
       apply();
+    });
+  });
+  function follow(e, cursor, move) {
+    const mine = (ev) => {
+      if (ev.pointerId === e.pointerId) move(ev);
     };
-    const up = () => {
-      document.removeEventListener("mousemove", move);
-      document.removeEventListener("mouseup", up);
+    const up = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      document.removeEventListener("pointermove", mine);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
       document.body.style.cursor = "";
     };
-    document.body.style.cursor = "col-resize";
-    document.addEventListener("mousemove", move);
-    document.addEventListener("mouseup", up);
-  });
+    document.body.style.cursor = cursor;
+    document.addEventListener("pointermove", mine);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
+  }
   const top = document.createElement("div");
   top.dataset.tektoPanelTop = "";
   const named = !!o.title;
@@ -1843,7 +2286,7 @@ function panelFrame(o) {
   const name = document.createElement("span");
   name.textContent = o.title ?? "";
   name.title = o.title ?? "";
-  name.style.cssText = t.plain ? `font:600 13px/1 ${t.font};color:${t.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;` : `font:500 10px/1 ${t.font};letter-spacing:1.6px;text-transform:uppercase;color:${t.textDim};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
+  name.style.cssText = t.plain ? `font:600 13px/1 ${t.font};color:${t.text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;` : `font:600 12px/1 ${t.font};color:${t.textDim};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
   top.appendChild(name);
   panelEl.style.marginTop = `${PANEL_TOP_H}px`;
   panelEl.dataset.tektoControls = "";
@@ -1858,14 +2301,75 @@ function panelFrame(o) {
     font:13px/1 ui-monospace,monospace; border-radius:4px;
     border:1px solid ${t.controlBorder}; background:${t.panelBg}; color:${t.accent};
   `;
-  chevron.addEventListener("click", () => {
-    folded = !folded;
+  const fold = (to) => {
+    folded = to;
     write(foldKey, folded ? "1" : "0");
     apply();
+  };
+  chevron.addEventListener("click", () => fold(!folded));
+  top.addEventListener("pointerdown", (e) => {
+    if (!narrow || e.button !== 0) return;
+    e.preventDefault();
+    const y0 = e.clientY, h0 = folded ? PANEL_TOP_H : sheetHeight();
+    let moved = false;
+    follow(e, "row-resize", (ev) => {
+      const dy = y0 - ev.clientY;
+      if (!moved && Math.abs(dy) < 5) return;
+      moved = true;
+      if (h0 + dy < SHEET_MIN * 0.75) {
+        if (!folded) fold(true);
+        return;
+      }
+      chosenHeight = Math.max(SHEET_MIN, Math.min(root.clientHeight * SHEET_MAX, h0 + dy));
+      write(heightKey, String(Math.round(chosenHeight)));
+      if (folded) fold(false);
+      else apply();
+    });
+    const tap = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      document.removeEventListener("pointerup", tap);
+      if (!moved) fold(!folded);
+    };
+    document.addEventListener("pointerup", tap);
   });
   const isEmpty = () => !panelEl.textContent?.trim() && !panelEl.querySelector("input,button,select,textarea,canvas,svg,img");
   let empty = isEmpty();
   ensureFoldedStyle();
+  const sheet = () => {
+    root.dataset.tektoNarrow = "";
+    root.style.boxSizing = "border-box";
+    root.style.gridTemplateColumns = "0px minmax(0,1fr)";
+    const st = panelEl.style;
+    st.position = "absolute";
+    st.gridColumn = st.gridRow = "auto";
+    st.left = st.right = st.bottom = "0";
+    st.marginTop = "0";
+    st.borderRightWidth = "0";
+    if (!folded && !empty) {
+      st.height = "auto";
+      measure();
+    }
+    const h = empty ? 0 : folded ? PANEL_TOP_H : sheetHeight();
+    st.height = `${Math.max(0, h - PANEL_TOP_H)}px`;
+    root.style.paddingBottom = `${h}px`;
+    top.style.display = empty ? "none" : "flex";
+    Object.assign(top.style, { width: "100%", top: "auto", bottom: `${h - PANEL_TOP_H}px`, borderTop: `1px solid var(--tekto-panel-border, ${t.border})`, cursor: "row-resize", touchAction: "none", zIndex: "24" });
+    Object.assign(chevron.style, { left: "auto", right: "8px", top: "auto", bottom: `${h - PANEL_TOP_H + (PANEL_TOP_H - 24) / 2}px`, width: "32px", transform: "none", zIndex: "25" });
+    handle.style.display = "none";
+  };
+  const column = () => {
+    delete root.dataset.tektoNarrow;
+    root.style.boxSizing = root.style.paddingBottom = "";
+    const st = panelEl.style;
+    st.position = wide.position;
+    st.gridColumn = wide.column;
+    st.gridRow = wide.row;
+    st.left = st.right = st.bottom = st.height = "";
+    st.marginTop = `${PANEL_TOP_H}px`;
+    st.borderRightWidth = "1px";
+    Object.assign(top.style, { top: `${o.top}px`, bottom: "", borderTop: "", cursor: "", touchAction: "", zIndex: "9" });
+    Object.assign(chevron.style, { right: "", top: `${o.top + (PANEL_TOP_H - 24) / 2}px`, bottom: "", width: "20px" });
+  };
   const apply = () => {
     root.style.gridTemplateColumns = `${empty || folded ? 0 : width2}px 1fr`;
     root.dataset.tektoPanel = empty ? "none" : folded ? "folded" : "open";
@@ -1877,7 +2381,9 @@ function panelFrame(o) {
     handle.style.display = folded || empty ? "none" : "";
     handle.style.left = `${width2 - 3}px`;
     chevron.style.left = `${folded ? 6 : width2 - 26}px`;
-    chevron.textContent = folded ? "\u203A" : "\u2039";
+    if (narrow) sheet();
+    else if (root.dataset.tektoNarrow !== void 0) column();
+    chevron.innerHTML = `<span style="display:block;transform:rotate(${narrow ? -90 : 0}deg)">${folded ? "\u203A" : "\u2039"}</span>`;
     chevron.title = folded ? "Show the panel" : "Hide the panel";
     chevron.setAttribute("aria-label", chevron.title);
     chevron.setAttribute("aria-expanded", String(!folded));
@@ -1889,12 +2395,23 @@ function panelFrame(o) {
   root.append(top, handle, chevron);
   apply();
   const sync = () => {
-    const now = isEmpty();
-    if (now !== empty) {
+    const now = isEmpty(), more = narrow && !folded && chosenHeight === null ? needed : 0;
+    if (more) measure();
+    if (now !== empty || needed > more && more) {
       empty = now;
       apply();
     }
   };
+  const sizes = new ResizeObserver(() => {
+    const now = isNarrow();
+    if (now !== narrow || now && root.clientHeight !== lastHeight) {
+      narrow = now;
+      lastHeight = root.clientHeight;
+      apply();
+    }
+  });
+  let lastHeight = root.clientHeight;
+  sizes.observe(root);
   let queued = 0;
   const watch = new MutationObserver(() => {
     if (!queued) queued = requestAnimationFrame(() => {
@@ -1915,10 +2432,12 @@ function panelFrame(o) {
     },
     dispose() {
       watch.disconnect();
+      sizes.disconnect();
       if (queued) cancelAnimationFrame(queued);
       top.remove();
       handle.remove();
       chevron.remove();
+      if (narrow) column();
       panelEl.style.marginTop = "";
     }
   };
@@ -1965,6 +2484,7 @@ var Commands = class {
   constructor() {
     this.byId = /* @__PURE__ */ new Map();
     this.listeners = /* @__PURE__ */ new Set();
+    this.errorListeners = /* @__PURE__ */ new Set();
   }
   /** Add commands (an id already there is replaced). Returns a function that removes them. */
   add(commands) {
@@ -2005,6 +2525,34 @@ var Commands = class {
     await c.run();
     return true;
   }
+  /**
+   * Run a command because a person asked (a menu, a key, the search): nothing to wait for. If it
+   * fails, the error goes to the console and to whoever listens (`onError`: an app says so).
+   */
+  launch(id) {
+    const c = this.byId.get(id);
+    if (!c || !this.canRun(c)) return;
+    const failed = (err) => {
+      console.error(`command ${c.id}:`, err);
+      for (const l of this.errorListeners) l(c, err);
+    };
+    try {
+      void Promise.resolve(c.run()).catch(failed);
+    } catch (err) {
+      failed(err);
+    }
+  }
+  /** Hear when a launched command fails. Returns the unsubscribe. */
+  onError(cb) {
+    this.errorListeners.add(cb);
+    return () => {
+      this.errorListeners.delete(cb);
+    };
+  }
+  /** Does this key event press this binding, on this platform? */
+  pressed(binding, e) {
+    return keyMatches(binding, e);
+  }
   /** The command a key event presses, if any (and enabled). */
   match(e, mac) {
     for (const c of this.byId.values()) {
@@ -2025,7 +2573,7 @@ var Commands = class {
       const c = this.match(e);
       if (!c) return;
       e.preventDefault();
-      void Promise.resolve(c.run()).catch((err) => console.error(`command ${c.id}:`, err));
+      this.launch(c.id);
     };
     target.addEventListener("keydown", onKey);
     return () => target.removeEventListener("keydown", onKey);
@@ -2047,6 +2595,149 @@ var Commands = class {
   }
 };
 
+// src/ui/touch.ts
+var isTouch = () => typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+
+// src/ui/menu.ts
+var current = null;
+function popupMenu(entries, at, opts = {}) {
+  current?.();
+  const t = opts.theme ?? getTheme();
+  const before = document.activeElement;
+  const el = document.createElement("div");
+  el.setAttribute("role", "menu");
+  if (opts.label) el.setAttribute("aria-label", opts.label);
+  el.tabIndex = -1;
+  el.style.cssText = `position:fixed;z-index:100000;box-sizing:border-box;min-width:200px;max-width:min(420px,calc(100vw - 8px));max-height:calc(100vh - 8px);
+    overflow-y:auto;padding:4px;background:${t.popupBg};border:1px solid ${t.controlBorder};border-radius:6px;outline:none;
+    box-shadow:0 6px 22px rgba(0,0,0,${t.isDark ? ".45" : ".16"});font:12px ${t.font};color:${t.text};user-select:none;`;
+  const ticks = entries.some((e) => e !== "-" && e.checked !== void 0);
+  const rows = [];
+  let active = -1;
+  const light = (i, focus = true) => {
+    if (rows[active]) rows[active].el.style.background = "transparent";
+    active = i;
+    const row = rows[i];
+    if (!row) return;
+    row.el.style.background = t.hoverBg;
+    if (focus) {
+      row.el.focus({ preventScroll: true });
+      row.el.scrollIntoView({ block: "nearest" });
+    }
+  };
+  let rule = false;
+  for (const e of entries) {
+    if (e === "-") {
+      rule = rows.length > 0 || el.childElementCount > 0;
+      continue;
+    }
+    if (rule) {
+      const hr = document.createElement("div");
+      hr.setAttribute("role", "separator");
+      hr.style.cssText = `height:1px;margin:4px 2px;background:${t.border};`;
+      el.appendChild(hr);
+      rule = false;
+    }
+    const on = e.enabled !== false;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.tabIndex = -1;
+    b.setAttribute("role", e.checked === void 0 ? "menuitem" : "menuitemcheckbox");
+    if (e.checked !== void 0) b.setAttribute("aria-checked", String(e.checked));
+    if (e.id) b.dataset.command = e.id;
+    b.setAttribute("aria-label", e.label);
+    b.disabled = !on;
+    b.style.cssText = `display:flex;width:100%;align-items:center;gap:24px;padding:${isTouch() ? "11px 12px" : "6px 10px"};border:0;border-radius:4px;outline:none;
+      background:transparent;color:${on ? t.text : t.textFaint};opacity:${on ? 1 : 0.55};font:inherit;text-align:left;cursor:${on ? "pointer" : "default"};`;
+    const label = document.createElement("span");
+    label.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+    label.textContent = e.label;
+    if (ticks) {
+      const tick = document.createElement("span");
+      tick.textContent = e.checked ? "\u2713" : "";
+      tick.style.cssText = `flex:none;width:12px;margin-right:-16px;color:${t.accent};`;
+      b.appendChild(tick);
+    }
+    b.appendChild(label);
+    if (e.keys) {
+      const keys = document.createElement("span");
+      keys.style.cssText = `flex:none;color:${t.textFaint};font-size:11px;white-space:nowrap;`;
+      keys.textContent = formatKeys(e.keys);
+      b.setAttribute("aria-keyshortcuts", e.keys);
+      b.appendChild(keys);
+    }
+    if (on) {
+      const i = rows.length;
+      rows.push({ el: b, item: e });
+      b.addEventListener("pointerenter", () => light(i));
+      b.addEventListener("click", () => run(e));
+    }
+    el.appendChild(b);
+  }
+  let open = true;
+  const close = (refocus = true) => {
+    if (!open) return;
+    open = false;
+    if (current === close) current = null;
+    document.removeEventListener("pointerdown", outside, true);
+    window.removeEventListener("blur", leave);
+    window.removeEventListener("resize", leave);
+    const inside2 = el.contains(document.activeElement);
+    el.remove();
+    if (refocus && inside2 && before?.isConnected) before.focus({ preventScroll: true });
+    opts.onClose?.();
+  };
+  const outside = (e) => {
+    if (!el.contains(e.target) && !opts.anchor?.contains(e.target)) close(false);
+  };
+  const leave = () => close(false);
+  const run = (item) => {
+    close();
+    const failed = (err) => opts.onError ? opts.onError(item, err) : console.error(`${item.label}:`, err);
+    try {
+      void Promise.resolve(item.run()).catch(failed);
+    } catch (err) {
+      failed(err);
+    }
+  };
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+  el.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    const n = rows.length;
+    const step = (d) => {
+      if (n) light(((active < 0 ? d > 0 ? -1 : 0 : active) + d + n) % n);
+    };
+    if (e.key === "Escape" || e.key === "Tab") close();
+    else if (e.key === "ArrowDown") step(1);
+    else if (e.key === "ArrowUp") step(-1);
+    else if (e.key === "Home") light(0);
+    else if (e.key === "End") light(n - 1);
+    else if (e.key === "Enter" || e.key === " ") {
+      if (rows[active]) run(rows[active].item);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") opts.onSide?.(e.key === "ArrowLeft" ? -1 : 1);
+    else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const c = e.key.toLowerCase();
+      for (let k = 1; k <= n; k++) {
+        const i = (Math.max(active, -1) + k) % n;
+        if (rows[i].item.label.toLowerCase().startsWith(c)) {
+          light(i);
+          break;
+        }
+      }
+    } else return;
+    e.preventDefault();
+  });
+  document.body.appendChild(el);
+  el.style.left = `${Math.max(4, Math.min(at.x, window.innerWidth - el.offsetWidth - 4))}px`;
+  el.style.top = `${Math.max(4, Math.min(at.y, window.innerHeight - el.offsetHeight - 4))}px`;
+  el.focus({ preventScroll: true });
+  document.addEventListener("pointerdown", outside, true);
+  window.addEventListener("blur", leave);
+  window.addEventListener("resize", leave);
+  current = close;
+  return { el, close: () => close() };
+}
+
 // src/ui/MenuBar.ts
 var STANDARD = ["File", "Edit", "View"];
 function menuOf(c) {
@@ -2064,73 +2755,41 @@ function menuBar(commands, opts = {}) {
   let open = null;
   let signature = "";
   const close = () => {
-    if (!open) return;
-    open.list.remove();
-    open.btn.style.background = "transparent";
-    open.btn.style.color = t.textDim;
-    open.btn.setAttribute("aria-expanded", "false");
-    open = null;
+    open?.close();
   };
   const show = (name, btn) => {
     close();
-    const list = document.createElement("div");
-    list.setAttribute("role", "menu");
-    list.dataset.tektoMenu = name;
-    list.style.cssText = `position:fixed;z-index:100000;min-width:200px;max-height:70vh;overflow-y:auto;padding:4px;
-      background:${t.popupBg};border:1px solid ${t.controlBorder};border-radius:6px;
-      box-shadow:0 6px 22px rgba(0,0,0,${t.isDark ? ".45" : ".16"});font:12px ${t.font};color:${t.text};`;
+    const entries = [];
     let family = null;
     for (const c of commands.list()) {
       if (menuOf(c) !== name) continue;
       const fam = familyOf(c.id);
-      if (family !== null && fam !== family) {
-        const rule = document.createElement("div");
-        rule.style.cssText = `height:1px;margin:4px 2px;background:${t.border};`;
-        list.appendChild(rule);
-      }
+      if (family !== null && fam !== family) entries.push("-");
       family = fam;
-      const item = document.createElement("button");
-      item.type = "button";
-      item.setAttribute("role", "menuitem");
-      item.dataset.command = c.id;
-      item.setAttribute("aria-label", c.label);
-      item.disabled = !c.enabled;
-      item.style.cssText = `display:flex;width:100%;align-items:center;gap:24px;padding:6px 10px;border:0;border-radius:4px;
-        background:transparent;color:${c.enabled ? t.text : t.textFaint};opacity:${c.enabled ? 1 : 0.55};
-        font:inherit;text-align:left;cursor:${c.enabled ? "pointer" : "default"};`;
-      const label = document.createElement("span");
-      label.style.cssText = "flex:1;white-space:nowrap;";
-      label.textContent = c.label;
-      item.appendChild(label);
-      if (c.keys.length) {
-        const keys = document.createElement("span");
-        keys.style.cssText = `color:${t.textFaint};font-size:11px;white-space:nowrap;`;
-        keys.textContent = formatKeys(c.keys[0]);
-        item.setAttribute("aria-keyshortcuts", c.keys[0]);
-        item.appendChild(keys);
-      }
-      if (c.enabled) {
-        item.addEventListener("mouseenter", () => {
-          item.style.background = t.hoverBg;
-        });
-        item.addEventListener("mouseleave", () => {
-          item.style.background = "transparent";
-        });
-        item.addEventListener("click", () => {
-          close();
-          void commands.run(c.id).catch((err) => console.error(`command ${c.id}:`, err));
-        });
-      }
-      list.appendChild(item);
+      entries.push({ id: c.id, label: c.label, keys: c.keys[0], enabled: c.enabled, run: () => commands.launch(c.id) });
     }
-    document.body.appendChild(list);
     const r = btn.getBoundingClientRect();
-    list.style.top = `${r.bottom + 2}px`;
-    list.style.left = `${Math.max(4, Math.min(r.left, window.innerWidth - list.offsetWidth - 4))}px`;
+    const menu = popupMenu(entries, { x: r.left, y: r.bottom + 2 }, {
+      theme: t,
+      label: name,
+      anchor: btn,
+      onClose: () => {
+        btn.style.background = "transparent";
+        btn.style.color = t.textDim;
+        btn.setAttribute("aria-expanded", "false");
+        if (open?.name === name) open = null;
+      },
+      onSide: (d) => {
+        const all = [...el.querySelectorAll("[data-menu]")];
+        const next = all[(all.indexOf(btn) + d + all.length) % all.length];
+        show(next.dataset.menu, next);
+      }
+    });
+    menu.el.dataset.tektoMenu = name;
     btn.style.background = t.hoverBg;
     btn.style.color = t.accent;
     btn.setAttribute("aria-expanded", "true");
-    open = { name, list, btn };
+    open = { name, close: menu.close };
   };
   const render = () => {
     const list = commands.list();
@@ -2155,7 +2814,7 @@ function menuBar(commands, opts = {}) {
       btn.dataset.menu = name;
       btn.setAttribute("aria-haspopup", "menu");
       btn.setAttribute("aria-expanded", "false");
-      btn.style.cssText = `padding:4px 9px;border:0;border-radius:4px;background:transparent;color:${t.textDim};font:inherit;cursor:pointer;`;
+      btn.style.cssText = `flex:none;padding:${isTouch() ? "8px 9px" : "4px 9px"};border:0;border-radius:4px;background:transparent;color:${t.textDim};font:inherit;cursor:pointer;`;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (open?.name === name) close();
@@ -2166,6 +2825,16 @@ function menuBar(commands, opts = {}) {
       });
       el.appendChild(btn);
     }
+    if (opts.onSearch) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title = `Find a command or a control (${formatKeys("Mod+K")})`;
+      b.setAttribute("aria-label", "Find a command");
+      b.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 5 5"/></svg>`;
+      b.style.cssText = `display:flex;flex:none;align-items:center;padding:${isTouch() ? "9px" : "5px 8px"};border:0;border-radius:4px;background:transparent;color:${t.textDim};cursor:pointer;`;
+      b.addEventListener("click", () => opts.onSearch());
+      el.appendChild(b);
+    }
   };
   let pending = 0;
   const off = commands.onChange(() => {
@@ -2174,22 +2843,12 @@ function menuBar(commands, opts = {}) {
       render();
     });
   });
-  const onDoc = (e) => {
-    if (open && !open.list.contains(e.target)) close();
-  };
-  const onKey = (e) => {
-    if (e.key === "Escape") close();
-  };
-  document.addEventListener("click", onDoc);
-  document.addEventListener("keydown", onKey);
   render();
   return {
     el,
     dispose() {
       off();
       if (pending) cancelAnimationFrame(pending);
-      document.removeEventListener("click", onDoc);
-      document.removeEventListener("keydown", onKey);
       close();
       el.remove();
     }
@@ -2197,6 +2856,353 @@ function menuBar(commands, opts = {}) {
 }
 function menuSlot(own) {
   return own ?? document.querySelector("[data-tekto-menu-slot]");
+}
+
+// src/ui/CommandPalette.ts
+function matchScore(query, label, group = "") {
+  const l = label.toLowerCase(), all = `${l} ${group.toLowerCase()}`;
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return 1;
+  let score = 0;
+  for (const w of words) {
+    if (l.startsWith(w)) score += 8;
+    else if (l.split(/[^\p{L}\p{N}]+/u).some((p) => p.startsWith(w))) score += 6;
+    else if (l.includes(w)) score += 4;
+    else if (all.includes(w)) score += 2;
+    else {
+      const initials = l.split(/[^\p{L}\p{N}]+/u).map((p) => p[0] ?? "").join("");
+      if (w.length < 2 || !initials.includes(w)) return 0;
+      score += 3;
+    }
+  }
+  return score + 1 / (1 + l.length);
+}
+var LIMIT = 60;
+function commandPalette(commands, opts = {}) {
+  const t = opts.theme ?? getTheme();
+  const keys = opts.keys === void 0 ? "Mod+K" : opts.keys;
+  let shown = null;
+  const recent = [];
+  const open = () => {
+    if (shown) return;
+    const before = document.activeElement;
+    const listed = commands.list();
+    const more = (opts.more?.() ?? []).filter((m) => !listed.some((c) => c.label === m.label));
+    const all = [
+      ...listed.map((c) => ({ id: c.id, label: c.label, group: c.group, keys: c.keys[0], enabled: c.enabled, run: () => commands.launch(c.id) })),
+      ...more.map((m) => ({ ...m, enabled: true }))
+    ];
+    const veil = document.createElement("div");
+    veil.dataset.tektoPalette = "";
+    veil.style.cssText = `position:fixed;inset:0;z-index:100001;display:flex;justify-content:center;align-items:flex-start;padding:min(14vh,120px) 12px 12px;
+      box-sizing:border-box;background:rgba(0,0,0,${t.isDark ? ".35" : ".12"});font:13px ${t.font};color:${t.text};`;
+    const box = document.createElement("div");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Find a command");
+    box.style.cssText = `width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:${t.popupBg};
+      border:1px solid ${t.controlBorder};border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,${t.isDark ? ".55" : ".2"});`;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "Find a command or a control";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-label", "Find a command or a control");
+    input.setAttribute("aria-expanded", "true");
+    input.setAttribute("aria-controls", "tekto-palette-list");
+    input.style.cssText = `flex:none;box-sizing:border-box;width:100%;padding:12px 14px;border:0;border-bottom:1px solid ${t.border};outline:none;
+      background:transparent;color:${t.accent};font:14px ${t.font};`;
+    const list = document.createElement("div");
+    list.id = "tekto-palette-list";
+    list.setAttribute("role", "listbox");
+    list.style.cssText = "overflow-y:auto;max-height:min(420px,56vh);padding:4px;";
+    box.append(input, list);
+    veil.appendChild(box);
+    let rows = [], active = 0;
+    const light = (i, scroll = true) => {
+      if (rows[active]) {
+        rows[active].el.style.background = "transparent";
+        rows[active].el.setAttribute("aria-selected", "false");
+      }
+      active = i;
+      const r = rows[i];
+      if (!r) {
+        input.removeAttribute("aria-activedescendant");
+        return;
+      }
+      r.el.style.background = t.hoverBg;
+      r.el.setAttribute("aria-selected", "true");
+      input.setAttribute("aria-activedescendant", r.el.id);
+      if (scroll) r.el.scrollIntoView({ block: "nearest" });
+    };
+    const run = (r) => {
+      if (!r.enabled) return;
+      const name = r.id ?? `${r.group}/${r.label}`;
+      if (recent.includes(name)) recent.splice(recent.indexOf(name), 1);
+      recent.unshift(name);
+      close();
+      try {
+        void Promise.resolve(r.run()).catch((e) => console.error(`${r.label}:`, e));
+      } catch (e) {
+        console.error(`${r.label}:`, e);
+      }
+    };
+    const fill = () => {
+      const q = input.value.trim();
+      const rank = (r) => {
+        const i = recent.indexOf(r.id ?? `${r.group}/${r.label}`);
+        return i < 0 ? Infinity : i;
+      };
+      const found = q ? all.map((r) => ({ r, s: matchScore(q, r.label, r.group) - (r.enabled ? 0 : 0.5) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.r) : [...all].sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b));
+      list.replaceChildren();
+      rows = [];
+      for (const r of found.slice(0, LIMIT)) {
+        const el = document.createElement("div");
+        const i = rows.length;
+        el.id = `tekto-palette-${i}`;
+        el.setAttribute("role", "option");
+        el.setAttribute("aria-selected", "false");
+        if (!r.enabled) el.setAttribute("aria-disabled", "true");
+        if (r.id) el.dataset.command = r.id;
+        el.style.cssText = `display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:5px;cursor:${r.enabled ? "pointer" : "default"};opacity:${r.enabled ? 1 : 0.5};`;
+        const label = document.createElement("span");
+        label.textContent = r.label;
+        label.style.cssText = "min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+        const where = document.createElement("span");
+        where.textContent = r.group ?? "";
+        where.style.cssText = `flex:1;color:${t.textFaint};font-size:11px;white-space:nowrap;`;
+        el.append(label, where);
+        if (r.keys) {
+          const k = document.createElement("span");
+          k.textContent = formatKeys(r.keys);
+          k.style.cssText = `color:${t.textFaint};font-size:11px;`;
+          el.appendChild(k);
+        }
+        el.addEventListener("pointermove", () => {
+          if (active !== i) light(i, false);
+        });
+        el.addEventListener("click", () => run(r));
+        rows.push({ row: r, el });
+        list.appendChild(el);
+      }
+      if (!rows.length) {
+        const none = document.createElement("div");
+        none.textContent = "Nothing found";
+        none.style.cssText = `padding:10px;color:${t.textDim};`;
+        list.appendChild(none);
+      }
+      light(0);
+    };
+    const close = () => {
+      if (!shown) return;
+      shown = null;
+      veil.remove();
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+    input.addEventListener("input", fill);
+    veil.addEventListener("pointerdown", (e) => {
+      if (e.target === veil) close();
+    });
+    veil.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      const n = rows.length;
+      if (e.key === "Escape" || e.key === "Tab" || keys && commands.pressed(keys, e)) close();
+      else if (e.key === "ArrowDown") light(n ? (active + 1) % n : 0);
+      else if (e.key === "ArrowUp") light(n ? (active + n - 1) % n : 0);
+      else if (e.key === "Enter" && !e.isComposing) {
+        if (rows[active]) run(rows[active].row);
+      } else return;
+      e.preventDefault();
+    });
+    document.body.appendChild(veil);
+    shown = { el: veil, close };
+    fill();
+    input.focus();
+  };
+  const target = opts.target ?? window;
+  const onKey = (ev) => {
+    const e = ev;
+    if (!keys || e.defaultPrevented || !commands.pressed(keys, e) || commands.match(e)) return;
+    e.preventDefault();
+    open();
+  };
+  target.addEventListener("keydown", onKey);
+  return {
+    open,
+    close: () => shown?.close(),
+    get isOpen() {
+      return !!shown;
+    },
+    dispose() {
+      target.removeEventListener("keydown", onKey);
+      shown?.close();
+    }
+  };
+}
+
+// src/ui/messages.ts
+var RED = "#e5484d";
+var stack = null;
+var live = /* @__PURE__ */ new Map();
+function message(text, opts = {}) {
+  const t = opts.theme ?? getTheme();
+  const error = opts.kind === "error";
+  const same2 = `${opts.kind ?? "info"}|${text}|${opts.action?.label ?? ""}`;
+  const seconds = opts.seconds ?? (error || opts.action ? 8 : 4);
+  if (live.has(same2) && !opts.action) {
+    live.get(same2).again();
+    return () => {
+    };
+  }
+  if (!stack?.isConnected) {
+    stack = document.createElement("div");
+    stack.dataset.tektoMessages = "";
+    stack.style.cssText = "position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:100002;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:min(560px,calc(100vw - 24px));pointer-events:none;";
+    document.body.appendChild(stack);
+  }
+  const el = document.createElement("div");
+  el.setAttribute("role", error ? "alert" : "status");
+  el.style.cssText = `pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:100%;box-sizing:border-box;padding:9px 8px 9px 14px;
+    background:${t.popupBg};color:${t.text};border:1px solid ${error ? RED : t.controlBorder};border-radius:7px;
+    box-shadow:0 6px 22px rgba(0,0,0,${t.isDark ? ".5" : ".18"});font:12px/1.45 ${t.font};`;
+  const said = document.createElement("span");
+  said.textContent = text;
+  said.style.cssText = "min-width:0;overflow-wrap:anywhere;";
+  el.appendChild(said);
+  const button = (label, run, name = label) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.setAttribute("aria-label", name);
+    b.style.cssText = `flex:none;padding:3px 9px;border:1px solid ${label === "\xD7" ? "transparent" : t.controlBorder};border-radius:5px;background:transparent;color:${label === "\xD7" ? t.textDim : t.accent};font:inherit;cursor:pointer;`;
+    b.addEventListener("pointerenter", () => {
+      b.style.background = t.hoverBg;
+    });
+    b.addEventListener("pointerleave", () => {
+      b.style.background = "transparent";
+    });
+    b.addEventListener("click", run);
+    el.appendChild(b);
+  };
+  let timer;
+  const gone = () => {
+    clearTimeout(timer);
+    el.remove();
+    live.delete(same2);
+  };
+  const again = () => {
+    clearTimeout(timer);
+    if (seconds > 0) timer = setTimeout(gone, seconds * 1e3);
+  };
+  if (opts.action) {
+    const { label, run } = opts.action;
+    button(label, () => {
+      gone();
+      void Promise.resolve(run()).catch((e) => console.error(`${label}:`, e));
+    });
+  }
+  button("\xD7", gone, "Close");
+  el.addEventListener("pointerenter", () => clearTimeout(timer));
+  el.addEventListener("pointerleave", again);
+  live.set(same2, { again });
+  stack.appendChild(el);
+  while (stack.childElementCount > 4) stack.firstElementChild.querySelector("button[aria-label=Close]").click();
+  again();
+  return gone;
+}
+
+// src/app/appTools.ts
+var reason = (e) => e instanceof Error ? e.message : String(e);
+function appTools(o) {
+  const { commands, theme } = o;
+  const palette = commandPalette(commands, { theme, keys: o.keys ? "Mod+K" : null, target: o.keys ?? void 0, more: () => o.panel()?.find() ?? [] });
+  const bar = o.menuHost ? menuBar(commands, { theme, onSearch: () => palette.open() }) : null;
+  if (bar) o.menuHost.appendChild(bar.el);
+  const offError = commands.onError((c, err) => {
+    message(`${c.label.replace(/…$/, "")}: ${reason(err)}`, { kind: "error", theme });
+  });
+  let build = null;
+  let menu = null;
+  const openMenu = (id, at, point, extra = []) => {
+    const { renderer, scene } = o.view;
+    const object = id ? scene.get(id) : void 0;
+    const hit = object ? { id: object.id, object, ...point ? { point } : {}, ...object.key ? { key: object.key } : {} } : null;
+    const entry = (e) => {
+      if (typeof e !== "string" || e === "-") return [e];
+      const c = commands.list().find((x) => x.id === e);
+      if (!c) throw new Error(`contextMenu: there is no command "${e}"`);
+      return [{ id: c.id, label: c.label, keys: c.keys[0], enabled: c.enabled, run: () => commands.launch(c.id) }];
+    };
+    const own = (build?.(hit) ?? []).flatMap(entry);
+    menu = popupMenu([
+      ...own,
+      ...extra,
+      "-",
+      ...viewEntries(renderer, scene, hit),
+      "-",
+      { label: "Find a command\u2026", keys: "Mod+K", run: () => palette.open() }
+    ], at, {
+      theme,
+      label: "View",
+      onError: (item, err) => {
+        console.error(`${item.label}:`, err);
+        message(`${item.label}: ${reason(err)}`, { kind: "error", theme });
+      }
+    });
+  };
+  const offMenu = o.view?.renderer.onContextMenu((id, at) => {
+    queueMicrotask(() => openMenu(id, at, id ? o.view.renderer.hitAt(at.x, at.y)?.point : void 0));
+  });
+  return {
+    setContextMenu(b) {
+      build = b;
+    },
+    openMenu: (id, at, extra) => {
+      if (o.view) openMenu(id, at, void 0, extra);
+    },
+    dispose() {
+      offMenu?.();
+      offError();
+      menu?.close();
+      palette.dispose();
+      bar?.dispose();
+    }
+  };
+}
+function meant(renderer, scene, hit) {
+  const lit = renderer.highlighted;
+  const nameOf = (id) => scene.get(id)?.key ?? id;
+  const name = hit && (hit.key ?? hit.id);
+  const names = new Set(!name || lit.some((id) => nameOf(id) === name) ? lit.map(nameOf) : [name]);
+  const ids = scene.all().filter((x) => names.has(x.key ?? x.id)).map((x) => x.id);
+  const parts = scene.all().flatMap((x) => x.key && scene.parentsOf(x.key).some((k) => names.has(k)) ? [x.key] : []);
+  return { names: [.../* @__PURE__ */ new Set([...names, ...parts])], ids };
+}
+var only = (renderer, scene, names) => {
+  const keep = new Set(names);
+  renderer.setHidden(new Set(scene.all().map((x) => x.key ?? x.id).filter((n) => !keep.has(n))));
+};
+function viewEntries(renderer, scene, hit) {
+  const showAll = renderer.hidden.length ? [{ label: "Show all", run: () => renderer.setHidden([]) }] : [];
+  if (!hit) {
+    return [
+      { label: "Frame all", run: () => renderer.fitAll() },
+      ...showAll,
+      "-",
+      { label: "Plan (top)", run: () => renderer.setView("top", { animate: true }) },
+      { label: "Iso", run: () => renderer.setView("iso", { animate: true }) }
+    ];
+  }
+  const { names, ids } = meant(renderer, scene, hit);
+  return [
+    { label: "Frame", run: () => renderer.fitTo(ids) },
+    // An object without a record is made anew by the next run: hiding it would not hold.
+    ...hit.key ? [
+      { label: "Hide", run: () => renderer.setHidden([...renderer.hidden, ...names]) },
+      { label: "Show only this", run: () => only(renderer, scene, names) }
+    ] : [],
+    ...showAll
+  ];
 }
 
 // src/ui/ParamHistory.ts
@@ -2547,6 +3553,7 @@ function paramSchema(store) {
       ...d.min !== void 0 ? { min: d.min } : {},
       ...d.max !== void 0 ? { max: d.max } : {},
       ...d.step !== void 0 ? { step: d.step } : {},
+      ...d.unit ? { unit: d.unit } : {},
       ...d.options !== void 0 ? { options: d.options } : {},
       ...d.default !== void 0 ? { default: d.default } : {},
       value: values[key]
@@ -2700,15 +3707,16 @@ var Sketch2DInstance = class {
     let menuHost = null;
     if (showHeader) {
       const header = document.createElement("div");
+      header.className = "tekto-titlebar";
       header.style.cssText = `
         grid-column:1/-1; display:flex; align-items:center; padding:0 16px; gap:12px;
         background:${t.panelBg}; border-bottom:1px solid ${t.border};
       `;
       header.innerHTML = `
-        <span style="font-weight:600;font-size:14px;color:${t.accent}">
+        <span style="font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${t.accent}">
           &#x2B21; ${escapeHtml(this.config.title ?? "Tekto Sketch2D")}
         </span>
-        <span style="font-size:9px;padding:2px 6px;border-radius:3px;
+        <span class="tekto-live" style="font-size:10px;padding:2px 6px;border-radius:3px;
           background:${t.hoverBg};color:${t.accent}">2D</span>
       `;
       root.appendChild(header);
@@ -2722,10 +3730,7 @@ var Sketch2DInstance = class {
     }
     if (keys) this.unbindKeys = this.commands.bindKeys(keys === "app" ? root : window);
     const slot = paper ? null : menuSlot(menuHost);
-    if (slot) {
-      this.menus = menuBar(this.commands, { theme: t });
-      slot.appendChild(this.menus.el);
-    }
+    this.menus = appTools({ commands: this.commands, theme: t, panel: () => this.panel, menuHost: slot, keys: !keys ? null : keys === "app" ? root : window });
     this.panelEl = document.createElement("div");
     this.panelEl.style.cssText = `
       grid-column:1; grid-row:${showHeader ? 2 : 1}; overflow-y:auto; overflow-x:hidden; padding:0;
@@ -2992,13 +3997,22 @@ var Sketch2DInstance = class {
       } };
     }
     return {
+      message: (text, opts) => message(text, { theme: getTheme(self.config.theme), ...opts }),
       slider(label, min, max, def, opts) {
         const group = opts?.group ?? "Parameters";
         const key = `slider:${opts?.group ?? ""}:${label}`;
         return makeParam(
           key,
-          { type: "float", min, max, default: def, step: opts?.step ?? (max - min) / 100, label },
+          { type: "float", min, max, default: def, step: opts?.step ?? (max - min) / 100, unit: opts?.unit, label },
           { key, group, tab: opts?.tab }
+        );
+      },
+      number(label, def, opts) {
+        const key = `number:${opts?.group ?? ""}:${label}`;
+        return makeParam(
+          key,
+          { type: "number", default: def, min: opts?.min, max: opts?.max, step: opts?.step, unit: opts?.unit, label },
+          { key, group: opts?.group ?? "Parameters", tab: opts?.tab }
         );
       },
       toggle(label, def = false, opts) {
@@ -5162,7 +6176,7 @@ var GLYPHS = {
 var UNKNOWN = "0.5,0 3.5,0 3.5,5 0.5,5 0.5,0";
 var DOTS_LOW = "1,5.5;3,5.5";
 var DOTS_HIGH = "1,7.1;3,7.1";
-var NARROW = "iIljt.,:;'!|()[]";
+var NARROW2 = "iIljt.,:;'!|()[]";
 var parsed = /* @__PURE__ */ new Map();
 function strokesOf(def) {
   let s = parsed.get(def);
@@ -5184,7 +6198,7 @@ function textStrokes(text) {
       }
       continue;
     }
-    const w = NARROW.includes(ch) ? 0.36 : ch === " " ? 0.45 : adv;
+    const w = NARROW2.includes(ch) ? 0.36 : ch === " " ? 0.45 : adv;
     for (const s of strokesOf(GLYPHS[ch] ?? UNKNOWN)) strokes.push(s.map((v, i) => i % 2 === 0 ? x + inset - (adv - w) / 2 + v * glyphW * u : v * u));
     x += w;
     lastW = w;
@@ -6140,12 +7154,12 @@ function splitPolygon(polygon, plane, coplanarFront, coplanarBack, front, back, 
 var BALANCE_ABOVE = 24;
 function buildNode(polygons, balanced, eps = EPS) {
   let root = null;
-  const stack = [];
-  if (polygons.length) stack.push({ polygons, attach: (n) => {
+  const stack2 = [];
+  if (polygons.length) stack2.push({ polygons, attach: (n) => {
     root = n;
   } });
-  while (stack.length) {
-    const { polygons: list, attach } = stack.pop();
+  while (stack2.length) {
+    const { polygons: list, attach } = stack2.pop();
     const halved = balanced && list.length > BALANCE_ABOVE ? halve(list, eps) : null;
     let node, front, back;
     if (halved) {
@@ -6158,10 +7172,10 @@ function buildNode(polygons, balanced, eps = EPS) {
       for (const p of list) splitPolygon(p, node.plane, node.coplanarFront, node.coplanarBack, front, back, eps);
     }
     attach(node);
-    if (front.length) stack.push({ polygons: front, attach: (n) => {
+    if (front.length) stack2.push({ polygons: front, attach: (n) => {
       node.front = n;
     } });
-    if (back.length) stack.push({ polygons: back, attach: (n) => {
+    if (back.length) stack2.push({ polygons: back, attach: (n) => {
       node.back = n;
     } });
   }
@@ -6195,11 +7209,11 @@ function halve(list, eps) {
   return { plane, front, back };
 }
 function eachNode(root, visit) {
-  const stack = root ? [root] : [];
-  while (stack.length) {
-    const node = stack.pop();
-    if (node.back) stack.push(node.back);
-    if (node.front) stack.push(node.front);
+  const stack2 = root ? [root] : [];
+  while (stack2.length) {
+    const node = stack2.pop();
+    if (node.back) stack2.push(node.back);
+    if (node.front) stack2.push(node.front);
     visit(node);
   }
 }
@@ -6295,9 +7309,9 @@ function pointInConvexPolygon(point, poly) {
   return true;
 }
 function traverse(root, inFront, near, visit) {
-  const stack = root ? [{ node: root, own: false }] : [];
-  while (stack.length) {
-    const { node, own } = stack.pop();
+  const stack2 = root ? [{ node: root, own: false }] : [];
+  while (stack2.length) {
+    const { node, own } = stack2.pop();
     const frontFirst = inFront(node.plane) === near;
     if (own) {
       const [a, b] = frontFirst ? [node.coplanarFront, node.coplanarBack] : [node.coplanarBack, node.coplanarFront];
@@ -6306,9 +7320,9 @@ function traverse(root, inFront, near, visit) {
       continue;
     }
     const [first, last] = frontFirst ? [node.front, node.back] : [node.back, node.front];
-    if (last) stack.push({ node: last, own: false });
-    stack.push({ node, own: true });
-    if (first) stack.push({ node: first, own: false });
+    if (last) stack2.push({ node: last, own: false });
+    stack2.push({ node, own: true });
+    if (first) stack2.push({ node: first, own: false });
   }
 }
 function weldTolerance(polys) {
@@ -6961,7 +7975,7 @@ var LSystem = {
     if (L.len() === 0) throw new Error("LSystem.turtle: left must not be parallel to the heading");
     let P2 = opts.position ?? new Vec3(0, 0, 0);
     let len = opts.length ?? 1, width2 = opts.width ?? 1, depth = 0;
-    const stack = [];
+    const stack2 = [];
     const segments = [], marks = [];
     for (let i = 0; i < commands.length; i++) {
       const c = commands[i];
@@ -7021,14 +8035,14 @@ var LSystem = {
             while (open && ++i < commands.length) open += commands[i] === "[" ? 1 : commands[i] === "]" ? -1 : 0;
             break;
           }
-          stack.push({ P: P2, H, L, len, width: width2 });
+          stack2.push({ P: P2, H, L, len, width: width2 });
           len *= ls * (lj ? 1 + (random() * 2 - 1) * lj : 1);
           width2 *= ws;
           depth++;
           break;
         }
         case "]": {
-          const st = stack.pop();
+          const st = stack2.pop();
           if (!st) throw new Error(`LSystem.turtle: "]" without a "[" at position ${i}`);
           ({ P: P2, H, L, len, width: width2 } = st);
           depth--;
@@ -7045,6 +8059,53 @@ var LSystem = {
     return { segments, marks };
   }
 };
+
+// src/ui/viewButtons.ts
+var viewIcon = (body) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+var ZOOM_ICONS = {
+  // A magnifier with a plus or a minus.
+  zoomIn: viewIcon(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>`),
+  zoomOut: viewIcon(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5"/>`),
+  // The corners of a view around a dot.
+  frame: viewIcon(`<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>`)
+};
+var ZOOM_STEP = 1.25;
+function ensureStyle() {
+  if (document.getElementById("tekto-view-buttons")) return;
+  const style = document.createElement("style");
+  style.id = "tekto-view-buttons";
+  style.textContent = "@media (pointer:coarse){.tekto-view-button{min-width:32px;min-height:30px;}.tekto-view-column .tekto-view-button{min-width:38px;min-height:38px;}}";
+  document.head.appendChild(style);
+}
+function viewButton(icon, title, on, run) {
+  ensureStyle();
+  const b = document.createElement("button");
+  b.className = "tekto-view-button";
+  b.type = "button";
+  b.title = title;
+  b.setAttribute("aria-label", title);
+  b.innerHTML = icon;
+  b.style.cssText = "display:flex;flex:none;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:5px;cursor:pointer;";
+  const paint = () => {
+    const active = on();
+    b.setAttribute("aria-pressed", String(active));
+    b.style.background = active ? "#e8ebf0" : "transparent";
+    b.style.color = active ? "#1e1e1e" : "rgba(232,235,240,.72)";
+  };
+  b.onmouseenter = () => {
+    if (!on()) b.style.color = "#fff";
+  };
+  b.onmouseleave = paint;
+  b.onclick = run;
+  paint();
+  return { el: b, paint };
+}
+function viewButtonColumn() {
+  const nav = document.createElement("div");
+  nav.className = "tekto-view-column";
+  nav.style.cssText = "position:absolute;z-index:5;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:7px;background:rgba(30,30,30,.9);border:1px solid rgba(255,255,255,.08);user-select:none;";
+  return nav;
+}
 
 // src/viewer/SheetCanvas.ts
 var FONT = "Helvetica, Arial, sans-serif";
@@ -7129,6 +8190,7 @@ var SheetCanvas = class {
     this.pickFns = [];
     this.drawFns = [];
     this.frame = 0;
+    this.buttons = null;
     this.opts = opts;
     this.canvas = document.createElement("canvas");
     this.canvas.dataset.tektoOverlay = "";
@@ -7137,6 +8199,15 @@ var SheetCanvas = class {
     container.appendChild(this.canvas);
     this.ctx = this.canvas.getContext("2d");
     this.off = this.wire();
+    if (opts.zoomButtons !== false) {
+      this.buttons = viewButtonColumn();
+      this.buttons.dataset.tektoSheetButtons = "";
+      const add = (icon, title, run) => this.buttons.appendChild(viewButton(icon, title, () => false, run).el);
+      add(ZOOM_ICONS.zoomIn, "Zoom in", () => this.zoomBy(ZOOM_STEP));
+      add(ZOOM_ICONS.zoomOut, "Zoom out", () => this.zoomBy(1 / ZOOM_STEP));
+      add(ZOOM_ICONS.frame, "Fit the drawing", () => this.fit());
+      container.appendChild(this.buttons);
+    }
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(container);
     this.resize();
@@ -7170,8 +8241,18 @@ var SheetCanvas = class {
       this.redraw();
       return;
     }
-    this.t = fitSheet(boundsOf(this.prims), width2, height, this.opts.margin ?? 24);
+    const top = this.headerInset();
+    const t = fitSheet(boundsOf(this.prims), width2, height - top, this.opts.margin ?? 24);
+    this.t = { ...t, y: t.y + top };
     this.fitted = true;
+    this.redraw();
+  }
+  /** Zoom in (`factor` > 1) or out (< 1) about a point of the canvas (CSS pixels; default: its middle). */
+  zoomBy(factor, at) {
+    if (!(factor > 0)) throw new Error(`zoomBy: factor must be > 0 (got ${factor})`);
+    const { width: width2, height } = this.size(), top = this.headerInset();
+    const p = at ?? { x: width2 / 2, y: top + (height - top) / 2 };
+    this.t = { scale: this.t.scale * factor, x: p.x - (p.x - this.t.x) * factor, y: p.y - (p.y - this.t.y) * factor };
     this.redraw();
   }
   toSheet(x, y) {
@@ -7235,15 +8316,29 @@ var SheetCanvas = class {
     cancelAnimationFrame(this.frame);
     this.ro.disconnect();
     this.off();
+    this.buttons?.remove();
     this.canvas.remove();
   }
   size() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     return { width: this.canvas.clientWidth, height: this.canvas.clientHeight, dpr };
   }
+  /** How much of the canvas's top is under an app's view header (laid over a 3D view, it reaches below it). */
+  headerInset() {
+    const c = this.canvas.getBoundingClientRect();
+    for (const h of document.querySelectorAll("[data-tekto-viewer-header]")) {
+      const r = h.getBoundingClientRect();
+      if (r.height && r.left < c.right && r.right > c.left && r.top <= c.top + 1 && r.bottom > c.top && r.bottom < c.bottom) return r.bottom - c.top;
+    }
+    return 0;
+  }
   resize() {
     const { width: width2, height, dpr } = this.size();
     if (!width2 || !height) return;
+    if (this.buttons) {
+      this.buttons.style.top = `${this.headerInset() + 8}px`;
+      this.buttons.style.right = "12px";
+    }
     this.canvas.width = Math.round(width2 * dpr);
     this.canvas.height = Math.round(height * dpr);
     if (!this.fitted && this._sheet) this.fit();
@@ -7257,35 +8352,44 @@ var SheetCanvas = class {
     };
     const onWheel = (e) => {
       e.preventDefault();
-      const p = local(e), k = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 15e-4));
-      this.t = { scale: this.t.scale * k, x: p.x - (p.x - this.t.x) * k, y: p.y - (p.y - this.t.y) * k };
-      this.redraw();
+      this.zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 15e-4)), local(e));
     };
-    let drag = null;
+    const down = /* @__PURE__ */ new Map();
+    let start = { x: 0, y: 0 }, moved = false;
+    const grip = () => {
+      const [a, b] = [...down.values()];
+      return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { ...a, d: 0 };
+    };
     const onDown = (e) => {
       if (e.button !== 0 && e.button !== 1) return;
-      const p = local(e);
-      drag = { id: e.pointerId, x: p.x, y: p.y, t: { ...this.t }, moved: false };
+      if (down.size === 2) return;
+      down.set(e.pointerId, local(e));
+      if (down.size === 1) {
+        start = local(e);
+        moved = false;
+      } else moved = true;
       c.setPointerCapture(e.pointerId);
     };
     const onMove = (e) => {
-      if (!drag || e.pointerId !== drag.id) return;
+      if (!down.has(e.pointerId)) return;
       const p = local(e);
-      if (!drag.moved && Math.hypot(p.x - drag.x, p.y - drag.y) < 4) return;
-      drag.moved = true;
-      this.t = { ...drag.t, x: drag.t.x + p.x - drag.x, y: drag.t.y + p.y - drag.y };
+      if (!moved) {
+        if (Math.hypot(p.x - start.x, p.y - start.y) < 4) return;
+        moved = true;
+      }
+      const from = grip();
+      down.set(e.pointerId, p);
+      const to = grip(), k = from.d > 0 && to.d > 0 ? to.d / from.d : 1;
+      this.t = { scale: this.t.scale * k, x: to.x - (from.x - this.t.x) * k, y: to.y - (from.y - this.t.y) * k };
       this.redraw();
     };
     const onUp = (e) => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const wasClick = !drag.moved && e.button === 0;
-      drag = null;
-      if (!wasClick) return;
+      if (!down.delete(e.pointerId) || down.size || moved || e.button !== 0) return;
       const p = local(e), prim = this.pick(p.x, p.y);
       for (const fn of this.pickFns) fn(prim, { shiftKey: e.shiftKey, metaKey: e.metaKey, ctrlKey: e.ctrlKey });
     };
-    const onCancel = () => {
-      drag = null;
+    const onCancel = (e) => {
+      down.delete(e.pointerId);
     };
     const onDbl = () => this.fit();
     c.addEventListener("wheel", onWheel, { passive: false });

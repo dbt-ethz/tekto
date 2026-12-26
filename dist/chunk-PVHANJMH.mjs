@@ -565,8 +565,12 @@ var SharedStore = class {
   get status() {
     return this._status;
   }
-  async signIn() {
-    await this.adapter.signIn?.();
+  async signIn(name) {
+    await this.adapter.signIn?.(name);
+  }
+  /** The guest name used last, where signing in takes only a name; undefined where it does not. */
+  get guestName() {
+    return this.adapter.guestName;
   }
   async signOut() {
     await this.adapter.signOut?.();
@@ -793,9 +797,12 @@ function devServerAdapter(opts = {}) {
     async user() {
       return currentUser();
     },
-    async signIn() {
-      const name = window.prompt("Your name (shown to the others)", store(DEV_NAME_KEY) ?? "");
-      if (!name) return;
+    get guestName() {
+      return store(DEV_NAME_KEY) ?? "";
+    },
+    async signIn(given) {
+      const name = given ?? window.prompt("Your name (shown to the others)", store(DEV_NAME_KEY) ?? "");
+      if (!name?.trim()) return;
       store(DEV_NAME_KEY, name.trim());
       const u = currentUser();
       for (const l of userL) l(u);
@@ -1340,7 +1347,10 @@ function bindScene(doc, collection, scene, render) {
   };
   const draw = (id, record) => {
     drop(id);
-    if (record === void 0) return;
+    if (record === void 0) {
+      scene.describe(keyOf(id), null);
+      return;
+    }
     const added = [];
     capturing = added;
     try {
@@ -1370,7 +1380,10 @@ function bindScene(doc, collection, scene, render) {
     dispose: () => {
       unsubDoc();
       unsubScene();
-      for (const id of [...objects.keys()]) drop(id);
+      for (const id of [...objects.keys()]) {
+        drop(id);
+        scene.describe(keyOf(id), null);
+      }
     }
   };
 }
@@ -1452,6 +1465,10 @@ function selectOnClick(view, scene, selection) {
     view.setSelectionHighlight(ids);
   };
   const offPick = view.onPick((sceneId, info) => selection.click(sceneId ? scene.get(sceneId)?.key : null, info));
+  const offMenu = view.onContextMenu?.((sceneId) => {
+    const key = sceneId ? scene.get(sceneId)?.key : void 0;
+    if (key && !selection.has(key)) selection.select([key]);
+  });
   const offSel = selection.onChange(highlight);
   let queued = false;
   const offScene = scene.on((e) => {
@@ -1467,6 +1484,7 @@ function selectOnClick(view, scene, selection) {
   highlight();
   return () => {
     offPick();
+    offMenu?.();
     offSel();
     offScene();
     view.setSelectionHighlight(null);
@@ -2657,6 +2675,15 @@ var Plane = class _Plane {
   }
 };
 
+// src/io/units.ts
+var METRES = { mm: 1e-3, cm: 0.01, dm: 0.1, m: 1, km: 1e3, in: 0.0254, ft: 0.3048 };
+function metresOf(unit, caller) {
+  const m = METRES[unit];
+  if (!m) throw new Error(`${caller}: unknown unit "${unit}" (${Object.keys(METRES).join(", ")})`);
+  return m;
+}
+var IN_NODE = !!globalThis.process?.versions?.node && globalThis.process?.type !== "renderer";
+
 // src/kernel/geometry/earClip.ts
 function clipEars(x, y, pick) {
   const n = x.length;
@@ -2720,6 +2747,9 @@ export {
   Vec3,
   Vec4,
   Mat4,
+  METRES,
+  metresOf,
+  IN_NODE,
   collabColor,
   SharedStore,
   memoryAdapter,

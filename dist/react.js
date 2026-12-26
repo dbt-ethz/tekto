@@ -2045,6 +2045,7 @@ var Scene = class _Scene {
     this.selectedIds = /* @__PURE__ */ new Set();
     this.hoveredId = null;
     this.suspendDepth = 0;
+    this.records = /* @__PURE__ */ new Map();
     this.renderMode = "solid";
     this.lightingMode = "flat";
     this.environmentEnabled = false;
@@ -2114,6 +2115,36 @@ var Scene = class _Scene {
     for (const o of this.objects.values()) if (o.key === key) out.push(o);
     return out;
   }
+  /**
+   * Say what a record is called and what it is part of; `null` takes it back. The scene itself
+   * stays a flat list of objects: this is the order a person looks for, building › storey ›
+   * wall › window, and `app.objectList` shows it as a tree. Hiding a record from the view's
+   * menu hides its parts too. `bindBuilding` and `addIfcModel` describe what they add; in an app:
+   *
+   *   scene.describe("floors/2", { label: "Second floor" });                     // nothing is drawn for it
+   *   scene.describe("rooms/k3", { label: "Kitchen", parent: "floors/2", group: "Rooms" });
+   */
+  describe(key, info) {
+    const was = this.records.get(key);
+    if (info ? was && was.label === info.label && was.parent === info.parent && was.group === info.group : !was) return;
+    if (info) this.records.set(key, { ...info });
+    else this.records.delete(key);
+    this.emit({ type: "record:describe", key });
+  }
+  /** What `describe` said of a record. */
+  described(key) {
+    return this.records.get(key);
+  }
+  /** The keys of all described records, in the order they were first described. */
+  describedKeys() {
+    return [...this.records.keys()];
+  }
+  /** What a record is part of, from the nearest outwards. */
+  parentsOf(key) {
+    const out = [];
+    for (let k = this.records.get(key)?.parent; k !== void 0 && k !== key && !out.includes(k); k = this.records.get(k)?.parent) out.push(k);
+    return out;
+  }
   get(id) {
     return this.objects.get(id);
   }
@@ -2145,6 +2176,7 @@ var Scene = class _Scene {
   }
   clear() {
     this.objects.clear();
+    this.records.clear();
     this.selectedIds.clear();
     this.hoveredId = null;
     this.idCounter = 0;
@@ -2484,7 +2516,8 @@ var Scene = class _Scene {
         center: obj.center?.toJSON(),
         normal: obj.normal?.toJSON(),
         mesh: obj.mesh?.toJSON()
-      }))
+      })),
+      ...this.records.size ? { records: Object.fromEntries(this.records) } : {}
     };
   }
   static fromJSON(json) {
@@ -2507,6 +2540,7 @@ var Scene = class _Scene {
         if (num > scene.idCounter) scene.idCounter = num;
       }
     }
+    for (const [key, info] of Object.entries(json.records ?? {})) scene.records.set(key, info);
     return scene;
   }
 };
@@ -2520,6 +2554,72 @@ function transformed(mesh, t) {
   });
   if (s.x * s.y * s.z < 0) for (const f of out.facesArray()) out.reverseFace(f.id);
   return out;
+}
+
+// src/ui/numberField.ts
+function stepDecimals(step) {
+  if (step >= 1 && Number.isInteger(step)) return 0;
+  if (step >= 1e-3) return Math.abs(step * 100 - Math.round(step * 100)) < 1e-9 ? 2 : 3;
+  return Math.min(-Math.floor(Math.log10(step) + 1e-9), 10);
+}
+function formatNumber(v, step, from = 0) {
+  const decimals = stepDecimals(step);
+  const k = (v - from) / step;
+  if (Math.abs(k - Math.round(k)) < 1e-6) return v.toFixed(decimals);
+  const shown = v.toFixed(decimals), exact = v.toFixed(Math.max(6, decimals));
+  return Number(shown) === Number(exact) ? shown : exact.replace(/0+$/, "");
+}
+
+// src/ui/theme.ts
+var UI_FONT = "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif";
+var DARK = {
+  isDark: true,
+  bg: "#0b0b0b",
+  panelBg: "#1e1e1e",
+  popupBg: "#252526",
+  border: "#303030",
+  controlBorder: "#444444",
+  text: "#cccccc",
+  textDim: "#a8a8a8",
+  textFaint: "#808080",
+  accent: "#ffffff",
+  hoverBg: "rgba(255,255,255,.08)",
+  fieldBg: "#141414",
+  font: UI_FONT
+};
+var LIGHT = {
+  isDark: false,
+  bg: "#f4f5f8",
+  panelBg: "#ffffff",
+  popupBg: "#f5f6fa",
+  border: "#e0e2ea",
+  controlBorder: "#d0d3de",
+  text: "#2a2d3a",
+  textDim: "#5a6080",
+  textFaint: "#8a8fa0",
+  accent: "#16182c",
+  hoverBg: "rgba(0,0,0,.05)",
+  fieldBg: "#f4f5f8",
+  font: UI_FONT
+};
+var PAPER = {
+  isDark: false,
+  bg: "#ffffff",
+  panelBg: "#ffffff",
+  popupBg: "#ffffff",
+  border: "#d9d9d9",
+  controlBorder: "#c4c4c4",
+  text: "#111111",
+  textDim: "#111111",
+  textFaint: "#111111",
+  accent: "#111111",
+  hoverBg: "rgba(0,0,0,.05)",
+  fieldBg: "#ffffff",
+  font: UI_FONT,
+  plain: true
+};
+function getTheme(mode = "dark") {
+  return mode === "paper" ? PAPER : mode === "light" ? LIGHT : DARK;
 }
 
 // src/react/components.tsx
@@ -2590,7 +2690,26 @@ function ParamPanel({ store, layout, title, style, className }) {
               style: sliderStyle
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: valueStyle, children: def.type === "int" ? values[key] : values[key]?.toFixed(2) })
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: valueStyle, children: def.type === "int" ? values[key] : formatNumber(values[key], def.step ?? (def.max - def.min) / 100, def.min) })
+        ] }, key);
+      case "number":
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: rowStyle, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", { style: labelStyle, children: label }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+            "input",
+            {
+              type: "number",
+              min: def.min,
+              max: def.max,
+              step: def.step ?? 0.1,
+              value: values[key],
+              onChange: (e) => {
+                if (e.target.value !== "") set(key, parseFloat(e.target.value));
+              },
+              style: textStyle
+            }
+          ),
+          def.unit && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { ...valueStyle, width: "auto" }, children: def.unit })
         ] }, key);
       case "bool":
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: rowStyle, children: [
@@ -2748,8 +2867,8 @@ function InspectorPanel({
             borderLeft: `3px solid ${obj.style.color}`
           },
           children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#808080", fontSize: 11, fontFamily: "monospace" }, children: obj.type }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#9aa0b8", fontSize: 11, fontFamily: "monospace" }, children: obj.id }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#808080", fontSize: 11, fontFamily: "inherit" }, children: obj.type }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#9aa0b8", fontSize: 11, fontFamily: "inherit" }, children: obj.id }),
             obj.style.label && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#6a7090", fontSize: 10, fontStyle: "italic" }, children: [
               '"',
               obj.style.label,
@@ -2793,7 +2912,7 @@ function Toolbar({
           color: a.active ? "#93c5fd" : "#6a7090",
           cursor: "pointer",
           fontSize: 12,
-          fontFamily: "'DM Sans', sans-serif",
+          fontFamily: UI_FONT,
           transition: "all 0.12s",
           whiteSpace: "nowrap"
         },
@@ -2812,7 +2931,7 @@ var panelStyle = {
   borderRadius: 8,
   border: "1px solid #252526",
   color: "#c8cad8",
-  fontFamily: "'DM Sans', sans-serif",
+  fontFamily: UI_FONT,
   fontSize: 13,
   maxHeight: "100%",
   overflowY: "auto"
@@ -2824,7 +2943,7 @@ var panelTitleStyle = {
   letterSpacing: "1.2px",
   color: "#808080",
   marginBottom: 12,
-  fontFamily: "monospace"
+  fontFamily: "inherit"
 };
 var rowStyle = {
   display: "flex",
@@ -2850,8 +2969,8 @@ var valueStyle = {
   width: 48,
   textAlign: "right",
   fontSize: 11,
-  fontFamily: "monospace",
-  color: "#6ee7b7"
+  fontFamily: "inherit",
+  color: "#e6e6e6"
 };
 var checkStyle = {
   accentColor: "#3b82f6",
@@ -2895,7 +3014,7 @@ var buttonStyle = {
   color: "#8a90a8",
   cursor: "pointer",
   fontSize: 12,
-  fontFamily: "monospace",
+  fontFamily: "inherit",
   transition: "all 0.15s"
 };
 var ACCORDION_MIN = 40;
@@ -3282,57 +3401,6 @@ function ViewModeIcon({ mode, ...props }) {
 // src/react/ViewerToolbar.tsx
 var import_react2 = require("react");
 
-// src/ui/theme.ts
-var DARK = {
-  isDark: true,
-  bg: "#0b0b0b",
-  panelBg: "#1e1e1e",
-  popupBg: "#252526",
-  border: "#303030",
-  controlBorder: "#444444",
-  text: "#cccccc",
-  textDim: "#a8a8a8",
-  textFaint: "#808080",
-  accent: "#ffffff",
-  hoverBg: "rgba(255,255,255,.08)",
-  fieldBg: "#141414",
-  font: "'IBM Plex Mono',ui-monospace,monospace"
-};
-var LIGHT = {
-  isDark: false,
-  bg: "#f4f5f8",
-  panelBg: "#ffffff",
-  popupBg: "#f5f6fa",
-  border: "#e0e2ea",
-  controlBorder: "#d0d3de",
-  text: "#2a2d3a",
-  textDim: "#5a6080",
-  textFaint: "#8a8fa0",
-  accent: "#16182c",
-  hoverBg: "rgba(0,0,0,.05)",
-  fieldBg: "#f4f5f8",
-  font: "'IBM Plex Mono',ui-monospace,monospace"
-};
-var PAPER = {
-  isDark: false,
-  bg: "#ffffff",
-  panelBg: "#ffffff",
-  popupBg: "#ffffff",
-  border: "#d9d9d9",
-  controlBorder: "#c4c4c4",
-  text: "#111111",
-  textDim: "#111111",
-  textFaint: "#111111",
-  accent: "#111111",
-  hoverBg: "rgba(0,0,0,.05)",
-  fieldBg: "#ffffff",
-  font: "'IBM Plex Mono',ui-monospace,monospace",
-  plain: true
-};
-function getTheme(mode = "dark") {
-  return mode === "paper" ? PAPER : mode === "light" ? LIGHT : DARK;
-}
-
 // src/environment/SunPosition.ts
 var SunPosition = {
   /**
@@ -3428,7 +3496,7 @@ function viewerToolbar(scene, renderer, opts = {}) {
   const tag = (label) => {
     const el = document.createElement("span");
     el.textContent = label;
-    el.style.cssText = `color:${t.textFaint}; text-transform:uppercase; letter-spacing:1px; font-size:9px;`;
+    el.style.cssText = `color:${t.textDim}; font-size:11px;`;
     return el;
   };
   function segmented(opts2, initial, onSel, follow) {
@@ -3825,7 +3893,7 @@ var MarkupOverlay = class {
     vp.appendChild(this.chips);
     const btnCss = "font:12px system-ui,sans-serif;padding:5px 10px;border-radius:5px;border:1px solid #d0d0d6;background:#fff;color:#222;cursor:pointer;";
     this.toggleBtn = document.createElement("button");
-    this.toggleBtn.textContent = "\u270E Markup";
+    this.label(false);
     this.toggleBtn.title = TOGGLE_TITLE;
     this.toggleBtn.style.cssText = host.buttonHost ? `${btnCss}padding:3px 9px;` : `position:absolute;top:10px;right:10px;z-index:22;${btnCss}`;
     this.toggleBtn.addEventListener("click", () => this.setActive(!this.active));
@@ -3881,6 +3949,11 @@ var MarkupOverlay = class {
     this.canvas.addEventListener("pointermove", (e) => this.move(e));
     this.canvas.addEventListener("pointerup", (e) => this.up(e));
   }
+  /** The button's text; on an upright phone just the pen (`panelFrame` hides the word). */
+  label(on) {
+    this.toggleBtn.innerHTML = on ? "Done" : `\u270E<span class="tekto-markup-word"> Markup</span>`;
+    this.toggleBtn.setAttribute("aria-label", on ? "Done" : "\u270E Markup");
+  }
   setActive(on) {
     if (on === this.active) return;
     this.active = on;
@@ -3888,7 +3961,7 @@ var MarkupOverlay = class {
     this.canvas.style.display = on ? "block" : "none";
     this.chips.style.display = on ? "block" : "none";
     this.bar.style.display = on ? "flex" : "none";
-    this.toggleBtn.textContent = on ? "Done" : "\u270E Markup";
+    this.label(on);
     this.toggleBtn.title = on ? "Close Markup (Esc). Marks that were not saved or pinned are dropped." : TOGGLE_TITLE;
     this.message = "";
     if (on) {

@@ -64,14 +64,17 @@ interface ViewerTools {
     modes?: boolean;
     /** Flat / Studio lighting, and ambient occlusion beside it. */
     light?: boolean;
+    /** Ambient occlusion: false leaves its button out and keeps Flat / Studio. */
+    ao?: boolean;
     /** The sun: morning, noon, sunset, or a date, an hour and a place. */
     sun?: boolean;
     /** The sky: a sample sky that lights the model and stands behind it. */
     sky?: boolean;
     /** The section through the model. */
     section?: boolean;
-    /** The overlays' switches: grid, axes, wireframe, labels, notes. */
-    overlays?: boolean;
+    /** The overlays' switches: grid, axes, wireframe, labels, notes. A list offers only those it
+     *  names, for an app with its own control for one of them: `["grid", "axes"]`. */
+    overlays?: boolean | readonly string[];
     /** Save the view as a PNG. */
     snapshot?: boolean;
     /** Zoom in / out / to bounds (the column under the axis widget in the header layout). */

@@ -119,6 +119,7 @@ import {
   WallSystem,
   WallType,
   WorkerTask,
+  addIfcModel,
   beadMesh,
   bindBuilding,
   boundingWalls,
@@ -164,7 +165,7 @@ import {
   sliceMesh,
   validateBuilding,
   writeFigureModel
-} from "./chunk-ZM32WNOP.mjs";
+} from "./chunk-W7COEKRU.mjs";
 import {
   Axonometric,
   BspTree,
@@ -191,7 +192,7 @@ import {
   rasterizeSheet,
   setClipSnap,
   sheetToPNG
-} from "./chunk-DHXVQDTE.mjs";
+} from "./chunk-F5AVBTD6.mjs";
 import {
   Mesh,
   ObjFile,
@@ -199,7 +200,7 @@ import {
   SunPosition,
   Triangle,
   writePdf2D
-} from "./chunk-GWYK52SE.mjs";
+} from "./chunk-MCKG2QLK.mjs";
 import {
   AABB,
   Doc,
@@ -237,7 +238,7 @@ import {
   supabaseAdapter,
   writeDxf2D,
   writeDxf3D
-} from "./chunk-3KUH25UN.mjs";
+} from "./chunk-PVHANJMH.mjs";
 export {
   AABB,
   Algo,
@@ -394,6 +395,7 @@ export {
   WorkerTask,
   acceptProposal,
   aciFromHex,
+  addIfcModel,
   applyPatch,
   beadMesh,
   bindBuilding,

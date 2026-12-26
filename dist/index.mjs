@@ -4,17 +4,31 @@ import {
   ParamHistory,
   SheetCanvas,
   Sketch2DInstance,
+  ZOOM_ICONS,
+  ZOOM_STEP,
+  appTools,
+  commandPalette,
+  confirmDialog,
   drawSheet,
   ensureSliderStyle,
   fitSheet,
   formatKeys,
+  hideCommands,
+  isTouch,
   keyMatches,
+  longPress,
   menuBar,
   menuSlot,
+  message,
   panelFrame,
+  popupMenu,
+  promptDialog,
   sketch2d,
-  viewCommands
-} from "./chunk-PQDECG7S.mjs";
+  viewButton,
+  viewButtonColumn,
+  viewCommands,
+  viewIcon
+} from "./chunk-4LKTJV5X.mjs";
 import {
   Algo,
   ArcCurve,
@@ -136,6 +150,7 @@ import {
   WallSystem,
   WallType,
   WorkerTask,
+  addIfcModel,
   beadMesh,
   bindBuilding,
   boundingWalls,
@@ -181,7 +196,7 @@ import {
   sliceMesh,
   validateBuilding,
   writeFigureModel
-} from "./chunk-ZM32WNOP.mjs";
+} from "./chunk-W7COEKRU.mjs";
 import {
   Axonometric,
   BspTree,
@@ -208,7 +223,7 @@ import {
   rasterizeSheet,
   setClipSnap,
   sheetToPNG
-} from "./chunk-DHXVQDTE.mjs";
+} from "./chunk-F5AVBTD6.mjs";
 import {
   MarkupOverlay,
   VIEW_MODE_ICON_CORNERS,
@@ -217,7 +232,7 @@ import {
   viewModeIconShapes,
   viewModeIconSvg,
   viewerToolbar
-} from "./chunk-AQVUG7ZS.mjs";
+} from "./chunk-NO2QARM2.mjs";
 import {
   VIEW_BG_DARK,
   addOverlay,
@@ -231,7 +246,7 @@ import {
   plainBundle,
   sceneSummary,
   snapshotWithOverlays
-} from "./chunk-K6TRNMUB.mjs";
+} from "./chunk-LB734JTF.mjs";
 import {
   Mesh,
   ObjFile,
@@ -239,7 +254,7 @@ import {
   SunPosition,
   Triangle,
   writePdf2D
-} from "./chunk-GWYK52SE.mjs";
+} from "./chunk-MCKG2QLK.mjs";
 import {
   AABB,
   Doc,
@@ -281,7 +296,7 @@ import {
   supabaseAdapter,
   writeDxf2D,
   writeDxf3D
-} from "./chunk-3KUH25UN.mjs";
+} from "./chunk-PVHANJMH.mjs";
 
 // src/viewer/three/IdBufferHiddenLine.ts
 import * as THREE from "three";
@@ -1786,6 +1801,490 @@ function polylinesToSVG(segments, bounds, options) {
   return parts.join("\n");
 }
 
+// src/ui/objectTree.ts
+function objectTree(rows) {
+  const byId = /* @__PURE__ */ new Map(), top = [];
+  const node = (id, label, head, row) => {
+    const n = { id, label, head, row, parent: null, depth: 0, children: [], keys: [], count: 0 };
+    byId.set(id, n);
+    return n;
+  };
+  const rowOf = new Map(rows.map((r) => [r.key, r]));
+  const parentOf = (r) => {
+    const seen = /* @__PURE__ */ new Set([r.key]);
+    for (let p = r.parent; p !== void 0; p = rowOf.get(p)?.parent) {
+      if (seen.has(p)) return void 0;
+      seen.add(p);
+    }
+    return r.parent === void 0 ? void 0 : rowOf.get(r.parent);
+  };
+  for (const r of rowOf.values()) node(r.key, r.label, !!r.heading, r);
+  for (const r of rowOf.values()) {
+    const up = parentOf(r);
+    let under = up ? byId.get(up.key) : null;
+    if (r.group) {
+      const id = `${up?.key ?? ""}
+${r.group}`;
+      let g = byId.get(id);
+      if (!g) {
+        g = node(id, r.group, true);
+        g.parent = under;
+        (under?.children ?? top).push(g);
+      }
+      under = g;
+    }
+    const n = byId.get(r.key);
+    n.parent = under;
+    (under?.children ?? top).push(n);
+  }
+  const finish = (list, depth) => list.filter((n) => {
+    n.depth = depth;
+    n.children = finish(n.children, depth + 1);
+    if (!n.head) n.keys.push(n.id);
+    for (const c of n.children) {
+      for (const k of c.keys) n.keys.push(k);
+      n.count += c.head ? c.count : 1;
+    }
+    if (!n.keys.length) byId.delete(n.id);
+    return n.keys.length > 0;
+  });
+  return { top: finish(top, 0), byId };
+}
+function objectLines(top, filter, isOpen) {
+  const words = filter.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+  const all = (list) => {
+    for (const node of list) {
+      const open = node.children.length > 0 && isOpen(node);
+      out.push({ node, keys: node.keys, count: node.count, open, folds: node.children.length > 0 });
+      if (open) all(node.children);
+    }
+  };
+  const found = (node, path, part) => {
+    const own = node.label.toLowerCase(), text = `${path} ${own}`, at = out.length;
+    const hit = !node.head && words.every((w) => text.includes(w)) && (!part || words.some((w) => own.includes(w)));
+    const line = { node, keys: hit ? [node.id] : [], count: 0, open: false, folds: false };
+    out.push(line);
+    for (const c of node.children) {
+      const l = found(c, text, part || !node.head);
+      if (!l) continue;
+      line.open = line.folds = true;
+      for (const k of l.keys) line.keys.push(k);
+      line.count += c.head ? l.count : l.keys[0] === c.id ? 1 : 0;
+    }
+    if (line.keys.length) return line;
+    out.length = at;
+    return null;
+  };
+  if (words.length) for (const n of top) found(n, "", false);
+  else all(top);
+  return out;
+}
+
+// src/ui/ObjectList.ts
+var ROW = isTouch() ? 36 : 24;
+var EYE = (open) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` + (open ? `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>` : `<path d="M3 9.5c2 2.7 5 4.5 9 4.5s7-1.8 9-4.5M12 14v3.5M6.5 12.8 5 16M17.5 12.8 19 16"/>`) + "</svg>";
+var PLAIN = { shiftKey: false, metaKey: false, ctrlKey: false };
+var ObjectList = class {
+  constructor(o) {
+    this.o = o;
+    this.tree = { top: [], byId: /* @__PURE__ */ new Map() };
+    this.lines = [];
+    this.flipped = /* @__PURE__ */ new Set();
+    // folded headings and opened things: the others are as they start
+    this.hiddenKeys = /* @__PURE__ */ new Set();
+    /** For what was hidden by its eye: what of it was hidden before, to give back. */
+    this.before = /* @__PURE__ */ new Map();
+    this.anchor = null;
+    // where a Shift+click's range starts (a node's id)
+    this.cursor = null;
+    // the line the keyboard is on (a node's id)
+    this.renaming = null;
+    this.own = false;
+    // a selection made here: the list need not scroll to it
+    this.offs = [];
+    this.scroller = null;
+    this.frame = 0;
+    // ── Inside ──
+    this.onScroll = () => {
+      if (!this.frame) this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
+        this.paint();
+      });
+    };
+    const t = this.t = o.theme ?? getTheme();
+    ensureSliderStyle(document);
+    this.el = document.createElement("div");
+    this.el.dataset.tektoObjects = "";
+    this.el.style.cssText = `font:11px ${t.font};color:${t.text};user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;`;
+    const top = document.createElement("div");
+    top.style.cssText = `position:sticky;top:0;z-index:1;padding:8px 10px;background:${t.panelBg};`;
+    this.filter = document.createElement("input");
+    this.filter.type = "text";
+    this.filter.placeholder = "Filter";
+    this.filter.setAttribute("aria-label", "Filter the objects");
+    this.filter.spellcheck = false;
+    this.filter.style.cssText = `box-sizing:border-box;width:100%;height:24px;padding:0 8px;border:1px solid ${t.controlBorder};border-radius:4px;background:${t.fieldBg};color:${t.text};font:inherit;outline:none;`;
+    this.filter.addEventListener("input", () => this.layout());
+    this.filter.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && this.filter.value) {
+        this.filter.value = "";
+        this.layout();
+        e.preventDefault();
+      }
+      if (e.key === "ArrowDown") {
+        this.field.focus();
+        this.step(1, false);
+        e.preventDefault();
+      }
+    });
+    top.appendChild(this.filter);
+    this.field = document.createElement("div");
+    this.field.tabIndex = 0;
+    this.field.setAttribute("role", "tree");
+    this.field.setAttribute("aria-multiselectable", "true");
+    this.field.setAttribute("aria-label", "Objects");
+    this.field.style.cssText = "outline:none;padding-bottom:8px;";
+    this.sheet = document.createElement("div");
+    this.sheet.style.cssText = "position:relative;";
+    this.field.appendChild(this.sheet);
+    this.el.append(top, this.field);
+    this.field.addEventListener("keydown", (e) => this.key(e));
+    const menu = (target, at) => {
+      const id = target instanceof HTMLInputElement ? void 0 : target?.closest("[data-node]")?.dataset.node;
+      const line = this.lines.find((l) => l.node.id === id);
+      if (!line || !this.o.onMenu) return false;
+      if (line.node.head || !this.o.selection.has(line.node.id)) this.press(line, PLAIN);
+      this.o.onMenu(line.keys[0] ?? line.node.id, at, line.node.head);
+      return true;
+    };
+    this.field.addEventListener("contextmenu", (e) => {
+      if (menu(e.target, { x: e.clientX, y: e.clientY })) e.preventDefault();
+    });
+    this.offs.push(longPress(this.field, (at, target) => menu(target, at)));
+    this.offs.push(o.selection.onChange((keys) => {
+      if (!this.own && keys.length) this.showKey(keys[keys.length - 1]);
+      this.paint();
+    }));
+    if (o.hidden) this.offs.push(o.hidden.onChange(() => {
+      this.readHidden();
+      for (const id of [...this.before.keys()]) {
+        const n = this.tree.byId.get(id);
+        if (n && !this.isHidden(n)) this.before.delete(id);
+      }
+      this.paint();
+    }));
+    const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => this.attach());
+    sizes?.observe(this.el);
+    this.offs.push(() => sizes?.disconnect());
+    this.refresh();
+  }
+  /** Read the rows again. */
+  refresh() {
+    this.tree = objectTree(this.o.rows());
+    this.readHidden();
+    const next = new Set(this.hiddenKeys);
+    for (const id of this.before.keys()) for (const k of this.tree.byId.get(id)?.keys ?? []) next.add(k);
+    if (next.size > this.hiddenKeys.size) this.o.hidden.set([...next]);
+    this.layout();
+  }
+  /** Bring a row into sight, opening what it is in. */
+  showKey(key) {
+    const node = this.tree.byId.get(key);
+    if (!node) return;
+    let opened = false;
+    for (let n = node.parent; n; n = n.parent) if (!this.isOpen(n)) {
+      this.setOpen(n, true);
+      opened = true;
+    }
+    if (opened) this.layout();
+    const i = this.lines.findIndex((l) => l.node === node);
+    const s = this.scroller;
+    if (i < 0 || !s || !this.el.isConnected) return;
+    const bar = this.filter.parentElement.offsetHeight;
+    const y = this.sheet.getBoundingClientRect().top - s.getBoundingClientRect().top + i * ROW;
+    if (y < bar) s.scrollTop += y - bar - ROW;
+    else if (y + ROW > s.clientHeight) s.scrollTop += y + 2 * ROW - s.clientHeight;
+  }
+  /** Edit a row's name in place. */
+  startRename(key) {
+    const node = this.tree.byId.get(key);
+    if (!this.o.rename || !node || node.head) return;
+    this.showKey(key);
+    this.renaming = key;
+    this.paint();
+  }
+  dispose() {
+    for (const off of this.offs) off();
+    cancelAnimationFrame(this.frame);
+    this.scroller?.removeEventListener("scroll", this.onScroll);
+    this.el.remove();
+  }
+  /** Find the element it scrolls in, once it is in the page. */
+  attach() {
+    let s = null;
+    for (let e = this.el.parentElement; e && !s; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY)) s = e;
+    if (s !== this.scroller) {
+      this.scroller?.removeEventListener("scroll", this.onScroll);
+      this.scroller = s;
+      s?.addEventListener("scroll", this.onScroll, { passive: true });
+    }
+    this.paint();
+  }
+  // Headings start open, a thing's own parts folded: a wall's windows are there when asked for.
+  isOpen(n) {
+    return n.head !== this.flipped.has(n.id);
+  }
+  setOpen(n, open) {
+    if (n.head === open) this.flipped.delete(n.id);
+    else this.flipped.add(n.id);
+  }
+  /** Fold a row or open it; `all`: with everything in it. */
+  fold(n, all) {
+    const open = !this.isOpen(n);
+    const set = (x) => {
+      this.setOpen(x, open);
+      if (all) x.children.forEach(set);
+    };
+    set(n);
+    this.layout();
+  }
+  /** The lines there are now, as the folding and the filter leave them. */
+  layout() {
+    this.lines = objectLines(this.tree.top, this.filter.value, (n) => this.isOpen(n));
+    this.sheet.style.height = `${Math.max(this.lines.length, 1) * ROW}px`;
+    this.paint();
+  }
+  paint() {
+    const t = this.t;
+    let from = 0, to = Math.min(this.lines.length, 60);
+    if (this.scroller) {
+      const y = this.scroller.getBoundingClientRect().top - this.sheet.getBoundingClientRect().top;
+      from = Math.max(0, Math.floor(y / ROW) - 6);
+      to = Math.min(this.lines.length, Math.ceil((y + this.scroller.clientHeight) / ROW) + 6);
+    }
+    const editing = this.sheet.querySelector("input[data-rename]");
+    if (editing && this.renaming) return;
+    this.sheet.replaceChildren();
+    this.field.removeAttribute("aria-activedescendant");
+    if (!this.lines.length) {
+      const none = document.createElement("div");
+      none.textContent = this.tree.top.length ? "Nothing found" : this.o.empty ?? "Nothing here yet";
+      none.style.cssText = `padding:4px 14px;color:${t.textDim};`;
+      this.sheet.appendChild(none);
+      return;
+    }
+    for (let i = from; i < to; i++) this.sheet.appendChild(this.line(this.lines[i], i));
+    const edit = this.sheet.querySelector("input[data-rename]");
+    if (edit) {
+      edit.focus({ preventScroll: true });
+      edit.select();
+    }
+  }
+  line(l, i) {
+    const t = this.t, sel = this.o.selection, { node } = l, { row, head } = node;
+    const on = head ? node.id === this.cursor && l.keys.every((k) => sel.has(k)) : sel.has(node.id);
+    const hid = this.isHidden(node, l.keys);
+    const slot = l.folds || !!node.parent || this.tree.top.some((n) => n.children.length);
+    const el = document.createElement("div");
+    el.id = `tekto-object-${i}`;
+    el.dataset.node = node.id;
+    if (head) el.dataset.group = node.label;
+    else el.dataset.key = node.id;
+    el.setAttribute("role", "treeitem");
+    el.setAttribute("aria-label", row?.note ? `${node.label}, ${row.note}` : node.label);
+    el.setAttribute("aria-level", String(node.depth + 1));
+    el.setAttribute("aria-selected", String(on));
+    if (l.folds) el.setAttribute("aria-expanded", String(l.open));
+    if (node.id === this.cursor) this.field.setAttribute("aria-activedescendant", el.id);
+    const lit = t.isDark ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.1)";
+    el.style.cssText = `position:absolute;top:${i * ROW}px;left:0;right:0;height:${ROW}px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 6px 0 ${10 + 16 * Math.min(node.depth, 8)}px;cursor:default;background:${on ? lit : "transparent"};`;
+    el.addEventListener("pointerenter", () => {
+      if (!on) el.style.background = t.hoverBg;
+    });
+    el.addEventListener("pointerleave", () => {
+      if (!on) el.style.background = "transparent";
+    });
+    if (slot) {
+      const arrow = document.createElement(l.folds ? "button" : "span");
+      arrow.style.cssText = `flex:none;width:14px;padding:0;border:0;background:transparent;color:${t.textDim};font-size:8px;text-align:center;`;
+      if (arrow instanceof HTMLButtonElement) {
+        arrow.type = "button";
+        arrow.tabIndex = -1;
+        arrow.textContent = l.open ? "\u25BC" : "\u25B6";
+        arrow.style.cursor = "pointer";
+        arrow.title = `${l.open ? "Fold" : "Open"} (Alt: with everything in it)`;
+        arrow.setAttribute("aria-label", `${l.open ? "Fold" : "Open"} ${node.label}`);
+        arrow.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.fold(node, e.altKey);
+        });
+        arrow.addEventListener("dblclick", (e) => e.stopPropagation());
+      }
+      el.appendChild(arrow);
+    }
+    if (row?.swatch) {
+      const s = document.createElement("span");
+      s.dataset.swatch = "";
+      s.style.cssText = `flex:none;width:10px;height:10px;box-sizing:border-box;border-radius:2px;border:1px solid ${t.controlBorder};opacity:${hid ? 0.5 : 1};`;
+      s.style.backgroundColor = row.swatch;
+      el.appendChild(s);
+    }
+    if (row && this.renaming === node.id) {
+      const edit = document.createElement("input");
+      edit.dataset.rename = "";
+      edit.value = row.label;
+      edit.setAttribute("aria-label", `Rename ${row.label}`);
+      edit.style.cssText = `flex:1;min-width:0;height:20px;box-sizing:border-box;padding:0 4px;border:1px solid ${t.accent};border-radius:3px;background:${t.fieldBg};color:${t.accent};font:inherit;outline:none;`;
+      this.wireRename(edit, row);
+      el.appendChild(edit);
+    } else {
+      const name = document.createElement("span");
+      name.textContent = node.label;
+      name.title = head ? "Click: select all in it" : node.label;
+      name.style.cssText = `flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:${hid ? 0.5 : 1};` + (head ? "font-weight:600;" : "") + (on ? `color:${t.accent};` : "");
+      el.appendChild(name);
+    }
+    const end = row?.note ?? (head ? String(l.count) : "");
+    if (end) {
+      const n = document.createElement("span");
+      n.textContent = end;
+      n.title = row?.note ?? "";
+      n.style.cssText = `flex:0 100000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${row?.note ? t.textDim : t.textFaint};`;
+      el.appendChild(n);
+    }
+    if (this.o.hidden) el.appendChild(this.eye(l, hid));
+    el.addEventListener("click", (e) => {
+      if (!(e.target instanceof HTMLInputElement)) this.press(l, e);
+    });
+    el.addEventListener("dblclick", (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      if (head) this.fold(node, false);
+      else this.o.onFrame?.([node.id]);
+    });
+    return el;
+  }
+  // ── The eyes ──
+  readHidden() {
+    this.hiddenKeys = new Set(this.o.hidden?.get() ?? []);
+  }
+  /** A thing is hidden when it is; a heading, when all in it is. */
+  isHidden(n, keys = n.keys) {
+    return n.head ? keys.every((k) => this.hiddenKeys.has(k)) : this.hiddenKeys.has(n.id);
+  }
+  eye(l, hid) {
+    const { node } = l;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.tabIndex = -1;
+    b.innerHTML = EYE(!hid);
+    b.title = `${hid ? "Show" : "Hide"}${node.children.length ? ", with everything in it" : ""}`;
+    b.setAttribute("aria-label", `${hid ? "Show" : "Hide"} ${node.label}`);
+    b.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:22px;height:20px;padding:0;border:0;background:transparent;color:${hid ? this.t.textDim : this.t.textFaint};cursor:pointer;`;
+    b.addEventListener("dblclick", (e) => e.stopPropagation());
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const sel = this.o.selection, now = new Set(this.hiddenKeys);
+      const nodes = !node.head && sel.has(node.id) ? sel.keys().flatMap((k) => this.tree.byId.get(k) ?? []) : [node];
+      for (const n of nodes) {
+        const keys = n === node && n.head ? l.keys : n.keys, whole = keys.length === n.keys.length;
+        if (hid) {
+          for (const k of keys) now.delete(k);
+          const kept = whole ? this.before.get(n.id) ?? [] : [];
+          if (keys.some((k) => !kept.includes(k))) for (const k of kept) now.add(k);
+          this.before.delete(n.id);
+        } else {
+          if (whole && n.children.length && !this.isHidden(n)) this.before.set(n.id, keys.filter((k) => this.hiddenKeys.has(k)));
+          for (const k of keys) now.add(k);
+        }
+      }
+      this.o.hidden.set([...now]);
+    });
+    return b;
+  }
+  wireRename(input, row) {
+    let done = false;
+    const end = (keep, back) => {
+      if (done) return;
+      done = true;
+      const label = input.value.trim();
+      this.renaming = null;
+      input.remove();
+      if (keep && label && label !== row.label) this.o.rename(row.key, label);
+      this.refresh();
+      if (back) this.field.focus({ preventScroll: true });
+    };
+    input.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter" && !e.isComposing) end(true, true);
+      else if (e.key === "Escape") end(false, true);
+    });
+    input.addEventListener("blur", () => end(true, false));
+  }
+  choose(keys) {
+    this.own = true;
+    try {
+      this.o.selection.select(keys);
+    } finally {
+      this.own = false;
+    }
+  }
+  /** A click on a line: it alone (a heading: all in it); ⌘/Ctrl adds or takes it away; Shift takes all from the last one to here. */
+  press(l, e) {
+    this.field.focus({ preventScroll: true });
+    const { node } = l, sel = this.o.selection;
+    this.cursor = node.id;
+    const from = e.shiftKey ? this.lines.findIndex((x) => x.node.id === this.anchor) : -1;
+    if (from >= 0) {
+      const [a, b] = [from, this.lines.indexOf(l)].sort((x, y) => x - y);
+      this.choose(this.lines.slice(a, b + 1).flatMap((x) => x.node.head ? [] : [x.node.id]));
+    } else {
+      const keys = node.head ? l.keys : [node.id];
+      this.anchor = node.id;
+      if (!e.metaKey && !e.ctrlKey) this.choose(keys);
+      else if (keys.every((k) => sel.has(k))) {
+        const off = new Set(keys);
+        this.choose(sel.keys().filter((k) => !off.has(k)));
+      } else this.choose(/* @__PURE__ */ new Set([...sel.keys(), ...keys]));
+    }
+    this.paint();
+  }
+  at() {
+    return this.lines.findIndex((l) => l.node.id === this.cursor);
+  }
+  go(i, extend) {
+    const l = this.lines[Math.max(0, Math.min(this.lines.length - 1, i))];
+    if (!l) return;
+    this.press(l, { ...PLAIN, shiftKey: extend });
+    this.showKey(l.node.id);
+    this.paint();
+  }
+  step(d, extend) {
+    const at = this.at();
+    this.go((at >= 0 ? at : d > 0 ? -1 : this.lines.length) + d, extend);
+  }
+  /** → opens a row, then goes into it; ← folds it, then goes to what it is in. */
+  side(open) {
+    const i = this.at(), l = this.lines[i];
+    if (!l) return;
+    if (l.folds && l.open !== open && !this.filter.value.trim()) this.fold(l.node, false);
+    else if (open && l.folds) this.go(i + 1, false);
+    else if (!open && l.node.parent) this.go(this.lines.findIndex((x) => x.node === l.node.parent), false);
+  }
+  key(e) {
+    if (e.target !== this.field) return;
+    const mod = e.metaKey || e.ctrlKey;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") this.step(e.key === "ArrowDown" ? 1 : -1, e.shiftKey);
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") this.side(e.key === "ArrowRight");
+    else if (e.key === "Home" || e.key === "End") this.go(e.key === "Home" ? 0 : this.lines.length - 1, e.shiftKey);
+    else if (e.key === "Enter") this.o.onFrame?.(this.o.selection.keys());
+    else if (e.key === "F2" && this.cursor) this.startRename(this.cursor);
+    else if (e.key.toLowerCase() === "a" && mod) this.choose(this.lines.flatMap((l) => l.node.head ? [] : [l.node.id]));
+    else if (e.key === "Escape") this.choose([]);
+    else return;
+    e.preventDefault();
+  }
+};
+
 // src/ui/ColorLegend.ts
 var PAD = 8;
 var FONT_PX = 11;
@@ -1937,11 +2436,11 @@ function withAlpha(color, a) {
 }
 
 // src/viewer/three/ThreeRenderer.ts
-import * as THREE13 from "three";
+import * as THREE14 from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 // src/viewer/three/ObjectBuilder.ts
-import * as THREE4 from "three";
+import * as THREE5 from "three";
 
 // src/viewer/three/viewRules.ts
 import * as THREE3 from "three";
@@ -2205,6 +2704,98 @@ function orthoFrustum(distance, fovDeg, aspect) {
   return { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 };
 }
 
+// src/viewer/three/featureEdges.ts
+import * as THREE4 from "three";
+var FLAT = 1 - 1e-9;
+function featureEdges(geo, angle) {
+  const pos = geo.getAttribute("position");
+  const index = geo.getIndex();
+  const count = index ? index.count : pos.count;
+  const sharp = Math.cos(THREE4.MathUtils.DEG2RAD * angle);
+  const ids = /* @__PURE__ */ new Map();
+  const point = new Int32Array(pos.count).fill(-1);
+  const idOf = (i) => {
+    if (point[i] < 0) {
+      const key2 = `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`;
+      let id2 = ids.get(key2);
+      if (id2 === void 0) ids.set(key2, id2 = ids.size);
+      point[i] = id2;
+    }
+    return point[i];
+  };
+  const creases = [];
+  const line = [], faceA = [], faceB = [];
+  const put = (to, i) => {
+    to.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+  };
+  const open = /* @__PURE__ */ new Map();
+  const key = (p, q) => p * 67108864 + q;
+  const A = new THREE4.Vector3(), B = new THREE4.Vector3(), C = new THREE4.Vector3();
+  const at = [0, 0, 0], id = [0, 0, 0];
+  for (let i = 0; i + 2 < count; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      at[k] = index ? index.getX(i + k) : i + k;
+      id[k] = idOf(at[k]);
+    }
+    if (id[0] === id[1] || id[1] === id[2] || id[2] === id[0]) continue;
+    A.fromBufferAttribute(pos, at[0]);
+    B.fromBufferAttribute(pos, at[1]);
+    C.fromBufferAttribute(pos, at[2]);
+    const n = C.clone().sub(B).cross(A.sub(B)).normalize();
+    for (let k = 0; k < 3; k++) {
+      const j = (k + 1) % 3;
+      const back = key(id[j], id[k]), there = key(id[k], id[j]);
+      const other = open.get(back);
+      if (other) {
+        const cos = n.dot(other.n);
+        if (cos <= sharp) {
+          put(creases, at[k]);
+          put(creases, at[j]);
+        } else if (cos < FLAT) {
+          put(line, at[k]);
+          put(line, at[j]);
+          for (let e = 0; e < 2; e++) {
+            faceA.push(n.x, n.y, n.z);
+            faceB.push(other.n.x, other.n.y, other.n.z);
+          }
+        }
+        open.set(back, null);
+      } else if (!open.has(there)) open.set(there, { a: at[k], b: at[j], n });
+    }
+  }
+  for (const e of open.values()) if (e) {
+    put(creases, e.a);
+    put(creases, e.b);
+  }
+  const geometry = (attributes) => {
+    const g = new THREE4.BufferGeometry();
+    for (const [name, v] of Object.entries(attributes)) g.setAttribute(name, new THREE4.Float32BufferAttribute(v, 3));
+    return g;
+  };
+  return {
+    creases: geometry({ position: creases }),
+    contours: line.length ? geometry({ position: line, faceA, faceB }) : null
+  };
+}
+var ContourMaterial = class extends THREE4.LineBasicMaterial {
+  constructor() {
+    super(...arguments);
+    this.onBeforeCompile = (shader) => {
+      shader.vertexShader = "attribute vec3 faceA;\nattribute vec3 faceB;\n" + shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+      {
+        vec3 toEye = isOrthographic ? vec3(0.0, 0.0, 1.0) : -mvPosition.xyz;
+        // both faces towards the eye, or both away: no contour here, and the line leaves the view
+        if (dot(normalMatrix * faceA, toEye) * dot(normalMatrix * faceB, toEye) > 0.0)
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      }`
+      );
+    };
+    this.customProgramCacheKey = () => "tekto-contour";
+  }
+};
+
 // src/viewer/three/ObjectBuilder.ts
 var ObjectBuilder = class {
   constructor(core, lighting) {
@@ -2226,7 +2817,7 @@ var ObjectBuilder = class {
     const { metalness, roughness, ...rest } = opts;
     const given = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== void 0));
     if (this.lighting.currentLighting === "studio") {
-      return new THREE4.MeshStandardMaterial({
+      return new THREE5.MeshStandardMaterial({
         ...given,
         color: this.lighting.studioColor ?? opts.color,
         flatShading: opts.flatShading ?? this.lighting.studioFlatShading,
@@ -2234,7 +2825,7 @@ var ObjectBuilder = class {
         metalness: metalness ?? this.lighting.studioMetalness
       });
     }
-    return new THREE4.MeshPhongMaterial(given);
+    return new THREE5.MeshPhongMaterial(given);
   }
   _stripeTexture(layerH) {
     let tex = this._stripeTexCache.get(layerH);
@@ -2251,9 +2842,9 @@ var ObjectBuilder = class {
       ctx.fillStyle = `rgb(${v},${v},${v})`;
       ctx.fillRect(0, y, 2, 1);
     }
-    tex = new THREE4.CanvasTexture(cv);
-    tex.wrapS = THREE4.RepeatWrapping;
-    tex.wrapT = THREE4.RepeatWrapping;
+    tex = new THREE5.CanvasTexture(cv);
+    tex.wrapS = THREE5.RepeatWrapping;
+    tex.wrapT = THREE5.RepeatWrapping;
     tex.repeat.set(1, 1 / layerH);
     tex.anisotropy = 4;
     this._stripeTexCache.set(layerH, tex);
@@ -2266,8 +2857,8 @@ var ObjectBuilder = class {
   /** Build a THREE.Line for a line-type object — dashed material (+ line distances)
    *  when the style requests it, else a basic line material. */
   _makeLine(geo, s) {
-    const mat = s.dash ? new THREE4.LineDashedMaterial({ color: this.ink(s.color), opacity: s.opacity, transparent: s.opacity < 1, dashSize: s.dash.size, gapSize: s.dash.gap }) : new THREE4.LineBasicMaterial({ color: this.ink(s.color), opacity: s.opacity, transparent: s.opacity < 1 });
-    const line = new THREE4.Line(geo, mat);
+    const mat = s.dash ? new THREE5.LineDashedMaterial({ color: this.ink(s.color), opacity: s.opacity, transparent: s.opacity < 1, dashSize: s.dash.size, gapSize: s.dash.gap }) : new THREE5.LineBasicMaterial({ color: this.ink(s.color), opacity: s.opacity, transparent: s.opacity < 1 });
+    const line = new THREE5.Line(geo, mat);
     if (s.dash) line.computeLineDistances();
     return line;
   }
@@ -2275,7 +2866,7 @@ var ObjectBuilder = class {
     const s = obj.style;
     switch (obj.type) {
       case "point": {
-        const geo = new THREE4.SphereGeometry(s.pointSize, 12, 12);
+        const geo = new THREE5.SphereGeometry(s.pointSize, 12, 12);
         const mat = this.makeMaterial({
           color: this.ink(s.color),
           emissive: this.ink(s.color),
@@ -2285,10 +2876,10 @@ var ObjectBuilder = class {
           metalness: s.metalness,
           roughness: s.roughness
         });
-        const mesh = new THREE4.Mesh(geo, mat);
+        const mesh = new THREE5.Mesh(geo, mat);
         if (obj.position) mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
         if (s.label) {
-          const group = new THREE4.Group();
+          const group = new THREE5.Group();
           group.add(mesh);
           const sprite = this.createTextSprite(s.label, this.ink(s.labelColor ?? s.color), s.labelScale ?? 1);
           if (obj.position) sprite.position.set(obj.position.x, obj.position.y, obj.position.z);
@@ -2301,16 +2892,16 @@ var ObjectBuilder = class {
       }
       case "segment": {
         if (!obj.start || !obj.end) return null;
-        const a = new THREE4.Vector3(obj.start.x, obj.start.y, obj.start.z);
-        const b = new THREE4.Vector3(obj.end.x, obj.end.y, obj.end.z);
+        const a = new THREE5.Vector3(obj.start.x, obj.start.y, obj.start.z);
+        const b = new THREE5.Vector3(obj.end.x, obj.end.y, obj.end.z);
         if (s.tubeRadius && s.tubeRadius > 0) {
-          const dir = new THREE4.Vector3().subVectors(b, a);
+          const dir = new THREE5.Vector3().subVectors(b, a);
           const len = dir.length();
           if (len < 1e-8) return null;
-          const geo2 = new THREE4.CylinderGeometry(s.tubeRadius, s.tubeRadius, len, 6, 1);
+          const geo2 = new THREE5.CylinderGeometry(s.tubeRadius, s.tubeRadius, len, 6, 1);
           geo2.rotateX(Math.PI / 2);
           geo2.translate(0, 0, len / 2);
-          const mesh = new THREE4.Mesh(geo2, this.makeMaterial({
+          const mesh = new THREE5.Mesh(geo2, this.makeMaterial({
             color: s.color,
             opacity: s.opacity,
             transparent: s.opacity < 1,
@@ -2321,7 +2912,7 @@ var ObjectBuilder = class {
           mesh.lookAt(b);
           return mesh;
         }
-        const geo = new THREE4.BufferGeometry().setFromPoints([a, b]);
+        const geo = new THREE5.BufferGeometry().setFromPoints([a, b]);
         return this._makeLine(geo, s);
       }
       case "polyline": {
@@ -2334,38 +2925,38 @@ var ObjectBuilder = class {
           arr[i * 3 + 1] = v.y;
           arr[i * 3 + 2] = v.z;
         }
-        const geo = new THREE4.BufferGeometry();
-        geo.setAttribute("position", new THREE4.BufferAttribute(arr, 3));
+        const geo = new THREE5.BufferGeometry();
+        geo.setAttribute("position", new THREE5.BufferAttribute(arr, 3));
         return this._makeLine(geo, s);
       }
       case "polygon": {
         if (!obj.vertices || obj.vertices.length < 2) return null;
-        const group = new THREE4.Group();
-        const pts = obj.vertices.map((v) => new THREE4.Vector3(v.x, v.y, v.z));
+        const group = new THREE5.Group();
+        const pts = obj.vertices.map((v) => new THREE5.Vector3(v.x, v.y, v.z));
         if (pts.length > 2) pts.push(pts[0].clone());
-        const lineGeo = new THREE4.BufferGeometry().setFromPoints(pts);
-        group.add(new THREE4.Line(lineGeo, new THREE4.LineBasicMaterial({ color: this.ink(s.color) })));
+        const lineGeo = new THREE5.BufferGeometry().setFromPoints(pts);
+        group.add(new THREE5.Line(lineGeo, new THREE5.LineBasicMaterial({ color: this.ink(s.color) })));
         if (obj.vertices.length >= 3) {
           if (this.core.isZUp) {
-            const shape = new THREE4.Shape(obj.vertices.map((v) => new THREE4.Vector2(v.x, v.y)));
-            const shapeGeo = new THREE4.ShapeGeometry(shape);
-            group.add(new THREE4.Mesh(shapeGeo, this.makeMaterial({
+            const shape = new THREE5.Shape(obj.vertices.map((v) => new THREE5.Vector2(v.x, v.y)));
+            const shapeGeo = new THREE5.ShapeGeometry(shape);
+            group.add(new THREE5.Mesh(shapeGeo, this.makeMaterial({
               color: s.color,
               opacity: s.opacity,
               transparent: true,
-              side: THREE4.DoubleSide,
+              side: THREE5.DoubleSide,
               metalness: s.metalness,
               roughness: s.roughness
             })));
           } else {
-            const shape = new THREE4.Shape(obj.vertices.map((v) => new THREE4.Vector2(v.x, v.z)));
-            const shapeGeo = new THREE4.ShapeGeometry(shape);
+            const shape = new THREE5.Shape(obj.vertices.map((v) => new THREE5.Vector2(v.x, v.z)));
+            const shapeGeo = new THREE5.ShapeGeometry(shape);
             shapeGeo.rotateX(-Math.PI / 2);
-            group.add(new THREE4.Mesh(shapeGeo, this.makeMaterial({
+            group.add(new THREE5.Mesh(shapeGeo, this.makeMaterial({
               color: s.color,
               opacity: s.opacity,
               transparent: true,
-              side: THREE4.DoubleSide,
+              side: THREE5.DoubleSide,
               metalness: s.metalness,
               roughness: s.roughness
             })));
@@ -2376,14 +2967,14 @@ var ObjectBuilder = class {
       case "light": {
         if (!obj.position || !obj.light) return null;
         const L = obj.light, p = obj.position;
-        const group = new THREE4.Group();
+        const group = new THREE5.Group();
         if (L.kind === "spot" && L.target) {
-          const spot = new THREE4.SpotLight(s.color, L.intensity, L.range, L.angle * Math.PI / 180, 0.3, 2);
+          const spot = new THREE5.SpotLight(s.color, L.intensity, L.range, L.angle * Math.PI / 180, 0.3, 2);
           spot.position.set(p.x, p.y, p.z);
           spot.target.position.set(L.target.x, L.target.y, L.target.z);
           group.add(spot, spot.target);
         } else {
-          const bulb = new THREE4.PointLight(s.color, L.intensity, L.range, 2);
+          const bulb = new THREE5.PointLight(s.color, L.intensity, L.range, 2);
           bulb.position.set(p.x, p.y, p.z);
           group.add(bulb);
         }
@@ -2402,27 +2993,27 @@ var ObjectBuilder = class {
           const a = i / seg * Math.PI * 2;
           const ca = Math.cos(a) * obj.radius, sa = Math.sin(a) * obj.radius;
           if (this.core.isZUp) {
-            pts.push(new THREE4.Vector3(obj.center.x + ca, obj.center.y + sa, obj.center.z));
+            pts.push(new THREE5.Vector3(obj.center.x + ca, obj.center.y + sa, obj.center.z));
           } else {
-            pts.push(new THREE4.Vector3(obj.center.x + ca, obj.center.y, obj.center.z + sa));
+            pts.push(new THREE5.Vector3(obj.center.x + ca, obj.center.y, obj.center.z + sa));
           }
         }
-        const geo = new THREE4.BufferGeometry().setFromPoints(pts);
+        const geo = new THREE5.BufferGeometry().setFromPoints(pts);
         return this._makeLine(geo, s);
       }
       case "plane": {
         if (!obj.normal) return null;
-        const geo = new THREE4.PlaneGeometry(10, 10);
+        const geo = new THREE5.PlaneGeometry(10, 10);
         const mat = this.makeMaterial({
           color: s.color,
           opacity: s.opacity,
           transparent: true,
-          side: THREE4.DoubleSide,
+          side: THREE5.DoubleSide,
           metalness: s.metalness,
           roughness: s.roughness
         });
-        const mesh = new THREE4.Mesh(geo, mat);
-        const n = new THREE4.Vector3(obj.normal.x, obj.normal.y, obj.normal.z).normalize();
+        const mesh = new THREE5.Mesh(geo, mat);
+        const n = new THREE5.Vector3(obj.normal.x, obj.normal.y, obj.normal.z).normalize();
         mesh.lookAt(n);
         mesh.position.copy(n.multiplyScalar(obj.distance ?? 0));
         return mesh;
@@ -2434,12 +3025,12 @@ var ObjectBuilder = class {
   /** Convert a Tekto Mesh → Three.js group with solid + wireframe */
   convertMesh(gmesh, s) {
     const data = gmesh.toMeshData();
-    const geo = new THREE4.BufferGeometry();
-    geo.setAttribute("position", new THREE4.BufferAttribute(data.positions, 3));
-    geo.setAttribute("normal", new THREE4.BufferAttribute(data.normals, 3));
-    geo.setIndex(new THREE4.BufferAttribute(data.indices, 1));
+    const geo = new THREE5.BufferGeometry();
+    geo.setAttribute("position", new THREE5.BufferAttribute(data.positions, 3));
+    geo.setAttribute("normal", new THREE5.BufferAttribute(data.normals, 3));
+    geo.setIndex(new THREE5.BufferAttribute(data.indices, 1));
     const hasColors = !!data.colors?.length;
-    if (hasColors) geo.setAttribute("color", new THREE4.BufferAttribute(data.colors, 4));
+    if (hasColors) geo.setAttribute("color", new THREE5.BufferAttribute(data.colors, 4));
     const pipeUV = gmesh.__pipeUV;
     if (pipeUV && pipeUV.sides > 0) {
       const n = data.positions.length / 3;
@@ -2449,21 +3040,21 @@ var ObjectBuilder = class {
         uv[k * 2] = k % pipeUV.sides / pipeUV.sides;
         uv[k * 2 + 1] = pipeUV.vAtRing[ring] ?? 0;
       }
-      geo.setAttribute("uv", new THREE4.BufferAttribute(uv, 2));
+      geo.setAttribute("uv", new THREE5.BufferAttribute(uv, 2));
     }
     return this.buildMeshGroup(geo, s, hasColors);
   }
   /** Convert flat mesh data (with optional per-vertex colors) → Three.js group */
   convertFlatMesh(data, s) {
-    const geo = new THREE4.BufferGeometry();
-    geo.setAttribute("position", new THREE4.BufferAttribute(data.positions, 3));
-    geo.setAttribute("normal", new THREE4.BufferAttribute(data.normals, 3));
-    geo.setIndex(new THREE4.BufferAttribute(data.indices, 1));
+    const geo = new THREE5.BufferGeometry();
+    geo.setAttribute("position", new THREE5.BufferAttribute(data.positions, 3));
+    geo.setAttribute("normal", new THREE5.BufferAttribute(data.normals, 3));
+    geo.setIndex(new THREE5.BufferAttribute(data.indices, 1));
     const hasColors = !!data.colors?.length;
-    if (hasColors) geo.setAttribute("color", new THREE4.BufferAttribute(data.colors, 4));
+    if (hasColors) geo.setAttribute("color", new THREE5.BufferAttribute(data.colors, 4));
     if (data.groups?.length && this.core.gScene.renderMode === "solid" && !hasColors) {
       const groupColors = s.groupColors ?? {};
-      const side = s.backfaceColor ? THREE4.DoubleSide : s.doubleSided ? THREE4.DoubleSide : THREE4.FrontSide;
+      const side = s.backfaceColor ? THREE5.DoubleSide : s.doubleSided ? THREE5.DoubleSide : THREE5.FrontSide;
       for (let i = 0; i < data.groups.length; i++) {
         const g = data.groups[i];
         geo.addGroup(g.indexStart, g.indexCount, i);
@@ -2480,12 +3071,12 @@ var ObjectBuilder = class {
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1
       }));
-      const group = new THREE4.Group();
-      const surface = new THREE4.Mesh(geo, materials);
+      const group = new THREE5.Group();
+      const surface = new THREE5.Mesh(geo, materials);
       surface.userData.surface = true;
       group.add(surface);
       if (!s.wireframe) {
-        group.add(new THREE4.Mesh(geo.clone(), new THREE4.MeshBasicMaterial({
+        group.add(new THREE5.Mesh(geo.clone(), new THREE5.MeshBasicMaterial({
           color: 16777215,
           wireframe: true,
           opacity: 0.04,
@@ -2498,19 +3089,19 @@ var ObjectBuilder = class {
   }
   /** Shared mesh group builder — handles solid / wireframe / hiddenline render modes */
   buildMeshGroup(geo, s, hasVertexColors = false) {
-    const group = new THREE4.Group();
+    const group = new THREE5.Group();
     const mode = this.core.gScene.renderMode;
-    const side = s.doubleSided ? THREE4.DoubleSide : THREE4.FrontSide;
+    const side = s.doubleSided ? THREE5.DoubleSide : THREE5.FrontSide;
     if (mode === "wireframe") {
-      const wireMat = new THREE4.MeshBasicMaterial({
+      const wireMat = new THREE5.MeshBasicMaterial({
         color: s.color,
         wireframe: true,
         opacity: s.opacity,
         transparent: s.opacity < 1
       });
-      group.add(new THREE4.Mesh(geo, wireMat));
+      group.add(new THREE5.Mesh(geo, wireMat));
     } else if (mode === "hiddenline") {
-      const occlusionMat = new THREE4.MeshBasicMaterial({
+      const occlusionMat = new THREE5.MeshBasicMaterial({
         color: this.core.pageColor(),
         side,
         toneMapped: false,
@@ -2518,20 +3109,27 @@ var ObjectBuilder = class {
         polygonOffsetFactor: 1,
         polygonOffsetUnits: 1
       });
-      group.add(new THREE4.Mesh(geo, occlusionMat));
+      group.add(new THREE5.Mesh(geo, occlusionMat));
       const edgeAngle = s.edgeAngle ?? 30;
       const ink = inkOn(this.core.pageColor(), s.edgeColor ?? 3092271);
-      const wireMat = new THREE4.LineBasicMaterial({ color: ink, toneMapped: false });
-      group.add(this._edgeLines(geo, edgeAngle, wireMat));
-      const rimMat = new THREE4.MeshBasicMaterial({
+      const wireMat = new THREE5.LineBasicMaterial({ color: ink, toneMapped: false });
+      group.add(this._edgeLines(geo, edgeAngle, wireMat, new ContourMaterial({ color: ink, toneMapped: false })));
+      const cut = new THREE5.Mesh(geo, new THREE5.MeshBasicMaterial({
         color: ink,
-        side: THREE4.BackSide,
-        toneMapped: false
-      });
-      group.add(new THREE4.Mesh(geo, rimMat));
+        side: THREE5.BackSide,
+        toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: 1,
+        polygonOffsetUnits: 0
+      }));
+      cut.userData.inkPoche = true;
+      cut.visible = false;
+      cut.raycast = () => {
+      };
+      group.add(cut);
     } else if (mode === "ghost") {
       const look = surfaceAppearance("ghost", 0);
-      const surface = new THREE4.Mesh(geo, this.makeMaterial({
+      const surface = new THREE5.Mesh(geo, this.makeMaterial({
         color: hasVertexColors ? 16777215 : s.color,
         vertexColors: hasVertexColors,
         emissive: hasVertexColors ? 0 : s.color,
@@ -2539,12 +3137,12 @@ var ObjectBuilder = class {
         opacity: look.opacity,
         transparent: true,
         depthWrite: look.depthWrite,
-        side: THREE4.DoubleSide
+        side: THREE5.DoubleSide
       }));
       surface.userData.surface = true;
       group.add(surface);
       const edge = edgeStyle("ghost", this.core.config.backgroundColor);
-      group.add(this._edgeLines(geo, s.edgeAngle ?? 30, new THREE4.LineBasicMaterial({
+      group.add(this._edgeLines(geo, s.edgeAngle ?? 30, new THREE5.LineBasicMaterial({
         color: edge.colour,
         opacity: edge.opacity,
         transparent: true,
@@ -2556,7 +3154,7 @@ var ObjectBuilder = class {
         vertexColors: hasVertexColors,
         opacity: s.wireframe ? s.opacity * 0.3 : s.opacity,
         transparent: s.opacity < 1 || s.wireframe,
-        side: s.backfaceColor ? THREE4.DoubleSide : side,
+        side: s.backfaceColor ? THREE5.DoubleSide : side,
         flatShading: s.flatShading ?? false,
         metalness: s.metalness,
         roughness: s.roughness,
@@ -2572,7 +3170,7 @@ var ObjectBuilder = class {
         solidMat.needsUpdate = true;
       }
       if (s.backfaceColor) {
-        const bc = new THREE4.Color(s.backfaceColor);
+        const bc = new THREE5.Color(s.backfaceColor);
         solidMat.onBeforeCompile = (shader) => {
           shader.uniforms.backfaceColor = { value: bc };
           shader.fragmentShader = "uniform vec3 backfaceColor;\n" + shader.fragmentShader;
@@ -2583,25 +3181,25 @@ var ObjectBuilder = class {
           );
         };
       }
-      const surface = new THREE4.Mesh(geo, solidMat);
+      const surface = new THREE5.Mesh(geo, solidMat);
       surface.userData.surface = true;
       group.add(surface);
       if (s.wireframe) {
-        const wireMat = new THREE4.MeshBasicMaterial({
+        const wireMat = new THREE5.MeshBasicMaterial({
           color: s.color,
           wireframe: true,
           opacity: s.opacity * 0.8,
           transparent: true
         });
-        group.add(new THREE4.Mesh(geo.clone(), wireMat));
+        group.add(new THREE5.Mesh(geo.clone(), wireMat));
       } else if (!hasVertexColors) {
-        const subtleWire = new THREE4.MeshBasicMaterial({
+        const subtleWire = new THREE5.MeshBasicMaterial({
           color: 16777215,
           wireframe: true,
           opacity: 0.04,
           transparent: true
         });
-        const wire = new THREE4.Mesh(geo.clone(), subtleWire);
+        const wire = new THREE5.Mesh(geo.clone(), subtleWire);
         wire.userData.wireOverlay = true;
         wire.visible = this.core.overlay("wireframe");
         group.add(wire);
@@ -2625,20 +3223,21 @@ var ObjectBuilder = class {
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
     ctx.fillText(text, w / 2, h / 2);
-    const tex = new THREE4.CanvasTexture(canvas);
-    tex.minFilter = THREE4.LinearFilter;
-    const mat = new THREE4.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-    const sprite = new THREE4.Sprite(mat);
+    const tex = new THREE5.CanvasTexture(canvas);
+    tex.minFilter = THREE5.LinearFilter;
+    const mat = new THREE5.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sprite = new THREE5.Sprite(mat);
     const scale2 = 5e-3 * labelScale;
     sprite.scale.set(w * scale2, h * scale2, 1);
     return sprite;
   }
   // ── Edges, a frame at a time ──
   /** Crease lines for `geo`, built on a later frame (see `buildEdges`): a mode switch on a
-   *  model of thousands of meshes no longer stalls the tab, it draws the creases in. */
-  _edgeLines(geo, angle, mat) {
-    const line = new THREE4.LineSegments(new THREE4.BufferGeometry(), mat);
-    this.edgeQueue.push({ line, source: geo, angle });
+   *  model of thousands of meshes no longer stalls the tab, it draws the creases in. With a
+   *  `contour` material, a curved surface's contour is drawn too, as a child of the creases. */
+  _edgeLines(geo, angle, mat, contour) {
+    const line = new THREE5.LineSegments(new THREE5.BufferGeometry(), mat);
+    this.edgeQueue.push({ line, source: geo, angle, contour });
     return line;
   }
   /** Build queued crease lines for up to `budgetMs`. Lines whose object is gone are skipped. */
@@ -2647,12 +3246,17 @@ var ObjectBuilder = class {
     const t0 = performance.now();
     let built = 0;
     while (this.edgeQueue.length && (built === 0 || performance.now() - t0 < budgetMs)) {
-      const { line, source, angle } = this.edgeQueue.shift();
+      const { line, source, angle, contour } = this.edgeQueue.shift();
       let top = line;
       while (top.parent) top = top.parent;
       if (top !== this.core.threeScene) continue;
       line.geometry.dispose();
-      line.geometry = new THREE4.EdgesGeometry(source, angle);
+      const edges = featureEdges(source, angle);
+      line.geometry = edges.creases;
+      if (contour && edges.contours) {
+        contour.clippingPlanes = line.material.clippingPlanes;
+        line.add(new THREE5.LineSegments(edges.contours, contour));
+      } else edges.contours?.dispose();
       built++;
     }
     this.core.requestRender();
@@ -2663,7 +3267,7 @@ var ObjectBuilder = class {
 };
 
 // src/viewer/three/Lighting.ts
-import * as THREE5 from "three";
+import * as THREE6 from "three";
 
 // src/environment/sunSite.ts
 var SUN_PLACES = [
@@ -2842,29 +3446,31 @@ var Lighting = class {
     /** How strongly the sky lights the scene and shows behind it (`setSky`'s `intensity`). */
     this.skyIntensity = 1;
     // where the sun stood when a sky that follows it was last drawn
-    this.skySun = new THREE5.Vector3();
+    this.skySun = new THREE6.Vector3();
     this.envEnabled = false;
     this.envBackground = false;
     // show the equirect source as the scene backdrop
     // The sun framed to the content (Studio): its direction, how far back at least, and
     // whether the content moved since it was framed.
-    this.sunDir = new THREE5.Vector3(8, 10, 15).normalize();
+    this.sunDir = new THREE6.Vector3(8, 10, 15).normalize();
     this.sunMinDistance = 50;
     this.sunDirty = true;
     /** Studio's light follows the sun's altitude (setDaylight). */
     this.daylightOn = false;
+    this.sunListeners = /* @__PURE__ */ new Set();
+    /** The last preset `sunPreset` set, until the sun is moved another way. */
     this.currentSunPreset = null;
     /** The date and place `sunAt` last set, until the sun is moved another way. */
     this.currentSunSite = null;
     const isZUp = core.isZUp;
-    this.ambientLight = new THREE5.AmbientLight(16777215, 0.5);
+    this.ambientLight = new THREE6.AmbientLight(16777215, 0.5);
     core.threeScene.add(this.ambientLight);
-    this.dirLight = new THREE5.DirectionalLight(16777215, 0.7);
+    this.dirLight = new THREE6.DirectionalLight(16777215, 0.7);
     this.dirLight.position.set(8, isZUp ? 10 : 15, isZUp ? 15 : 10);
     this.dirLight.target.position.set(0, 0, 0);
     core.threeScene.add(this.dirLight);
     core.threeScene.add(this.dirLight.target);
-    this.hemiLight = new THREE5.HemisphereLight(4482730, 3351057, 0.4);
+    this.hemiLight = new THREE6.HemisphereLight(4482730, 3351057, 0.4);
     if (isZUp) this.hemiLight.position.set(0, 0, 1);
     core.threeScene.add(this.hemiLight);
     this.sunDir.copy(this.dirLight.position).normalize();
@@ -2883,10 +3489,10 @@ var Lighting = class {
         const t = this.core.objectMap.get(obj.id);
         if (!t) continue;
         t.traverse((c) => {
-          if (!(c instanceof THREE5.Mesh)) return;
+          if (!(c instanceof THREE6.Mesh)) return;
           const mats = Array.isArray(c.material) ? c.material : [c.material];
           for (const m of mats) {
-            if (m instanceof THREE5.MeshStandardMaterial) {
+            if (m instanceof THREE6.MeshStandardMaterial) {
               if (s.metalness === void 0) m.metalness = metalness;
               if (s.roughness === void 0) m.roughness = roughness;
             }
@@ -2902,7 +3508,7 @@ var Lighting = class {
     this.core.requestRender();
   }
   setFog(color, density = 0) {
-    this.core.threeScene.fog = density > 1e-6 ? new THREE5.FogExp2(new THREE5.Color(color), density) : null;
+    this.core.threeScene.fog = density > 1e-6 ? new THREE6.FogExp2(new THREE6.Color(color), density) : null;
     this.core.requestRender();
   }
   setExposure(v) {
@@ -2910,8 +3516,19 @@ var Lighting = class {
     this.core.requestRender();
   }
   setSunDirection(direction, distance = 50) {
-    this.currentSunPreset = null;
-    this.currentSunSite = null;
+    this._setSun(direction, distance, null, null);
+  }
+  /** Hear every move of the sun, from the shading bar or from code. */
+  onSun(listener) {
+    this.sunListeners.add(listener);
+    return () => {
+      this.sunListeners.delete(listener);
+    };
+  }
+  _setSun(direction, distance, preset, site) {
+    const before = JSON.stringify([this.sunDirection, this.currentSunPreset, this.currentSunSite]);
+    this.currentSunPreset = preset;
+    this.currentSunSite = site;
     const x = direction.x;
     const y = this.core.isZUp ? direction.y : direction.z;
     const z = this.core.isZUp ? direction.z : -direction.y;
@@ -2920,13 +3537,17 @@ var Lighting = class {
     this.sunDirty = true;
     this.fitSun();
     this.core.requestRender();
+    if (this.sunListeners.size && JSON.stringify([this.sunDirection, preset, site]) !== before) {
+      const [x2, y2, z2] = this.sunDirection;
+      for (const l of [...this.sunListeners]) l({ direction: new Vec3(x2, y2, z2), preset, site: site && { ...site } });
+    }
   }
   /** Aim the sun at the content's centre and fit its shadow camera around it. */
   fitSun() {
     this.sunDirty = false;
     const box = this.core.contentBox();
     for (const o of this.core.externalObjects.values()) if (o.visible) box.expandByObject(o);
-    const sphere2 = box.isEmpty() ? new THREE5.Sphere(new THREE5.Vector3(), 10) : box.getBoundingSphere(new THREE5.Sphere());
+    const sphere2 = box.isEmpty() ? new THREE6.Sphere(new THREE6.Vector3(), 10) : box.getBoundingSphere(new THREE6.Sphere());
     const r = Math.max(sphere2.radius, 0.5);
     const d = Math.max(this.sunMinDistance, r * 3);
     this.dirLight.position.copy(sphere2.center).addScaledVector(this.sunDir, d);
@@ -2951,10 +3572,11 @@ var Lighting = class {
     const up = this.core.isZUp ? this.sunDir.z : this.sunDir.y;
     return Math.asin(Math.max(-1, Math.min(1, up))) * 180 / Math.PI;
   }
-  /** The last preset `sunPreset` set, until the sun is moved another way. */
-  /** The direction towards the sun, [x, y, z], unit length. */
+  /** The direction towards the sun, unit length, as `setSunDirection` takes it (Z up, in a Y-up
+   *  scene too): what a saved view keeps and gives back. */
   get sunDirection() {
-    return [this.sunDir.x, this.sunDir.y, this.sunDir.z];
+    const { x, y, z } = this.sunDir;
+    return this.core.isZUp ? [x, y, z] : [x, 0 - z, y];
   }
   /** A named sun: Studio, the light following the sun, the sun where the preset puts it. */
   sunPreset(name) {
@@ -2963,16 +3585,14 @@ var Lighting = class {
     this.core.gScene.setLightingMode("studio");
     this.setDaylight(true);
     const d = sunDirection(p.azimuth, p.altitude);
-    this.setSunDirection(new Vec3(d.x, d.y, d.z));
-    this.currentSunPreset = name;
+    this._setSun(new Vec3(d.x, d.y, d.z), 50, name, null);
   }
   /** The sun for a date, an hour and a place: Studio, the light following the sun (night included). */
   sunAt(site) {
     const sun = sunFor(site);
     this.core.gScene.setLightingMode("studio");
     this.setDaylight(true);
-    this.setSunDirection(sun.direction);
-    this.currentSunSite = { ...site };
+    this._setSun(sun.direction, 50, null, { ...site });
   }
   setDaylight(on) {
     this.daylightOn = on;
@@ -3021,10 +3641,10 @@ var Lighting = class {
    */
   applyPage() {
     if (this.envBackground && this.envSourceTex) return;
-    const page = new THREE5.Color(this.core.pageColor());
+    const page = new THREE6.Color(this.core.pageColor());
     if (this.daylightOn && this.currentLighting === "studio" && this.core.gScene.renderMode !== "hiddenline") {
       const d = daylight(this.sunAltitude());
-      page.lerp(new THREE5.Color(d.background), d.backgroundAmount);
+      page.lerp(new THREE6.Color(d.background), d.backgroundAmount);
     }
     this.core.threeScene.background = page;
   }
@@ -3042,11 +3662,11 @@ var Lighting = class {
     this.currentLighting = mode;
     const studio = mode === "studio";
     this.core.renderer.shadowMap.enabled = studio;
-    this.core.renderer.shadowMap.type = parseInt(THREE5.REVISION, 10) >= 180 ? THREE5.PCFShadowMap : THREE5.PCFSoftShadowMap;
+    this.core.renderer.shadowMap.type = parseInt(THREE6.REVISION, 10) >= 180 ? THREE6.PCFShadowMap : THREE6.PCFSoftShadowMap;
     const studioBalance = studioLights(this.core.config.studioLighting);
-    this.core.renderer.toneMapping = studio && studioBalance.toneMapped ? THREE5.ACESFilmicToneMapping : THREE5.NoToneMapping;
+    this.core.renderer.toneMapping = studio && studioBalance.toneMapped ? THREE6.ACESFilmicToneMapping : THREE6.NoToneMapping;
     this.core.renderer.toneMappingExposure = 1;
-    this.core.renderer.outputColorSpace = THREE5.SRGBColorSpace;
+    this.core.renderer.outputColorSpace = THREE6.SRGBColorSpace;
     if (studio) {
       this.hemiLight.color.setHex(studioBalance.skyColour);
       this.hemiLight.groundColor.setHex(studioBalance.groundColour);
@@ -3073,15 +3693,15 @@ var Lighting = class {
     }
     const cast = studio && this.core.gScene.renderMode !== "ghost";
     this.core.threeScene.traverse((obj) => {
-      if (obj instanceof THREE5.Mesh) {
+      if (obj instanceof THREE6.Mesh) {
         obj.castShadow = cast;
         obj.receiveShadow = studio;
       }
     });
     if (studio && !this.shadowGround) {
-      const geo = new THREE5.PlaneGeometry(400, 400);
-      const mat = new THREE5.ShadowMaterial({ opacity: GROUND_SHADOW * Math.min(1, (this._sampleSky()?.sun ?? 1) * 2) });
-      this.shadowGround = new THREE5.Mesh(geo, mat);
+      const geo = new THREE6.PlaneGeometry(400, 400);
+      const mat = new THREE6.ShadowMaterial({ opacity: GROUND_SHADOW * Math.min(1, (this._sampleSky()?.sun ?? 1) * 2) });
+      this.shadowGround = new THREE6.Mesh(geo, mat);
       this.shadowGround.receiveShadow = true;
       if (!this.core.isZUp) this.shadowGround.rotation.x = -Math.PI / 2;
       this.shadowGround.position.set(0, this.core.isZUp ? 0 : -1e-3, this.core.isZUp ? -1e-3 : 0);
@@ -3136,7 +3756,7 @@ var Lighting = class {
   }
   _applyBackground() {
     if (this.envBackground && this.envSourceTex) {
-      this.envSourceTex.mapping = THREE5.EquirectangularReflectionMapping;
+      this.envSourceTex.mapping = THREE6.EquirectangularReflectionMapping;
       this.core.threeScene.background = this.envSourceTex;
     } else if (this.core.threeScene.background?.isTexture) {
       this.core.threeScene.background = null;
@@ -3157,8 +3777,8 @@ var Lighting = class {
     if (typeof source === "string") texture = this.ownSky = this._sampleSkyTexture(source);
     else if (source && source.isTexture) texture = source;
     else if (source) {
-      texture = this.ownSky = new THREE5.Texture(source);
-      texture.colorSpace = THREE5.SRGBColorSpace;
+      texture = this.ownSky = new THREE6.Texture(source);
+      texture.colorSpace = THREE6.SRGBColorSpace;
       texture.needsUpdate = true;
     }
     this.skyName = typeof source === "string" ? source : texture ? "custom" : null;
@@ -3184,11 +3804,11 @@ var Lighting = class {
     const W2 = 512, H2 = 256;
     const pixels = skyPixels(name, W2, H2, sun);
     const half = new Uint16Array(pixels.length);
-    for (let i = 0; i < pixels.length; i++) half[i] = THREE5.DataUtils.toHalfFloat(Math.min(pixels[i], 6e4));
-    const tex = new THREE5.DataTexture(half, W2, H2, THREE5.RGBAFormat, THREE5.HalfFloatType);
-    tex.mapping = THREE5.EquirectangularReflectionMapping;
-    tex.colorSpace = THREE5.LinearSRGBColorSpace;
-    tex.magFilter = tex.minFilter = THREE5.LinearFilter;
+    for (let i = 0; i < pixels.length; i++) half[i] = THREE6.DataUtils.toHalfFloat(Math.min(pixels[i], 6e4));
+    const tex = new THREE6.DataTexture(half, W2, H2, THREE6.RGBAFormat, THREE6.HalfFloatType);
+    tex.mapping = THREE6.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE6.LinearSRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE6.LinearFilter;
     tex.needsUpdate = true;
     return tex;
   }
@@ -3208,8 +3828,8 @@ var Lighting = class {
    */
   _buildEnvironment() {
     if (this.envSourceTex) {
-      this.envSourceTex.mapping = THREE5.EquirectangularReflectionMapping;
-      const pmremSrc = new THREE5.PMREMGenerator(this.core.renderer);
+      this.envSourceTex.mapping = THREE6.EquirectangularReflectionMapping;
+      const pmremSrc = new THREE6.PMREMGenerator(this.core.renderer);
       const envSrc = pmremSrc.fromEquirectangular(this.envSourceTex).texture;
       pmremSrc.dispose();
       return envSrc;
@@ -3241,11 +3861,11 @@ var Lighting = class {
         data[i + 3] = 255;
       }
     }
-    const tex = new THREE5.DataTexture(data, W2, H2, THREE5.RGBAFormat);
-    tex.mapping = THREE5.EquirectangularReflectionMapping;
-    tex.colorSpace = THREE5.SRGBColorSpace;
+    const tex = new THREE6.DataTexture(data, W2, H2, THREE6.RGBAFormat);
+    tex.mapping = THREE6.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE6.SRGBColorSpace;
     tex.needsUpdate = true;
-    const pmrem = new THREE5.PMREMGenerator(this.core.renderer);
+    const pmrem = new THREE6.PMREMGenerator(this.core.renderer);
     const env = pmrem.fromEquirectangular(tex).texture;
     pmrem.dispose();
     tex.dispose();
@@ -3261,14 +3881,14 @@ var Lighting = class {
 };
 
 // src/viewer/three/CameraRig.ts
-import * as THREE7 from "three";
+import * as THREE8 from "three";
 
 // src/viewer/three/NavGizmo.ts
-import * as THREE6 from "three";
+import * as THREE7 from "three";
 var AXES = [
-  { axis: "x", dir: new THREE6.Vector3(1, 0, 0), colour: "#e0566a" },
-  { axis: "y", dir: new THREE6.Vector3(0, 1, 0), colour: "#7fb648" },
-  { axis: "z", dir: new THREE6.Vector3(0, 0, 1), colour: "#4b8fd6" }
+  { axis: "x", dir: new THREE7.Vector3(1, 0, 0), colour: "#e0566a" },
+  { axis: "y", dir: new THREE7.Vector3(0, 1, 0), colour: "#7fb648" },
+  { axis: "z", dir: new THREE7.Vector3(0, 0, 1), colour: "#4b8fd6" }
 ];
 var SVG = "http://www.w3.org/2000/svg";
 var NavGizmo = class {
@@ -3276,8 +3896,8 @@ var NavGizmo = class {
     this.opts = opts;
     this.balls = [];
     this.projectionButton = null;
-    this.scratch = new THREE6.Vector3();
-    this.inverse = new THREE6.Quaternion();
+    this.scratch = new THREE7.Vector3();
+    this.inverse = new THREE7.Quaternion();
     /** Set while a drag is under way, so the click that ends one is not read as
      *  a click on whichever ball happened to be under the pointer. */
     this.moved = false;
@@ -3364,17 +3984,17 @@ var NavGizmo = class {
   }
   /**
    * The projection toggle: a caption that names the convention in force and
-   * changes it when clicked, rather than an icon nobody can read at 9 pixels.
+   * changes it when clicked, rather than an icon nobody can read that small.
    */
   makeProjectionToggle() {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = "persp";
+    b.textContent = "Persp";
     b.title = "Perspective or orthographic. An elevation is the orthographic one.";
-    b.style.cssText = `font:600 9px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-      letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:4px;
-      border:1px solid rgba(90,100,110,.35);background:rgba(255,255,255,.82);
-      color:#5a646e;cursor:pointer;pointer-events:auto`;
+    b.style.cssText = `font:600 10.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+      padding:3px 7px;border-radius:4px;
+      border:1px solid rgba(90,100,110,.35);background:rgba(255,255,255,.92);
+      color:#3b444d;cursor:pointer;pointer-events:auto`;
     b.addEventListener("pointerdown", (e) => e.stopPropagation());
     b.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -3386,9 +4006,9 @@ var NavGizmo = class {
   setProjection(projection) {
     if (!this.projectionButton) return;
     const ortho = projection === "orthographic";
-    this.projectionButton.textContent = ortho ? "ortho" : "persp";
-    this.projectionButton.style.background = ortho ? "#1b2733" : "rgba(255,255,255,.82)";
-    this.projectionButton.style.color = ortho ? "#fff" : "#5a646e";
+    this.projectionButton.textContent = ortho ? "Ortho" : "Persp";
+    this.projectionButton.style.background = ortho ? "#1b2733" : "rgba(255,255,255,.92)";
+    this.projectionButton.style.color = ortho ? "#fff" : "#3b444d";
   }
   bind() {
     let dragging = false, lx = 0, ly = 0;
@@ -3472,7 +4092,7 @@ var NavGizmo = class {
 };
 
 // src/viewer/three/CameraRig.ts
-var NO_TURN = new THREE7.Quaternion();
+var NO_TURN = new THREE8.Quaternion();
 var CameraRig = class {
   constructor(core, camera, _orthoCam, gizmo, gizmoTop = 0) {
     this.core = core;
@@ -3482,7 +4102,7 @@ var CameraRig = class {
     this._rotateEnabled = true;
     // Camera position at the previous renderIfNeeded(), to follow orbit damping
     // below OrbitControls' change threshold (see settleDamping).
-    this._lastCamPos = new THREE7.Vector3(NaN, NaN, NaN);
+    this._lastCamPos = new THREE8.Vector3(NaN, NaN, NaN);
     this.navGizmo = null;
     // A camera move in progress: a turn about the target, and a glide of the target and the distance.
     this.cameraMove = null;
@@ -3521,7 +4141,7 @@ var CameraRig = class {
     this.navGizmo?.update(this.activeCamera, NO_TURN);
   }
   worldToScreen(world) {
-    const v = new THREE7.Vector3(world.x, world.y, world.z).project(this.activeCamera);
+    const v = new THREE8.Vector3(world.x, world.y, world.z).project(this.activeCamera);
     const rect = this.core.renderer.domElement.getBoundingClientRect();
     const x = (v.x * 0.5 + 0.5) * rect.width;
     const y = (-v.y * 0.5 + 0.5) * rect.height;
@@ -3548,8 +4168,8 @@ var CameraRig = class {
     const dom = this.core.renderer.domElement;
     if (on) {
       this.handPrev = { left: c.mouseButtons.LEFT ?? null, one: c.touches.ONE ?? null };
-      c.mouseButtons.LEFT = THREE7.MOUSE.PAN;
-      c.touches.ONE = THREE7.TOUCH.PAN;
+      c.mouseButtons.LEFT = THREE8.MOUSE.PAN;
+      c.touches.ONE = THREE8.TOUCH.PAN;
       dom.style.cursor = "grab";
       dom.addEventListener("pointerdown", this.onHandDown);
       dom.addEventListener("pointerup", this.onHandUp);
@@ -3579,7 +4199,7 @@ var CameraRig = class {
   /** Zoom in (`factor` > 1) or out (< 1) about the target: closer in perspective, a larger zoom in orthographic. */
   zoomBy(factor, opts = {}) {
     if (!(factor > 0)) throw new Error(`zoomBy: factor must be > 0 (got ${factor})`);
-    const target = this.core.controls?.target.clone() ?? new THREE7.Vector3();
+    const target = this.core.controls?.target.clone() ?? new THREE8.Vector3();
     const offset = this.activeCamera.position.clone().sub(target);
     const dist = this._isOrtho ? offset.length() : offset.length() / factor;
     const zoom = this._isOrtho ? this._orthoCam.zoom * factor : this._orthoCam.zoom;
@@ -3596,7 +4216,7 @@ var CameraRig = class {
   }
   cameraState() {
     const c = this.activeCamera;
-    const t = this.core.controls?.target ?? new THREE7.Vector3();
+    const t = this.core.controls?.target ?? new THREE8.Vector3();
     const o = this._orthoCam;
     return {
       projection: this._isOrtho ? "orthographic" : "perspective",
@@ -3618,8 +4238,8 @@ var CameraRig = class {
     if (!(s.fov > 0 && s.fov < 180)) throw new Error(`setCameraState: fov must be between 0 and 180 degrees (got ${s.fov})`);
     if (state.height !== void 0 && !(state.height > 0)) throw new Error(`setCameraState: height must be > 0 (got ${state.height})`);
     if (s.projection !== "perspective" && s.projection !== "orthographic") throw new Error(`setCameraState: projection must be "perspective" or "orthographic" (got ${JSON.stringify(s.projection)})`);
-    const target = new THREE7.Vector3(s.target[0], s.target[1], s.target[2]);
-    const position = new THREE7.Vector3(s.position[0], s.position[1], s.position[2]);
+    const target = new THREE8.Vector3(s.target[0], s.target[1], s.target[2]);
+    const position = new THREE8.Vector3(s.position[0], s.position[1], s.position[2]);
     const offset = position.clone().sub(target);
     if (offset.lengthSq() === 0) throw new Error("setCameraState: position and target are the same point");
     const ortho = s.projection === "orthographic";
@@ -3681,7 +4301,7 @@ var CameraRig = class {
   // ── Projection & View ──
   /** Compute the orthographic frustum to match the current perspective camera view distance. */
   syncOrthoFrustum() {
-    const target = this.core.controls?.target ?? new THREE7.Vector3();
+    const target = this.core.controls?.target ?? new THREE8.Vector3();
     const dist = Math.max(this.camera.position.distanceTo(target), 0.1);
     const fovRad = this.camera.fov * Math.PI / 180;
     const halfH = Math.tan(fovRad / 2) * dist;
@@ -3732,7 +4352,7 @@ var CameraRig = class {
   }
   orbitTo(direction, opts = {}) {
     const out = this._leaveInside();
-    let target = this.core.controls?.target ?? new THREE7.Vector3();
+    let target = this.core.controls?.target ?? new THREE8.Vector3();
     const cam = this.activeCamera;
     const offset = cam.position.clone().sub(target);
     let dist = offset.length() || 10;
@@ -3740,9 +4360,9 @@ var CameraRig = class {
       target = out.target;
       dist = out.dist;
     }
-    const dir = new THREE7.Vector3(direction.x, direction.y, direction.z).normalize();
+    const dir = new THREE8.Vector3(direction.x, direction.y, direction.z).normalize();
     if (Math.abs(dir.dot(cam.up)) > 1 - 1e-6) {
-      dir.addScaledVector(this.core.isZUp ? new THREE7.Vector3(0, -1, 0) : new THREE7.Vector3(0, 0, 1), 1e-3).normalize();
+      dir.addScaledVector(this.core.isZUp ? new THREE8.Vector3(0, -1, 0) : new THREE8.Vector3(0, 0, 1), 1e-3).normalize();
     }
     if (opts.animate === false || offset.lengthSq() === 0) {
       this.cameraMove = null;
@@ -3763,8 +4383,8 @@ var CameraRig = class {
     if (this._isOrtho) this.setProjection("perspective");
     this.outsideFov ?? (this.outsideFov = this.camera.fov);
     const fov = opts.fov ?? 75;
-    const t = new THREE7.Vector3(target.x, target.y, target.z);
-    const offset = new THREE7.Vector3(eye.x, eye.y, eye.z).sub(t);
+    const t = new THREE8.Vector3(target.x, target.y, target.z);
+    const offset = new THREE8.Vector3(eye.x, eye.y, eye.z).sub(t);
     if (offset.lengthSq() === 0) throw new Error("walkTo: the eye and the target are the same point");
     if (opts.animate === false) {
       this.cameraMove = null;
@@ -3785,7 +4405,7 @@ var CameraRig = class {
     const fov = this.outsideFov;
     this.outsideFov = null;
     const box = this.core.contentBox();
-    const sphere2 = box.isEmpty() ? new THREE7.Sphere(new THREE7.Vector3(), 5) : box.getBoundingSphere(new THREE7.Sphere());
+    const sphere2 = box.isEmpty() ? new THREE8.Sphere(new THREE8.Vector3(), 5) : box.getBoundingSphere(new THREE8.Sphere());
     return { fov, target: sphere2.center, dist: fitRadius(Math.max(sphere2.radius, 0.5), fov, this.camera.aspect, 1.3) };
   }
   _setFov(fov) {
@@ -3793,7 +4413,7 @@ var CameraRig = class {
     this.camera.updateProjectionMatrix();
   }
   fitTo(objects, opts = {}) {
-    const box = new THREE7.Box3();
+    const box = new THREE8.Box3();
     for (const t of this.core.resolve(objects)) box.expandByObject(t);
     this.fitBox(box, opts);
   }
@@ -3802,8 +4422,8 @@ var CameraRig = class {
     if (box.isEmpty()) return;
     const out = this._leaveInside();
     if (out) this._setFov(out.fov);
-    const target = box.getCenter(new THREE7.Vector3());
-    const size = box.getSize(new THREE7.Vector3());
+    const target = box.getCenter(new THREE8.Vector3());
+    const size = box.getSize(new THREE8.Vector3());
     const radius = Math.max(size.x, size.y, size.z) * 0.5 || 1;
     const margin = opts.margin ?? 1.8;
     const dist = fitRadius(radius, this.camera.fov, this.camera.aspect, margin);
@@ -3825,11 +4445,11 @@ var CameraRig = class {
   }
   /** Start a move to `dir` from `target` at `dist` (and, in orthographic, `zoom`). */
   _moveCamera(dir, target, dist, zoom, fov = this.camera.fov) {
-    const from = this.core.controls?.target.clone() ?? new THREE7.Vector3();
+    const from = this.core.controls?.target.clone() ?? new THREE8.Vector3();
     const offset = this.activeCamera.position.clone().sub(from);
     this.cameraMove = {
       from: offset,
-      turn: new THREE7.Quaternion().setFromUnitVectors(offset.clone().normalize(), dir.clone().normalize()),
+      turn: new THREE8.Quaternion().setFromUnitVectors(offset.clone().normalize(), dir.clone().normalize()),
       fromTarget: from,
       toTarget: target,
       toDist: dist,
@@ -3845,13 +4465,13 @@ var CameraRig = class {
   /** Orbit by a pointer travel in pixels — the axis widget's drag. */
   orbitBy(dx, dy) {
     this.cameraMove = null;
-    const target = this.core.controls?.target ?? new THREE7.Vector3();
+    const target = this.core.controls?.target ?? new THREE8.Vector3();
     const cam = this.activeCamera;
     const up = cam.up.clone().normalize();
     const offset = cam.position.clone().sub(target).applyAxisAngle(up, -dx * 5e-3);
     const polar = offset.angleTo(up);
-    const next = THREE7.MathUtils.clamp(polar - dy * 5e-3, 0.05, Math.PI - 0.05);
-    const side = new THREE7.Vector3().crossVectors(offset, up);
+    const next = THREE8.MathUtils.clamp(polar - dy * 5e-3, 0.05, Math.PI - 0.05);
+    const side = new THREE8.Vector3().crossVectors(offset, up);
     if (side.lengthSq() > 0) offset.applyAxisAngle(side.normalize(), polar - next);
     this._placeCamera(target, offset);
   }
@@ -3867,24 +4487,24 @@ var CameraRig = class {
     const m = this.cameraMove;
     if (!m) return false;
     const t = easeInOut((performance.now() - m.start) / m.ms);
-    const q = new THREE7.Quaternion().slerpQuaternions(NO_TURN, m.turn, t);
-    const target = new THREE7.Vector3().lerpVectors(m.fromTarget, m.toTarget, t);
-    const dist = THREE7.MathUtils.lerp(m.from.length(), m.toDist, t);
+    const q = new THREE8.Quaternion().slerpQuaternions(NO_TURN, m.turn, t);
+    const target = new THREE8.Vector3().lerpVectors(m.fromTarget, m.toTarget, t);
+    const dist = THREE8.MathUtils.lerp(m.from.length(), m.toDist, t);
     if (this.core.controls) this.core.controls.target.copy(target);
     const cam = this.activeCamera;
     cam.position.copy(target).add(m.from.clone().applyQuaternion(q).setLength(dist));
     cam.lookAt(target);
     if (m.toZoom !== m.fromZoom) {
-      this._orthoCam.zoom = THREE7.MathUtils.lerp(m.fromZoom, m.toZoom, t);
+      this._orthoCam.zoom = THREE8.MathUtils.lerp(m.fromZoom, m.toZoom, t);
       this._orthoCam.updateProjectionMatrix();
     }
-    if (m.toFov !== m.fromFov) this._setFov(THREE7.MathUtils.lerp(m.fromFov, m.toFov, t));
+    if (m.toFov !== m.fromFov) this._setFov(THREE8.MathUtils.lerp(m.fromFov, m.toFov, t));
     if (t >= 1) this.cameraMove = null;
     return true;
   }
   /** Where the camera sits, as a direction from its target. */
   _viewOffset() {
-    return this.activeCamera.position.clone().sub(this.core.controls?.target ?? new THREE7.Vector3()).normalize();
+    return this.activeCamera.position.clone().sub(this.core.controls?.target ?? new THREE8.Vector3()).normalize();
   }
   setCameraUp(x, y, z) {
     this.camera.up.set(x, y, z);
@@ -3907,18 +4527,18 @@ var CameraRig = class {
   fitAll() {
     const out = this._leaveInside();
     if (out) this._setFov(out.fov);
-    const box = new THREE7.Box3();
+    const box = new THREE8.Box3();
     for (const obj of this.core.objectMap.values()) {
       if (obj.visible) {
-        const b = new THREE7.Box3().setFromObject(obj);
+        const b = new THREE8.Box3().setFromObject(obj);
         if (!b.isEmpty()) box.union(b);
       }
     }
     if (box.isEmpty()) return;
-    const center = box.getCenter(new THREE7.Vector3());
-    const sphere2 = box.getBoundingSphere(new THREE7.Sphere());
+    const center = box.getCenter(new THREE8.Vector3());
+    const sphere2 = box.getBoundingSphere(new THREE8.Sphere());
     const target = this.core.controls?.target.clone() ?? center;
-    let dir = new THREE7.Vector3().subVectors(this.camera.position, target);
+    let dir = new THREE8.Vector3().subVectors(this.camera.position, target);
     if (dir.length() < 1e-6) dir.set(1, 1, 1);
     dir.normalize();
     const fovRad = this.camera.fov * Math.PI / 180;
@@ -3941,14 +4561,15 @@ var CameraRig = class {
 };
 
 // src/viewer/three/Pointer.ts
-import * as THREE8 from "three";
+import * as THREE9 from "three";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
+var isMac = () => typeof navigator !== "undefined" && /Mac/.test(navigator.platform || "");
 var Pointer = class {
   constructor(core, builder, marks) {
     this.core = core;
     this.builder = builder;
     this.marks = marks;
-    this.raycaster = new THREE8.Raycaster();
+    this.raycaster = new THREE9.Raycaster();
     this.pickEnabled = false;
     this.pickFilter = null;
     this.pickListeners = /* @__PURE__ */ new Set();
@@ -3965,7 +4586,7 @@ var Pointer = class {
     this.dragHandlePickCb = null;
     this.activeDragHandle = null;
     this.selectedDragHandle = null;
-    this.dragPlane = new THREE8.Plane();
+    this.dragPlane = new THREE9.Plane();
     this.dragSeenThisRun = /* @__PURE__ */ new Set();
     // ── Hover ──
     this.hoverListeners = /* @__PURE__ */ new Set();
@@ -3973,7 +4594,26 @@ var Pointer = class {
     this.hoverAt = 0;
     /** The hand is on (CameraRig.setHandMode): the left button drags the view, over drag handles too. */
     this.handMode = false;
+    this.menuListeners = /* @__PURE__ */ new Set();
+    this.menuDown = null;
+    this.menuHold = null;
+    /** The right button (or Ctrl and the left one, on a Mac), pressed and let go in place: a drag with it moves the view.
+     *  A finger held still asks for the menu too (`longPress`). */
+    this.onMenuDown = (e) => {
+      const asked = e.button === 2 || e.button === 0 && e.ctrlKey && isMac();
+      this.menuDown = asked ? { x: e.clientX, y: e.clientY } : null;
+    };
+    this.onMenuUp = (e) => {
+      const d = this.menuDown;
+      this.menuDown = null;
+      if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
+      this.askMenu(e.clientX, e.clientY);
+    };
     this.onPointerDown = (e) => {
+      if (e.button !== 0 || this.menuListeners.size && e.ctrlKey && isMac()) {
+        this.pointerDown = null;
+        return;
+      }
       const handleName = this.handMode ? null : this.dragHandleHitTest(e.clientX, e.clientY);
       if (handleName) {
         e.preventDefault();
@@ -3983,10 +4623,10 @@ var Pointer = class {
         const handle = this.dragHandles.get(handleName);
         let normal;
         if (this.dragHandlePlanes.get(handleName) === "screen") {
-          normal = new THREE8.Vector3();
+          normal = new THREE9.Vector3();
           this.core.activeCamera.getWorldDirection(normal);
         } else {
-          normal = this.core.isZUp ? new THREE8.Vector3(0, 0, 1) : new THREE8.Vector3(0, 1, 0);
+          normal = this.core.isZUp ? new THREE9.Vector3(0, 0, 1) : new THREE9.Vector3(0, 1, 0);
         }
         this.dragPlane.setFromNormalAndCoplanarPoint(normal, handle.position);
         const dom = this.core.renderer.domElement;
@@ -4064,11 +4704,35 @@ var Pointer = class {
     this.pickListeners.add(listener);
     return () => this.pickListeners.delete(listener);
   }
+  onContextMenu(listener) {
+    const dom = this.core.renderer.domElement;
+    if (!this.menuListeners.size) {
+      dom.addEventListener("pointerdown", this.onMenuDown);
+      dom.addEventListener("pointerup", this.onMenuUp);
+      this.menuHold = longPress(dom, (at) => {
+        if (this.activeDragHandle || this.transformControls?.dragging) return false;
+        this.pointerDown = null;
+        this.askMenu(at.x, at.y);
+      });
+    }
+    this.menuListeners.add(listener);
+    return () => {
+      this.menuListeners.delete(listener);
+      if (this.menuListeners.size) return;
+      dom.removeEventListener("pointerdown", this.onMenuDown);
+      dom.removeEventListener("pointerup", this.onMenuUp);
+      this.menuHold?.();
+    };
+  }
+  askMenu(x, y) {
+    const id = this.hitAt(x, y)?.id ?? null;
+    for (const l of [...this.menuListeners]) l(id, { x, y });
+  }
   /** Returns the handle name under (clientX, clientY) or null. */
   dragHandleHitTest(clientX, clientY) {
     if (this.dragHandles.size === 0) return null;
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
@@ -4080,12 +4744,12 @@ var Pointer = class {
   /** Raycast at (clientX, clientY) against a Three.Plane; returns the intersection point. */
   raycastPlane(clientX, clientY, plane) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
     this.raycaster.setFromCamera(ndc, this.core.activeCamera);
-    const hit = new THREE8.Vector3();
+    const hit = new THREE9.Vector3();
     return this.raycaster.ray.intersectPlane(plane, hit) ? hit : null;
   }
   setDragHandleCallbacks(onMove, onEnd, onPick) {
@@ -4100,13 +4764,13 @@ var Pointer = class {
     this.dragSeenThisRun.add(name);
     let mesh = this.dragHandles.get(name);
     if (!mesh) {
-      const geo = new THREE8.SphereGeometry(size, 16, 12);
+      const geo = new THREE9.SphereGeometry(size, 16, 12);
       const mat = this.builder.makeMaterial({
         color,
         emissive: color,
         emissiveIntensity: 0.55
       });
-      mesh = new THREE8.Mesh(geo, mat);
+      mesh = new THREE9.Mesh(geo, mat);
       mesh.userData.handleName = name;
       mesh.userData.baseSize = size;
       mesh.userData.baseColor = color;
@@ -4124,7 +4788,7 @@ var Pointer = class {
       const cur = mesh.geometry.parameters?.radius;
       if (cur !== size) {
         mesh.geometry.dispose();
-        mesh.geometry = new THREE8.SphereGeometry(size, 16, 12);
+        mesh.geometry = new THREE9.SphereGeometry(size, 16, 12);
         mesh.userData.baseSize = size;
       }
     }
@@ -4177,7 +4841,7 @@ var Pointer = class {
   }
   pickAt(clientX, clientY) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
@@ -4203,7 +4867,7 @@ var Pointer = class {
   }
   hitAt(clientX, clientY) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
@@ -4229,14 +4893,14 @@ var Pointer = class {
   }
   groundAt(clientX, clientY) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE8.Vector2(
+    const ndc = new THREE9.Vector2(
       (clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
     this.raycaster.setFromCamera(ndc, this.core.activeCamera);
-    const n = this.core.isZUp ? new THREE8.Vector3(0, 0, 1) : new THREE8.Vector3(0, 1, 0);
-    const hit = new THREE8.Vector3();
-    return this.raycaster.ray.intersectPlane(new THREE8.Plane(n, 0), hit) ? new Vec3(hit.x, hit.y, hit.z) : null;
+    const n = this.core.isZUp ? new THREE9.Vector3(0, 0, 1) : new THREE9.Vector3(0, 1, 0);
+    const hit = new THREE9.Vector3();
+    return this.raycaster.ray.intersectPlane(new THREE9.Plane(n, 0), hit) ? new Vec3(hit.x, hit.y, hit.z) : null;
   }
   setGizmoMode(mode) {
     this.gizmoMode = mode;
@@ -4325,11 +4989,11 @@ var Pointer = class {
   }
   pick(screenX, screenY) {
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const mouse = new THREE8.Vector2(
+    const mouse = new THREE9.Vector2(
       (screenX - rect.left) / rect.width * 2 - 1,
       -((screenY - rect.top) / rect.height) * 2 + 1
     );
-    const raycaster = new THREE8.Raycaster();
+    const raycaster = new THREE9.Raycaster();
     raycaster.setFromCamera(mouse, this.core.camera);
     const targets = [...this.core.objectMap.values()].filter((t) => t.visible);
     const hits = raycaster.intersectObjects(targets, true);
@@ -4344,16 +5008,16 @@ var Pointer = class {
     return null;
   }
   screenToPlane(screenX, screenY, plane) {
-    const defaultNormal = this.core.isZUp ? new THREE8.Vector3(0, 0, 1) : new THREE8.Vector3(0, 1, 0);
-    const p = plane ? new THREE8.Plane(new THREE8.Vector3(plane.normal.x, plane.normal.y, plane.normal.z), plane.d) : new THREE8.Plane(defaultNormal, 0);
+    const defaultNormal = this.core.isZUp ? new THREE9.Vector3(0, 0, 1) : new THREE9.Vector3(0, 1, 0);
+    const p = plane ? new THREE9.Plane(new THREE9.Vector3(plane.normal.x, plane.normal.y, plane.normal.z), plane.d) : new THREE9.Plane(defaultNormal, 0);
     const rect = this.core.renderer.domElement.getBoundingClientRect();
-    const mouse = new THREE8.Vector2(
+    const mouse = new THREE9.Vector2(
       (screenX - rect.left) / rect.width * 2 - 1,
       -((screenY - rect.top) / rect.height) * 2 + 1
     );
-    const raycaster = new THREE8.Raycaster();
+    const raycaster = new THREE9.Raycaster();
     raycaster.setFromCamera(mouse, this.core.camera);
-    const target = new THREE8.Vector3();
+    const target = new THREE9.Vector3();
     return raycaster.ray.intersectPlane(p, target) ? new Vec3(target.x, target.y, target.z) : null;
   }
   dispose() {
@@ -4363,7 +5027,7 @@ var Pointer = class {
 };
 
 // src/viewer/three/Marks.ts
-import * as THREE9 from "three";
+import * as THREE10 from "three";
 
 // src/viewer/Callouts.ts
 var SVG2 = "http://www.w3.org/2000/svg";
@@ -4493,8 +5157,8 @@ var Callouts = class {
       c.style.cssText = `position:absolute;top:0;bottom:0;${side}:0;pointer-events:none;
         box-sizing:border-box;background:rgba(248,250,252,.92);
         border-${side === "left" ? "right" : "left"}:1px solid rgba(90,100,110,.18);
-        font:600 9.5px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-        letter-spacing:.08em;text-transform:uppercase;color:#8a949e;padding:9px 8px 0`;
+        font:600 11px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+        color:#5f6972;padding:9px 8px 0`;
       this.root.insertBefore(c, this.svg);
       this.columns.set(side, c);
     }
@@ -4681,7 +5345,7 @@ var Marks = class {
     this.calloutHandlers = {};
     // ── Selection as outlines ──
     this.selectionStyle = "tint";
-    this.outlineGroup = new THREE9.Group();
+    this.outlineGroup = new THREE10.Group();
     this.outlined = [];
     // ── Others' selections (shared presence): outlines in each person's colour ──
     this.presenceLines = [];
@@ -4689,6 +5353,7 @@ var Marks = class {
     this.highlightIds = null;
     this.calloutsShown = true;
     this.outlineMat = null;
+    this.sectionListeners = /* @__PURE__ */ new Set();
     this.sectionFrame = null;
     this.calloutHighlight = { ids: null };
     this.outlineGroup.renderOrder = 999;
@@ -4744,7 +5409,7 @@ var Marks = class {
         t.updateMatrixWorld(true);
         t.traverse((c) => {
           if (!c.userData.surface) return;
-          const line = new THREE9.LineSegments(new THREE9.EdgesGeometry(c.geometry, 30), this._outlineMaterial());
+          const line = new THREE10.LineSegments(new THREE10.EdgesGeometry(c.geometry, 30), this._outlineMaterial());
           line.matrixAutoUpdate = false;
           line.matrix.copy(c.matrixWorld);
           line.renderOrder = 999;
@@ -4758,7 +5423,7 @@ var Marks = class {
       if (!t) continue;
       t.traverse((child) => {
         const m = child.material;
-        if (m && m.emissive instanceof THREE9.Color) {
+        if (m && m.emissive instanceof THREE10.Color) {
           this.selectionMaterials.set(child.uuid, {
             mat: m,
             oldEmissive: m.emissive.clone(),
@@ -4766,7 +5431,7 @@ var Marks = class {
             oldOpacity: m.opacity,
             oldDepthWrite: m.depthWrite
           });
-          m.emissive = new THREE9.Color(3725737);
+          m.emissive = new THREE10.Color(3725737);
           m.emissiveIntensity = 0.35;
           if (ghost && child.userData.surface) {
             m.opacity = 0.85;
@@ -4806,7 +5471,7 @@ var Marks = class {
         t.updateMatrixWorld(true);
         t.traverse((c) => {
           if (!c.userData.surface) return;
-          const line = new THREE9.LineSegments(new THREE9.EdgesGeometry(c.geometry, 30), mat);
+          const line = new THREE10.LineSegments(new THREE10.EdgesGeometry(c.geometry, 30), mat);
           line.matrixAutoUpdate = false;
           line.matrix.copy(c.matrixWorld);
           line.renderOrder = 998;
@@ -4820,20 +5485,28 @@ var Marks = class {
   _presenceMaterial(color) {
     let m = this.presenceMats.get(color);
     if (!m) {
-      m = new THREE9.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 });
+      m = new THREE10.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity: 0.9 });
       this.presenceMats.set(color, m);
     }
     m.clippingPlanes = this.sectionClip ? [this.sectionClip] : null;
     return m;
   }
   _outlineMaterial() {
-    if (!this.outlineMat) this.outlineMat = new THREE9.LineBasicMaterial({ color: 2063072, depthTest: false, transparent: true, opacity: 0.95 });
+    if (!this.outlineMat) this.outlineMat = new THREE10.LineBasicMaterial({ color: 2063072, depthTest: false, transparent: true, opacity: 0.95 });
     this.outlineMat.clippingPlanes = this.sectionClip ? [this.sectionClip] : null;
     return this.outlineMat;
   }
+  /** Hear every change of the section, from the shading bar or from code. */
+  onSection(listener) {
+    this.sectionListeners.add(listener);
+    return () => {
+      this.sectionListeners.delete(listener);
+    };
+  }
   setSection(section) {
+    const changed = JSON.stringify(section) !== JSON.stringify(this.sectionReq);
     this.sectionReq = section;
-    const axis = section && new THREE9.Vector3(section.axis === "x" ? 1 : 0, section.axis === "y" ? 1 : 0, section.axis === "z" ? 1 : 0);
+    const axis = section && new THREE10.Vector3(section.axis === "x" ? 1 : 0, section.axis === "y" ? 1 : 0, section.axis === "z" ? 1 : 0);
     this.sectionClip = section && axis ? sectionPlane(section, axis, section.coordinate === void 0 ? this.core.contentBox() : null) : null;
     this.core.renderer.localClippingEnabled = !!this.sectionClip;
     this.calloutCheckDirty = true;
@@ -4841,6 +5514,7 @@ var Marks = class {
     if (this.outlineMat) this._outlineMaterial();
     for (const c of this.presenceMats.keys()) this._presenceMaterial(c);
     this.core.requestRender();
+    if (changed) for (const l of [...this.sectionListeners]) l(section && { ...section });
   }
   get section() {
     return this.sectionReq;
@@ -4851,7 +5525,7 @@ var Marks = class {
     if (!req) return null;
     if (req.coordinate !== void 0) return req.coordinate;
     const box = this.core.contentBox();
-    return box.isEmpty() ? 0 : THREE9.MathUtils.lerp(box.min[req.axis], box.max[req.axis], req.at ?? 0.5);
+    return box.isEmpty() ? 0 : THREE10.MathUtils.lerp(box.min[req.axis], box.max[req.axis], req.at ?? 0.5);
   }
   /** Show the cut as a thin frame around the content, while it is being moved. */
   showSectionPlane(on) {
@@ -4863,25 +5537,25 @@ var Marks = class {
     }
     const req = this.sectionReq, c = this.sectionCoordinate(), box = this.core.contentBox();
     if (on && req && c !== null && !box.isEmpty()) {
-      const pad = box.getSize(new THREE9.Vector3()).multiplyScalar(0.06);
+      const pad = box.getSize(new THREE10.Vector3()).multiplyScalar(0.06);
       const lo = box.min.clone().sub(pad), hi = box.max.clone().add(pad);
       const [u, v] = req.axis === "x" ? ["y", "z"] : req.axis === "y" ? ["x", "z"] : ["x", "y"];
       const corner = (a, b) => {
-        const p = new THREE9.Vector3();
+        const p = new THREE10.Vector3();
         p[req.axis] = c;
         p[u] = a;
         p[v] = b;
         return p;
       };
-      const geo = new THREE9.BufferGeometry().setFromPoints([corner(lo[u], lo[v]), corner(hi[u], lo[v]), corner(hi[u], hi[v]), corner(lo[u], hi[v])]);
-      this.sectionFrame = new THREE9.LineLoop(geo, new THREE9.LineBasicMaterial({ color: 16777215, transparent: true, opacity: 0.75, depthTest: false }));
+      const geo = new THREE10.BufferGeometry().setFromPoints([corner(lo[u], lo[v]), corner(hi[u], lo[v]), corner(hi[u], hi[v]), corner(lo[u], hi[v])]);
+      this.sectionFrame = new THREE10.LineLoop(geo, new THREE10.LineBasicMaterial({ color: 16777215, transparent: true, opacity: 0.75, depthTest: false }));
       this.sectionFrame.renderOrder = 1e3;
       this.core.threeScene.add(this.sectionFrame);
     }
     this.core.requestRender();
   }
   setSectionColour(colour) {
-    this.sectionColour = colour === null ? null : new THREE9.Color(colour).getHex();
+    this.sectionColour = colour === null ? null : new THREE10.Color(colour).getHex();
     if (this.sectionReq) this.setSection(this.sectionReq);
   }
   /** Clip one object's materials with the live section (or unclip it) and give its
@@ -4895,6 +5569,7 @@ var Marks = class {
         old.push(c);
         return;
       }
+      if (c.userData.inkPoche) c.visible = !!plane;
       const m = c.material;
       if (m) {
         for (const one of Array.isArray(m) ? m : [m]) {
@@ -4910,7 +5585,7 @@ var Marks = class {
     if (!plane || this.core.gScene.renderMode === "hiddenline" || this.core.gScene.renderMode === "ghost") return;
     const mat = this._poche(plane);
     for (const s of surfaces) {
-      const p = new THREE9.Mesh(s.geometry, mat);
+      const p = new THREE10.Mesh(s.geometry, mat);
       p.userData.poche = true;
       p.renderOrder = -1;
       p.raycast = () => {
@@ -4924,9 +5599,9 @@ var Marks = class {
     const m = this.pocheMat;
     if (m && m.color.getHex() === colour && m.clippingPlanes?.[0] === plane) return m;
     m?.dispose();
-    this.pocheMat = new THREE9.MeshBasicMaterial({
+    this.pocheMat = new THREE10.MeshBasicMaterial({
       color: colour,
-      side: THREE9.BackSide,
+      side: THREE10.BackSide,
       clippingPlanes: [plane],
       toneMapped: false,
       polygonOffset: true,
@@ -4968,7 +5643,7 @@ var Marks = class {
   _measureCallouts() {
     this.calloutsDirty = false;
     this.calloutAnchors.clear();
-    const box = new THREE9.Box3();
+    const box = new THREE10.Box3();
     for (const id of this.callouts?.ids ?? []) {
       const groups = [];
       for (const objects of this.callouts.groupsOf(id)) {
@@ -4995,11 +5670,11 @@ var Marks = class {
     const pending = this.calloutPending;
     if (!pending) return;
     const cam = this.core.activeCamera;
-    const ray = new THREE9.Raycaster();
-    const eye = cam.getWorldPosition(new THREE9.Vector3());
-    const view = cam.getWorldDirection(new THREE9.Vector3());
+    const ray = new THREE10.Raycaster();
+    const eye = cam.getWorldPosition(new THREE10.Vector3());
+    const view = cam.getWorldDirection(new THREE10.Vector3());
     const ortho = cam.isOrthographicCamera;
-    const ndc = new THREE9.Vector3(), dir = new THREE9.Vector3();
+    const ndc = new THREE10.Vector3(), dir = new THREE10.Vector3();
     const full = () => pending.left >= pending.capacity && pending.right >= pending.capacity;
     const w = this.core.container.clientWidth || 1;
     while ((pending.current || pending.queue.length) && !full() && performance.now() < deadline) {
@@ -5063,7 +5738,7 @@ var Marks = class {
     const forced = this.callouts?.sideOf(id);
     if (forced) return forced;
     const groups = this.calloutAnchors.get(id) ?? [];
-    const v = new THREE9.Vector3();
+    const v = new THREE10.Vector3();
     let x = 0;
     for (const g of groups) x += v.copy(g.samples[0]).project(cam).x;
     return groups.length && x / groups.length >= 0 ? "right" : "left";
@@ -5114,7 +5789,7 @@ var Marks = class {
       this._checkCalloutVisibility(now + CALLOUT_BUDGET_MS);
       if (this.calloutPending) this.core.requestRender();
     }
-    const v = new THREE9.Vector3();
+    const v = new THREE10.Vector3();
     const anchors = [];
     if (this.calloutHandlers.labels === false) {
       const out = [];
@@ -5176,15 +5851,15 @@ var Marks = class {
 };
 
 // src/viewer/three/FadingGrid.ts
-import * as THREE10 from "three";
-var srgb = (hex) => new THREE10.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
+import * as THREE11 from "three";
+var srgb = (hex) => new THREE11.Vector3((hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255);
 var FadingGrid = class {
   /** The page changed (a hidden-line drawing's paper): the lines a step off the new one. */
   setBackground(background) {
     this.mesh.material.uniforms.uLine.value = srgb(gridLineColour(background));
   }
   constructor(background, zUp) {
-    const material = new THREE10.ShaderMaterial({
+    const material = new THREE11.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       // Behind whatever lies on the ground: a section's poché floor, a slab at z = 0.
@@ -5196,7 +5871,7 @@ var FadingGrid = class {
         // A plain vector of sRGB components, not a Color: a ShaderMaterial writes its colour
         // to the screen as is, without the linear-to-sRGB step other materials get.
         uLine: { value: srgb(gridLineColour(background)) },
-        uCentre: { value: new THREE10.Vector2() },
+        uCentre: { value: new THREE11.Vector2() },
         uMinor: { value: 1 },
         uMajor: { value: 5 },
         uFadeFrom: { value: 10 },
@@ -5233,7 +5908,7 @@ var FadingGrid = class {
           gl_FragColor = vec4(uLine, line * fade);
         }`
     });
-    this.mesh = new THREE10.Mesh(new THREE10.PlaneGeometry(1, 1), material);
+    this.mesh = new THREE11.Mesh(new THREE11.PlaneGeometry(1, 1), material);
     if (!zUp) this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.renderOrder = -2;
     this.mesh.raycast = () => {
@@ -5261,39 +5936,33 @@ var FadingGrid = class {
 };
 
 // src/viewer/three/ShadingBar.ts
-var svg = (body) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 var RAYS = "M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4";
-var HORIZON = (arrow) => svg(
+var HORIZON = (arrow) => viewIcon(
   `<path d="M3 19h18M7.5 19a4.5 4.5 0 0 1 9 0M12 9.5V3M4.6 13.6l1.4 1.4M19.4 13.6 18 15"/><path d="${arrow}"/>`
 );
 var SHADING_ICONS = {
-  flat: svg(`<circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.35"/>`),
-  studio: svg(`<circle cx="12" cy="12" r="8"/><path d="M20 12a8 8 0 0 1-8 8a10 10 0 0 0 8-8z" fill="currentColor" fill-opacity="0.55" stroke="none"/><circle cx="9" cy="9" r="1.7" fill="currentColor" stroke="none"/>`),
-  noon: svg(`<circle cx="12" cy="12" r="4"/><path d="${RAYS}"/>`),
+  flat: viewIcon(`<circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.35"/>`),
+  studio: viewIcon(`<circle cx="12" cy="12" r="8"/><path d="M20 12a8 8 0 0 1-8 8a10 10 0 0 0 8-8z" fill="currentColor" fill-opacity="0.55" stroke="none"/><circle cx="9" cy="9" r="1.7" fill="currentColor" stroke="none"/>`),
+  noon: viewIcon(`<circle cx="12" cy="12" r="4"/><path d="${RAYS}"/>`),
   morning: HORIZON("M9 5.5 12 2.5l3 3"),
   sunset: HORIZON("M9 6.5l3 3 3-3"),
   // The sun for a date: a calendar sheet.
-  date: svg(`<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>`),
+  date: viewIcon(`<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>`),
   // The sky: a dome over a horizon.
-  sky: svg(`<path d="M3 17.5h18M5 17.5a7 7 0 0 1 14 0"/><path d="M8.2 17.5a3.8 3.8 0 0 1 7.6 0" fill="currentColor" fill-opacity="0.4" stroke="none"/>`),
+  sky: viewIcon(`<path d="M3 17.5h18M5 17.5a7 7 0 0 1 14 0"/><path d="M8.2 17.5a3.8 3.8 0 0 1 7.6 0" fill="currentColor" fill-opacity="0.4" stroke="none"/>`),
   // Ambient occlusion: two faces meeting, darkened into the corner.
-  ao: svg(`<path d="M5 4v15h15"/><path d="M5 9.5v9.5h9.5A9.5 9.5 0 0 0 5 9.5z" fill="currentColor" fill-opacity="0.5" stroke="none"/>`),
+  ao: viewIcon(`<path d="M5 4v15h15"/><path d="M5 9.5v9.5h9.5A9.5 9.5 0 0 0 5 9.5z" fill="currentColor" fill-opacity="0.5" stroke="none"/>`),
   // Overlays: two overlapping rings, as Blender draws it.
-  overlays: svg(`<circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5"/>`),
-  // Frame: the corners of a view around a dot.
-  frame: svg(`<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>`),
+  overlays: viewIcon(`<circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5"/>`),
   // Snapshot: a camera.
-  snapshot: svg(`<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>`),
+  snapshot: viewIcon(`<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>`),
   // A box with a slice through it.
-  section: svg(`<path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5z"/><path d="M4 12.5 12 16l8-3.5M4 12.5 12 9l8 3.5" fill="currentColor" fill-opacity="0.35"/>`),
-  flip: svg(`<path d="M8 4v15M5 7l3-3 3 3M16 20V5M13 17l3 3 3-3"/>`),
-  // Zoom in / out: a magnifier with a plus or a minus.
-  zoomIn: svg(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5"/>`),
-  zoomOut: svg(`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5"/>`),
+  section: viewIcon(`<path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5z"/><path d="M4 12.5 12 16l8-3.5M4 12.5 12 9l8 3.5" fill="currentColor" fill-opacity="0.35"/>`),
+  flip: viewIcon(`<path d="M8 4v15M5 7l3-3 3 3M16 20V5M13 17l3 3 3-3"/>`),
+  ...ZOOM_ICONS,
   // The hand: four fingers up, the thumb out to the left.
-  hand: svg(`<path d="M7 14V7.3a1.3 1.3 0 0 1 2.6 0V11M9.6 11V5.3a1.3 1.3 0 0 1 2.6 0V11M12.2 11V6.3a1.3 1.3 0 0 1 2.6 0V11M14.8 11.5V8.3a1.3 1.3 0 0 1 2.6 0V15a6 6 0 0 1-6 6h-1a5 5 0 0 1-3.9-1.9L3.6 15.4a1.4 1.4 0 0 1 2.1-1.8L7 15"/>`)
+  hand: viewIcon(`<path d="M7 14V7.3a1.3 1.3 0 0 1 2.6 0V11M9.6 11V5.3a1.3 1.3 0 0 1 2.6 0V11M12.2 11V6.3a1.3 1.3 0 0 1 2.6 0V11M14.8 11.5V8.3a1.3 1.3 0 0 1 2.6 0V15a6 6 0 0 1-6 6h-1a5 5 0 0 1-3.9-1.9L3.6 15.4a1.4 1.4 0 0 1 2.1-1.8L7 15"/>`)
 };
-var ZOOM_STEP = 1.25;
 var MODES = [["solid", "Solid"], ["wireframe", "Wireframe"], ["hiddenline", "Hidden line"], ["ghost", "Ghost"]];
 var LIGHTS = [["flat", "Flat lighting"], ["studio", "Studio lighting: soft shadows"]];
 var SUN_PLACE_KEY = "tekto.sunPlace";
@@ -5327,6 +5996,12 @@ var ShadingBar = class {
     this.overlayPaints = [];
     this.setCut = null;
     this.paints = [];
+    this.fits = null;
+    /** Tools beyond an edge of the header: that edge fades out, so one sees there is more. */
+    this.fade = () => {
+      const el = this.full, l = el.scrollLeft > 1, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      el.style.maskImage = l || r ? `linear-gradient(90deg,${l ? "transparent,#000 28px" : "#000"},${r ? "#000 calc(100% - 28px),transparent" : "#000"})` : "";
+    };
     this.toolsHidden = false;
     // ── The sun for a date and a place ──────────────────────────────────────────────────────
     /** What the Date sun's fields hold: the place last chosen (remembered), today, 13:30. */
@@ -5368,9 +6043,13 @@ var ShadingBar = class {
       end.dataset.tektoHeaderSlot = "end";
       this.header = { left, right, end };
       this.root.append(left, spacer, this.full, this.flat, right, end);
-      this.nav = document.createElement("div");
+      left.style.flex = right.style.flex = end.style.flex = "none";
+      this.full.style.cssText = "display:flex;align-items:center;gap:2px;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;";
+      this.full.addEventListener("scroll", this.fade);
+      this.fits = new ResizeObserver(this.fade);
+      this.fits.observe(this.full);
+      this.nav = viewButtonColumn();
       this.nav.dataset.tektoNavColumn = "";
-      this.nav.style.cssText = "position:absolute;z-index:5;display:flex;flex-direction:column;gap:2px;padding:3px;border-radius:7px;background:rgba(30,30,30,.9);border:1px solid rgba(255,255,255,.08);user-select:none;";
       host.appendChild(this.nav);
     } else {
       this.root.style.cssText = `position:absolute;${v}:10px;${h}:10px;z-index:5;display:flex;align-items:center;gap:2px;padding:3px;border-radius:7px;background:rgba(30,30,30,.9);border:1px solid rgba(255,255,255,.08);box-shadow:0 2px 8px rgba(0,0,0,.3);user-select:none;`;
@@ -5400,7 +6079,7 @@ var ShadingBar = class {
     });
     group(tools.light, () => {
       for (const [mode, label] of LIGHTS) this.button(SHADING_ICONS[mode], label, () => scene.lightingMode === mode, () => scene.setLightingMode(mode));
-      this.button(SHADING_ICONS.ao, "Ambient occlusion: darker where surfaces meet (Solid, perspective)", () => this.ao.enabled, () => this.ao.set(!this.ao.enabled));
+      if (tools.ao !== false) this.button(SHADING_ICONS.ao, "Ambient occlusion: darker where surfaces meet (Solid, perspective)", () => this.ao.enabled, () => this.ao.set(!this.ao.enabled));
     });
     const sunAndSection = tools.sun !== false || tools.sky !== false || tools.section !== false;
     group(sunAndSection, () => {
@@ -5463,10 +6142,11 @@ var ShadingBar = class {
         const overlayPop = this.popover(v, h);
         overlayPop.style.flexDirection = "column";
         overlayPop.style.minWidth = "120px";
-        this.openers.set(overlayPop, this.button(SHADING_ICONS.overlays, "Overlays: grid, axes, wireframe, labels, notes", () => this.openPop === overlayPop, () => this.toggle(overlayPop)));
+        this.openers.set(overlayPop, this.button(SHADING_ICONS.overlays, typeof tools.overlays === "object" ? "Overlays: what is drawn over the model" : "Overlays: grid, axes, wireframe, labels, notes", () => this.openPop === overlayPop, () => this.toggle(overlayPop)));
         let listed = "";
         this.paints.push(() => {
-          const names = Object.keys(this.view.overlays);
+          const offered = tools.overlays;
+          const names = Object.keys(this.view.overlays).filter((n) => typeof offered !== "object" || offered.includes(n));
           if (names.join() === listed) return;
           listed = names.join();
           overlayPop.replaceChildren();
@@ -5517,7 +6197,7 @@ var ShadingBar = class {
     this.paints.push(() => {
       const flat = !this.view.orbitRotateEnabled;
       this.root.dataset.palette = flat ? "2d" : "3d";
-      this.full.style.display = flat || this.toolsHidden ? "none" : "contents";
+      this.full.style.display = flat || this.toolsHidden ? "none" : isHeader ? "flex" : "contents";
       this.flat.style.display = flat && !this.toolsHidden ? "contents" : "none";
       if (this.nav) this.nav.style.display = this.toolsHidden || tools.zoom === false ? "none" : "flex";
       hand.style.display = flat ? "flex" : "none";
@@ -5573,7 +6253,7 @@ var ShadingBar = class {
   /** In the header: a popover under its button, kept inside the header's width. */
   placePop(pop) {
     const opener = this.header ? this.openers.get(pop) : void 0;
-    if (opener) pop.style.left = `${Math.max(0, Math.min(opener.offsetLeft, this.root.clientWidth - pop.offsetWidth - 4))}px`;
+    if (opener) pop.style.left = `${Math.max(0, Math.min(opener.offsetLeft - this.full.scrollLeft, this.root.clientWidth - pop.offsetWidth - 4))}px`;
   }
   // ── The sky ─────────────────────────────────────────────────────────────────────────────
   /** The sky popover: a tile per sample sky (and none), how strong, and whether it shows behind the model. */
@@ -5941,33 +6621,17 @@ var ShadingBar = class {
     this.paint();
   }
   button(icon, title, on, run, parent = this.group, paints = this.paints) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.title = title;
-    b.setAttribute("aria-label", title);
-    b.innerHTML = icon;
-    b.style.cssText = "display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:0;border-radius:5px;cursor:pointer;";
-    const paint = () => {
-      const active = on();
-      b.setAttribute("aria-pressed", String(active));
-      b.style.background = active ? "#e8ebf0" : "transparent";
-      b.style.color = active ? "#1e1e1e" : "rgba(232,235,240,.72)";
-    };
-    b.onmouseenter = () => {
-      if (!on()) b.style.color = "#fff";
-    };
-    b.onmouseleave = paint;
-    b.onclick = () => {
+    const { el, paint } = viewButton(icon, title, on, () => {
       run();
       this.paint();
-    };
+    });
     paints.push(paint);
-    parent.appendChild(b);
-    return b;
+    parent.appendChild(el);
+    return el;
   }
   separator() {
     const s = document.createElement("div");
-    s.style.cssText = "width:1px;height:18px;margin:0 3px;background:rgba(255,255,255,.14);";
+    s.style.cssText = "flex:none;width:1px;height:18px;margin:0 3px;background:rgba(255,255,255,.14);";
     this.group.appendChild(s);
   }
   dispose() {
@@ -5975,6 +6639,7 @@ var ShadingBar = class {
     this.marks.showSectionPlane(false);
     this.root.remove();
     this.nav?.remove();
+    this.fits?.disconnect();
   }
 };
 function escapeHtml2(s) {
@@ -5982,11 +6647,11 @@ function escapeHtml2(s) {
 }
 
 // src/viewer/three/AmbientOcclusion.ts
-import * as THREE12 from "three";
+import * as THREE13 from "three";
 import { FullScreenQuad as FullScreenQuad2 } from "three/examples/jsm/postprocessing/Pass.js";
 
 // src/viewer/three/GtaoPass.ts
-import * as THREE11 from "three";
+import * as THREE12 from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 
 // src/viewer/three/gtaoShaders.ts
@@ -6358,24 +7023,24 @@ var GtaoPass = class {
   constructor(scene, width, height) {
     this.scene = scene;
     /** Draws the normals; its clipping planes are the section's. */
-    this.normalMaterial = new THREE11.MeshNormalMaterial({ blending: THREE11.NoBlending });
+    this.normalMaterial = new THREE12.MeshNormalMaterial({ blending: THREE12.NoBlending });
     this.magicSquare = magicSquareNoise(5);
     this.noise = denoiseNoise(64);
     this.quad = new FullScreenQuad();
     this.hidden = [];
-    this.clearColor = new THREE11.Color();
-    const depth = new THREE11.DepthTexture(width, height);
-    depth.format = THREE11.DepthStencilFormat;
-    depth.type = THREE11.UnsignedInt248Type;
-    this.normals = new THREE11.WebGLRenderTarget(width, height, {
-      minFilter: THREE11.NearestFilter,
-      magFilter: THREE11.NearestFilter,
-      type: THREE11.HalfFloatType,
+    this.clearColor = new THREE12.Color();
+    const depth = new THREE12.DepthTexture(width, height);
+    depth.format = THREE12.DepthStencilFormat;
+    depth.type = THREE12.UnsignedInt248Type;
+    this.normals = new THREE12.WebGLRenderTarget(width, height, {
+      minFilter: THREE12.NearestFilter,
+      magFilter: THREE12.NearestFilter,
+      type: THREE12.HalfFloatType,
       depthTexture: depth
     });
-    this.ao = new THREE11.WebGLRenderTarget(width, height, { type: THREE11.HalfFloatType, depthBuffer: false });
+    this.ao = new THREE12.WebGLRenderTarget(width, height, { type: THREE12.HalfFloatType, depthBuffer: false });
     this.denoised = this.ao.clone();
-    this.aoMaterial = new THREE11.ShaderMaterial({
+    this.aoMaterial = new THREE12.ShaderMaterial({
       defines: {
         PERSPECTIVE_CAMERA: 1,
         SAMPLES: AO_SAMPLES,
@@ -6389,12 +7054,12 @@ var GtaoPass = class {
         tNormal: { value: this.normals.texture },
         tDepth: { value: depth },
         tNoise: { value: this.magicSquare },
-        resolution: { value: new THREE11.Vector2(width, height) },
+        resolution: { value: new THREE12.Vector2(width, height) },
         cameraNear: { value: 0 },
         cameraFar: { value: 0 },
-        cameraProjectionMatrix: { value: new THREE11.Matrix4() },
-        cameraProjectionMatrixInverse: { value: new THREE11.Matrix4() },
-        cameraWorldMatrix: { value: new THREE11.Matrix4() },
+        cameraProjectionMatrix: { value: new THREE12.Matrix4() },
+        cameraProjectionMatrixInverse: { value: new THREE12.Matrix4() },
+        cameraWorldMatrix: { value: new THREE12.Matrix4() },
         radius: { value: 0.25 },
         distanceExponent: { value: 1.5 },
         thickness: { value: 1 },
@@ -6403,11 +7068,11 @@ var GtaoPass = class {
       },
       vertexShader: FULLSCREEN_VERTEX,
       fragmentShader: GTAO_FRAGMENT,
-      blending: THREE11.NoBlending,
+      blending: THREE12.NoBlending,
       depthTest: false,
       depthWrite: false
     });
-    this.denoiseMaterial = new THREE11.ShaderMaterial({
+    this.denoiseMaterial = new THREE12.ShaderMaterial({
       defines: {
         SAMPLES: DENOISE_SAMPLES,
         SAMPLE_VECTORS: poissonDisk(DENOISE_SAMPLES, DENOISE_RINGS),
@@ -6419,8 +7084,8 @@ var GtaoPass = class {
         tNormal: { value: this.normals.texture },
         tDepth: { value: depth },
         tNoise: { value: this.noise },
-        resolution: { value: new THREE11.Vector2(width, height) },
-        cameraProjectionMatrixInverse: { value: new THREE11.Matrix4() },
+        resolution: { value: new THREE12.Vector2(width, height) },
+        cameraProjectionMatrixInverse: { value: new THREE12.Matrix4() },
         lumaPhi: { value: 10 },
         depthPhi: { value: 2 },
         normalPhi: { value: 3 },
@@ -6432,20 +7097,20 @@ var GtaoPass = class {
       depthTest: false,
       depthWrite: false
     });
-    this.blendMaterial = new THREE11.ShaderMaterial({
+    this.blendMaterial = new THREE12.ShaderMaterial({
       uniforms: { tDiffuse: { value: this.denoised.texture }, intensity: { value: 1 } },
       vertexShader: FULLSCREEN_VERTEX,
       fragmentShader: BLEND_FRAGMENT,
       transparent: true,
       depthTest: false,
       depthWrite: false,
-      blending: THREE11.CustomBlending,
-      blendEquation: THREE11.AddEquation,
-      blendEquationAlpha: THREE11.AddEquation,
-      blendSrc: THREE11.DstColorFactor,
-      blendDst: THREE11.ZeroFactor,
-      blendSrcAlpha: THREE11.DstAlphaFactor,
-      blendDstAlpha: THREE11.ZeroFactor
+      blending: THREE12.CustomBlending,
+      blendEquation: THREE12.AddEquation,
+      blendEquationAlpha: THREE12.AddEquation,
+      blendSrc: THREE12.DstColorFactor,
+      blendDst: THREE12.ZeroFactor,
+      blendSrcAlpha: THREE12.DstAlphaFactor,
+      blendDstAlpha: THREE12.ZeroFactor
     });
   }
   /** How far the occlusion reaches, in the scene's units. */
@@ -6559,8 +7224,8 @@ function denoiseNoise(size) {
   return repeating(Uint8Array.from({ length: size * size * 4 }, () => random() * 255), size);
 }
 function repeating(data, size) {
-  const texture = new THREE11.DataTexture(data, size, size);
-  texture.wrapS = texture.wrapT = THREE11.RepeatWrapping;
+  const texture = new THREE12.DataTexture(data, size, size);
+  texture.wrapS = texture.wrapT = THREE12.RepeatWrapping;
   texture.needsUpdate = true;
   return texture;
 }
@@ -6571,8 +7236,8 @@ var AmbientOcclusion = class {
     this.core = core;
     this.gtao = null;
     this.quad = null;
-    this.size = new THREE12.Vector2();
-    this.last = new THREE12.Vector2();
+    this.size = new THREE13.Vector2();
+    this.last = new THREE13.Vector2();
     this.ratio = 0;
     this.clip = null;
     this.enabled = false;
@@ -6681,24 +7346,26 @@ var ThreeRenderer = class {
     this.externalObjects = /* @__PURE__ */ new Map();
     this.resizeObserver = null;
     this.page = null;
+    this.hiddenNames = /* @__PURE__ */ new Set();
+    this.hiddenListeners = /* @__PURE__ */ new Set();
     this.drawListeners = /* @__PURE__ */ new Set();
     this.gScene = gScene;
     this.container = container;
     this.config = { ...DEFAULTS, ...config };
     this.isZUp = this.config.up === "z";
     const cfg = this.config;
-    this.threeScene = new THREE13.Scene();
-    this.threeScene.background = new THREE13.Color(cfg.backgroundColor);
+    this.threeScene = new THREE14.Scene();
+    this.threeScene.background = new THREE14.Color(cfg.backgroundColor);
     const aspect = container.clientWidth / container.clientHeight || 1;
-    this.camera = new THREE13.PerspectiveCamera(cfg.fov, aspect, 0.1, 1e3);
+    this.camera = new THREE14.PerspectiveCamera(cfg.fov, aspect, 0.1, 1e3);
     if (this.isZUp) this.camera.up.set(0, 0, 1);
     this.camera.position.set(...cfg.cameraPosition);
     this.camera.lookAt(...cfg.cameraTarget);
-    const orthoCam = new THREE13.OrthographicCamera(-10, 10, 10, -10, 0.01, 2e3);
+    const orthoCam = new THREE14.OrthographicCamera(-10, 10, 10, -10, 0.01, 2e3);
     if (this.isZUp) orthoCam.up.set(0, 0, 1);
     orthoCam.position.set(...cfg.cameraPosition);
     orthoCam.lookAt(...cfg.cameraTarget);
-    this.renderer = new THREE13.WebGLRenderer({ antialias: cfg.antialias });
+    this.renderer = new THREE14.WebGLRenderer({ antialias: cfg.antialias });
     this.renderer.setPixelRatio(window.devicePixelRatio);
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(this.renderer.domElement);
@@ -6738,7 +7405,7 @@ var ThreeRenderer = class {
       this.buildLineGrid(this.pageColor());
     }
     if (cfg.showAxes) {
-      this.axesHelper = new THREE13.AxesHelper(cfg.axesSize);
+      this.axesHelper = new THREE14.AxesHelper(cfg.axesSize);
       this.threeScene.add(this.axesHelper);
     }
     this.syncPage();
@@ -6836,12 +7503,12 @@ var ThreeRenderer = class {
     t.userData.pickable = obj.pickable !== false;
     t.userData.objType = obj.type;
     t.userData.styleVisible = obj.style.visible;
-    t.visible = obj.style.visible && !(this.hideHelpers && this._isHelper(obj.type));
+    t.visible = this._visible(obj);
     this.applyTransform(t, obj);
     if (this.lighting.currentLighting === "studio") {
       const cast = this.gScene.renderMode !== "ghost";
       t.traverse((child) => {
-        if (child instanceof THREE13.Mesh) {
+        if (child instanceof THREE14.Mesh) {
           child.castShadow = cast;
           child.receiveShadow = true;
         }
@@ -6863,9 +7530,12 @@ var ThreeRenderer = class {
     if (paint && !this._repaint(t, obj)) return false;
     if ("visible" in patch) {
       t.userData.styleVisible = obj.style.visible;
-      t.visible = obj.style.visible && !(this.hideHelpers && this._isHelper(obj.type));
+      t.visible = this._visible(obj);
     }
     return true;
+  }
+  _visible(obj) {
+    return obj.style.visible && !(this.hideHelpers && this._isHelper(obj.type)) && !(this.hiddenNames.size > 0 && (this.hiddenNames.has(obj.id) || !!obj.key && this.hiddenNames.has(obj.key)));
   }
   /** Set colour + opacity on a single-material object exactly as convert() would build
    *  it: lines (segment, polyline, circle), tube segments and unlabelled points. Meshes,
@@ -6933,7 +7603,7 @@ var ThreeRenderer = class {
   // ── The page ──
   /** The colour behind the model now: the background, or in hidden line the drawing's page. */
   pageColor() {
-    const background = new THREE13.Color(this.config.backgroundColor).getHex();
+    const background = new THREE14.Color(this.config.backgroundColor).getHex();
     return this.gScene.renderMode === "hiddenline" ? hiddenLinePage(background, this.config.hiddenLineInverse) : background;
   }
   /** Put the page behind the model and rule the grid for it. True if the page changed. */
@@ -6956,8 +7626,8 @@ var ThreeRenderer = class {
   }
   /** The grid of lines, ruled for the page it lies on: dark greys on a dark page, pale ones on paper. */
   buildLineGrid(page) {
-    const [major, minor] = luminance(page) > 0.5 && page !== new THREE13.Color(this.config.backgroundColor).getHex() ? [11842740, 14342874] : [3815994, 2500134];
-    const grid = new THREE13.GridHelper(this.config.gridSize, this.config.gridDivisions, major, minor);
+    const [major, minor] = luminance(page) > 0.5 && page !== new THREE14.Color(this.config.backgroundColor).getHex() ? [11842740, 14342874] : [3815994, 2500134];
+    const grid = new THREE14.GridHelper(this.config.gridSize, this.config.gridDivisions, major, minor);
     if (this.isZUp) grid.rotation.x = Math.PI / 2;
     this.gridHelper = grid;
     this.threeScene.add(grid);
@@ -7010,11 +7680,36 @@ var ThreeRenderer = class {
     this.hideHelpers = !visible;
     if (this.gridHelper) this.gridHelper.visible = visible && this.overlayState.grid;
     if (this.axesHelper) this.axesHelper.visible = visible && this.overlayState.axes;
-    this.threeScene.traverse((o) => {
-      if (this._isHelper(o.userData?.objType)) {
-        o.visible = visible ? o.userData.styleVisible ?? true : false;
-      }
-    });
+    this._paintVisible();
+  }
+  /** What is hidden in this view (`setHidden`): record keys and scene ids. */
+  get hidden() {
+    return [...this.hiddenNames];
+  }
+  /**
+   * Hide these in the view, and show everything else: record keys (`"walls/k3f9"`, which hide a
+   * record through its rebuilds) or scene ids. It is this view's own: the model, its files and
+   * the objects' `visible` style stay as they are. `[]` shows all.
+   */
+  setHidden(names) {
+    const next = new Set(names);
+    if (next.size === this.hiddenNames.size && [...next].every((n) => this.hiddenNames.has(n))) return;
+    this.hiddenNames = next;
+    this._paintVisible();
+    for (const l of [...this.hiddenListeners]) l(this.hidden);
+  }
+  /** Hear when what is hidden changes. Returns the unsubscribe. */
+  onHidden(listener) {
+    this.hiddenListeners.add(listener);
+    return () => {
+      this.hiddenListeners.delete(listener);
+    };
+  }
+  _paintVisible() {
+    for (const [id, t] of this.objectMap) {
+      const obj = this.gScene.get(id);
+      if (obj) t.visible = this._visible(obj);
+    }
     this.requestRender();
   }
   /**
@@ -7080,9 +7775,9 @@ var ThreeRenderer = class {
    *  selected: this box (world coordinates) instead of everything shown, say the model without
    *  its site. `null`: everything shown again. */
   setFrameBounds(bounds) {
-    this.frameBounds = bounds && new THREE13.Box3(
-      new THREE13.Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
-      new THREE13.Vector3(bounds.max.x, bounds.max.y, bounds.max.z)
+    this.frameBounds = bounds && new THREE14.Box3(
+      new THREE14.Vector3(bounds.min.x, bounds.min.y, bounds.min.z),
+      new THREE14.Vector3(bounds.max.x, bounds.max.y, bounds.max.z)
     );
   }
   /** Save the view as a PNG, as a person sees it (with notes and drawings over it), named
@@ -7094,7 +7789,7 @@ var ThreeRenderer = class {
   objectBounds(id) {
     const t = this.objectMap.get(id);
     if (!t) return null;
-    const b = new THREE13.Box3().setFromObject(t);
+    const b = new THREE14.Box3().setFromObject(t);
     if (b.isEmpty()) return null;
     return { min: new Vec3(b.min.x, b.min.y, b.min.z), max: new Vec3(b.max.x, b.max.y, b.max.z) };
   }
@@ -7112,7 +7807,7 @@ var ThreeRenderer = class {
   }
   /** Bounds of what the scene shows. */
   contentBox() {
-    const box = new THREE13.Box3();
+    const box = new THREE14.Box3();
     for (const t of this.objectMap.values()) if (t.visible) box.expandByObject(t);
     return box;
   }
@@ -7129,7 +7824,7 @@ var ThreeRenderer = class {
     if (this.gridDirty && this.fadingGrid) {
       this.gridDirty = false;
       const box = this.contentBox();
-      this.fadingGrid.fit(box.isEmpty() ? new THREE13.Sphere(new THREE13.Vector3(), 10) : box.getBoundingSphere(new THREE13.Sphere()));
+      this.fadingGrid.fit(box.isEmpty() ? new THREE14.Sphere(new THREE14.Vector3(), 10) : box.getBoundingSphere(new THREE14.Sphere()));
     }
     this.marks.followOutlines();
     this.renderer.render(this.threeScene, this.activeCamera);
@@ -7170,6 +7865,7 @@ var ThreeRenderer = class {
     this._draw();
     return true;
   }
+  /** Draw on every frame, changed or not; `renderIfNeeded()` in a loop of your own spares the frames where nothing did. Returns the stop. */
   startLoop() {
     let running = true;
     const loop = () => {
@@ -7184,6 +7880,7 @@ var ThreeRenderer = class {
     };
   }
   // ── Resize ──
+  /** Fit the view to its container's size now (it does so by itself when the container changes). */
   resize() {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
@@ -7232,6 +7929,7 @@ var ThreeRenderer = class {
       }
     });
   }
+  /** Take the view off the page and free what it holds on the graphics card. */
   dispose() {
     this.unsub?.();
     this.clearThree();
@@ -7313,6 +8011,14 @@ var ThreeRenderer = class {
   setSunAt(site) {
     this.lighting.sunAt(site);
     this.shadingBar?.paint();
+  }
+  /**
+   * Hear every move of the sun, whoever made it: the shading bar, `setSunDirection`,
+   * `setSunPreset`, `setSunAt`, a view put back. Gets its direction, and the preset or the date
+   * and place it stands for. Returns a function that stops it.
+   */
+  onSun(listener) {
+    return this.lighting.onSun(listener);
   }
   /** The date and place last set (`setSunAt`), or null once the sun was moved another way. */
   get sunSite() {
@@ -7590,6 +8296,18 @@ var ThreeRenderer = class {
   onPick(listener) {
     return this.pointer.onPick(listener);
   }
+  /**
+   * Hear a right click on the view (a press and release in place: a drag moves the view), or
+   * Ctrl-click on a Mac: the object under it, or null, and where to open a menu. `appShell` and
+   * `sketch` answer it with theirs. Returns the unsubscribe.
+   */
+  onContextMenu(listener) {
+    return this.pointer.onContextMenu(listener);
+  }
+  /** The objects highlighted as selected (`setSelectionHighlight`). */
+  get highlighted() {
+    return this.marks.highlighted;
+  }
   /** Raycast at viewport coordinates and return the topmost pickable scene id (or null). */
   pickAt(clientX, clientY) {
     return this.pointer.pickAt(clientX, clientY);
@@ -7655,15 +8373,19 @@ var ThreeRenderer = class {
   setHandleSelected(name) {
     this.pointer.setHandleSelected(name);
   }
+  /** What the handles of `attachGizmo` do: move, rotate or scale; `"none"` hides them. */
   setGizmoMode(mode) {
     this.pointer.setGizmoMode(mode);
   }
+  /** The mode set by `setGizmoMode`. */
   getGizmoMode() {
     return this.pointer.getGizmoMode();
   }
+  /** Put handles on an object, by its scene id, to move, rotate or scale it by hand. */
   attachGizmo(id) {
     this.pointer.attachGizmo(id);
   }
+  /** Take the handles off again. */
   detachGizmo() {
     this.pointer.detachGizmo();
   }
@@ -7716,6 +8438,14 @@ var ThreeRenderer = class {
     if (!Number.isFinite(cutHeight)) throw new Error(`setSectionLevels: cutHeight must be finite, got ${opts.cutHeight}`);
     this.shadingBar?.setLevels(levels, cutHeight);
   }
+  /**
+   * Hear every change of the section, whoever made it: the shading bar's slider (at each step of
+   * a drag), `setSection`, a view put back. Gets the section now in force, or null. For an app
+   * that shows the cut somewhere of its own. Returns a function that stops it.
+   */
+  onSection(listener) {
+    return this.marks.onSection(listener);
+  }
   /** The section in force, or null. */
   get section() {
     return this.marks.section;
@@ -7750,15 +8480,15 @@ var ThreeRenderer = class {
 };
 
 // src/viewer/three/Figure.ts
-import * as THREE14 from "three";
+import * as THREE15 from "three";
 var sphere = null;
 var capsules = /* @__PURE__ */ new Map();
 function solidFor(part) {
-  if (part.solid === "sphere") return sphere ?? (sphere = new THREE14.SphereGeometry(1, 20, 14));
+  if (part.solid === "sphere") return sphere ?? (sphere = new THREE15.SphereGeometry(1, 20, 14));
   const key = [part.ratio, ...part.ends].map((v) => v.toFixed(2)).join(" ");
   let g = capsules.get(key);
   if (!g) {
-    g = new THREE14.LatheGeometry(capsuleOutline(part, 6).map(([r, y]) => new THREE14.Vector2(r, y)), 18);
+    g = new THREE15.LatheGeometry(capsuleOutline(part, 6).map(([r, y]) => new THREE15.Vector2(r, y)), 18);
     capsules.set(key, g);
   }
   return g;
@@ -7766,14 +8496,14 @@ function solidFor(part) {
 var Figure = class {
   constructor(opts = {}) {
     /** On the ground under the body, Z up, +X the way the figure faces. Place and turn this. */
-    this.root = new THREE14.Group();
+    this.root = new THREE15.Group();
     /** Where in the stride the figure is, 0–1. `advance` moves it on. */
     this.phase = 0;
     this.solids = [];
     this.last = { speed: 0 };
     this._body = figureBody(opts.height, opts.sex, opts.model);
     const color = opts.color ?? 13224393;
-    this.material = opts.finish === "plastic" ? new THREE14.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE14.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
+    this.material = opts.finish === "plastic" ? new THREE15.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.12, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 }) : new THREE15.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.38 });
     this.root.name = "figure";
     this.update({ speed: 0 });
   }
@@ -7818,7 +8548,7 @@ var Figure = class {
       const p = parts[i];
       let mesh = this.solids[i];
       if (!mesh) {
-        mesh = new THREE14.Mesh(solidFor(p), this.material);
+        mesh = new THREE15.Mesh(solidFor(p), this.material);
         mesh.name = p.name;
         mesh.matrixAutoUpdate = false;
         mesh.castShadow = true;
@@ -8154,15 +8884,15 @@ function ensureSwatchStyle(doc) {
   `;
   doc.head.appendChild(el);
 }
-var svg2 = (body) => `<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
+var svg = (body) => `<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
 var BULB_GLASS = "M8 1.5a4.5 4.5 0 0 0-2.7 8.1c.5.4.7.9.7 1.4v.5h4v-.5c0-.5.2-1 .7-1.4A4.5 4.5 0 0 0 8 1.5z";
 var BULB_BASE = `<path d="M6.2 13.5h3.6M6.8 15h2.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>`;
 var ICON = {
-  check: svg2(`<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`),
-  bulbOn: svg2(`<path d="${BULB_GLASS}" fill="currentColor"/>${BULB_BASE}`),
-  bulbOff: svg2(`<path d="${BULB_GLASS}" fill="none" stroke="currentColor" stroke-width="1.2"/>${BULB_BASE}`),
-  lockClosed: svg2(`<rect x="3.5" y="7" width="9" height="7" rx="1" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/>`),
-  lockOpen: svg2(`<rect x="3.5" y="7" width="9" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0" fill="none" stroke="currentColor" stroke-width="1.2"/>`)
+  check: svg(`<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`),
+  bulbOn: svg(`<path d="${BULB_GLASS}" fill="currentColor"/>${BULB_BASE}`),
+  bulbOff: svg(`<path d="${BULB_GLASS}" fill="none" stroke="currentColor" stroke-width="1.2"/>${BULB_BASE}`),
+  lockClosed: svg(`<rect x="3.5" y="7" width="9" height="7" rx="1" fill="currentColor"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/>`),
+  lockOpen: svg(`<rect x="3.5" y="7" width="9" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0" fill="none" stroke="currentColor" stroke-width="1.2"/>`)
 };
 var LayerPanel = class {
   constructor(opts) {
@@ -8369,16 +9099,17 @@ function buildSketchLayout(container, config, t) {
   `;
   if (showHeader) {
     const header = document.createElement("div");
+    header.className = "tekto-titlebar";
     header.style.cssText = `
       grid-column:1/-1; display:flex; align-items:center; padding:0 16px; gap:12px;
       background:${t.panelBg};
       border-bottom:1px solid ${t.border};
     `;
     header.innerHTML = `
-      <span style="font-weight:600;font-size:14px;color:${t.accent}">
+      <span style="font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${t.accent}">
         &#x2B21; ${escapeHtml(config.title ?? "Tekto Sketch")}
       </span>
-      <span style="font-size:9px;padding:2px 6px;border-radius:3px;
+      <span class="tekto-live" style="font-size:10px;padding:2px 6px;border-radius:3px;
         background:${t.hoverBg};color:${t.accent}">LIVE</span>
     `;
     menuHost = document.createElement("div");
@@ -8433,7 +9164,13 @@ function fileCommands(exports, imports) {
         input.accept = it.accept ?? "";
         input.onchange = async () => {
           const f = input.files?.[0];
-          if (f) await it.handler(f);
+          if (!f) return;
+          try {
+            await it.handler(f);
+          } catch (e) {
+            console.error(`import ${it.name}:`, e);
+            message(`Couldn't read ${f.name}: ${e instanceof Error ? e.message : e}`, { kind: "error" });
+          }
         };
         input.click();
       }
@@ -8964,10 +9701,10 @@ var StepsPanel = class {
     const canvas = document.createElement("div");
     canvas.style.cssText = `position:relative;width:${width}px;height:${height}px;`;
     const svgNS = "http://www.w3.org/2000/svg";
-    const svg3 = document.createElementNS(svgNS, "svg");
-    svg3.setAttribute("width", String(width));
-    svg3.setAttribute("height", String(height));
-    svg3.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;";
+    const svg2 = document.createElementNS(svgNS, "svg");
+    svg2.setAttribute("width", String(width));
+    svg2.setAttribute("height", String(height));
+    svg2.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;";
     for (const e of edges.values()) {
       const a0 = at.get(e.from), b0 = at.get(e.to);
       if (!a0 || !b0) continue;
@@ -8983,7 +9720,7 @@ var StepsPanel = class {
       path.setAttribute("fill", "none");
       path.setAttribute("stroke", hot ? "#ffffff" : "rgba(255,255,255,.35)");
       path.setAttribute("stroke-width", hot ? "1.6" : "1.1");
-      svg3.append(path);
+      svg2.append(path);
       const label = document.createElementNS(svgNS, "text");
       label.setAttribute("x", String(x2 - 5));
       label.setAttribute("y", String(y2 - 3));
@@ -8991,9 +9728,9 @@ var StepsPanel = class {
       label.setAttribute("fill", hot ? "#ffffff" : "rgba(232,235,240,.55)");
       label.setAttribute("font-size", "9.5");
       label.textContent = e.input;
-      svg3.append(label);
+      svg2.append(label);
     }
-    canvas.append(svg3);
+    canvas.append(svg2);
     const own = new Map(a.slowest.map((s) => [s.id, s.share]));
     const unused = new Set(a.unused);
     for (const s of top) {
@@ -9247,7 +9984,8 @@ var SketchInstance = class {
     this._stepMarks = [];
     // Export ▾ / Import ▾ in the sketch's own header (a shell's top bar does it otherwise).
     this._menuHost = null;
-    this._menuBar = null;
+    /** Menu bar, command search, right-click menu. */
+    this._tools = null;
     this.history = new ParamHistory(this.store);
     this._trackSource = false;
     this._srcById = /* @__PURE__ */ new Map();
@@ -9313,10 +10051,14 @@ var SketchInstance = class {
     this.commands.add(viewCommands(this.renderer));
     this._unbindCommandKeys = this.commands.bindKeys();
     const slot = menuSlot(this._menuHost);
-    if (slot) {
-      this._menuBar = menuBar(this.commands, { theme: this.theme });
-      slot.appendChild(this._menuBar.el);
-    }
+    this._tools = appTools({
+      commands: this.commands,
+      theme: this.theme,
+      panel: () => this.panel,
+      menuHost: slot,
+      keys: window,
+      ...this.config.contextMenu === false ? {} : { view: { renderer: this.renderer, scene: this.scene } }
+    });
     this.wireInput();
     this.runSketch();
     this.startLoop();
@@ -9547,6 +10289,7 @@ var SketchInstance = class {
     this._onceSeq = 0;
     for (const c of this._runCommands) this.commands.remove(c.id);
     this._runCommands = [];
+    this._tools?.setContextMenu(null);
     this._onMouseClicked = null;
     this._onMouseDragged = null;
     this._onKeyPressed = null;
@@ -9661,8 +10404,17 @@ var SketchInstance = class {
         const key = `slider:${opts?.group ?? ""}:${label}`;
         return declare(
           key,
-          { type: "float", min, max, default: defaultValue, step: opts?.step ?? (max - min) / 100, label },
+          { type: "float", min, max, default: defaultValue, step: opts?.step ?? (max - min) / 100, unit: opts?.unit, label },
           { key, group: opts?.group ?? "Parameters", tab: opts?.tab, menu: opts?.menu, accent: opts?.color },
+          opts?.display
+        );
+      },
+      number(label, defaultValue, opts) {
+        const key = `number:${opts?.group ?? ""}:${label}`;
+        return declare(
+          key,
+          { type: "number", default: defaultValue, min: opts?.min, max: opts?.max, step: opts?.step, unit: opts?.unit, label },
+          { key, group: opts?.group ?? "Parameters", tab: opts?.tab },
           opts?.display
         );
       },
@@ -9791,6 +10543,10 @@ var SketchInstance = class {
         self.commands.add(list);
         self._runCommands.push(...list);
       },
+      contextMenu(build) {
+        self._tools?.setContextMenu(build);
+      },
+      message: (text, opts) => message(text, { theme: self.theme, ...opts }),
       registerExport(opts) {
         self.exports.set(opts.name, { ...opts });
         for (const l of self._exportListeners) l();
@@ -10534,7 +11290,7 @@ var SketchInstance = class {
     this.markup?.dispose();
     this.bridge?.dispose();
     this._unbindCommandKeys?.();
-    this._menuBar?.dispose();
+    this._tools?.dispose();
     if (this._boundKeyDown) window.removeEventListener("keydown", this._boundKeyDown);
     if (this._boundKeyUp) window.removeEventListener("keyup", this._boundKeyUp);
     this._boundKeyDown = null;
@@ -10543,6 +11299,75 @@ var SketchInstance = class {
     this.renderer.dispose();
   }
 };
+
+// src/app/sceneObjectList.ts
+function sceneObjectList(app, opts) {
+  const { scene, renderer, panel, tools } = app;
+  const tab = opts.tab ?? "Objects";
+  const idsOf = (keys) => {
+    const want = new Set(keys);
+    return scene.all().filter((o) => o.key && want.has(o.key)).map((o) => o.id);
+  };
+  const rows = () => {
+    const out = /* @__PURE__ */ new Map(), over = /* @__PURE__ */ new Set();
+    for (const o of scene.all()) {
+      const key = o.key;
+      if (!key || out.has(key) || opts.filter?.(key, o) === false) continue;
+      const slash = key.indexOf("/"), info = scene.described(key);
+      out.set(key, {
+        key,
+        label: opts.label?.(key, o) || info?.label || o.style.label || key.slice(slash + 1),
+        parent: info?.parent,
+        // Under the thing it is part of, or under its layer.
+        group: opts.group?.(key, o) ?? info?.group ?? (info?.parent ? void 0 : o.style.layer ?? (slash > 0 ? key.slice(0, slash) : void 0)),
+        swatch: opts.swatches ? o.style.color : void 0,
+        note: opts.note?.(key, o)
+      });
+    }
+    for (const key of out.keys()) for (const k of scene.parentsOf(key)) if (!out.has(k)) over.add(k);
+    const heads = over.size ? scene.describedKeys().filter((k) => over.has(k)).map((k) => {
+      const info = scene.described(k);
+      return { key: k, label: info.label || k.slice(k.indexOf("/") + 1), parent: info.parent, group: info.group, heading: true };
+    }) : [];
+    return [...heads, ...out.values()];
+  };
+  const list = new ObjectList({
+    rows,
+    selection: opts.selection,
+    rename: opts.rename,
+    theme: app.theme,
+    hidden: { get: () => renderer.hidden, set: (keys) => renderer.setHidden(keys), onChange: (cb) => renderer.onHidden(cb) },
+    onFrame: (keys) => {
+      const ids = idsOf(keys);
+      if (ids.length) renderer.fitTo(ids);
+    },
+    onMenu: (key, at, heading) => {
+      const id = idsOf([key])[0];
+      if (id) tools.openMenu(id, at, opts.rename && !heading ? [{ label: "Rename", keys: "F2", run: () => list.startRename(key) }] : []);
+    }
+  });
+  let queued = 0;
+  const refresh = () => {
+    if (!queued) queued = requestAnimationFrame(() => {
+      queued = 0;
+      list.refresh();
+    });
+  };
+  const offScene = scene.on((e) => {
+    if (e.type === "object:add" || e.type === "object:remove" || e.type === "scene:clear" || e.type === "record:describe" || e.type === "object:style" && ("label" in e.style || "layer" in e.style || opts.swatches && "color" in e.style)) refresh();
+  });
+  const offTab = panel.addTab({ name: tab, render: (host) => host.appendChild(list.el) });
+  return {
+    refresh: () => list.refresh(),
+    show: () => panel.showTab(tab),
+    dispose() {
+      offScene();
+      if (queued) cancelAnimationFrame(queued);
+      offTab();
+      list.dispose();
+    }
+  };
+}
 
 // src/app/Notes.ts
 var INK = "#ffb020";
@@ -10832,15 +11657,16 @@ function appShell(config) {
     font-size:12px; color:${t.text}; background:${t.panelBg};
   `;
   const header = document.createElement("div");
+  header.className = "tekto-titlebar";
   header.style.cssText = `
     grid-column:1/-1; display:flex; align-items:center; padding:0 16px; gap:12px;
     background:${t.panelBg}; border-bottom:1px solid ${t.border};
   `;
   header.innerHTML = `
-    <span style="font-weight:600;font-size:14px;color:${t.accent}">
+    <span style="font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:${t.accent}">
       &#x2B21; ${escapeHtml(config.title ?? "Tekto App")}
     </span>
-    <span style="font-size:9px;padding:2px 6px;border-radius:3px;
+    <span class="tekto-live" style="font-size:10px;padding:2px 6px;border-radius:3px;
       background:${t.hoverBg};color:${t.accent}">LIVE</span>
   `;
   if (showHeader) root.appendChild(header);
@@ -10953,9 +11779,15 @@ function appShell(config) {
   commands.add(history.commands());
   commands.add(viewCommands(renderer));
   const unbindKeys = commands.bindKeys();
-  const menuHost = menuSlot(showHeader ? header : null);
-  const menus = menuHost ? menuBar(commands, { theme: t }) : null;
-  if (menus) menuHost.appendChild(menus.el);
+  commands.add(hideCommands(renderer, scene));
+  const tools = appTools({
+    commands,
+    theme: t,
+    panel: () => panel,
+    keys: window,
+    menuHost: menuSlot(showHeader ? header : null),
+    ...config.contextMenu === false ? {} : { view: { renderer, scene } }
+  });
   const toolbar = !config.topBar ? null : viewerToolbar(scene, renderer, { ...config.topBar === true ? {} : config.topBar, theme: t });
   if (toolbar) header.appendChild(toolbar.el);
   const notesCfg = config.notes ? "doc" in config.notes ? config.notes : { doc: config.notes } : null;
@@ -11013,6 +11845,13 @@ function appShell(config) {
     panel,
     commands,
     notes,
+    objectList(opts) {
+      return sceneObjectList({ scene, renderer, panel, tools, theme: t }, opts);
+    },
+    contextMenu(build2) {
+      tools.setContextMenu(build2);
+    },
+    message: (text, opts) => message(text, { theme: t, ...opts }),
     onAnimate(fn) {
       animateFn = fn;
     },
@@ -11046,7 +11885,7 @@ function appShell(config) {
       bridge.dispose();
       unbindKeys();
       toolbar?.dispose();
-      menus?.dispose();
+      tools.dispose();
       notes?.dispose();
       panel.dispose();
       renderer.dispose();
@@ -11160,11 +11999,17 @@ var PresenceBar = class {
     this.people.style.cssText = "display:flex;gap:3px;align-items:center;";
     this.btn = document.createElement("button");
     this.btn.style.cssText = slot ? "font:11px system-ui,sans-serif;padding:3px 8px;border-radius:5px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#e8ebf0;cursor:pointer;" : "font:12px system-ui,sans-serif;padding:3px 8px;border-radius:5px;border:1px solid #d0d0d6;background:#fff;color:#222;cursor:pointer;";
-    this.btn.addEventListener("click", () => void (store.user ? store.signOut() : store.signIn()));
+    this.btn.addEventListener("click", () => void (store.user ? store.signOut() : this.signIn()));
     this.el.append(this.dot, this.people, this.btn);
     (slot ?? host).appendChild(this.el);
     this.unsubs.push(store.onPresence(() => this.render()), store.onStatus(() => this.render()), store.onUser(() => this.render()));
     this.render();
+  }
+  async signIn() {
+    const last = this.store.guestName;
+    if (last === void 0) return this.store.signIn();
+    const name = await promptDialog({ title: "Edit together", label: "Your name, as the others see it", value: last, ok: "Sign in", check: (s) => s.trim() ? null : "A name, please" });
+    if (name) await this.store.signIn(name);
   }
   destroy() {
     for (const u of this.unsubs) u();
@@ -11599,6 +12444,7 @@ export {
   NurbsSurface,
   OBB2D,
   ObjFile,
+  ObjectList,
   OpeningType,
   PGFace,
   PGHalfEdge,
@@ -11709,6 +12555,7 @@ export {
   acceptProposal,
   aciFromHex,
   activateLayer,
+  addIfcModel,
   agentDoc,
   appShell,
   applyPatch,
@@ -11729,8 +12576,10 @@ export {
   cltLayers,
   collabColor,
   colorLegend,
+  commandPalette,
   computeEffectiveLock,
   computeEffectiveVisibility,
+  confirmDialog,
   contactBetween,
   createLayout,
   createParams,
@@ -11777,6 +12626,7 @@ export {
   memoryAdapter,
   menuBar,
   menuSlot,
+  message,
   modeBackground,
   nearestAxis,
   neighboursOf,
@@ -11793,10 +12643,12 @@ export {
   polygonFromVertices,
   polygonIntersection,
   polylinesToSVG,
+  popupMenu,
   printSlices,
   printSpiral,
   printStats,
   processWorkerRequest,
+  promptDialog,
   propose,
   rasterizeSheet,
   readDxf,

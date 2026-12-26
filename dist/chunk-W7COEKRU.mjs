@@ -4,16 +4,17 @@ import {
   PolygonBool,
   Sheet,
   createRandom
-} from "./chunk-DHXVQDTE.mjs";
+} from "./chunk-F5AVBTD6.mjs";
 import {
   Mesh,
   colorMaterial,
   trianglesOfFace,
   trianglesOfRing
-} from "./chunk-GWYK52SE.mjs";
+} from "./chunk-MCKG2QLK.mjs";
 import {
   Doc,
   HMath,
+  IN_NODE,
   Mat4,
   PROPOSALS,
   Plane,
@@ -27,10 +28,11 @@ import {
   checkRecord,
   closestPointOnSegment,
   listProposals,
+  metresOf,
   patchedCollections,
   propose,
   rejectProposal
-} from "./chunk-3KUH25UN.mjs";
+} from "./chunk-PVHANJMH.mjs";
 
 // src/kernel/math/ColorRamp.ts
 var BLUE = [
@@ -14665,15 +14667,6 @@ function toParts(input, caller) {
   return parts;
 }
 
-// src/io/units.ts
-var METRES = { mm: 1e-3, cm: 0.01, dm: 0.1, m: 1, km: 1e3, in: 0.0254, ft: 0.3048 };
-function metresOf(unit6, caller) {
-  const m = METRES[unit6];
-  if (!m) throw new Error(`${caller}: unknown unit "${unit6}" (${Object.keys(METRES).join(", ")})`);
-  return m;
-}
-var IN_NODE = !!globalThis.process?.versions?.node && globalThis.process?.type !== "renderer";
-
 // src/io/RhinoFile.ts
 var DEFAULT_LAYER = "Default";
 var UNIT_NAMES = {
@@ -16062,7 +16055,7 @@ function hexToLinear(hex3) {
 }
 
 // src/drawing/DxfReader.ts
-var METRES2 = { mm: 1e-3, cm: 0.01, dm: 0.1, m: 1, km: 1e3, in: 0.0254, ft: 0.3048 };
+var METRES = { mm: 1e-3, cm: 0.01, dm: 0.1, m: 1, km: 1e3, in: 0.0254, ft: 0.3048 };
 var INSUNITS = {
   1: 0.0254,
   2: 0.3048,
@@ -16088,7 +16081,7 @@ var MAX_DEPTH = 32;
 function readDxf(data, options = {}) {
   const segments = options.segments ?? 72;
   if (!(Number.isFinite(segments) && segments >= 3)) throw new Error(`readDxf: segments must be 3 or more, got ${segments}`);
-  if (options.unit !== void 0 && !(options.unit in METRES2)) throw new Error(`readDxf: unit "${options.unit}" is none of ${Object.keys(METRES2).join(", ")}`);
+  if (options.unit !== void 0 && !(options.unit in METRES)) throw new Error(`readDxf: unit "${options.unit}" is none of ${Object.keys(METRES).join(", ")}`);
   const file = split2(typeof data === "string" ? data : decode(data instanceof Uint8Array ? data : new Uint8Array(data)));
   return new Reader2(file, options.unit, segments).read();
 }
@@ -16207,7 +16200,7 @@ var Reader2 = class {
     this.sections();
     const named = INSUNITS[this.header.get("$INSUNITS")?.num(70) ?? 0];
     if (unit6 === void 0 && named === void 0) this.out.warnings.push("the file names no unit: its numbers were taken as metres (say what they are with `unit`)");
-    this.out.metresPerUnit = unit6 !== void 0 ? METRES2[unit6] : named ?? 1;
+    this.out.metresPerUnit = unit6 !== void 0 ? METRES[unit6] : named ?? 1;
   }
   read() {
     const s = this.out.metresPerUnit;
@@ -16597,7 +16590,7 @@ var IfcFile = {
     const { IfcAPI } = await import("web-ifc");
     const api = new IfcAPI();
     api.SetWasmPath(wasmPath);
-    await api.Init();
+    await (options.wasmUrl ? api.Init(() => options.wasmUrl, true) : api.Init());
     const t0 = performance.now();
     const modelID = api.OpenModel(new Uint8Array(buffer));
     if (modelID < 0) {
@@ -16822,7 +16815,7 @@ var IfcModel = {
     const { IfcAPI } = await import("web-ifc");
     const api = new IfcAPI();
     api.SetWasmPath(wasmPath);
-    await api.Init();
+    await (options.wasmUrl ? api.Init(() => options.wasmUrl, true) : api.Init());
     const modelID = api.OpenModel(new Uint8Array(buffer));
     if (modelID < 0) throw new Error("IfcModel.parse: failed to open IFC model");
     const raw = [];
@@ -16980,6 +16973,117 @@ var IfcModel = {
     return { elements, tree, center: [cx, cy, cz], lengthScale };
   }
 };
+
+// src/bim/ifcScene.ts
+var LOOKS = {
+  wall: ["Walls", "#e8e2d4"],
+  wallstandardcase: ["Walls", "#e8e2d4"],
+  curtainwall: ["Curtain walls", "#9cc8e8", 0.45],
+  slab: ["Slabs", "#d8d0bf"],
+  roof: ["Roofs", "#a8705a"],
+  stair: ["Stairs", "#c9a27a"],
+  stairflight: ["Stair flights", "#c9a27a"],
+  ramp: ["Ramps", "#c9a27a"],
+  railing: ["Railings", "#5d6166"],
+  beam: ["Beams", "#d6b07a"],
+  column: ["Columns", "#d6b07a"],
+  member: ["Members", "#d6b07a"],
+  plate: ["Plates", "#9cc8e8", 0.45],
+  covering: ["Coverings", "#dcd6c8"],
+  footing: ["Footings", "#b9b6ae"],
+  door: ["Doors", "#9b7653"],
+  window: ["Windows", "#9cc8e8", 0.45],
+  space: ["Spaces", "#d9cbe8", 0.3],
+  furnishingelement: ["Furniture", "#c2a98a"],
+  furniture: ["Furniture", "#c2a98a"],
+  systemfurnitureelement: ["Furniture", "#c2a98a"],
+  lightfixture: ["Lights", "#e0d9a8"],
+  sanitaryterminal: ["Sanitary", "#e4e6e8"],
+  flowterminal: ["Fixtures", "#c8ccd0"],
+  flowsegment: ["Pipes and ducts", "#a9b2ba"],
+  flowfitting: ["Pipe fittings", "#a9b2ba"],
+  site: ["Site", "#a9b08f"],
+  buildingelementproxy: ["Other parts", "#c4c2bc"]
+};
+var plain = (ifcClass) => ifcClass.replace(/^ifc/i, "");
+var heading = (ifcClass) => LOOKS[plain(ifcClass).toLowerCase()]?.[0] ?? plain(ifcClass).replace(/(?<=[a-z])(?=[A-Z])/g, " ").replace(/^(.)(.*)$/, (_, a, b) => a.toUpperCase() + b.toLowerCase());
+function addIfcModel(scene, model, opts = {}) {
+  const collection = opts.collection ?? "ifc";
+  const keyOf3 = (id) => `${collection}/${id}`;
+  const elements = new Map(model.elements.map((e) => [e.expressID, e]));
+  const told = /* @__PURE__ */ new Set(), objects = [];
+  const place2 = (xyz, up) => {
+    const out = new Float32Array(xyz.length), z = opts.up !== "y";
+    for (let i = 0; i < xyz.length; i += 3) {
+      out[i] = xyz[i];
+      out[i + 1] = z ? -xyz[i + 2] : xyz[i + 1] + up;
+      out[i + 2] = z ? xyz[i + 1] + up : xyz[i + 2];
+    }
+    return out;
+  };
+  const say = (key, info) => {
+    told.add(key);
+    scene.describe(key, info);
+  };
+  const above = /* @__PURE__ */ new Map(), nodes = /* @__PURE__ */ new Map();
+  const is = (n, names) => !!n && new RegExp(`^ifc(${names})$`, "i").test(n.ifcClass);
+  const spatial = (n) => is(n, "project|site|building|buildingstorey|space");
+  const buildings = (n) => (is(n, "building") ? 1 : 0) + n.children.reduce((sum, c) => sum + buildings(c), 0);
+  const several = !!model.tree && buildings(model.tree) > 1;
+  const walk = (n, parent) => {
+    nodes.set(n.expressID, n);
+    const passed = is(n, "project|site") || is(n, "building") && !several;
+    if (!passed) {
+      if (parent !== void 0) above.set(n.expressID, parent);
+      if (spatial(n) && !elements.has(n.expressID)) {
+        say(keyOf3(n.expressID), {
+          label: n.name || plain(n.ifcClass),
+          ...parent !== void 0 ? { parent: keyOf3(parent) } : {},
+          ...is(n, "space") ? { group: "Spaces" } : {}
+        });
+      }
+    }
+    for (const c of n.children) walk(c, passed ? parent : n.expressID);
+  };
+  if (model.tree) walk(model.tree);
+  for (const e of model.elements) {
+    const id = e.relations?.partOf, n = id === void 0 || elements.has(id) ? void 0 : nodes.get(id);
+    if (!n || told.has(keyOf3(n.expressID))) continue;
+    const parent = above.get(n.expressID);
+    say(keyOf3(n.expressID), { label: n.name || `${plain(n.ifcClass)} ${n.expressID}`, group: heading(n.ifcClass), ...parent !== void 0 ? { parent: keyOf3(parent) } : {} });
+  }
+  for (const e of model.elements) {
+    if (/^ifcopeningelement$/i.test(e.ifcClass)) continue;
+    const style = opts.style?.(e);
+    if (style === null) continue;
+    const roof = is(nodes.get(e.relations?.partOf ?? -1), "roof");
+    const look = LOOKS[roof ? "roof" : plain(e.ifcClass).toLowerCase()];
+    const key = keyOf3(e.expressID);
+    const rel = e.relations, whole = [rel?.hostedBy, rel?.partOf].find((id) => id !== void 0 && id !== e.expressID && (elements.has(id) || told.has(keyOf3(id))));
+    const parent = whole ?? above.get(e.expressID);
+    const inside = whole !== void 0 && !spatial(nodes.get(whole));
+    say(key, {
+      label: e.name?.replace(/(.):\d+$/, "$1") || `${plain(e.ifcClass)} ${e.expressID}`,
+      // Revit ends a name with its own id
+      ...parent !== void 0 && (told.has(keyOf3(parent)) || elements.has(parent)) ? { parent: keyOf3(parent) } : {},
+      ...inside ? {} : { group: heading(e.ifcClass) }
+    });
+    const { positions, normals, indices } = e.mesh;
+    const obj = scene.withKey(key, () => scene.addFlatMesh(
+      { ...e.mesh, positions: place2(positions, model.center[1]), normals: normals && place2(normals, 0), indices },
+      { color: look?.[1] ?? "#c4c2bc", opacity: look?.[2] ?? 1, layer: heading(e.ifcClass), ...style }
+    ));
+    objects.push(obj.id);
+  }
+  return {
+    elementOf: (key) => key.startsWith(`${collection}/`) ? elements.get(Number(key.slice(collection.length + 1))) : void 0,
+    keyOf: keyOf3,
+    dispose() {
+      for (const id of objects) scene.remove(id);
+      for (const key of told) scene.describe(key, null);
+    }
+  };
+}
 
 // src/kernel/geometry/ExtrudedRibbon.ts
 var RibbonFrame = class {
@@ -21999,6 +22103,27 @@ function bindBuilding(doc, scene, opts = {}) {
     list.push(obj.id);
     objects.set(key, list);
   };
+  let told = /* @__PURE__ */ new Set();
+  const describe = () => {
+    const now2 = /* @__PURE__ */ new Set();
+    const say = (key, info) => {
+      now2.add(key);
+      scene.describe(key, info);
+    };
+    const d = building.data;
+    for (const [id, r] of Object.entries(d.storeys ?? {})) say(keyOf2("storeys", id), { label: r.name });
+    for (const c of ["walls", "slabs", "spaces", "roofs", "stairs"]) {
+      const group = c[0].toUpperCase() + c.slice(1);
+      for (const [id, r] of Object.entries(d[c] ?? {})) {
+        say(keyOf2(c, id), { label: r.name || `${group.slice(0, -1)} ${id}`, parent: keyOf2("storeys", r.storey), group });
+      }
+    }
+    for (const [id, r] of Object.entries(d.openings ?? {})) {
+      say(keyOf2("openings", id), { label: r.name || `${r.kind === "door" ? "Door" : "Window"} ${id}`, parent: keyOf2("walls", r.wall) });
+    }
+    for (const key of told) if (!now2.has(key)) scene.describe(key, null);
+    told = now2;
+  };
   const data = () => {
     const out = {};
     for (const c of BUILDING_COLLECTIONS) {
@@ -22011,6 +22136,7 @@ function bindBuilding(doc, scene, opts = {}) {
     for (const ids of objects.values()) for (const id of ids) scene.remove(id);
     objects.clear();
     building = new Building(data(), types);
+    describe();
     for (const s of building.storeys) {
       const wallIds = new Map([...s.walls].map(([id, w]) => [w, id]));
       for (const r of building.realizedWalls(s.id)) {
@@ -22105,6 +22231,7 @@ function bindBuilding(doc, scene, opts = {}) {
       off();
       for (const ids of objects.values()) for (const id of ids) scene.remove(id);
       objects.clear();
+      for (const key of told) scene.describe(key, null);
       listeners.clear();
     }
   };
@@ -24081,6 +24208,7 @@ export {
   readDxf,
   IfcFile,
   IfcModel,
+  addIfcModel,
   RibbonFrame,
   RibbonOpening,
   RibbonEndTrim,

@@ -141,7 +141,7 @@ sketch2d((lab) => {
 
 The `lab` surface for 2D:
 
-- **Controls** — `lab.slider / toggle / select / colorPicker / button`, same as 3D.
+- **Controls** — `lab.slider / number / toggle / select / colorPicker / button`, same as 3D.
 - **`lab.draw((ctx, w, h) => …)`** — your render, called every frame with a 2D context.
 - **`lab.animate((t, dt) => …)`** — opt into a continuous loop (`t`, `dt` in seconds). Without it, the canvas only redraws when a control changes.
 - **Pointer input** — `lab.onPointerDown / onPointerMove / onPointerUp`, each receiving `{ x, y, id }` in canvas CSS-pixels, unified across mouse + touch + pen. The `id` tracks one finger across a gesture, so multi-touch and drag-and-drop just work; call `lab.canvas.setPointerCapture(id)` to keep a drag alive off-canvas. (Legacy `lab.mouseX / mouseY / mousePressed` are still there for quick sketches.) **Note:** pointer events don't auto-redraw — if your drawing only changes on input, add `lab.animate(() => {})` to keep frames flowing.

@@ -39,6 +39,8 @@ export interface ParamInfo {
   min?: number;
   max?: number;
   step?: number;
+  /** The unit of the value ("m", "°"), if the control names one. */
+  unit?: string;
   options?: unknown[];
   default?: unknown;
   value: unknown;
@@ -385,13 +387,14 @@ export function paramSchema(store: ParamStore<any>): ParamInfo[] {
   const names = store.names();
   const values = store.getAll();
   return Object.keys(schema).map((key, i) => {
-    const d = schema[key] as ParamDef & { min?: number; max?: number; step?: number; options?: unknown[]; default?: unknown };
+    const d = schema[key] as ParamDef & { min?: number; max?: number; step?: number; unit?: string; options?: unknown[]; default?: unknown };
     return {
       name: names[i], key, type: d.type,
       ...(d.label ? { label: d.label } : {}),
       ...(d.min !== undefined ? { min: d.min } : {}),
       ...(d.max !== undefined ? { max: d.max } : {}),
       ...(d.step !== undefined ? { step: d.step } : {}),
+      ...(d.unit ? { unit: d.unit } : {}),
       ...(d.options !== undefined ? { options: d.options } : {}),
       ...(d.default !== undefined ? { default: d.default } : {}),
       value: values[key],

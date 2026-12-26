@@ -31,7 +31,7 @@ const LAYERS = {
   scene:       ["kernel", "io"],                 // what is in the model: objects, looks, selection
   doc:         ["kernel", "scene"],              // an app's state as data: Doc and SharedStore, proposals, params, steps
   bim:         ["kernel", "drawing", "scene", "doc"],   // building elements, a building as records, IFC in and out
-  ui:          ["kernel", "scene", "doc"],       // panels, menus and bars (DOM, no three.js)
+  ui:          ["kernel", "io", "scene", "doc"], // panels, menus and bars (DOM, no three.js); io for the length units a number field takes
   viewer:      ["kernel", "environment", "drawing", "io", "scene", "ui"],          // the views; three.js only in viewer/three/
   app:         ["kernel", "environment", "io", "scene", "doc", "ui", "viewer"],     // sketch(), sketch2d(), appShell(), markup, notes, the agent bridge
   react:       ["kernel", "environment", "analysis", "simulation", "fabrication", "drawing", "io", "scene", "doc", "bim", "ui", "viewer", "app"], // the React layer

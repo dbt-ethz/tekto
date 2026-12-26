@@ -214,7 +214,7 @@ export function appShell<S extends ParamSchema>(config: AppShellConfig<S>): AppS
     <span style="font-weight:600;font-size:14px;color:${t.accent}">
       &#x2B21; ${escapeHtml(config.title ?? "Tekto App")}
     </span>
-    <span style="font-size:9px;padding:2px 6px;border-radius:3px;
+    <span style="font-size:10px;padding:2px 6px;border-radius:3px;
       background:${t.hoverBg};color:${t.accent}">LIVE</span>
   `;
   if (showHeader) root.appendChild(header);

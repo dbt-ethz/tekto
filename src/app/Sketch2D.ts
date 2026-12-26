@@ -44,10 +44,10 @@ import { panelFrame, type PanelFrame } from "./panelFrame";
 import { Commands } from "../ui/Commands";
 import { menuBar, menuSlot } from "../ui/MenuBar";
 import { ParamHistory } from "../ui/ParamHistory";
-import type { Reactive, SliderOpts, SelectOpts } from "./SketchTypes";
+import type { Reactive, SliderOpts, NumberOpts, SelectOpts } from "./SketchTypes";
 import { installAgentBridge, plainBundle, type AgentBridge } from "./AgentBridge";
 import type { MarkupCaptureOptions } from "./Markup";
-export type { Reactive, SliderOpts, SelectOpts } from "./SketchTypes";
+export type { Reactive, SliderOpts, NumberOpts, SelectOpts } from "./SketchTypes";
 
 // ═══════════════════════════════════════════════
 // Public Types
@@ -132,6 +132,8 @@ export interface DragHandle2DOpts {
 export interface Lab2D {
   // ── GUI Controls ──
   slider(label: string, min: number, max: number, defaultValue: number, opts?: SliderOpts): Reactive<number>;
+  /** A number field, for an exact size or a value without a natural range: typed ("2.735", "3*0.625", "275 cm" in metres), stepped with its arrows, or dragged sideways. */
+  number(label: string, defaultValue: number, opts?: Omit<NumberOpts, "display">): Reactive<number>;
   toggle(label: string, defaultValue?: boolean, opts?: { group?: string; tab?: string }): Reactive<boolean>;
   select<T extends string>(label: string, options: readonly T[], defaultValue?: T, opts?: SelectOpts): Reactive<T>;
   colorPicker(label: string, defaultValue?: string, opts?: { group?: string; tab?: string }): Reactive<string>;
@@ -372,7 +374,7 @@ export class Sketch2DInstance {
         <span style="font-weight:600;font-size:14px;color:${t.accent}">
           &#x2B21; ${escapeHtml(this.config.title ?? "Tekto Sketch2D")}
         </span>
-        <span style="font-size:9px;padding:2px 6px;border-radius:3px;
+        <span style="font-size:10px;padding:2px 6px;border-radius:3px;
           background:${t.hoverBg};color:${t.accent}">2D</span>
       `;
       root.appendChild(header);
@@ -671,8 +673,14 @@ export class Sketch2DInstance {
         const group = opts?.group ?? "Parameters";
         const key = `slider:${opts?.group ?? ""}:${label}`;
         return makeParam(key,
-          { type: "float", min, max, default: def, step: opts?.step ?? (max - min) / 100, label },
+          { type: "float", min, max, default: def, step: opts?.step ?? (max - min) / 100, unit: opts?.unit, label },
           { key, group, tab: opts?.tab });
+      },
+      number(label, def, opts) {
+        const key = `number:${opts?.group ?? ""}:${label}`;
+        return makeParam(key,
+          { type: "number", default: def, min: opts?.min, max: opts?.max, step: opts?.step, unit: opts?.unit, label },
+          { key, group: opts?.group ?? "Parameters", tab: opts?.tab });
       },
       toggle(label, def = false, opts) {
         const group = opts?.group ?? "Parameters";

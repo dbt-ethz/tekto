@@ -41,7 +41,7 @@ test("the axis widget turns the view; its projection toggle and the Cam control 
   await widget.locator("g").filter({ has: page.locator("text", { hasText: /^X$/ }) }).click();
   await expect.poll(() => viewDir(page)).toEqual([1, 0, 0]);
 
-  await page.getByRole("button", { name: "persp", exact: true }).click();          // the widget's toggle
+  await page.getByRole("button", { name: "Persp", exact: true }).click();          // the widget's toggle
   expect(await page.evaluate(() => (window as any).__tekto.owner.renderer.projection)).toBe("orthographic");
   const bar = await mountTextToolbar(page);
   const lit = (name: string) => bar.getByRole("button", { name, exact: true }).evaluate((b: HTMLElement) => b.style.background !== "transparent");
@@ -49,7 +49,7 @@ test("the axis widget turns the view; its projection toggle and the Cam control 
   expect(await lit("Persp")).toBe(false);
 
   await bar.getByRole("button", { name: "Persp", exact: true }).click();           // the text toolbar
-  expect(await page.getByRole("button", { name: "persp", exact: true }).textContent()).toBe("persp");
+  expect(await page.getByTitle(/^Perspective or orthographic/).textContent()).toBe("Persp");
 
   await bar.getByRole("button", { name: "Iso", exact: true }).click();
   expect(await page.evaluate(() => (window as any).__tekto.owner.renderer.projection)).toBe("orthographic");
@@ -70,7 +70,7 @@ test("the axis widget hides in a strict-2D view and comes back with rotation", a
 test("a sketch() has the axis widget and the viewer header, as every 3D view", async ({ page }) => {
   await page.goto("/testbench.html?page=mesh-factory");
   await page.waitForFunction(() => (window as any).__tekto?.harness === "sketch", null, { timeout: 15_000 });
-  await expect(page.getByRole("button", { name: "persp", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Persp", exact: true })).toHaveCount(1);
   await expect(page.locator("[data-tekto-viewer-header]")).toHaveCount(1);
   await page.evaluate(() => (window as any).__tekto.owner.renderer.setView("top", { animate: false }));
   expect(await viewDir(page)).toEqual([0, 1, 0]);        // Y-up: the plan looks down -Y

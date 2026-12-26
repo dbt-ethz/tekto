@@ -10,7 +10,7 @@
 export { sketch2d, Sketch2DInstance } from "./app/Sketch2D";
 export type {
   Lab2D, Sketch2DConfig, Sketch2DFn, DrawFn, AnimateFn, Pointer2D, PointerFn, View2D, DragHandle2DOpts,
-  Reactive, SliderOpts, SelectOpts,
+  Reactive, SliderOpts, NumberOpts, SelectOpts,
 } from "./app/Sketch2D";
 
 export { Vec2, Vec3 } from "./kernel/math/vectors";

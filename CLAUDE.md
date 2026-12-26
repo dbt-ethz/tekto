@@ -162,6 +162,11 @@ and ALL controls are rendered by [src/ui/ControlPanel.ts](src/ui/ControlPanel.ts
 Add or restyle a control type THERE, never inline in Sketch.ts / Sketch2D.ts /
 AppShell.ts — those files only declare params and mount the panel.
 
+The panels' type is `getTheme().font` (the system's interface font), 11 px and up; do not name a
+font that is not loaded. A number is always typed as well as dragged: use `numberField`
+([src/ui/numberField.ts](src/ui/numberField.ts)) for any new numeric control. `slider` is for trying
+a range out, `number` for an exact size or a value without a range.
+
 Labels are shown as written (no `text-transform`): write "Width m", not "width_m". The
 panel's frame (its top row with the panel's name and the fold chevron, level with the viewer
 header; resize by its edge; `panelWidth: "auto"`; no panel at all while it is empty) is

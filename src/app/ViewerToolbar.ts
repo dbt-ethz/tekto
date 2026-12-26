@@ -43,7 +43,7 @@ export function viewerToolbar(scene: Scene, renderer: ThreeRenderer, opts: TopBa
   const tag = (label: string) => {
     const el = document.createElement("span");
     el.textContent = label;
-    el.style.cssText = `color:${t.textFaint}; text-transform:uppercase; letter-spacing:1px; font-size:9px;`;
+    el.style.cssText = `color:${t.textDim}; font-size:11px;`;
     return el;
   };
 

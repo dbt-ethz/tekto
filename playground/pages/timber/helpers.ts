@@ -110,7 +110,7 @@ export function syncInfoPanel(
       background:#1e1e1e; color:#cccccc;
       border:1px solid #303030; border-radius:6px;
       padding:10px 12px;
-      font-family:'IBM Plex Mono', ui-monospace, monospace; font-size:11px;
+      font-family:inherit; font-size:11px;
       box-shadow:0 4px 12px rgba(0,0,0,.3);
       pointer-events:auto;
     `;

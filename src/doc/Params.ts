@@ -7,6 +7,7 @@
  *   const params = createParams({
  *     radius: { type: "float", min: 0.1, max: 5, default: 1, step: 0.1, label: "Radius" },
  *     segments: { type: "int", min: 3, max: 64, default: 16, label: "Segments" },
+ *     width: { type: "number", default: 2.4, min: 0, unit: "m", label: "Width" },
  *     algorithm: { type: "select", options: ["delaunay", "greedy"], default: "delaunay" },
  *     wireframe: { type: "bool", default: false },
  *     color: { type: "color", default: "#6ee7b7" },
@@ -28,6 +29,8 @@ export interface FloatParam {
   default: number;
   step?: number;
   label?: string;
+  /** Shown behind the value ("m", "°"). With a length unit, a typed "35 cm" is converted. */
+  unit?: string;
 }
 
 /** An integer slider from `min` to `max`; values are clamped and rounded. */
@@ -37,6 +40,25 @@ export interface IntParam {
   max: number;
   default: number;
   step?: number;
+  label?: string;
+  /** Shown behind the value ("m", "°"). With a length unit, a typed "35 cm" is converted. */
+  unit?: string;
+}
+
+/**
+ * A number field: for an exact size, or a value without a natural range, where a slider is for
+ * trying one out. Typed ("2.735", "3*0.625", "275 cm"), stepped with its arrows or dragged sideways.
+ */
+export interface NumberParam {
+  type: "number";
+  default: number;
+  /** No lower or upper limit unless given; values outside are clamped. */
+  min?: number;
+  max?: number;
+  /** What an arrow or a stretch of dragging adds (default 0.1); a typed value need not fit it. */
+  step?: number;
+  /** Shown behind the value ("m", "°"). With a length unit, a typed "35 cm" is converted. */
+  unit?: string;
   label?: string;
 }
 
@@ -87,10 +109,11 @@ export interface ButtonParam {
   action: () => void;
 }
 
-/** One control in a schema — slider, toggle, select, colour, text, vec3 or button — plus the `display` flag. */
+/** One control in a schema — slider, number field, toggle, select, colour, text, vec3 or button — plus the `display` flag. */
 export type ParamDef = (
   | FloatParam
   | IntParam
+  | NumberParam
   | BoolParam
   | SelectParam
   | ColorParam
@@ -106,10 +129,10 @@ export type ParamDef = (
 /** Controls by key — what `new ParamStore(schema)` and `createParams` take; the store's values are typed from it. */
 export type ParamSchema = Record<string, ParamDef>;
 
-/** The value a param definition holds: `float`/`int` → number, `bool` → boolean,
+/** The value a param definition holds: `float`/`int`/`number` → number, `bool` → boolean,
  *  `select`/`color`/`string` → string, `vec3` → [x, y, z], `button` → undefined. */
 export type ParamValue<D> =
-  D extends { type: "float" | "int" } ? number :
+  D extends { type: "float" | "int" | "number" } ? number :
   D extends { type: "bool" } ? boolean :
   D extends { type: "select" | "color" | "string" } ? string :
   D extends { type: "vec3" } ? [number, number, number] :
@@ -124,8 +147,8 @@ export type ParamValues<S extends ParamSchema> = { [K in keyof S]: ParamValue<S[
 export type ParamChangeListener = (key: string, value: any, allValues: Record<string, any>) => void;
 
 /**
- * The one parameter model: a schema of controls (`float`, `int`, `bool`, `select`, `color`,
- * `string`, `vec3`, `button`) and their values, typed from the schema. Every harness keeps
+ * The one parameter model: a schema of controls (`float`, `int`, `number`, `bool`, `select`,
+ * `color`, `string`, `vec3`, `button`) and their values, typed from the schema. Every harness keeps
  * its controls here. `setByName` sets by label for tools and agents.
  *
  *   const p = new ParamStore({ r: { type: "float", min: 0, max: 5, default: 1 } }); p.get("r"); // number
@@ -155,8 +178,9 @@ export class ParamStore<S extends ParamSchema = ParamSchema> {
     if (!def || def.type === "button") return;
 
     // Clamp/validate
-    if (def.type === "float" || def.type === "int") {
-      value = Math.max(def.min, Math.min(def.max, value));
+    if (def.type === "float" || def.type === "int" || def.type === "number") {
+      value = Math.max(def.min ?? -Infinity, Math.min(def.max ?? Infinity, value));
+      if (Number.isNaN(value)) return;             // not a number: the value stays
       if (def.type === "int") value = Math.round(value);
     }
     if (def.type === "vec3" && Array.isArray(value)) {

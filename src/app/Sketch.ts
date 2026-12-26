@@ -64,7 +64,7 @@ import { createRandom, SeededRandom } from "../kernel/math/random";
 // `import { Lab, SketchConfig, … } from "tekto/sketch/Sketch"` keeps working.
 export type {
   Lab, SketchConfig, Reactive,
-  SliderOpts, SelectOpts, ShapeMode,
+  SliderOpts, NumberOpts, SelectOpts, ShapeMode,
   MeshHandle, PointHandle, LineHandle, ShapeHandle,
   ExportRegistration, ImportRegistration,
   LayerNode, LayerState, LayerMap, LayerColumns, LayerTree,
@@ -767,8 +767,16 @@ export class SketchInstance {
       slider(label, min, max, defaultValue, opts) {
         const key = `slider:${opts?.group ?? ""}:${label}`;
         return declare(key,
-          { type: "float", min, max, default: defaultValue, step: opts?.step ?? (max - min) / 100, label },
+          { type: "float", min, max, default: defaultValue, step: opts?.step ?? (max - min) / 100, unit: opts?.unit, label },
           { key, group: opts?.group ?? "Parameters", tab: opts?.tab, menu: opts?.menu, accent: opts?.color },
+          opts?.display);
+      },
+
+      number(label, defaultValue, opts) {
+        const key = `number:${opts?.group ?? ""}:${label}`;
+        return declare(key,
+          { type: "number", default: defaultValue, min: opts?.min, max: opts?.max, step: opts?.step, unit: opts?.unit, label },
+          { key, group: opts?.group ?? "Parameters", tab: opts?.tab },
           opts?.display);
       },
 

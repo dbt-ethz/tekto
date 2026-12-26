@@ -50,6 +50,9 @@ import { viewerToolbar, type TopBarOptions } from "./ViewerToolbar";
 import { panelFrame, type PanelFrame } from "./panelFrame";
 import { menuSlot } from "../ui/MenuBar";
 import { appTools, hideCommands, type ContextMenuBuilder } from "./appTools";
+import type { ObjectListOptions } from "../ui/ObjectList";
+import type { SceneObject } from "../scene/Scene";
+import { sceneObjectList } from "./sceneObjectList";
 import { message, type MessageOptions } from "../ui/messages";
 import { ParamHistory } from "../ui/ParamHistory";
 import { VIEWER_HEADER_H, type ViewerTools } from "../viewer/three/ShadingBar";
@@ -118,6 +121,31 @@ export interface AppShellConfig<S extends ParamSchema = ParamSchema> {
   contextMenu?: boolean;
 }
 
+/** Options for `app.objectList(...)`. */
+export interface AppObjectListOptions {
+  /** The app's selection, the one `selectOnClick` uses. */
+  selection: ObjectListOptions["selection"];
+  /** A record's name, from its key (`"walls/k3f9"`) and one of the objects that show it. Default: the object's `label`, else the key's id. */
+  label?(key: string, object: SceneObject): string | undefined;
+  /** The heading it is under. Default: the object's layer, else the key's collection. */
+  group?(key: string, object: SceneObject): string | undefined;
+  /** Which records to list (default: all that are shown). */
+  filter?(key: string, object: SceneObject): boolean;
+  /** Makes the names editable (F2, or Rename in the menu): write the name into the record. */
+  rename?(key: string, name: string): void;
+  /** The tab's name (default "Objects"). */
+  tab?: string;
+}
+
+/** What `app.objectList(...)` returns. */
+export interface AppObjectList {
+  /** Read the names again: after a change that rebuilds no object. */
+  refresh(): void;
+  /** Go to its tab. */
+  show(): void;
+  dispose(): void;
+}
+
 // ─── App Shell instance ──────────────────────
 
 /** What `appShell()` returns: its params, scene, renderer, panel and commands, the build/display/animate hooks, the status line and overlays, and `dispose`. */
@@ -132,6 +160,14 @@ export interface AppShellInstance<S extends ParamSchema = ParamSchema> {
    *  typing in a field); agents list and run them through `window.__tekto`. The view commands
    *  (`view.top`, `view.fitAll`, …) are there from the start, without keys. */
   commands: Commands;
+  /**
+   * The object list, in a tab of the panel ("Objects"): every record shown in the scene, by name
+   * and under its layer, with the view's selection, a filter, and an eye to hide it in the view.
+   * A right click opens the view's menu; a double click frames it. Call it once.
+   *
+   *   app.objectList({ selection, label: (key) => doc.get("walls", idOf(key))!.name });
+   */
+  objectList(opts: AppObjectListOptions): AppObjectList;
   /**
    * The app's own lines in the menu a right click opens, above the view's (Frame, Hide, Show
    * only this …). Asked at each click, with what is under it or null; a command's id brings its
@@ -436,6 +472,7 @@ export function appShell<S extends ParamSchema>(config: AppShellConfig<S>): AppS
     commands,
     notes,
 
+    objectList(opts) { return sceneObjectList({ scene, renderer, panel, tools, theme: t }, opts); },
     contextMenu(build) { tools.setContextMenu(build); },
     message: (text, opts) => message(text, { theme: t, ...opts }),
     onAnimate(fn) { animateFn = fn; },

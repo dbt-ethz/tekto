@@ -19,7 +19,7 @@ import {
   MeshFactory, download, type DocJSON, type Note,
 } from "../../src";
 
-type Block = { x: number; y: number; w: number; d: number; h: number };
+type Block = { x: number; y: number; w: number; d: number; h: number; name?: string };
 
 export default function (container: HTMLElement) {
   const shared = new URLSearchParams(location.search).get("shared");
@@ -56,11 +56,13 @@ export default function (container: HTMLElement) {
   const blocks = bindScene(doc, "blocks", app.scene, (b, id) => {
     const m = MeshFactory.box(b.w, b.d, b.h);
     m.translate(b.x, b.y, b.h / 2);
-    app.scene.addMesh(m, { color: "#cfd8dc", label: `block ${id}`, layer: "blocks" });
+    app.scene.addMesh(m, { color: "#cfd8dc", label: b.name ?? `Block ${id}`, layer: "Blocks" });
   });
   // Storeys every 3 m: the shading bar's section gets a chip each (a plan cut 1.2 m above).
   app.renderer.setSectionLevels(Array.from({ length: 6 }, (_, i) => ({ name: `L${i}`, elevation: i * 3 })));
   const stopSelecting = selectOnClick(app.renderer, app.scene, selection);
+  // The object list, in a tab beside the parameters: names, the same selection, an eye each.
+  app.objectList({ selection, rename: (key, name) => doc.update("blocks", key.slice("blocks/".length), { name }, { label: "Rename block" }) });
   // Who has what selected: this window's selection goes out, the others' are outlined here.
   const stopSharing = shareSelection(selection, doc.store, app.renderer, app.scene);
   const presence = shared ? new PresenceBar(doc.store, app.renderer.canvasEl.parentElement!, { describe: (p) => {

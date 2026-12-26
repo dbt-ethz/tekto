@@ -223,6 +223,34 @@ export class ControlPanel {
   /** The controls it shows now, as given to `render`: to add some, render these and yours. */
   get controls(): readonly ControlItem[] { return this.items; }
 
+  private ownTabs: ExtraTab[] = [];
+
+  /**
+   * Add a tab that stays through every `render` (an object list, a log). Controls in no tab get
+   * one of their own beside it, "Parameters", when there are no other tabs. Returns the remove.
+   */
+  addTab(tab: ExtraTab): () => void {
+    this.ownTabs.push(tab);
+    this.render(this.items, this.customRows, this.extraTabs);
+    return () => {
+      this.ownTabs = this.ownTabs.filter((x) => x !== tab);
+      this.render(this.items, this.customRows, this.extraTabs);
+    };
+  }
+
+  /** Go to a tab by its name. */
+  showTab(name: string): void {
+    if (name === this.activeTab) return;
+    this.activeTab = name;
+    this.render(this.items, this.customRows, this.extraTabs);
+    this.cfg.onTabChange?.(name);
+  }
+
+  /** Nothing has a tab but the tabs added by `addTab`: then what has none is in "Parameters". */
+  private get loneTab(): boolean {
+    return this.ownTabs.length > 0 && !this.extraTabs.length && ![...this.items, ...(this.cfg.getButtons?.() ?? []), ...this.customRows].some((x) => x.tab);
+  }
+
   /** Rebuild the panel DOM for a new control structure. */
   render(items: ControlItem[], customRows: CustomRow[] = [], extraTabs: ExtraTab[] = []): void {
     this.items = items;
@@ -234,7 +262,14 @@ export class ControlPanel {
     this.railWidth = 0;
 
     const t = this.theme;
-    const buttons = this.cfg.getButtons?.() ?? [];
+    let buttons = this.cfg.getButtons?.() ?? [];
+    if (this.loneTab) {
+      const homed = <T extends { tab?: string; menu?: string }>(x: T): T => (x.menu ? x : { ...x, tab: DEFAULT_GROUP });
+      items = items.map(homed);
+      buttons = buttons.map(homed);
+      customRows = customRows.map(homed);
+    }
+    extraTabs = [...extraTabs, ...this.ownTabs];
 
     // ── Menus ──
     const menuNames: string[] = [];
@@ -281,7 +316,7 @@ export class ControlPanel {
 
     // An extra tab (the sketch's Info) renders its own content, below the controls declared in
     // that tab if there are any — so a sketch can put settings beside its log.
-    const activeExtra = hasTabs ? this.extraTabs.find(et => et.name === this.activeTab) : undefined;
+    const activeExtra = hasTabs ? extraTabs.find(et => et.name === this.activeTab) : undefined;
 
     // ── Sections (accordion groups), filtered to the active tab. With tabs present, tab-less controls
     //    are in the pinned strip above — exclude them here. ──
@@ -374,11 +409,8 @@ export class ControlPanel {
   reveal(key: string): boolean {
     const it = this.items.find((i) => i.key === key && !i.menu);
     if (!it) return false;
-    if (it.tab && it.tab !== this.activeTab) {
-      this.activeTab = it.tab;
-      this.render(this.items, this.customRows, this.extraTabs);
-      this.cfg.onTabChange?.(it.tab);
-    }
+    const tab = it.tab ?? (this.loneTab ? DEFAULT_GROUP : undefined);
+    if (tab) this.showTab(tab);
     const s = this.sections.find((x) => x.name === (it.group || DEFAULT_GROUP));
     if (s && s.header.getAttribute("aria-expanded") === "false") this.pressHeading(s.name, false);
     const el = document.getElementById(`${this.id}-${key}`);

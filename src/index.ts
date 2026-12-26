@@ -29,6 +29,14 @@ export { Commands, keyMatches, formatKeys, viewCommands } from "./ui/Commands";
 // The menu bar (File, Edit, View, the app's own) drawn from an app's commands; undo over a ParamStore.
 export { menuBar, menuSlot } from "./ui/MenuBar";
 export type { MenuBarOptions } from "./ui/MenuBar";
+export { popupMenu } from "./ui/menu";
+export type { MenuItem, MenuEntry, PopupMenuOptions } from "./ui/menu";
+export { commandPalette } from "./ui/CommandPalette";
+export type { CommandPaletteOptions, PaletteItem } from "./ui/CommandPalette";
+// Said to the person: a short message, a question that waits for its answer.
+export { message, confirmDialog, promptDialog } from "./ui/messages";
+export type { MessageOptions, ConfirmOptions, PromptOptions } from "./ui/messages";
+export type { ContextHit, ContextMenuBuilder, ContextMenuEntry } from "./app/appTools";
 export { ParamHistory } from "./ui/ParamHistory";
 export type { Command, CommandInfo, ViewControl } from "./ui/Commands";
 // A cube per render mode, drawn the way the mode draws: for a mode switch.

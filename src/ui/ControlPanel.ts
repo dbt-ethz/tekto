@@ -370,6 +370,47 @@ export class ControlPanel {
     this.updaters.get(key)?.(value);
   }
 
+  /** Go to a control: its tab, its section, into view, with the keyboard on it. False if the panel has none for `key`. */
+  reveal(key: string): boolean {
+    const it = this.items.find((i) => i.key === key && !i.menu);
+    if (!it) return false;
+    if (it.tab && it.tab !== this.activeTab) {
+      this.activeTab = it.tab;
+      this.render(this.items, this.customRows, this.extraTabs);
+      this.cfg.onTabChange?.(it.tab);
+    }
+    const s = this.sections.find((x) => x.name === (it.group || DEFAULT_GROUP));
+    if (s && s.header.getAttribute("aria-expanded") === "false") this.pressHeading(s.name, false);
+    const el = document.getElementById(`${this.id}-${key}`);
+    const row = el?.closest<HTMLElement>("[data-tekto-row]");
+    if (!el || !row) return !!s;
+    row.scrollIntoView({ block: "nearest" });
+    el.focus({ preventScroll: true });
+    row.animate?.([{ background: this.theme.hoverBg }, { background: this.theme.hoverBg, offset: 0.6 }, { background: "transparent" }], { duration: 1200 });
+    return true;
+  }
+
+  /** What is in the panel, for a search: its controls (`run` goes there) and its buttons (`run` presses them). */
+  find(): { label: string; group?: string; run(): void }[] {
+    const where = (tab?: string, group?: string) => [tab, group].filter((x) => x && x !== DEFAULT_GROUP).join(" › ") || undefined;
+    const out: { label: string; group?: string; run(): void }[] = [];
+    for (const it of this.items) {
+      const def = this.store.getDef(it.key) as ParamDef | undefined;
+      if (!def || it.menu) continue;
+      const label = def.label ?? labelFromKey(it.key);
+      out.push({ label, group: where(it.tab, it.group), run: () => { if (def.type === "button") { def.action(); this.cfg.onAction?.(); } else this.reveal(it.key); } });
+    }
+    for (const b of this.cfg.getButtons?.() ?? []) out.push({ label: b.label, group: where(b.tab, b.group), run: () => this.press(b) });
+    return out;
+  }
+
+  /** Press a button as it is now: a sketch declares its buttons anew on every run. */
+  private press(b: PanelButton): void {
+    const now = (this.cfg.getButtons?.() ?? []).find((c) => c.label === b.label && c.group === b.group && c.menu === b.menu) ?? b;
+    now.action();
+    if (!now.display) this.cfg.onAction?.();
+  }
+
   private closeMenus(): void {
     this.activeMenu = "";
     this.el.querySelectorAll<HTMLElement>("[data-menu-dropdown]").forEach(d => { d.style.display = "none"; });
@@ -767,14 +808,7 @@ export class ControlPanel {
     `;
     btn.addEventListener("mouseenter", () => { btn.style.background = t.hoverBg; btn.style.borderColor = t.accent; btn.style.color = t.accent; });
     btn.addEventListener("mouseleave", () => { btn.style.background = "transparent"; btn.style.borderColor = t.border; btn.style.color = t.textDim; });
-    const label = b.label, group = b.group, menu = b.menu;
-    btn.addEventListener("click", () => {
-      const current = (this.cfg.getButtons?.() ?? [])
-        .find(cb => cb.label === label && cb.group === group && cb.menu === menu)
-        ?? b; // static owners (appShell) pass stable closures
-      current.action();
-      if (!current.display) this.cfg.onAction?.();
-    });
+    btn.addEventListener("click", () => this.press(b));
     row.appendChild(btn);
     return row;
   }
@@ -790,6 +824,7 @@ export class ControlPanel {
     }
 
     const row = document.createElement("div");
+    row.dataset.tektoRow = it.key;
     row.style.cssText = "display:flex;align-items:center;gap:8px;margin-bottom:5px;min-height:26px;";
 
     // Tied to its control: a click on it goes there, and a screen reader reads it.
@@ -960,6 +995,7 @@ export class ControlPanel {
             },
             onCommit: () => this.cfg.onCommit?.(it.key),
           });
+          if (i === 0) field.input.id = id;
           field.el.style.cssText += "flex:1;width:0;";
           field.el.querySelector(".tekto-arrows")?.remove();        // three in a row: no room for the arrows
           row.appendChild(field.el);

@@ -10,6 +10,7 @@ import { escapeHtml, type Theme } from "../ui/theme";
 import { download } from "../io/download";
 import type { SketchConfig, ExportRegistration, ImportRegistration } from "./SketchTypes";
 import type { Command } from "../ui/Commands";
+import { message } from "../ui/messages";
 
 export interface SketchLayout {
   root: HTMLElement;
@@ -130,7 +131,14 @@ export function fileCommands(exports: ExportRegistration[], imports: ImportRegis
         const input = document.createElement("input");
         input.type = "file";
         input.accept = it.accept ?? "";
-        input.onchange = async () => { const f = input.files?.[0]; if (f) await it.handler(f); };
+        input.onchange = async () => {
+          const f = input.files?.[0];
+          if (!f) return;
+          try { await it.handler(f); } catch (e) {
+            console.error(`import ${it.name}:`, e);
+            message(`Couldn't read ${f.name}: ${e instanceof Error ? e.message : e}`, { kind: "error" });
+          }
+        };
         input.click();
       },
     })),

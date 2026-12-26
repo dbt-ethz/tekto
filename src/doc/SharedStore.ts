@@ -68,7 +68,9 @@ export interface CollabAdapter {
   broadcast(doc: string, session: string, event: string, payload: unknown): void;
   /** The current user, or null when nobody is signed in. */
   user(): Promise<CollabUser | null>;
-  signIn?(): Promise<void>;
+  signIn?(name?: string): Promise<void>;
+  /** Signing in takes just a name (`signIn(name)`): whoever offers it asks for one. Holds the name used last. */
+  readonly guestName?: string;
   signOut?(): Promise<void>;
   /** Called with the user whenever sign-in changes. Returns the unsubscribe. */
   onUser?(cb: (user: CollabUser | null) => void): () => void;
@@ -233,7 +235,9 @@ export class SharedStore<T = unknown> {
   // ── user, status ──
   get user(): CollabUser | null { return this._user; }
   get status(): CollabStatus { return this._status; }
-  async signIn(): Promise<void> { await this.adapter.signIn?.(); }
+  async signIn(name?: string): Promise<void> { await this.adapter.signIn?.(name); }
+  /** The guest name used last, where signing in takes only a name; undefined where it does not. */
+  get guestName(): string | undefined { return this.adapter.guestName; }
   async signOut(): Promise<void> { await this.adapter.signOut?.(); }
 
   // ── listeners (each returns its unsubscribe) ──
@@ -418,9 +422,10 @@ export function devServerAdapter(opts: { endpoint?: string; user?: CollabUser } 
     setPresence(doc, presence) { void post("/presence", { doc, presence }).catch(() => { /* next announce retries */ }); },
     broadcast(doc, session, event, payload) { void post("/broadcast", { doc, from: session, event, payload }).catch(() => { /* transient */ }); },
     async user() { return currentUser(); },
-    async signIn() {
-      const name = window.prompt("Your name (shown to the others)", store(DEV_NAME_KEY) ?? "");
-      if (!name) return;
+    get guestName() { return store(DEV_NAME_KEY) ?? ""; },
+    async signIn(given) {
+      const name = given ?? window.prompt("Your name (shown to the others)", store(DEV_NAME_KEY) ?? "");
+      if (!name?.trim()) return;
       store(DEV_NAME_KEY, name.trim());
       const u = currentUser();
       for (const l of userL) l(u);

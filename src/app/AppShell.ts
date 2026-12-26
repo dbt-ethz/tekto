@@ -48,7 +48,9 @@ import { StepsPanel, type StepMark } from "./StepsPanel";
 import { Commands, viewCommands } from "../ui/Commands";
 import { viewerToolbar, type TopBarOptions } from "./ViewerToolbar";
 import { panelFrame, type PanelFrame } from "./panelFrame";
-import { menuBar, menuSlot } from "../ui/MenuBar";
+import { menuSlot } from "../ui/MenuBar";
+import { appTools, hideCommands, type ContextMenuBuilder } from "./appTools";
+import { message, type MessageOptions } from "../ui/messages";
 import { ParamHistory } from "../ui/ParamHistory";
 import { VIEWER_HEADER_H, type ViewerTools } from "../viewer/three/ShadingBar";
 import { NotesLayer, type Note } from "./Notes";
@@ -112,6 +114,8 @@ export interface AppShellConfig<S extends ParamSchema = ParamSchema> {
   /** The scene's unit (`"m"`, `"mm"`…): readouts show coordinates in it. Unset: relative to
    *  the content's extent. */
   units?: string;
+  /** A right click on the view opens a menu (`app.contextMenu` adds to it). `false` for an app that answers the click itself. */
+  contextMenu?: boolean;
 }
 
 // ─── App Shell instance ──────────────────────
@@ -128,6 +132,20 @@ export interface AppShellInstance<S extends ParamSchema = ParamSchema> {
    *  typing in a field); agents list and run them through `window.__tekto`. The view commands
    *  (`view.top`, `view.fitAll`, …) are there from the start, without keys. */
   commands: Commands;
+  /**
+   * The app's own lines in the menu a right click opens, above the view's (Frame, Hide, Show
+   * only this …). Asked at each click, with what is under it or null; a command's id brings its
+   * name, its keys and whether it can run.
+   *
+   *   app.contextMenu((hit) => hit?.key ? ["edit.duplicate", "edit.delete"] : ["edit.add"]);
+   */
+  contextMenu(build: ContextMenuBuilder | null): void;
+  /**
+   * Say something briefly at the bottom of the window: `app.message("Saved site.json")`, or with
+   * a way back, `app.message("3 blocks deleted", { action: { label: "Undo", run: () => doc.undo() } })`.
+   * A command that fails is said so by itself. Returns a function that takes it away.
+   */
+  message(text: string, opts?: MessageOptions): () => void;
   /** The notes layer when `notes` was given: show, hide, go to, keep. */
   notes: NotesLayer | null;
 
@@ -337,10 +355,13 @@ export function appShell<S extends ParamSchema>(config: AppShellConfig<S>): AppS
   commands.add(history.commands());
   commands.add(viewCommands(renderer));
   const unbindKeys = commands.bindKeys();
+  commands.add(hideCommands(renderer, scene));
   // The menu bar, from the commands: in the title bar, or in the slot of a shell that has its own.
-  const menuHost = menuSlot(showHeader ? header : null);
-  const menus = menuHost ? menuBar(commands, { theme: t }) : null;
-  if (menus) menuHost!.appendChild(menus.el);
+  // With it the command search and the menu of a right click.
+  const tools = appTools({
+    commands, theme: t, panel: () => panel, keys: window, menuHost: menuSlot(showHeader ? header : null),
+    ...(config.contextMenu === false ? {} : { view: { renderer, scene } }),
+  });
 
   // ── Top bar: lighting · render mode · camera · cut · sun (the viewer toolbar) ──
   const toolbar = !config.topBar ? null
@@ -415,6 +436,8 @@ export function appShell<S extends ParamSchema>(config: AppShellConfig<S>): AppS
     commands,
     notes,
 
+    contextMenu(build) { tools.setContextMenu(build); },
+    message: (text, opts) => message(text, { theme: t, ...opts }),
     onAnimate(fn) { animateFn = fn; },
 
     onBuild(fn) { buildFn = fn; },
@@ -441,7 +464,7 @@ export function appShell<S extends ParamSchema>(config: AppShellConfig<S>): AppS
       bridge.dispose();
       unbindKeys();
       toolbar?.dispose();
-      menus?.dispose();
+      tools.dispose();
       notes?.dispose();
       panel.dispose();
       renderer.dispose();

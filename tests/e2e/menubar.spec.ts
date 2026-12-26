@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-const menus = (page: Page) => page.locator("[data-tekto-menubar] button").allTextContents();
+const menus = (page: Page) => page.locator("[data-tekto-menubar] button[data-menu]").allTextContents();
 const param = (page: Page, name: string) => page.evaluate((n) => (window as any).__tekto.params()[n], name);
 const item = async (page: Page, menu: string, label: string) => {
   await page.locator("[data-tekto-menubar]").getByRole("button", { name: menu, exact: true }).click();

@@ -17,6 +17,8 @@ import type { Scene, VisualStyle, FlatMeshData, LightSpec, RenderMode, LightingM
 import type { LayerNode, LayerMap } from "../ui/LayerPanel";
 import type { SectionRequest, StandardView } from "../scene/Scene";
 import type { Command } from "../ui/Commands";
+import type { ContextMenuBuilder } from "./appTools";
+import type { MessageOptions } from "../ui/messages";
 import type { ShadingBarPlacement, ViewerTools } from "../viewer/three/ShadingBar";
 export type { LayerNode, LayerState, LayerMap, LayerColumns } from "../ui/LayerPanel";
 import type { LayerState, LayerColumns } from "../ui/LayerPanel";
@@ -71,6 +73,8 @@ export interface SketchConfig {
    *  (`lab.setOrbitRotateEnabled(false)`) the header keeps the snapshot and ✎ Markup, the column the
    *  zoom. A corner (`true` = top left) is the compact bar instead; `false` hides it. */
   shadingBar?: boolean | ShadingBarPlacement;
+  /** A right click on the view opens a menu (`lab.contextMenu` adds to it). `false` for a sketch that answers the click itself. */
+  contextMenu?: boolean;
   /** Which of the viewer's tools to show (`{ sun: false, section: false }`): each is on unless false. */
   viewerTools?: ViewerTools;
   /** The scene's unit (`"m"`, `"mm"`…): readouts show coordinates in it. Unset (default):
@@ -359,6 +363,20 @@ export interface Lab {
    * Declared per run like `lab.button`; `Mod` is ⌘ on a Mac and Ctrl elsewhere.
    */
   command(cmd: Command | readonly Command[]): void;
+
+  /**
+   * The sketch's own lines in the menu a right click on the view opens, above the view's. Asked
+   * at each click, with what is under it or null. Declared per run, as `lab.command` is.
+   *
+   *   lab.contextMenu((hit) => hit ? [{ label: "Remove", run: () => remove(hit.object.pickTag) }] : ["shape.reset"]);
+   */
+  contextMenu(build: ContextMenuBuilder): void;
+
+  /**
+   * Say something briefly at the bottom of the window, from a button, a command or an event (not
+   * from the sketch's own body, which runs again with every slider): `lab.message("Saved")`.
+   */
+  message(text: string, opts?: MessageOptions): () => void;
 
   /**
    * A layer over the 3D view, kept across re-runs: mount a 2D view there once, update it

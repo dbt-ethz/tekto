@@ -47,7 +47,9 @@ import { ControlPanel, ControlItem, PanelButton, CustomRow, ExtraTab } from "../
 import { escapeHtml, getTheme, Theme, VIEW_BG_DARK } from "../ui/theme";
 import { ThreeRenderer, type ThreeAccess } from "../viewer/three/ThreeRenderer";
 import { buildSketchLayout, fileCommands } from "./sketchLayout";
-import { menuBar, menuSlot } from "../ui/MenuBar";
+import { menuSlot } from "../ui/MenuBar";
+import { appTools, type AppTools } from "./appTools";
+import { message } from "../ui/messages";
 import { ParamHistory } from "../ui/ParamHistory";
 import { panelFrame, type PanelFrame } from "./panelFrame";
 import { Commands, viewCommands, type Command } from "../ui/Commands";
@@ -266,7 +268,8 @@ export class SketchInstance {
   private _stepMarks: StepMark[] = [];
   // Export ▾ / Import ▾ in the sketch's own header (a shell's top bar does it otherwise).
   private _menuHost: HTMLElement | null = null;
-  private _menuBar: { el: HTMLElement; dispose(): void } | null = null;
+  /** Menu bar, command search, right-click menu. */
+  private _tools: AppTools | null = null;
   private history = new ParamHistory(this.store);
   private _trackSource = false;
   private _srcById = new Map<string, string>();
@@ -346,7 +349,10 @@ export class SketchInstance {
     this._unbindCommandKeys = this.commands.bindKeys();
     // The menu bar, from the commands: in the title bar, or in the slot of a shell that has its own.
     const slot = menuSlot(this._menuHost);
-    if (slot) { this._menuBar = menuBar(this.commands, { theme: this.theme }); slot.appendChild(this._menuBar.el); }
+    this._tools = appTools({
+      commands: this.commands, theme: this.theme, panel: () => this.panel, menuHost: slot, keys: window,
+      ...(this.config.contextMenu === false ? {} : { view: { renderer: this.renderer, scene: this.scene } }),
+    });
     this.wireInput();
     this.runSketch();
     this.startLoop();
@@ -609,6 +615,7 @@ export class SketchInstance {
     // Commands declared by the last run go; this run declares its own.
     for (const c of this._runCommands) this.commands.remove(c.id);
     this._runCommands = [];
+    this._tools?.setContextMenu(null);
 
     // Clear per-run callbacks
     this._onMouseClicked = null;
@@ -900,6 +907,9 @@ export class SketchInstance {
         self.commands.add(list);
         self._runCommands.push(...list);
       },
+
+      contextMenu(build) { self._tools?.setContextMenu(build); },
+      message: (text, opts) => message(text, { theme: self.theme, ...opts }),
 
       registerExport(opts) {
         self.exports.set(opts.name, { ...opts });
@@ -1606,7 +1616,7 @@ export class SketchInstance {
     this.markup?.dispose();
     this.bridge?.dispose();
     this._unbindCommandKeys?.();
-    this._menuBar?.dispose();
+    this._tools?.dispose();
     if (this._boundKeyDown) window.removeEventListener("keydown", this._boundKeyDown);
     if (this._boundKeyUp) window.removeEventListener("keyup", this._boundKeyUp);
     this._boundKeyDown = null;

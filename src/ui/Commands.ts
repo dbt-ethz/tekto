@@ -163,6 +163,31 @@ export class Commands {
     return true;
   }
 
+  private errorListeners = new Set<(command: Command, error: unknown) => void>();
+
+  /**
+   * Run a command because a person asked (a menu, a key, the search): nothing to wait for. If it
+   * fails, the error goes to the console and to whoever listens (`onError`: an app says so).
+   */
+  launch(id: string): void {
+    const c = this.byId.get(id);
+    if (!c || !this.canRun(c)) return;
+    const failed = (err: unknown) => {
+      console.error(`command ${c.id}:`, err);
+      for (const l of this.errorListeners) l(c, err);
+    };
+    try { void Promise.resolve(c.run()).catch(failed); } catch (err) { failed(err); }
+  }
+
+  /** Hear when a launched command fails. Returns the unsubscribe. */
+  onError(cb: (command: Command, error: unknown) => void): () => void {
+    this.errorListeners.add(cb);
+    return () => { this.errorListeners.delete(cb); };
+  }
+
+  /** Does this key event press this binding, on this platform? */
+  pressed(binding: string, e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">): boolean { return keyMatches(binding, e); }
+
   /** The command a key event presses, if any (and enabled). */
   match(e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">, mac?: boolean): Command | undefined {
     for (const c of this.byId.values()) {
@@ -184,7 +209,7 @@ export class Commands {
       const c = this.match(e);
       if (!c) return;
       e.preventDefault();
-      void Promise.resolve(c.run()).catch((err) => console.error(`command ${c.id}:`, err));
+      this.launch(c.id);
     };
     target.addEventListener("keydown", onKey);
     return () => target.removeEventListener("keydown", onKey);

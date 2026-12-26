@@ -6,6 +6,7 @@
  * An agent working through someone's window (their presence `state.agent`, set by `agentDoc`)
  * gets a square badge beside that person: "Claude, through Ana's window: Agent: east window".
  */
+import { promptDialog } from "./messages";
 import type { CollabStatus, Presence, SharedStore } from "../doc/SharedStore";
 
 /** Options for `PresenceBar`: where it sits and what each person's tooltip says. */
@@ -60,11 +61,18 @@ export class PresenceBar {
     this.btn.style.cssText = slot
       ? "font:11px system-ui,sans-serif;padding:3px 8px;border-radius:5px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#e8ebf0;cursor:pointer;"
       : "font:12px system-ui,sans-serif;padding:3px 8px;border-radius:5px;border:1px solid #d0d0d6;background:#fff;color:#222;cursor:pointer;";
-    this.btn.addEventListener("click", () => void (store.user ? store.signOut() : store.signIn()));
+    this.btn.addEventListener("click", () => void (store.user ? store.signOut() : this.signIn()));
     this.el.append(this.dot, this.people, this.btn);
     (slot ?? host).appendChild(this.el);
     this.unsubs.push(store.onPresence(() => this.render()), store.onStatus(() => this.render()), store.onUser(() => this.render()));
     this.render();
+  }
+
+  private async signIn(): Promise<void> {
+    const last = this.store.guestName;
+    if (last === undefined) return this.store.signIn();
+    const name = await promptDialog({ title: "Edit together", label: "Your name, as the others see it", value: last, ok: "Sign in", check: (s) => (s.trim() ? null : "A name, please") });
+    if (name) await this.store.signIn(name);
   }
 
   destroy(): void {

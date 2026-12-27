@@ -32,7 +32,7 @@ Values are read and set in code: `app.params.get("length")`, `app.params.set("le
 
 Controls that belong together share a heading: `groups: { Size: ["length", "width"] }` in an `appShell`, `{ group: "Size" }` in a sketch.
 
-As long as all sections fit the panel's height, all are open and a click on a heading folds that one. When they do not fit, **one is open at a time**: the headings are then tabs one under the other, the open one bright and joined to its controls, and all of them stay in view. Shift+click keeps the others open. That is `sections: "auto"`. `"one"` and `"all"` make it always one, or always all.
+As long as all sections fit the panel's height, all are open and a click on a heading folds that one. When they do not fit, **one is open at a time**: the headings are then tabs one under the other, the open one bright with a bar at its left, and all of them stay in view. Shift+click keeps the others open. That is `sections: "auto"`. `"one"` and `"all"` make it always one, or always all.
 
 ![Four sections as a stack of tabs: Size is open](/shots/ui-sections.webp)
 

@@ -651,11 +651,11 @@ export class ControlPanel {
     el.dataset.tektoTab = tab;
     el.setAttribute("aria-expanded", String(on));
     el.style.cssText = `
-      display:block;width:100%;box-sizing:border-box;padding:10px 14px 10px 12px;text-align:left;cursor:pointer;
-      border:0;border-left:2px solid ${on ? t.accent : "transparent"};border-bottom:1px solid ${on ? "transparent" : t.border};
-      color:${on ? t.accent : t.textDim};font-family:inherit;font-size:${this.flat ? 11 : 12}px;font-weight:${on || !this.flat ? 600 : 500};line-height:1.3;
+      display:block;width:100%;box-sizing:border-box;padding:9px 14px 9px 12px;text-align:left;cursor:pointer;
+      border:0;border-left:2px solid ${on ? t.accent : "transparent"};border-bottom:1px solid ${on ? "transparent" : this.bandLine};
+      color:${on ? t.accent : t.textDim};font-family:inherit;font-size:${this.flat ? 11 : 12}px;font-weight:${on || !this.flat ? 600 : 500};line-height:1.4;
     `;
-    el.addEventListener("mouseenter", () => { el.style.background = this.ground(t.hoverBg); });
+    el.addEventListener("mouseenter", () => { el.style.background = this.ground(t.hoverBg, t.headingBg); });
     el.addEventListener("mouseleave", () => { el.style.background = this.headingGround(el); });
     el.addEventListener("click", () => {
       this.showTab(tab);
@@ -745,27 +745,26 @@ export class ControlPanel {
   ): HTMLElement {
     const t = this.theme;
     const section = document.createElement("div");
-    section.style.cssText = `border-bottom:1px solid ${t.border};`;
+    section.style.cssText = `border-bottom:1px solid ${this.inTab ? t.border : this.bandLine};`;
 
     const header = document.createElement("div");
     header.dataset.tektoSection = name;
     header.setAttribute("role", "button");
     header.tabIndex = 0;
     header.style.cssText = `
-      padding:10px 14px 10px 12px;border-left:2px solid transparent;cursor:pointer;
+      padding:9px 14px 9px 12px;border-left:2px solid transparent;cursor:pointer;font-size:11px;line-height:1.4;
       user-select:none;transition:background .1s;
     `;
-    header.addEventListener("mouseenter", () => { header.style.background = this.inTab ? t.hoverBg : this.ground(t.hoverBg); });
+    header.addEventListener("mouseenter", () => { header.style.background = this.inTab ? t.hoverBg : this.ground(t.hoverBg, t.headingBg); });
     header.addEventListener("mouseleave", () => { header.style.background = this.headingGround(header); });
 
     const title = document.createElement("span");
-    title.style.cssText = "font-size:11px;";
     title.textContent = name;
     header.appendChild(title);
     if (!bare) section.appendChild(header);
 
     const body = document.createElement("div");
-    body.style.cssText = `padding:${bare ? 10 : 0}px ${SECTION_PAD}px 10px ${this.inTab ? SECTION_PAD - 2 : SECTION_PAD}px;`;   // (beside the open tab's bar)
+    body.style.cssText = `padding:${bare || !(this.inTab || t.plain) ? 10 : 0}px ${SECTION_PAD}px 10px ${this.inTab ? SECTION_PAD - 2 : SECTION_PAD}px;`;   // (beside the open tab's bar)
 
     for (const it of content.items) {
       const row = this.buildControl(it);
@@ -851,33 +850,39 @@ export class ControlPanel {
   /** The sections are inside a stacked tab: a level below its heading, and drawn quieter. */
   private get inTab(): boolean { return this.tabHeads.length > 0 && !this.flat; }
 
-  /** A closed heading lies a shade back, as a tab behind the open one. */
+  /** Every heading stands on a band of its own, so the titles stand out from the controls. */
   private headingGround(header: HTMLElement): string {
     if (this.inTab && header.dataset.tektoSection !== undefined) return "transparent";
-    return this.ground(header.getAttribute("aria-expanded") === "true" ? "transparent" : this.theme.isDark ? "rgba(0,0,0,.22)" : "rgba(0,0,0,.045)");
+    return this.ground(this.theme.headingBg);
   }
 
   /** The headings hold their place while the controls scroll under them. */
   private held = false;
-  /** A heading's background: the shade, and under it the panel's own colour while it is held. */
-  private ground(shade: string): string {
-    return this.held ? `linear-gradient(${shade},${shade}),var(--tekto-panel-bg,${this.theme.panelBg})` : shade;
+  /** A heading's background: the shades, one over the other, and under them the panel's own colour while it is held. */
+  private ground(...shades: string[]): string {
+    const layers = shades.map((c) => `linear-gradient(${c},${c})`);
+    if (this.held) layers.push(`var(--tekto-panel-bg,${this.theme.panelBg})`);
+    return layers.join(",");
   }
+  /** The line between two bands: darker than both on dark, where the panel's hairline would vanish between them. */
+  private get bandLine(): string { return this.theme.isDark ? this.theme.bg : this.theme.border; }
 
   /**
-   * The headings are tabs, one under the other: the open one is bright and joined to its
-   * controls, the others lie behind it. One open at a time, it is marked as the tabs on the side are.
+   * The headings are tabs, one under the other, each on its band. Where opening one closes
+   * another, the open one is bright and marked with a bar, as the tabs on the side are.
    */
   private paintSections(): void {
     const t = this.theme, one = this.aside ? new Set<string>() : this.oneOpen ? this.openSections() : null;
+    // With a tab beside them the sections are one of several, even a single one that fits.
+    const marked = !this.inTab && (!!one || this.tabHeads.length > 0);
     this.el.dataset.tektoSections = one ? "one" : "all";
     for (const s of this.sections) {
       const open = one ? one.has(s.name) : !this.collapsedGroups.has(s.name);
       s.body.style.display = open ? "" : "none";
       s.header.setAttribute("aria-expanded", String(open));
-      s.header.style.borderLeftColor = one && open && !this.inTab ? t.accent : "transparent";
+      s.header.style.borderLeftColor = marked && open ? t.accent : "transparent";
       s.header.style.borderLeftWidth = this.inTab ? "0" : "2px";
-      s.title.style.color = open ? (one ? t.accent : t.text) : t.textDim;
+      s.title.style.color = open ? (one || marked ? t.accent : t.text) : t.textDim;
       s.title.style.fontWeight = open ? "600" : "500";
       s.header.title = this.aside ? "" : one ? (open ? "" : "Shift+click keeps the other sections open") : open ? "Click to fold" : "Click to open";
     }

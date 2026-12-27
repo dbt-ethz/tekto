@@ -15,6 +15,7 @@ export function sceneObjectList(
   const tab = opts.tab ?? "Objects";
   const idsOf = (keys: readonly string[]) => { const want = new Set(keys); return scene.all().filter((o) => o.key && want.has(o.key)).map((o) => o.id); };
 
+  const count = document.createElement("span");   // beside the tab's name, read there without opening it
   const rows = (): ObjectRow[] => {
     const out = new Map<string, ObjectRow>(), over = new Set<string>();
     for (const o of scene.all()) {
@@ -37,6 +38,7 @@ export function sceneObjectList(
       const info = scene.described(k)!;
       return { key: k, label: info.label || k.slice(k.indexOf("/") + 1), parent: info.parent, group: info.group, heading: true };
     }) : [];
+    count.textContent = String(out.size);
     return [...heads, ...out.values()];
   };
 
@@ -57,7 +59,7 @@ export function sceneObjectList(
     if (e.type === "object:add" || e.type === "object:remove" || e.type === "scene:clear" || e.type === "record:describe"
       || (e.type === "object:style" && ("label" in e.style || "layer" in e.style || (opts.swatches && "color" in e.style)))) refresh();
   });
-  const offTab = panel.addTab({ name: tab, render: (host) => host.appendChild(list.el) });
+  const offTab = panel.addTab({ name: tab, note: count, render: (host) => host.appendChild(list.el) });
   return {
     refresh: () => list.refresh(),
     show: () => panel.showTab(tab),

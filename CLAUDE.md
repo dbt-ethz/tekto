@@ -180,8 +180,9 @@ header; resize by its edge; `panelWidth: "auto"`; no panel at all while it is em
 give one harness its own collapse button or width logic, and never put an app's control in
 the top row. Its sections are all open while they fit the panel's height and one at a time when
 they do not (`sections: "auto"`, decided in ControlPanel.ts from the heights alone): group
-controls that are used together, since in a long panel only one group shows. Their headings are
-tabs one under the other, without triangles: ▶ means a tree (the object list). Tabs (`tab:`,
+controls that are used together, since in a long panel only one group shows. A heading is
+a bright 12.5 px name over a strong line (`theme.rule`), with a chevron at the right; ▶ at the left
+means a tree (the object list). Tabs (`tab:`,
 `panel.addTab`) are the same accordion one level up (`tabs: "stack"`, the default); a bar on top
 (`"top"`) is only for two to four short names. On an upright
 phone the same frame lays the panel under the view as a sheet; what a finger needs (a long

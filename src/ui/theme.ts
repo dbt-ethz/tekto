@@ -33,8 +33,8 @@ export interface Theme {
   accent: string;
   /** Hover wash for rows / buttons */
   hoverBg: string;
-  /** The band behind a panel heading, laid over the panel's background: every title stands out from the controls */
-  headingBg: string;
+  /** The strong line under a panel heading and under what it holds: the panel's structure, where `border` is a hairline */
+  rule: string;
   /** Input field background (selects, text inputs) */
   fieldBg: string;
   /** Panel font stack */
@@ -60,7 +60,7 @@ const DARK: Theme = {
   textFaint: "#808080",
   accent: "#ffffff",
   hoverBg: "rgba(255,255,255,.08)",
-  headingBg: "rgba(255,255,255,.07)",
+  rule: "#7a7a7a",
   fieldBg: "#141414",
   font: UI_FONT,
 };
@@ -80,7 +80,7 @@ const LIGHT: Theme = {
   textFaint: "#8a8fa0",
   accent: "#16182c",
   hoverBg: "rgba(0,0,0,.05)",
-  headingBg: "rgba(0,0,0,.05)",
+  rule: "#2a2d3a",
   fieldBg: "#f4f5f8",
   font: UI_FONT,
 };
@@ -98,7 +98,7 @@ const PAPER: Theme = {
   textFaint: "#111111",
   accent: "#111111",
   hoverBg: "rgba(0,0,0,.05)",
-  headingBg: "transparent",
+  rule: "#d9d9d9",
   fieldBg: "#ffffff",
   font: UI_FONT,
   plain: true,

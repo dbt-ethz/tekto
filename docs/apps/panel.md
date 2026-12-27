@@ -32,9 +32,9 @@ Values are read and set in code: `app.params.get("length")`, `app.params.set("le
 
 Controls that belong together share a heading: `groups: { Size: ["length", "width"] }` in an `appShell`, `{ group: "Size" }` in a sketch.
 
-As long as all sections fit the panel's height, all are open and a click on a heading folds that one. When they do not fit, **one is open at a time**: the headings are then tabs one under the other, the open one bright with a bar at its left, and all of them stay in view. Shift+click keeps the others open. That is `sections: "auto"`. `"one"` and `"all"` make it always one, or always all.
+As long as all sections fit the panel's height, all are open and a click on a heading folds that one. When they do not fit, **one is open at a time**: opening one closes the others, and all the headings stay in view. A click on the open one closes it too; Shift+click keeps the others open. The arrow at the right of a heading says whether it is open. That is `sections: "auto"`. `"one"` and `"all"` make it always one at a time, or never.
 
-![Four sections as a stack of tabs: Size is open](/shots/ui-sections.webp)
+![Four sections, one open at a time: Size is open](/shots/ui-sections.webp)
 
 ## Tabs
 
@@ -45,7 +45,7 @@ Sections show what belongs to one thing; tabs change what the panel is about. Wh
 - They are an **accordion**: the names lie one under the other, and the open one has its controls below it. Any number of names of any length fit, and they stay in view while the controls scroll. That is the default, `tabs: "stack"`.
 - `tabs: "top"` is a bar across the panel, for two to four short names. `tabs: "side"` (in the picture) is a list down its left edge; the panel is wider by that list.
 - The same name in two tabs ("Width" under Building and under Windows) is two controls.
-- `panel.addTab({ name, render })` adds a tab with content of your own; the [object list](/apps/app-shell#what-to-know) is one. In an app without other tabs it is one more heading below the sections.
+- `panel.addTab({ name, render, note })` adds a tab with content of your own, and a `note` (an element you keep up to date, such as a count) beside its name; the [object list](/apps/app-shell#what-to-know) is one. In an app without other tabs it is one more heading below the sections.
 
 ## Width and folding
 

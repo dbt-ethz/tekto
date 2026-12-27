@@ -2,7 +2,7 @@
  * ControlPanel tabs: an extra tab (the sketch's Info, its log) shows the controls declared in
  * that tab too, above its own content. And its sections: all open while they fit, else one.
  */
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // A tekto source module's URL on the playground's dev server (/@fs + its absolute path), found
 // from this spec's own path: no Node types needed (CI's clean install has none).
@@ -61,7 +61,9 @@ test.describe("sections", () => {
 
     await heading(page, "Slabs").click();
     expect(await open(page)).toEqual(["Slabs"]);
-    // the open one stays open: there is always one
+    // a click on the open one closes it, and another opens it again
+    await heading(page, "Slabs").click();
+    expect(await open(page)).toEqual([]);
     await heading(page, "Slabs").click();
     expect(await open(page)).toEqual(["Slabs"]);
     // Shift keeps the others, and closes one of several
@@ -88,7 +90,7 @@ test.describe("sections", () => {
     expect((await open(page)).length).toBe(6);
 
     await page.locator(".tekto-slider").nth(6).focus();          // in Window or below, not in Wall
-    const used = await page.evaluate(() => document.activeElement!.closest("div[style*='border-bottom']")!
+    const used = await page.evaluate(() => document.activeElement!.closest("div:has(> [data-tekto-section])")!
       .querySelector<HTMLElement>("[data-tekto-section]")!.dataset.tektoSection);
     expect(used).not.toBe("Wall");
     await page.setViewportSize({ width: 1280, height: 700 });
@@ -215,16 +217,20 @@ test.describe("tabs as an accordion", () => {
     await expect.poll(values).toEqual([1, 7, 1]);
   });
 
-  test("a lone section above the object list is marked as the open one, and every title has a band", async ({ page }) => {
+  test("a heading says whether it is open and how many objects there are; a click on it closes it", async ({ page }) => {
     await page.goto("/testbench.html?page=house");
     const show = page.locator('.tekto-panel [data-tekto-section="Show"]'), objects = page.locator('.tekto-panel [data-tekto-tab="Objects"]');
-    const bar = (l: Locator) => l.evaluate((e) => getComputedStyle(e).borderLeftColor);
-    await expect.poll(() => bar(show)).toBe("rgb(255, 255, 255)");
-    expect(await bar(objects)).toBe("rgba(0, 0, 0, 0)");
-    for (const l of [show, objects]) expect(await l.evaluate((e) => getComputedStyle(e).backgroundImage)).toContain("gradient");
-    await objects.click();
-    await expect.poll(() => bar(objects)).toBe("rgb(255, 255, 255)");
-    expect(await bar(show)).toBe("rgba(0, 0, 0, 0)");
+    await expect(objects).toHaveText(/^Objects\d+$/, { timeout: 15_000 });
+    for (const [h, other] of [[objects, show], [show, objects]]) {
+      if (await h.getAttribute("aria-expanded") === "false") await h.click();
+      await expect(h).toHaveAttribute("aria-expanded", "true");
+      await expect(other).toHaveAttribute("aria-expanded", "false");
+      await h.click();
+      await expect(h).toHaveAttribute("aria-expanded", "false");
+      await expect(other).toHaveAttribute("aria-expanded", "false");
+      await h.click();
+      await expect(h).toHaveAttribute("aria-expanded", "true");
+    }
   });
 
   test("an object list is one more heading under the app's sections", async ({ page }) => {

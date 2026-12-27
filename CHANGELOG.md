@@ -11,6 +11,9 @@ before 1.0, breaking changes bump the minor version. See
   of the panel. This is the new default, `tabs: "stack"`, so an app with tabs looks different;
   `tabs: "top"` brings the bar back, and `"side"` is as before. The object list is one more heading
   under the app's own sections.
+- **Every title in the panel stands on a band**, a shade lighter than the controls, with a line between
+  two of them; the open one of an accordion has a white bar. The `paper` style keeps its plain titles.
+  The colour is `getTheme().headingBg`.
 - The headings of an accordion stay in view while a long section or list scrolls between them.
 - `tabs: "top"` puts names that do not fit on a further row, and `tabs: "side"` makes the panel wider
   by its list, so the values beside the sliders are no longer cut off.

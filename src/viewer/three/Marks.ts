@@ -4,7 +4,7 @@
  */
 import * as THREE from "three";
 import type { SectionRequest } from "../../scene/Scene";
-import { sectionPlane, sectionAppearance, calloutSamples, occludes, shown, rayTargets, cameraKey } from "./viewRules";
+import { sectionPlane, sectionAppearance, calloutSamples, surfaceSamples, firstMet, shown, rayTargets, cameraKey } from "./viewRules";
 import { Callouts, LIST_TITLE_HEIGHT, layoutLabels, labelWidthFor, marginCapacity, type CalloutItem, type CalloutOptions } from "../Callouts";
 import type { RendererCore } from "./RendererCore";
 
@@ -32,7 +32,7 @@ export class Marks {
   private callouts: Callouts | null = null;
   /** Per callout, per leader, where to look for it (its centre, then points toward its box's
    *  corners) and what is its own, which cannot hide it. One leader unless `leaders: "each"`. */
-  private calloutAnchors = new Map<string, { samples: THREE.Vector3[]; own: Set<THREE.Object3D> }[]>();
+  private calloutAnchors = new Map<string, { samples: THREE.Vector3[]; own: Set<THREE.Object3D>; solid: boolean }[]>();
   /** Per callout seen, the point each seen leader goes to. Redone only once the camera is still. */
   private calloutVisible = new Map<string, THREE.Vector3[]>();
   /** Something that decides visibility changed since the last answer. */
@@ -370,13 +370,15 @@ export class Marks {
     this.calloutAnchors.clear();
     const box = new THREE.Box3();
     for (const id of this.callouts?.ids ?? []) {
-      const groups: { samples: THREE.Vector3[]; own: Set<THREE.Object3D> }[] = [];
+      const groups: { samples: THREE.Vector3[]; own: Set<THREE.Object3D>; solid: boolean }[] = [];
       for (const objects of this.callouts!.groupsOf(id)) {
         // resolved once here, not per check: a key is found by a scan of the scene
         const own = this.core.resolve(objects);
         box.makeEmpty();
         for (const t of own) if (t.visible) box.expandByObject(t);
-        if (!box.isEmpty()) groups.push({ samples: calloutSamples(box), own: new Set(own) });
+        if (box.isEmpty()) continue;
+        const surface = surfaceSamples(rayTargets(own));
+        groups.push({ samples: [...calloutSamples(box), ...surface], own: new Set(own), solid: surface.length > 0 });
       }
       if (groups.length) this.calloutAnchors.set(id, groups);
     }
@@ -388,8 +390,10 @@ export class Marks {
   /**
    * Work on which callouts the reader can see, until `deadline`. Seen means any of its
    * sample points is: the centre first, the others only if it is hidden, and the leader goes
-   * to the first one seen. Only a surface that writes depth hides it (`occludes`), its own
-   * objects don't count, nor does what the section removed. A callout with a leader to each
+   * to the first one seen. A point counts only where the element itself is what is seen along
+   * the ray (`firstMet`): a point of its box can be beside it, in the air, where nothing hides
+   * it and nothing is there. Lines and points have no surface to meet, so for them it is
+   * enough that nothing hides the point. A callout with a leader to each
    * of its entries is seen when any one is, and gets a leader only to those seen: an entry
    * behind another, even one of its own, gets none. A margin that is full takes no more, so
    * its side needs no rays, and the check ends when both are.
@@ -433,12 +437,11 @@ export class Marks {
             ray.far = dir.length();
             ray.set(eye, dir.normalize());
           }
+          // to the element's surface, which can be behind the point; to a line, only up to it
+          ray.far = g.solid ? Infinity : ray.far - 1e-3;
           // Surfaces only: three.js picks lines within a whole unit of the ray.
-          const hit = ray.intersectObjects(pending.targets, false)
-            .find(h => (h.object as THREE.Mesh).isMesh && occludes((h.object as THREE.Mesh).material) && !this.cutAway(h.point));
-          let owner: THREE.Object3D | null = hit?.object ?? null;
-          while (owner && !g.own.has(owner)) owner = owner.parent;
-          if (!hit || owner || hit.distance >= ray.far - 1e-3) { c.seen.push(point); break; }
+          const met = firstMet(ray.intersectObjects(pending.targets, false), g.own, (p) => this.cutAway(p));
+          if (met === (g.solid ? "own" : "nothing")) { c.seen.push(point); break; }
         }
       }
       if (c.group < groups.length) break;                  // out of budget: the next slice goes on

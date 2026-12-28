@@ -11,7 +11,7 @@ import * as THREE from "three";
 import {
   edgeStyle, surfaceAppearance, lightBalance, standardOrbit, fitRadius, orthoFrustum,
   modeBackground, groundAppearance, sectionAppearance, DEFAULT_BACKGROUND,
-  orbitFor, shortestTurn, nearestAxis, easeInOut, sectionPlane, viewDirection, calloutSamples, occludes, rayTargets, cameraKey,
+  orbitFor, shortestTurn, nearestAxis, easeInOut, sectionPlane, viewDirection, calloutSamples, surfaceSamples, firstMet, occludes, rayTargets, cameraKey,
   groundGrid, gridLineColour, daylight, sunDirection, SUN_PRESETS, flatLights, studioLights, hiddenLinePage, inkOn,
 } from "../src/viewer/three/viewRules";
 
@@ -293,6 +293,35 @@ describe("callout visibility", () => {
     expect(occludes(new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.11, depthWrite: false }))).toBe(false);
     expect(occludes(new THREE.MeshStandardMaterial({ visible: false }))).toBe(false);
     expect(occludes([new THREE.MeshBasicMaterial()])).toBe(true);
+  });
+
+  it("has points on the surface for an element its box's points miss", () => {
+    // two studs with a gap in the middle, where the box's centre is
+    const stud = (x: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 3));
+      m.position.x = x;
+      m.updateMatrixWorld();
+      return m;
+    };
+    const points = surfaceSamples([stud(0), stud(2)]);
+    expect(points).toHaveLength(8);
+    for (const p of points) expect(Math.min(Math.abs(p.x), Math.abs(p.x - 2))).toBeLessThanOrEqual(0.05 + 1e-9);
+    expect(points.some((p) => p.x < 1) && points.some((p) => p.x > 1)).toBe(true);
+    expect(surfaceSamples([])).toEqual([]);
+  });
+
+  it("counts a point only where the element itself is what is seen", () => {
+    const at = (object: THREE.Object3D) => ({ object, point: new THREE.Vector3() });
+    const mesh = (o: THREE.MeshBasicMaterialParameters = {}) => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(o));
+    const part = mesh(), wall = mesh(), glass = mesh({ depthWrite: false });
+    const element = new THREE.Group().add(part);
+    const own = new Set<THREE.Object3D>([element]);
+    expect(firstMet([at(part), at(wall)], own)).toBe("own");
+    expect(firstMet([at(wall), at(part)], own)).toBe("hidden");
+    expect(firstMet([at(glass), at(part)], own)).toBe("own");
+    // beside it, in the air: nothing hides the point, and nothing is there
+    expect(firstMet([], own)).toBe("nothing");
+    expect(firstMet([at(wall), at(part)], own, () => true)).toBe("nothing");
   });
 });
 

@@ -22,6 +22,10 @@ before 1.0, breaking changes bump the minor version. See
   by its list, so the values beside the sliders are no longer cut off.
 - **Fixed:** two controls of the same kind and name in different tabs of a sketch ("Width" under
   Building and under Windows) were one control, shown in the first tab only. Each tab has its own now.
+- **Fixed: a callout's leader ends on its element.** It could end on a point of the element's
+  bounding box beside the element, in the air: past the cut corner of a slab, or for a wall
+  wholly behind the building. It now ends only where the element itself is what is seen, and
+  something wholly hidden gets no leader. A frame whose middle is a gap gets its end on a member.
 
 ## 0.14.0 — 2026-12-26
 

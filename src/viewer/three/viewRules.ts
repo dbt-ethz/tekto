@@ -466,6 +466,50 @@ export function rayTargets(objects: Iterable<THREE.Object3D>): THREE.Mesh[] {
 }
 
 /**
+ * Points on the surface itself, for when the box's points miss it: the middles of up to `n`
+ * triangles, spread evenly over all of them. The middle of a stud wall's box is between two
+ * studs, and a slab with a cut corner has points of its box beside it, in the air.
+ */
+export function surfaceSamples(meshes: THREE.Mesh[], n = 8): THREE.Vector3[] {
+  const count = (m: THREE.Mesh) => {
+    const g = m.geometry;
+    return Math.floor((g.index?.count ?? g.attributes.position?.count ?? 0) / 3);
+  };
+  const counts = meshes.map(count);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const out: THREE.Vector3[] = [];
+  const v = new THREE.Vector3();
+  for (let k = 0; k < Math.min(n, total); k++) {
+    let t = Math.floor(((k + 0.5) / Math.min(n, total)) * total), i = 0;
+    while (t >= counts[i]) t -= counts[i++];
+    const { index, attributes: { position } } = meshes[i].geometry;
+    const middle = new THREE.Vector3();
+    for (let c = 0; c < 3; c++) {
+      middle.add(v.fromBufferAttribute(position, index ? index.getX(3 * t + c) : 3 * t + c));
+    }
+    out.push(middle.divideScalar(3).applyMatrix4(meshes[i].matrixWorld));
+  }
+  return out;
+}
+
+/**
+ * What a ray to a callout's element meets, nearest first: the element's `own` surface, one
+ * that hides it, or nothing at all. What the section removed is not there (`removed`), and
+ * what writes no depth hides nothing.
+ */
+export function firstMet(hits: { object: THREE.Object3D; point: THREE.Vector3 }[], own: Set<THREE.Object3D>,
+                         removed: (p: THREE.Vector3) => boolean = () => false): "own" | "hidden" | "nothing" {
+  for (const h of hits) {
+    if (removed(h.point)) continue;
+    let o: THREE.Object3D | null = h.object;
+    while (o && !own.has(o)) o = o.parent;
+    if (o) return "own";
+    if (occludes((h.object as THREE.Mesh).material)) return "hidden";
+  }
+  return "nothing";
+}
+
+/**
  * A camera's matrices as a key that changes when the view does, and not with the noise
  * the controls leave in the last digits. Six decimals, and no signed zero: an element
  * that sits at 0 with noise either side of it printed "0.000000" one frame and

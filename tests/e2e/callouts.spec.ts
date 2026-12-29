@@ -40,6 +40,28 @@ test("a label shows for what is partly in sight, and nothing see-through hides o
   await expect.poll(shown).toEqual(["Front", "Hidden", "Wide"]);
 });
 
+test("a leader ends on its element, not on a point of its box beside it", async ({ page }) => {
+  await page.goto("/testbench.html?page=site-editor");
+  await page.waitForFunction(() => (window as any).siteEditor?.doc.count("blocks") >= 1, null, { timeout: 15_000 });
+  // One callout on two blocks as one thing, far apart: the middle of their box is in the air.
+  const ends = () => page.evaluate(() => (window as any).ends as { x: number; y: number; on: string | null }[]);
+  await page.evaluate(() => {
+    const { doc } = (window as any).siteEditor;
+    for (const id of doc.ids("blocks")) doc.remove("blocks", id);
+    const keys = [0, 20].map((x) => `blocks/${doc.add("blocks", { x, y: 0, w: 1, d: 1, h: 1 })}`);
+    const r = (window as any).__tekto.owner.renderer;
+    r.setView("top", { animate: false });
+    r.fitAll();
+    r.setCallouts([{ id: "pair", text: "pair", objects: keys, leaders: "one" }], { labels: false,
+      onEnds: (all: { ends: { x: number; y: number }[] }[]) => {
+        const box = document.querySelector("canvas")!.getBoundingClientRect();
+        (window as any).ends = all[0].ends.map((e) => ({ ...e, on: r.pickAt(box.left + e.x, box.top + e.y) }));
+      } });
+  });
+  await expect.poll(async () => (await ends())?.length).toBe(1);
+  expect((await ends())[0].on).not.toBeNull();
+});
+
 /** A row of blocks along x, each its own record, and their keys. */
 async function blocks(page: Page, n: number) {
   await page.goto("/testbench.html?page=site-editor");
